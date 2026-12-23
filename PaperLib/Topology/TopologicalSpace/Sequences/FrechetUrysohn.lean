@@ -446,19 +446,11 @@ theorem StronglyFrechetUrysohnAt.strongAlpha4At {a : X}
       le_max_left n Q, rfl⟩
   obtain ⟨u, hu_mem, hu_lim⟩ := ha A hA_anti hA_cl
   choose p q hp hq hxpq using hu_mem
-  let φ : ℕ → ℕ := Nat.rec 0 fun _ k ↦ max (k + 1) (max (p k + 1) (q k + 1))
-  have hφ : StrictMono φ := strictMono_nat_of_lt_succ fun j ↦
-    Nat.lt_of_lt_of_le (Nat.lt_succ_self (φ j)) (le_max_left _ _)
-  have hl : StrictMono (p ∘ φ) := strictMono_nat_of_lt_succ fun j ↦
-    lt_of_lt_of_le (Nat.lt_succ_self (p (φ j)))
-      ((le_trans (le_max_left _ _) (le_max_right _ _)).trans (hp (φ (j + 1))))
-  have hm : StrictMono (q ∘ φ) := strictMono_nat_of_lt_succ fun j ↦
-    lt_of_lt_of_le (Nat.lt_succ_self (q (φ j)))
-      ((le_trans (le_max_right _ _) (le_max_right _ _)).trans (hq (φ (j + 1))))
-  refine ⟨p ∘ φ, q ∘ φ, hl, hm, ?_⟩
-  have hEq : (fun k ↦ x ((p ∘ φ) k) ((q ∘ φ) k)) = u ∘ φ := funext fun k ↦ hxpq (φ k)
-  rw [hEq]
-  exact hu_lim.comp hφ.tendsto_atTop
+  obtain ⟨φ, hφ, hpφ⟩ := strictMono_subseq_of_id_le hp
+  obtain ⟨ψ, hψ, hqψ⟩ := strictMono_subseq_of_id_le
+    (u := q ∘ φ) fun n ↦ (hφ.id_le n).trans (hq (φ n))
+  refine ⟨p ∘ φ ∘ ψ, q ∘ φ ∘ ψ, hpφ.comp hψ, hqψ, ?_⟩
+  simpa only [Function.comp_def, hxpq] using hu_lim.comp (hφ.comp hψ).tendsto_atTop
 
 /-- Strictly Fréchet–Urysohn at $a$ implies `StrongAlpha4At` at $a$. -/
 theorem StrictlyFrechetUrysohnAt.strongAlpha4At {a : X}
@@ -677,23 +669,18 @@ theorem tendsto_pt_atTop_apex (p : ℕ) :
 end SeqFan
 
 /-- The sequential fan `SeqFan` is Hausdorff. -/
-instance instT2SpaceSeqFan : T2Space SeqFan := ⟨fun x y hxy ↦ by
-  rcases SeqFan.eq_pt_or_apex x with ⟨p₁, q₁, rfl⟩ | rfl <;>
-    rcases SeqFan.eq_pt_or_apex y with ⟨p₂, q₂, rfl⟩ | rfl
-  · exact ⟨{SeqFan.pt p₁ q₁}, {SeqFan.pt p₂ q₂},
-      (SeqFan.isClopen_singleton_pt p₁ q₁).isOpen,
-      (SeqFan.isClopen_singleton_pt p₂ q₂).isOpen, rfl, rfl, Set.disjoint_singleton.mpr hxy⟩
-  · refine ⟨{SeqFan.pt p₁ q₁}, SeqFan.basicNbhd (fun _ ↦ q₁ + 1),
-      (SeqFan.isClopen_singleton_pt p₁ q₁).isOpen, SeqFan.isOpen_basicNbhd _, rfl,
-      SeqFan.apex_mem_basicNbhd _, Set.disjoint_singleton_left.mpr ?_⟩
-    rw [SeqFan.mem_basicNbhd_pt]
-    omega
-  · refine ⟨SeqFan.basicNbhd (fun _ ↦ q₂ + 1), {SeqFan.pt p₂ q₂},
-      SeqFan.isOpen_basicNbhd _, (SeqFan.isClopen_singleton_pt p₂ q₂).isOpen,
-      SeqFan.apex_mem_basicNbhd _, rfl, Set.disjoint_singleton_right.mpr ?_⟩
-    rw [SeqFan.mem_basicNbhd_pt]
-    omega
-  · exact False.elim (hxy rfl)⟩
+instance instT2SpaceSeqFan : T2Space SeqFan := by
+  have sep (p q : ℕ) {y : SeqFan} (h : y ≠ SeqFan.pt p q) :
+      Disjoint (𝓝 (SeqFan.pt p q)) (𝓝 y) :=
+    let hc := SeqFan.isClopen_singleton_pt p q
+    disjoint_of_disjoint_of_mem disjoint_compl_right (hc.isOpen.mem_nhds rfl)
+      (hc.isClosed.isOpen_compl.mem_nhds h)
+  refine t2Space_iff_disjoint_nhds.mpr fun x y hxy ↦ ?_
+  rcases SeqFan.eq_pt_or_apex x with ⟨p, q, rfl⟩ | rfl
+  · exact sep p q hxy.symm
+  rcases SeqFan.eq_pt_or_apex y with ⟨p, q, rfl⟩ | rfl
+  · exact (sep p q hxy).symm
+  · exact (hxy rfl).elim
 
 /-- The sequential fan `SeqFan` is a Fréchet–Urysohn space. -/
 instance instFrechetUrysohnSpaceSeqFan : FrechetUrysohnSpace SeqFan :=
@@ -716,10 +703,7 @@ instance instFrechetUrysohnSpaceSeqFan : FrechetUrysohnSpace SeqFan :=
           · exact hf p q hpq hys
         obtain ⟨p, hp⟩ := hex
         choose q hqn hqs using hp
-        refine ⟨fun n ↦ SeqFan.pt p (q n), hqs, fun U hU ↦ ?_⟩
-        obtain ⟨f, hf⟩ := SeqFan.mem_nhds_apex_iff.mp hU
-        exact mem_atTop_sets.mpr ⟨f p, fun n hn ↦
-          hf (SeqFan.mem_basicNbhd_pt.mpr (hn.trans (hqn n)))⟩
+        exact ⟨_, hqs, (SeqFan.tendsto_pt_atTop_apex p).comp (tendsto_atTop_mono hqn tendsto_id)⟩
 
 /-- `SeqFan` fails `StrongAlpha4At` at `SeqFan.apex`. -/
 theorem SeqFan.not_strongAlpha4At_apex : ¬ StrongAlpha4At SeqFan SeqFan.apex := fun h ↦ by
