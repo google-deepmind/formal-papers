@@ -10,19 +10,17 @@ import Mathlib.Tactic.NormNum.Prime
 /-!
 # Explicit Short-Interval Prime Gaps of Dusart and Dudek–Cully-Hugill
 
-This module formalizes explicit short-interval prime-gap pillars of Dusart (2018) (combined with
-exhaustive prime-gap verification by Oliveira e Silva–Herzog–Pardi 2014 and Young–Potler 1989 on
-$[396738, 468991632)$) and Dudek–Cully-Hugill (2016, 2023), together with an unconditional
+This module formalizes explicit short-interval prime-gap pillars of Dusart (2010) and
+Dudek–Cully-Hugill (2016, 2023), together with an unconditional
 topological closed-to-half-open prime-gap transfer lemma, threshold and small-scale base-case
 witnesses, exact threshold- and coefficient-sharpness counterexamples (all proved under standard
 Lean axioms), and half-open, primes-between-cubes, and dyadic-threshold corollaries.
 
 ## Main results
 
-- `PaperLib.Nat.exists_prime_Ioc_of_exists_prime_Icc_continuous`: continuous closed-to-half-open
-  transfer principle upgrading $\exists p \in [x, f(x)]$ for all $x \ge X_0$ to
-  $\exists p \in (x, f(x)]$ for all $x \ge X_0$ once strict left inequality holds at the single
-  endpoint $X_0$ (proved under standard Lean axioms).
+- `PaperLib.Nat.exists_prime_Ioc_of_exists_prime_Icc_right`: local closed-to-half-open transfer
+  from right continuity and closed-interval witnesses arbitrarily close on the right. In particular
+  it needs no separately verified witness at the threshold.
 - `PaperLib.Nat.dusart_exists_prime_Ioc_at_threshold`,
   `PaperLib.Nat.not_dusart_exists_prime_Icc_at_396737`: strict witness $p = 396833$ at Dusart's
   threshold $x = 396738$ and exact integer sharpness counterexample at $x = 396737$ (proved under
@@ -47,13 +45,8 @@ Lean axioms), and half-open, primes-between-cubes, and dyadic-threshold corollar
 
 ## References
 
-- Pierre Dusart (2018), *Explicit estimates of some functions over primes*, Ramanujan J. 47,
-  no. 1, 139–154 (published online 2016, DOI 10.1007/s11139-016-9839-4), Proposition 5.4, p. 148.
-- Tomás Oliveira e Silva, Siegfried Herzog, and Silvio Pardi (2014), *Empirical verification of the
-  even Goldbach conjecture and computation of prime gaps up to $4 \cdot 10^{18}$*, Math. Comp.
-  83, no. 288, 2033–2060.
-- Jeff Young and Aaron Potler (1989), *First occurrence prime gaps*, Math. Comp. 52, no. 185,
-  221–224, Table 1.
+- Pierre Dusart (2010), *Estimates of Some Functions Over Primes without R.H.*,
+  arXiv:1002.0442, Proposition 6.8, p. 8.
 - Adrian W. Dudek (2016), *An explicit result for primes between cubes*, Funct. Approx. Comment.
   Math. 55, no. 2, 177–197 (DOI 10.7169/facm/2016.55.2.3).
 - Michaela Cully-Hugill (2023), *Primes between consecutive powers*, J. Number Theory 247,
@@ -64,9 +57,28 @@ Lean axioms), and half-open, primes-between-cubes, and dyadic-threshold corollar
 
 public section
 
+open Filter
+open scoped Topology
+
 /-! ### 1. Closed-to-Half-Open Transfer, Base Witnesses, and Sharpness (Standard Axioms) -/
 
 namespace PaperLib.Nat
+
+/-- Right continuity and prime witnesses in closed intervals arbitrarily close to `x` from
+the right imply a prime in `(x, f x]`; there is no separate endpoint condition. -/
+theorem exists_prime_Ioc_of_exists_prime_Icc_right {x : ℝ} {f : ℝ → ℝ}
+    (hf : ContinuousWithinAt f (Set.Ioi x) x)
+    (hIcc : ∃ᶠ y in 𝓝[>] x, ∃ p : ℕ, p.Prime ∧ y ≤ (p : ℝ) ∧ (p : ℝ) ≤ f y) :
+    ∃ p : ℕ, p.Prime ∧ x < (p : ℝ) ∧ (p : ℝ) ≤ f x := by
+  have hupper : ∀ᶠ y in 𝓝[>] x, f y < (⌊f x⌋ : ℝ) + 1 :=
+    hf.eventually (gt_mem_nhds (Int.lt_floor_add_one _))
+  have hright : ∀ᶠ y in 𝓝[>] x, x < y := self_mem_nhdsWithin
+  obtain ⟨y, ⟨p, hp, hyp, hpf⟩, hxy, hfy⟩ :=
+    (hIcc.and_eventually (hright.and hupper)).exists
+  have hp_lt : (p : ℤ) < ⌊f x⌋ + 1 := by exact_mod_cast hpf.trans_lt hfy
+  have hp_le : (p : ℝ) ≤ (⌊f x⌋ : ℝ) := by
+    exact_mod_cast (show (p : ℤ) ≤ ⌊f x⌋ by omega)
+  exact ⟨p, hp, lt_of_lt_of_le hxy hyp, hp_le.trans (Int.floor_le _)⟩
 
 /-- **Continuous closed-to-half-open short-interval prime transfer**: if $f : \mathbb{R} \to
 \mathbb{R}$ is continuous on $[X_0, \infty)$ with $x < f(x)$ for every $x \ge X_0$, there exists a
@@ -80,44 +92,13 @@ theorem exists_prime_Ioc_of_exists_prime_Icc_continuous {X₀ : ℝ} {f : ℝ �
     (hIcc : ∀ x : ℝ, X₀ ≤ x → ∃ p : ℕ, p.Prime ∧ x ≤ (p : ℝ) ∧ (p : ℝ) ≤ f x)
     {x : ℝ} (hx : X₀ ≤ x) :
     ∃ p : ℕ, p.Prime ∧ x < (p : ℝ) ∧ (p : ℝ) ≤ f x := by
-  rcases eq_or_lt_of_le hx with rfl | hx_gt
+  rcases eq_or_lt_of_le hx with rfl | hX
   · exact hX₀
-  · by_contra hno
-    push Not at hno
-    obtain ⟨p₁, _, _, hp₁_le⟩ := hIcc x hx
-    have hfx_nonneg : 0 ≤ f x := by
-      have hp₁_pos : (0 : ℝ) ≤ p₁ := Nat.cast_nonneg p₁
-      linarith [hp₁_pos, hp₁_le]
-    let hex := Nat.exists_infinite_primes (⌊f x⌋₊ + 1)
-    let q : ℕ := Nat.find hex
-    have hq_spec : ⌊f x⌋₊ + 1 ≤ q ∧ q.Prime := Nat.find_spec hex
-    have hfx_lt_q : f x < (q : ℝ) := by
-      have hfl : f x < (⌊f x⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one (f x)
-      have hle_q : (⌊f x⌋₊ : ℝ) + 1 ≤ (q : ℝ) := by exact_mod_cast hq_spec.1
-      linarith
-    obtain ⟨δ, hδ_pos, hδ⟩ :=
-      Metric.continuousWithinAt_iff.mp (hf_cont x hx) ((q : ℝ) - f x) (by linarith)
-    have hgap_pos : 0 < f x - x := sub_pos.mpr (hf_gt x hx)
-    set η : ℝ := min (δ / 2) ((f x - x) / 2)
-    have hη_pos : 0 < η := lt_min (half_pos hδ_pos) (half_pos hgap_pos)
-    have hη_lt_δ : η < δ := (min_le_left _ _).trans_lt (half_lt_self hδ_pos)
-    set y : ℝ := x + η
-    have hy_mem : y ∈ Set.Ici X₀ := Set.mem_Ici.mpr (by linarith)
-    have hdist : dist y x < δ := by
-      rw [Real.dist_eq, show y - x = η by ring, abs_of_pos hη_pos]
-      exact hη_lt_δ
-    have hfy_lt_q : f y < (q : ℝ) := by
-      have hfy_dist := hδ hy_mem hdist
-      rw [Real.dist_eq] at hfy_dist
-      linarith [(abs_lt.mp hfy_dist).2]
-    obtain ⟨p, hp, hy_le_p, hp_le_fy⟩ := hIcc y (by linarith)
-    have hx_lt_p : x < (p : ℝ) := by linarith
-    have hp_lt_q : p < q := by exact_mod_cast hp_le_fy.trans_lt hfy_lt_q
-    have hp_not_ge : ¬ ⌊f x⌋₊ + 1 ≤ p := fun h ↦ Nat.find_min hex hp_lt_q ⟨h, hp⟩
-    have hp_le_fl : p ≤ ⌊f x⌋₊ := by omega
-    have hp_le_fx : (p : ℝ) ≤ f x :=
-      (Nat.cast_le.mpr hp_le_fl).trans (Nat.floor_le hfx_nonneg)
-    exact (hno p hp hx_lt_p).not_ge hp_le_fx
+  · apply exists_prime_Ioc_of_exists_prime_Icc_right ((hf_cont x hX.le).mono
+      (fun _ hy ↦ (hX.trans hy).le))
+    apply Eventually.frequently
+    filter_upwards [Ioo_mem_nhdsGT (hf_gt x hX.le)] with y hy
+    exact hIcc y (hX.trans hy.1).le
 
 private lemma log_396738_le : Real.log 396738 ≤ 129 / 10 := by
   have he : (27182 / 10000 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
@@ -284,21 +265,8 @@ there exists a prime $p \in \mathbb{N}$ satisfying
   x \le p \le x \left(1 + \frac{1}{25 (\log x)^2}\right).
 \]
 
-Published justification (combining two peer-reviewed regimes):
-- For $x \ge 468\,991\,632$: P. Dusart (2018), *Explicit estimates of some functions over primes*,
-  Ramanujan J. 47, no. 1, 139–154 (DOI 10.1007/s11139-016-9839-4), Proposition 5.4 (p. 148)
-  establishes a prime $p \in \bigl(x, x\bigl(1 + \frac{1}{5000 (\log x)^2}\bigr)\bigr] \subseteq
-  \bigl[x, x\bigl(1 + \frac{1}{25 (\log x)^2}\bigr)\bigr]$.
-- For $396\,738 \le x < 468\,991\,632$: verified via the exhaustive prime-gap computations of
-  T. Oliveira e Silva, S. Herzog, and S. Pardi (2014), *Empirical verification of the even
-  Goldbach conjecture and computation of prime gaps up to $4 \cdot 10^{18}$*, Math. Comp. 83,
-  no. 288, 2033–2060, and J. Young and A. Potler (1989), *First occurrence prime gaps*,
-  Math. Comp. 52, no. 185, 221–224, Table 1, using monotonicity of
-  $x \mapsto \frac{x}{25 (\log x)^2}$ on $[396\,738, \infty)$: $p = 396\,833$ covers
-  $[396\,738, 396\,833]$ ($95 < 95.49$); gaps on $(396\,833, 492\,113]$ are at most $90 < 95.49$;
-  gaps on $(492\,113, 1\,349\,533]$ are at most $114 < 114.59$; gaps on
-  $(1\,349\,533, 2\,010\,733]$ are at most $132 < 270.9$; and gaps on $(2\,010\,733, 468\,991\,632)$
-  are at most $282 < 381.8$. -/
+This is the closed-interval weakening of Dusart (2010), arXiv:1002.0442, Proposition 6.8
+(p. 8), which already gives a strict lower bound throughout the stated range. -/
 megatheorem dusart_exists_prime_Icc {x : ℝ} (hx : 396738 ≤ x) :
     ∃ p : ℕ, p.Prime ∧ x ≤ (p : ℝ) ∧ (p : ℝ) ≤ x * (1 + 1 / (25 * (Real.log x) ^ 2))
 
@@ -343,14 +311,11 @@ theorem dusart_exists_prime_Ioc {x : ℝ} (hx : 396738 ≤ x) :
       ((continuousAt_id).mul (continuousAt_const.add
         (continuousAt_const.div
           (continuousAt_const.mul ((Real.continuousAt_log hu_ne).pow 2)) hden_ne)))
-  have hgt : ∀ u : ℝ, 396738 ≤ u → u < u * (1 + 1 / (25 * (Real.log u) ^ 2)) := by
-    intro u hu
-    have hu_pos : 0 < u := by linarith
-    have hlog_pos : 0 < Real.log u := Real.log_pos (by linarith)
-    have hfrac_pos : 0 < 1 / (25 * (Real.log u) ^ 2) := by positivity
-    nlinarith [hu_pos, hfrac_pos]
-  exact exists_prime_Ioc_of_exists_prime_Icc_continuous hcont hgt
-    dusart_exists_prime_Ioc_at_threshold (fun _ hu ↦ dusart_exists_prime_Icc hu) hx
+  apply exists_prime_Ioc_of_exists_prime_Icc_right ((hcont x hx).mono
+    (fun _ hy ↦ hx.trans (le_of_lt hy)))
+  apply Filter.Eventually.frequently
+  filter_upwards [self_mem_nhdsWithin] with y hy
+  exact dusart_exists_prime_Icc (hx.trans (le_of_lt hy))
 
 /-- Specialization of Dusart's half-open short-interval prime theorem to integers
 $N \ge 2^{2^5} = 2^{32}$. -/
