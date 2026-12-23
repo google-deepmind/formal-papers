@@ -6,6 +6,8 @@ import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
+import PaperLib.Meta.Linter.ForbidAxioms
+
 /-!
 # Choice-Free Cardinal Subtraction, Swallowing, and Finite Division
 
@@ -182,10 +184,10 @@ theorem Swallows.mono_right {A : Type u} {B₁ : Type v₁} {B₂ : Type v₂}
   exact swallows_iff_prod_nat.mpr ⟨φ.trans g⟩
 
 /-- Equivalence invariance of `Set.Swallows`. -/
+@[constructive_zf]
 theorem Swallows.congr {A₁ : Type u₁} {A₂ : Type u₂} {B₁ : Type v₁} {B₂ : Type v₂}
     (eA : A₁ ≃ A₂) (eB : B₁ ≃ B₂) : Swallows A₁ B₁ ↔ Swallows A₂ B₂ :=
-  ⟨fun h ↦ (h.mono_left eA.symm.toEmbedding).mono_right eB.toEmbedding,
-   fun h ↦ (h.mono_left eA.toEmbedding).mono_right eB.symm.toEmbedding⟩
+  (Equiv.embeddingCongr (Equiv.sumCongr eA eB) eB).nonempty_congr
 
 /-- Swallowing is closed under binary disjoint unions. -/
 theorem Swallows.sum {A₁ : Type u₁} {A₂ : Type u₂} {B : Type v}
@@ -196,6 +198,7 @@ theorem Swallows.sum {A₁ : Type u₁} {A₂ : Type u₂} {B : Type v}
     (Embedding.sumMap (Embedding.refl A₁) f₂)).trans f₁⟩
 
 /-- Swallowing is closed under finite indexed disjoint unions. -/
+@[constructive_zf]
 theorem Swallows.sigma_fin {n : ℕ} {A : Fin n → Type u} {B : Type v}
     (h : ∀ i, Swallows (A i) B) : Swallows ((i : Fin n) × A i) B := by
   induction n with
@@ -224,6 +227,7 @@ theorem Swallows.sigma_fin {n : ℕ} {A : Fin n → Type u} {B : Type v}
       ((h 0).sum (ih (fun j ↦ h j.succ)))
 
 /-- If $A \ll B$, then $n \times A \ll B$ for every $n \in \mathbb{N}$. -/
+@[constructive_zf]
 theorem Swallows.prod_fin {n : ℕ} {A : Type u} {B : Type v} (h : Swallows A B) :
     Swallows (Fin n × A) B := by
   have e : (Fin n × A) ≃ ((_ : Fin n) × A) := (Equiv.sigmaEquivProd (Fin n) A).symm
