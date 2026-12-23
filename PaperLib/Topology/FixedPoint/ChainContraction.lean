@@ -11,37 +11,38 @@ metric spaces `(X_j, d_j)_{j ≥ 0}` with controlled inclusion moduli
 `d_{j+1}(P x, P y) ≤ L_{j+1} d_j(x, y)`, following Bufetov and Zavolokin
 (*Regular and Chaotic Dynamics* 30:4 (2025), 566–581, Sections 1–2):
 
-1. **Decreasing chains of metric spaces**: `Metric.DecreasingChain` with canonical level metrics,
-   completeness instances, level inclusions `DecreasingChain.lift`, and product Lipschitz bounds
-   `DecreasingChain.dist_lift_le_prod`.
-2. **Chain contractions and tail rate series**: `Metric.IsChainContraction`, limsup criterion
-   `IsChainContraction.of_limsup_lt_one`, tail series `Metric.chainRateSeries`, uniform constant
-   `Metric.chainRateConst`, and factorial decay specialization `Metric.chainRateConst_factorial_le`.
-3. **Existence, uniqueness, and quantitative convergence**:
-   `IsChainContraction.existsUnique_fixedPt`, `IsChainContraction.fixedPt`,
-   `IsChainContraction.dist_fixedPt_iterate_le`, `IsChainContraction.tendsto_iteratePt`, and
-   `IsChainContraction.dist_fixedPt_iterate_factorial_le`.
-4. **Single-metric chain contractions and concrete witness**: `Metric.SingleMetricChainContraction`,
-   `Metric.existsUnique_fixedPt_of_singleMetricChain`,
-   `Metric.dist_iterate_fixedPt_le_of_singleMetricChain`, and the non-degenerate factorial interval
-   contraction `Metric.isChainContraction_rationalQuadraticContraction`.
+1. **Decreasing chains of metric spaces**: each `PaperLib.Metric.DecreasingChain.Level`
+   carries its own complete metric. The inclusions between levels have product Lipschitz bounds.
+2. **Chain contractions and tail rate series**: the limsup criterion implies eventual uniform
+   contractivity. The tail sums give a uniform error constant and a factorial decay estimate.
+3. **Existence, uniqueness, and quantitative convergence**: iterates converge in each fixed
+   level to the unique fixed point, with explicit distance estimates.
+4. **Single-metric chains and a concrete example**: a rational quadratic contraction acts on
+   nested intervals whose radii decay factorially.
 
 ## Main declarations
 
-- `Metric.DecreasingChain`, `Metric.DecreasingChain.Level`, `Metric.DecreasingChain.lift`,
-  `Metric.DecreasingChain.dist_lift_le_prod`.
-- `Metric.IsChainContraction`, `Metric.IsChainContraction.of_limsup_lt_one`,
-  `Metric.IsChainContraction.iteratePt`.
-- `Metric.chainRateSeries`, `Metric.chainRateConst`, `Metric.summable_chainRateSeries`,
-  `Metric.bddAbove_range_chainRateSeries`, `Metric.chainRateConst_factorial_le`.
-- `Metric.IsChainContraction.existsUnique_fixedPt`, `Metric.IsChainContraction.fixedPt`,
-  `Metric.IsChainContraction.dist_fixedPt_iterate_le`,
-  `Metric.IsChainContraction.tendsto_iteratePt`,
-  `Metric.IsChainContraction.dist_fixedPt_iterate_factorial_le`.
-- `Metric.SingleMetricChainContraction`, `Metric.existsUnique_fixedPt_of_singleMetricChain`,
-  `Metric.dist_iterate_fixedPt_le_of_singleMetricChain`.
-- `Metric.factorialIntervalChain`, `Metric.rationalQuadraticContraction`,
-  `Metric.isChainContraction_rationalQuadraticContraction`.
+- `PaperLib.Metric.DecreasingChain`, `PaperLib.Metric.DecreasingChain.Level`,
+  `PaperLib.Metric.DecreasingChain.lift`,
+  `PaperLib.Metric.DecreasingChain.dist_lift_le_prod`.
+- `PaperLib.Metric.DecreasingChain.Level.equivSubtype`,
+  `PaperLib.Metric.DecreasingChain.Level.dist_eq`, `PaperLib.Metric.DecreasingChain.Level.edist_eq`:
+  relate the level metric to the chosen metric on the underlying subtype.
+- `PaperLib.Metric.IsChainContraction`, `PaperLib.Metric.IsChainContraction.of_limsup_lt_one`,
+  `PaperLib.Metric.IsChainContraction.iteratePt`.
+- `PaperLib.Metric.chainRateSeries`, `PaperLib.Metric.chainRateConst`,
+  `PaperLib.Metric.summable_chainRateSeries`,
+  `PaperLib.Metric.bddAbove_range_chainRateSeries`, `PaperLib.Metric.chainRateConst_factorial_le`.
+- `PaperLib.Metric.IsChainContraction.existsUnique_fixedPt`,
+  `PaperLib.Metric.IsChainContraction.fixedPt`,
+  `PaperLib.Metric.IsChainContraction.dist_fixedPt_iterate_le`,
+  `PaperLib.Metric.IsChainContraction.tendsto_iteratePt`,
+  `PaperLib.Metric.IsChainContraction.dist_fixedPt_iterate_factorial_le`.
+- `PaperLib.Metric.SingleMetricChainContraction`,
+  `PaperLib.Metric.existsUnique_fixedPt_of_singleMetricChain`,
+  `PaperLib.Metric.dist_iterate_fixedPt_le_of_singleMetricChain`.
+- `PaperLib.Metric.factorialIntervalChain`, `PaperLib.Metric.rationalQuadraticContraction`,
+  `PaperLib.Metric.isChainContraction_rationalQuadraticContraction`.
 
 ## References
 
@@ -50,11 +51,11 @@ metric spaces `(X_j, d_j)_{j ≥ 0}` with controlled inclusion moduli
   under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
-open Filter Topology
+open Filter Topology Metric
 
-namespace Metric
+namespace PaperLib.Metric
 
 section DecreasingChain
 
@@ -106,8 +107,28 @@ def equivSubtype : C.Level j ≃ C.space j where
   left_inv _ := rfl
   right_inv _ := rfl
 
+/-- Forgetting the level wrapper preserves the point and its membership proof. -/
+@[simp]
+theorem equivSubtype_apply (x : C.Level j) :
+    equivSubtype x = (⟨x.val, x.property⟩ : C.space j) := by rfl
+
+/-- View a point of the subtype as a point of the corresponding level. -/
+@[simp]
+theorem equivSubtype_symm_apply (x : C.space j) :
+    equivSubtype.symm x = (⟨x.val, x.property⟩ : C.Level j) := by rfl
+
 instance : MetricSpace (C.Level j) :=
   MetricSpace.induced equivSubtype equivSubtype.injective (C.instMetric j)
+
+/-- Distances on a level use the chain's metric, independently of any ambient metric. -/
+theorem dist_eq (x y : C.Level j) :
+    dist x y = @dist (C.space j) (C.instMetric j).toDist (equivSubtype x) (equivSubtype y) := by
+  rfl
+
+/-- Extended distances on a level also use the chain's metric. -/
+theorem edist_eq (x y : C.Level j) :
+    edist x y = @edist (C.space j) (C.instMetric j).toEDist (equivSubtype x) (equivSubtype y) := by
+  rfl
 
 instance : CompleteSpace (C.Level j) := by
   let := C.instMetric j
@@ -133,13 +154,11 @@ def DecreasingChain.lift {X : Type*} (C : DecreasingChain X) {i j : ℕ} (h : i 
 
 @[simp]
 theorem DecreasingChain.lift_self {X : Type*} (C : DecreasingChain X) (j : ℕ) (x : C.Level j) :
-    C.lift le_rfl x = x :=
-  rfl
+    C.lift le_rfl x = x := by rfl
 
 @[simp]
 theorem DecreasingChain.coe_lift {X : Type*} (C : DecreasingChain X) {i j : ℕ} (h : i ≤ j)
-    (x : C.Level j) : ((C.lift h x : C.Level i) : X) = x :=
-  rfl
+    (x : C.Level j) : ((C.lift h x : C.Level i) : X) = x := by rfl
 
 /-- Iterated inclusion `C.Level n ↪ C.Level j` (`j ≤ n`) is Lipschitz with constant
 `∏ k ∈ Finset.Ico j n, C.scale (k + 1)`. -/
@@ -239,8 +258,7 @@ def IsChainContraction.iteratePt {X : Type*} {C : DecreasingChain X} {P : X → 
 @[simp]
 theorem IsChainContraction.coe_iteratePt {X : Type*} {C : DecreasingChain X} {P : X → X}
     {rate : ℕ → ℝ} (hP : IsChainContraction C P rate) {j n : ℕ} (h : j ≤ n) (x : X) :
-    ((hP.iteratePt h x : C.Level j) : X) = (P^[n]) x :=
-  rfl
+    ((hP.iteratePt h x : C.Level j) : X) = (P^[n]) x := by rfl
 
 end ChainContractionDef
 
@@ -254,6 +272,15 @@ noncomputable def chainRateSeries {X : Type*} (C : DecreasingChain X) (rate : �
 /-- Uniform supremum of the tail product series `chainRateSeries C rate n` over all `n : ℕ`. -/
 noncomputable def chainRateConst {X : Type*} (C : DecreasingChain X) (rate : ℕ → ℝ) : ℝ :=
   ⨆ n : ℕ, chainRateSeries C rate n
+
+/-- Expand the tail series into its sum of finite products. -/
+theorem chainRateSeries_def {X : Type*} (C : DecreasingChain X) (rate : ℕ → ℝ) (n : ℕ) :
+    chainRateSeries C rate n =
+      ∑' m : ℕ, ∏ k ∈ Finset.range m, C.scale (n + k + 1) * rate (n + k + 1) := by rfl
+
+/-- The uniform constant is the supremum over starting indices. -/
+theorem chainRateConst_def {X : Type*} (C : DecreasingChain X) (rate : ℕ → ℝ) :
+    chainRateConst C rate = ⨆ n : ℕ, chainRateSeries C rate n := by rfl
 
 private lemma step_term_nonneg {X : Type*} (C : DecreasingChain X) {rate : ℕ → ℝ}
     (hrate : ∀ j, 0 ≤ rate (j + 1)) (n m : ℕ) :
@@ -743,6 +770,27 @@ def SingleMetricChainContraction.toDecreasingChain {X : Type*} [MetricSpace X] [
   instComplete := fun n ↦ (hT.isClosed n).completeSpace_coe
   dist_le_scale_mul_dist := fun _ x y ↦ by change dist (x : X) y ≤ 1 * dist (x : X) y; simp
 
+section
+
+variable {X : Type*} [MetricSpace X] [CompleteSpace X] {H : ℕ → Set X} {T : X → X}
+  {κ : ℕ → ℝ} (hT : SingleMetricChainContraction H T κ)
+
+/-- The associated chain has the original level sets. -/
+@[simp]
+theorem SingleMetricChainContraction.toDecreasingChain_space (j : ℕ) :
+    hT.toDecreasingChain.space j = H j := by rfl
+
+/-- The inclusions in the associated chain have unit scale. -/
+@[simp]
+theorem SingleMetricChainContraction.toDecreasingChain_scale (j : ℕ) :
+    hT.toDecreasingChain.scale j = 1 := by rfl
+
+/-- Each level of a single-metric chain carries the ambient distance. -/
+theorem SingleMetricChainContraction.toDecreasingChain_dist {j : ℕ}
+    (x y : hT.toDecreasingChain.Level j) : dist x y = dist x.val y.val := by rfl
+
+end
+
 /-- Every `SingleMetricChainContraction` induces an `IsChainContraction` on
 `hT.toDecreasingChain` with capped rates `fun j ↦ min (κ (j - 1)) (κ 0)`. -/
 theorem SingleMetricChainContraction.isChainContraction {X : Type*} [MetricSpace X]
@@ -832,6 +880,28 @@ noncomputable def rationalQuadraticContraction (x : ℝ) : ℝ :=
 `rationalQuadraticContraction` on `factorialIntervalChain`. -/
 noncomputable def factorialIntervalRate (j : ℕ) : ℝ :=
   1 / ((j - 1).factorial : ℝ)
+
+/-- The positive levels of the factorial chain are closed intervals. -/
+@[simp]
+theorem factorialIntervalChain_space_succ (j : ℕ) :
+    factorialIntervalChain.space (j + 1) =
+      Set.Icc (-(1 / ((j + 1).factorial : ℝ))) (1 / ((j + 1).factorial : ℝ)) := by rfl
+
+/-- The factorial chain has unit inclusion scales. -/
+@[simp]
+theorem factorialIntervalChain_scale (j : ℕ) : factorialIntervalChain.scale j = 1 := by rfl
+
+/-- On each factorial interval the metric is the ordinary real distance. -/
+theorem factorialIntervalChain_dist {j : ℕ} (x y : factorialIntervalChain.Level j) :
+    dist x y = dist x.val y.val := by rfl
+
+/-- Evaluation of the rational quadratic map. -/
+theorem rationalQuadraticContraction_apply (x : ℝ) :
+    rationalQuadraticContraction x = x ^ 2 / (2 * (1 + x ^ 2)) := by rfl
+
+/-- Evaluation of the factorial rate, including the zeroth index. -/
+theorem factorialIntervalRate_apply (j : ℕ) :
+    factorialIntervalRate j = 1 / ((j - 1).factorial : ℝ) := by rfl
 
 private lemma rationalQuadraticContraction_sub (x y : ℝ) :
     rationalQuadraticContraction x - rationalQuadraticContraction y =
@@ -954,4 +1024,4 @@ theorem fixedPt_rationalQuadraticContraction_eq_zero :
 
 end Witness
 
-end Metric
+end PaperLib.Metric
