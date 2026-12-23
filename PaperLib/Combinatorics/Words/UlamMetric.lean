@@ -7,10 +7,16 @@ public import Mathlib.Topology.MetricSpace.Isometry
 /-!
 # The Ulam Metric and Isometric Hamming Embeddings
 
-This module formalizes the Ulam metric on duplicate-free words (`UlamString`) and on permutations
-(`PermUlam`) equipped with `MetricSpace` instances and isometric inclusions into `WithEditDist`,
-together with explicit factor-$2$ isometric embeddings of Hamming spaces and symmetric groups into
-the Ulam metric and the sharp length-$n$ impossibility theorem.
+Following Charikar, Geri, Kim and Kuszmaul, the distance on duplicate-free words (`UlamString`)
+is Levenshtein distance: an insertion, deletion, or substitution costs one.
+The one-line representation gives the same metric on permutations (`PermUlam`). This module also
+gives explicit maps that multiply Hamming distances by two and proves the sharp length bound.
+
+For permutations of the same $n$ symbols, Devlin and Douhovnikoff instead count the fewest
+distinct symbols deleted from both words to make them agree. Their distance is
+$n-\mathrm{LCS}$, formalized as `Equiv.Perm.delDist` in
+`PaperLib.Combinatorics.Words.DeletionDistance`. Counting insertions and deletions separately,
+without substitutions, would give $2(n-\mathrm{LCS})$. Neither convention defines this metric.
 
 ## Main declarations
 
@@ -27,7 +33,11 @@ the Ulam metric and the sharp length-$n$ impossibility theorem.
 
 ## References
 
-* Pat Devlin, Leo Douhovnikoff, *Diametric problem for permutations with the Ulam metric
+* M. Charikar, O. Geri, M. P. Kim and W. Kuszmaul, *On Estimating Edit Distance: Alignment,
+  Dimension Reduction, and Embeddings*, ICALP 2018, §2, p. 34:4 and §4.1, p. 34:10.
+  DOI: 10.4230/LIPIcs.ICALP.2018.34 (CC BY 3.0).
+* For the different symbol-deletion convention: Pat Devlin and Leo Douhovnikoff,
+  *Diametric problem for permutations with the Ulam metric
   (optimal anticodes)*, arXiv:2403.02276 (2024) (source licensed under CC BY 4.0).
 -/
 
@@ -94,7 +104,7 @@ namespace UlamString
 variable {α : Type*} [DecidableEq α]
 
 /-- The Ulam distance $\mathrm{UD}(u, v) \in \mathbb{R}$ on duplicate-free words over $\alpha$,
-defined as the restriction of `List.editDistReal` to `UlamString`. -/
+the restriction of unit-cost Levenshtein distance `List.editDistReal` to `UlamString`. -/
 def ulamDist (u v : UlamString α) : ℝ := List.editDistReal u.toList v.toList
 
 /-- Definitional unfolding of `UlamString.ulamDist`. -/

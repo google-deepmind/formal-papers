@@ -31,7 +31,8 @@ characterization of permutation deletion distance.
 - `Equiv.Perm.del`, `Equiv.Perm.del_eq_iff_forall_lt`, `Equiv.Perm.card_filter_del_eq`,
   `Equiv.Perm.delDist`, `Equiv.Perm.delDist_le_iff_exists_card_eq`,
   `Equiv.Perm.delDist_le_sub_one`, `Equiv.Perm.delDist_add_lcsLength_eq`,
-  `Equiv.Perm.delDist_mul_revPerm`: permutation deletion, order characterization, exact
+  `Equiv.Perm.ulamDist_mem_Icc_delDist`, `Equiv.Perm.delDist_mul_revPerm`: deletion distance, its
+  comparison with Levenshtein distance, order characterization, exact
   `Nat.descFactorial` cylinder counting, and diameter realization by `Fin.revPerm`.
 - `SimpleGraph.inversionGraph`, `SimpleGraph.card_edgeFinset_inversionGraph`,
   `SimpleGraph.orderDisagreementGraph`,
@@ -48,6 +49,12 @@ characterization of permutation deletion distance.
 
 ## References
 
+* M. Charikar, O. Geri, M. P. Kim and W. Kuszmaul, *On Estimating Edit Distance: Alignment,
+  Dimension Reduction, and Embeddings*, ICALP 2018, §2, p. 34:4 and §4.1, p. 34:10.
+  DOI: 10.4230/LIPIcs.ICALP.2018.34 (CC BY 3.0).
+* K. Cheng et al., *Streaming and Small Space Approximation Algorithms for Edit Distance and
+  Longest Common Subsequence*, ICALP 2021, §4, p. 54:9. DOI: 10.4230/LIPIcs.ICALP.2021.54
+  (CC BY 4.0).
 * Pat Devlin, Leo Douhovnikoff, *Diametric problem for permutations with the Ulam metric
   (optimal anticodes)*, arXiv:2403.02276 (2024) (source licensed under CC BY 4.0).
 -/
@@ -978,6 +985,46 @@ theorem delDist_add_lcsLength_eq {n : ℕ} (σ τ : Equiv.Perm (Fin n)) :
     exact ⟨fun _ ↦ ⟨τ.symm x, τ.apply_symm_apply x⟩, fun _ ↦ ⟨σ.symm x, σ.apply_symm_apply x⟩⟩
   rw [delDist_def]
   simpa using List.delDist_eq_length_sub_lcsLength_of_nodup_of_toFinset_eq hu hv hto
+
+private theorem editDist_lcsLength_bounds {α : Type*} [DecidableEq α] (u v : List α) :
+    u.length ≤ List.editDist u v + List.lcsLength u v ∧
+      List.editDist u v + 2 * List.lcsLength u v ≤ u.length + v.length := by
+  have mono {s t x y : List α} (hs : s.Sublist x) (ht : t.Sublist y) :
+      List.lcsLength s t ≤ List.lcsLength x y := by
+    rw [← List.length_lcs s t]
+    exact List.length_le_lcsLength_of_sublist ((List.lcs_sublist_left s t).trans hs)
+      ((List.lcs_sublist_right s t).trans ht)
+  induction u generalizing v with
+  | nil => simp
+  | cons a u ihu =>
+    induction v with
+    | nil => simp
+    | cons b v ihv =>
+      have hd := ihu v
+      have hl := ihu (b :: v)
+      have hl' := mono (List.sublist_cons_self a u) (List.Sublist.refl (b :: v))
+      have hr' := mono (List.Sublist.refl (a :: u)) (List.sublist_cons_self b v)
+      have hd' := mono (List.sublist_cons_self a u) (List.sublist_cons_self b v)
+      simp only [List.length_cons] at hl ihv ⊢
+      rw [List.editDist_cons_cons, List.lcsLength_cons_cons]
+      rw [List.lcsLength_cons_cons] at hl' hr' hd'
+      by_cases hab : a = b <;> simp only [hab, ↓reduceIte] at * <;> constructor <;> omega
+
+/-- On permutations of the same symbols, the Levenshtein distance lies between the symbol-deletion
+distance and twice that distance. Insertion/deletion distance is twice the deficit in longest
+common subsequence length (Cheng et al., §4); a substitution costs at most two such edits
+(Charikar et al., §4.1). For permutations, `delDist_add_lcsLength_eq` identifies the deficit. -/
+theorem ulamDist_mem_Icc_delDist {n : ℕ} (σ τ : Equiv.Perm (Fin n)) :
+    Equiv.Perm.ulamDist n σ τ ∈ Set.Icc (σ.delDist τ : ℝ) (2 * (σ.delDist τ : ℝ)) := by
+  have h := editDist_lcsLength_bounds ((List.finRange n).map σ) ((List.finRange n).map τ)
+  simp only [List.length_map, List.length_finRange] at h
+  have heq := delDist_add_lcsLength_eq σ τ
+  rw [Equiv.Perm.ulamDist_def, UlamString.ulamDist_apply, toList_toUlamString, toList_toUlamString]
+  have hn :
+      σ.delDist τ ≤ List.editDist ((List.finRange n).map σ) ((List.finRange n).map τ) ∧
+      List.editDist ((List.finRange n).map σ) ((List.finRange n).map τ) ≤ 2 * σ.delDist τ := by
+    omega
+  exact ⟨by exact_mod_cast hn.1, by exact_mod_cast hn.2⟩
 
 /-- **Diameter realization by reversal**: for `1 ≤ n`, reversing a permutation realizes the
 maximum deletion distance `n - 1`. -/
