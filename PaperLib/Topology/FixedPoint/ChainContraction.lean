@@ -12,7 +12,7 @@ metric spaces `(X_j, d_j)_{j ≥ 0}` with controlled inclusion moduli
 (*Regular and Chaotic Dynamics* 30:4 (2025), 566–581, Sections 1–2):
 
 1. **Decreasing chains of metric spaces**: `Metric.DecreasingChain` with canonical level metrics,
-   completeness instances, subtype lifts `DecreasingChain.lift`, and product Lipschitz bounds
+   completeness instances, level inclusions `DecreasingChain.lift`, and product Lipschitz bounds
    `DecreasingChain.dist_lift_le_prod`.
 2. **Chain contractions and tail rate series**: `Metric.IsChainContraction`, limsup criterion
    `IsChainContraction.of_limsup_lt_one`, tail series `Metric.chainRateSeries`, uniform constant
@@ -28,7 +28,7 @@ metric spaces `(X_j, d_j)_{j ≥ 0}` with controlled inclusion moduli
 
 ## Main declarations
 
-- `Metric.DecreasingChain`, `Metric.DecreasingChain.lift`,
+- `Metric.DecreasingChain`, `Metric.DecreasingChain.Level`, `Metric.DecreasingChain.lift`,
   `Metric.DecreasingChain.dist_lift_le_prod`.
 - `Metric.IsChainContraction`, `Metric.IsChainContraction.of_limsup_lt_one`,
   `Metric.IsChainContraction.iteratePt`.
@@ -84,13 +84,37 @@ structure DecreasingChain (X : Type*) where
         ⟨x.val, antitone (Nat.le_succ j) x.property⟩ ⟨y.val, antitone (Nat.le_succ j) y.property⟩ ≤
         scale (j + 1) * @dist (space (j + 1)) (instMetric (j + 1)).toDist x y
 
-/-- Canonical `MetricSpace` instance on level `C.space j` of a decreasing chain. -/
-instance {X : Type*} (C : DecreasingChain X) (j : ℕ) : MetricSpace (C.space j) :=
-  C.instMetric j
+/-- A point of level `j`, with the chain's metric rather than the subspace metric that
+`C.space j` inherits when the ambient type already has a metric. -/
+@[ext]
+structure DecreasingChain.Level {X : Type*} (C : DecreasingChain X) (j : ℕ) where
+  /-- The underlying point. -/
+  val : X
+  /-- The point belongs to the level set. -/
+  property : val ∈ C.space j
 
-/-- Canonical `CompleteSpace` instance on level `C.space j` of a decreasing chain. -/
-instance {X : Type*} (C : DecreasingChain X) (j : ℕ) : CompleteSpace (C.space j) :=
-  C.instComplete j
+namespace DecreasingChain.Level
+
+variable {X : Type*} {C : DecreasingChain X} {j : ℕ}
+
+instance : CoeOut (C.Level j) X := ⟨val⟩
+
+/-- Forget the level wrapper without changing the underlying point. -/
+def equivSubtype : C.Level j ≃ C.space j where
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+instance : MetricSpace (C.Level j) :=
+  MetricSpace.induced equivSubtype equivSubtype.injective (C.instMetric j)
+
+instance : CompleteSpace (C.Level j) := by
+  let := C.instMetric j
+  let e : C.Level j ≃ᵢ C.space j := ⟨equivSubtype, fun _ _ ↦ rfl⟩
+  exact e.completeSpace_iff.mpr (C.instComplete j)
+
+end DecreasingChain.Level
 
 /-- Every point of `X` belongs to the top level `C.space 0`. -/
 theorem DecreasingChain.mem_space_zero {X : Type*} (C : DecreasingChain X) (x : X) :
@@ -102,25 +126,25 @@ theorem DecreasingChain.mem_of_le {X : Type*} (C : DecreasingChain X) {i j : ℕ
     {x : X} (hx : x ∈ C.space j) : x ∈ C.space i :=
   C.antitone h hx
 
-/-- Canonical inclusion map `C.space j → C.space i` for `i ≤ j`. -/
+/-- Canonical inclusion map `C.Level j → C.Level i` for `i ≤ j`. -/
 def DecreasingChain.lift {X : Type*} (C : DecreasingChain X) {i j : ℕ} (h : i ≤ j)
-    (x : C.space j) : C.space i :=
+    (x : C.Level j) : C.Level i :=
   ⟨x.val, C.mem_of_le h x.property⟩
 
 @[simp]
-theorem DecreasingChain.lift_self {X : Type*} (C : DecreasingChain X) (j : ℕ) (x : C.space j) :
+theorem DecreasingChain.lift_self {X : Type*} (C : DecreasingChain X) (j : ℕ) (x : C.Level j) :
     C.lift le_rfl x = x :=
   rfl
 
 @[simp]
 theorem DecreasingChain.coe_lift {X : Type*} (C : DecreasingChain X) {i j : ℕ} (h : i ≤ j)
-    (x : C.space j) : ((C.lift h x : C.space i) : X) = x :=
+    (x : C.Level j) : ((C.lift h x : C.Level i) : X) = x :=
   rfl
 
-/-- Iterated inclusion `C.space n ↪ C.space j` (`j ≤ n`) is Lipschitz with constant
+/-- Iterated inclusion `C.Level n ↪ C.Level j` (`j ≤ n`) is Lipschitz with constant
 `∏ k ∈ Finset.Ico j n, C.scale (k + 1)`. -/
 theorem DecreasingChain.dist_lift_le_prod {X : Type*} (C : DecreasingChain X) {j n : ℕ}
-    (h : j ≤ n) (x y : C.space n) :
+    (h : j ≤ n) (x y : C.Level n) :
     dist (C.lift h x) (C.lift h y) ≤ (∏ k ∈ Finset.Ico j n, C.scale (k + 1)) * dist x y := by
   induction h with
   | refl => simp
@@ -129,7 +153,8 @@ theorem DecreasingChain.dist_lift_le_prod {X : Type*} (C : DecreasingChain X) {j
     have h2 : C.lift (Nat.le_succ_of_le hjm) y = C.lift hjm (C.lift (Nat.le_succ m) y) := rfl
     rw [h1, h2, Finset.prod_Ico_succ_top hjm, mul_assoc]
     exact (ih (C.lift (Nat.le_succ m) x) (C.lift (Nat.le_succ m) y)).trans
-      (mul_le_mul_of_nonneg_left (C.dist_le_scale_mul_dist m x y)
+      (mul_le_mul_of_nonneg_left (C.dist_le_scale_mul_dist m
+        (DecreasingChain.Level.equivSubtype x) (DecreasingChain.Level.equivSubtype y))
         (Finset.prod_nonneg fun k _ ↦ (C.scale_pos k).le))
 
 end DecreasingChain
@@ -146,10 +171,10 @@ structure IsChainContraction {X : Type*} (C : DecreasingChain X) (P : X → X)
   rate_pos : ∀ j, 0 < rate (j + 1)
   /-- Level-advancing invariance `P (C.space j) ⊆ C.space (j + 1)`. -/
   mapsTo : ∀ j, Set.MapsTo P (C.space j) (C.space (j + 1))
-  /-- Step-`j + 1` Lipschitz bound from `C.space j` into `C.space (j + 1)`. -/
+  /-- Step-`j + 1` Lipschitz bound from `C.Level j` into `C.Level (j + 1)`. -/
   dist_le :
-    ∀ j (x y : C.space j),
-      dist (⟨P x.val, mapsTo j x.property⟩ : C.space (j + 1)) ⟨P y.val, mapsTo j y.property⟩ ≤
+    ∀ j (x y : C.Level j),
+      dist (⟨P x.val, mapsTo j x.property⟩ : C.Level (j + 1)) ⟨P y.val, mapsTo j y.property⟩ ≤
         rate (j + 1) * dist x y
   /-- Eventual uniform contractivity `C.scale (j + 1) * rate (j + 1) ≤ r < 1`. -/
   eventually_scale_mul_rate_le :
@@ -180,8 +205,8 @@ theorem exists_scale_mul_rate_le_of_limsup_lt_one {X : Type*} (C : DecreasingCha
 theorem IsChainContraction.of_limsup_lt_one {X : Type*} {C : DecreasingChain X} {P : X → X}
     {rate : ℕ → ℝ} (hrate : ∀ j, 0 < rate (j + 1))
     (hmaps : ∀ j, Set.MapsTo P (C.space j) (C.space (j + 1)))
-    (hdist : ∀ j (x y : C.space j),
-      dist (⟨P x.val, hmaps j x.property⟩ : C.space (j + 1)) ⟨P y.val, hmaps j y.property⟩ ≤
+    (hdist : ∀ j (x y : C.Level j),
+      dist (⟨P x.val, hmaps j x.property⟩ : C.Level (j + 1)) ⟨P y.val, hmaps j y.property⟩ ≤
         rate (j + 1) * dist x y)
     (hlim :
       Filter.limsup (fun j ↦ ((C.scale (j + 1) * rate (j + 1) : ℝ) : EReal)) Filter.atTop < 1) :
@@ -205,16 +230,16 @@ theorem IsChainContraction.iterate_mem_space_of_le {X : Type*} {C : DecreasingCh
     (P^[n]) x ∈ C.space j :=
   C.mem_of_le h (hP.iterate_mem_space n x)
 
-/-- The `n`-th iterate `(P^[n]) x` viewed as an element of `C.space j` for `j ≤ n`. -/
+/-- The `n`-th iterate `(P^[n]) x` viewed as an element of `C.Level j` for `j ≤ n`. -/
 def IsChainContraction.iteratePt {X : Type*} {C : DecreasingChain X} {P : X → X}
     {rate : ℕ → ℝ} (hP : IsChainContraction C P rate) {j n : ℕ} (h : j ≤ n) (x : X) :
-    C.space j :=
+    C.Level j :=
   ⟨(P^[n]) x, hP.iterate_mem_space_of_le h x⟩
 
 @[simp]
 theorem IsChainContraction.coe_iteratePt {X : Type*} {C : DecreasingChain X} {P : X → X}
     {rate : ℕ → ℝ} (hP : IsChainContraction C P rate) {j n : ℕ} (h : j ≤ n) (x : X) :
-    ((hP.iteratePt h x : C.space j) : X) = (P^[n]) x :=
+    ((hP.iteratePt h x : C.Level j) : X) = (P^[n]) x :=
   rfl
 
 end ChainContractionDef
@@ -397,13 +422,13 @@ end TailSeries
 section FixedPoint
 
 private def iterateSub {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
-    (hP : IsChainContraction C P rate) (j : ℕ) : (m : ℕ) → C.space j → C.space (j + m)
+    (hP : IsChainContraction C P rate) (j : ℕ) : (m : ℕ) → C.Level j → C.Level (j + m)
   | 0, u => u
   | m + 1, u => ⟨P (iterateSub hP j m u).val, hP.mapsTo (j + m) (iterateSub hP j m u).property⟩
 
 private lemma coe_iterateSub {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
-    (hP : IsChainContraction C P rate) (j m : ℕ) (u : C.space j) :
-    ((iterateSub hP j m u : C.space (j + m)) : X) = (P^[m]) u.val := by
+    (hP : IsChainContraction C P rate) (j m : ℕ) (u : C.Level j) :
+    ((iterateSub hP j m u : C.Level (j + m)) : X) = (P^[m]) u.val := by
   induction m with
   | zero => rfl
   | succ m ih =>
@@ -411,7 +436,7 @@ private lemma coe_iterateSub {X : Type*} {C : DecreasingChain X} {P : X → X} {
     rw [ih, Function.iterate_succ_apply']
 
 private lemma dist_iterateSub_le {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
-    (hP : IsChainContraction C P rate) (j m : ℕ) (u v : C.space j) :
+    (hP : IsChainContraction C P rate) (j m : ℕ) (u v : C.Level j) :
     dist (iterateSub hP j m u) (iterateSub hP j m v) ≤
       (∏ k ∈ Finset.range m, rate (j + k + 1)) * dist u v := by
   induction m with
@@ -434,12 +459,12 @@ private lemma dist_iteratePt_add_succ_le {X : Type*} {C : DecreasingChain X} {P 
       C.lift (Nat.le_add_right j m) (iterateSub hP j m (hP.iteratePt (Nat.le_succ j) x)) := by
     ext
     change (P^[j + m + 1]) x =
-      ((iterateSub hP j m (hP.iteratePt (Nat.le_succ j) x) : C.space (j + m)) : X)
+      ((iterateSub hP j m (hP.iteratePt (Nat.le_succ j) x) : C.Level (j + m)) : X)
     rw [coe_iterateSub, show j + m + 1 = m + (j + 1) by omega, Function.iterate_add_apply]; rfl
   have hv : hP.iteratePt (by omega : j ≤ j + m) x =
       C.lift (Nat.le_add_right j m) (iterateSub hP j m (hP.iteratePt le_rfl x)) := by
     ext
-    change (P^[j + m]) x = ((iterateSub hP j m (hP.iteratePt le_rfl x) : C.space (j + m)) : X)
+    change (P^[j + m]) x = ((iterateSub hP j m (hP.iteratePt le_rfl x) : C.Level (j + m)) : X)
     rw [coe_iterateSub, show j + m = m + j by omega, Function.iterate_add_apply]; rfl
   rw [hu, hv]
   refine ((C.dist_lift_le_prod (Nat.le_add_right j m) _ _).trans
@@ -535,7 +560,7 @@ private lemma exists_fixedPt_and_tendsto_of_seed {X : Type*} {C : DecreasingChai
         ext m; simp [Nat.add_comm]] at hcomp
     exact tendsto_nhds_unique ((hcont.tendsto (z j)).comp (hz j)) hcomp
   have hfix : Function.IsFixedPt P (z 0).val := by
-    let phi : C.space 0 → C.space 1 := fun w ↦ ⟨P w.val, hP.mapsTo 0 w.property⟩
+    let phi : C.Level 0 → C.Level 1 := fun w ↦ ⟨P w.val, hP.mapsTo 0 w.property⟩
     have hphi_cont := (LipschitzWith.of_dist_le' (hP.dist_le 0)).continuous
     have h2 : Filter.Tendsto (fun m ↦ phi (hP.iteratePt (Nat.le_add_right 0 m) x))
         Filter.atTop (nhds (z 1)) := by
@@ -544,15 +569,15 @@ private lemma exists_fixedPt_and_tendsto_of_seed {X : Type*} {C : DecreasingChai
           ext m; change P ((P^[0 + m]) x) = (P^[1 + m]) x
           rw [Nat.zero_add, ← Function.iterate_succ_apply' P m x, Nat.add_comm]]
       exact hz 1
-    exact (congrArg Subtype.val
+    exact (congrArg DecreasingChain.Level.val
       (tendsto_nhds_unique ((hphi_cont.tendsto (z 0)).comp (hz 0)) h2)).trans
-      (congrArg Subtype.val (hcompat 1))
+      (congrArg DecreasingChain.Level.val (hcompat 1))
   refine ⟨(z 0).val, hfix, fun j ↦ ?_⟩
   have hmem : (z 0).val ∈ C.space j := by
-    rw [← congrArg Subtype.val (hcompat j)]; exact (z j).property
+    rw [← congrArg DecreasingChain.Level.val (hcompat j)]; exact (z j).property
   refine ⟨hmem, ?_⟩
-  rw [show (⟨(z 0).val, hmem⟩ : C.space j) = z j from
-    Subtype.ext (congrArg Subtype.val (hcompat j)).symm]
+  rw [show (⟨(z 0).val, hmem⟩ : C.Level j) = z j from
+    DecreasingChain.Level.ext (congrArg DecreasingChain.Level.val (hcompat j)).symm]
   exact hz j
 
 private lemma isFixedPt_mem_space {X : Type*} {C : DecreasingChain X} {P : X → X}
@@ -563,8 +588,8 @@ private lemma isFixedPt_mem_space {X : Type*} {C : DecreasingChain X} {P : X →
 private lemma eq_of_isFixedPt {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
     (hP : IsChainContraction C P rate) {y₁ y₂ : X} (hy₁ : Function.IsFixedPt P y₁)
     (hy₂ : Function.IsFixedPt P y₂) : y₁ = y₂ := by
-  let w₁ : ∀ j : ℕ, C.space j := fun j ↦ ⟨y₁, isFixedPt_mem_space hP hy₁ j⟩
-  let w₂ : ∀ j : ℕ, C.space j := fun j ↦ ⟨y₂, isFixedPt_mem_space hP hy₂ j⟩
+  let w₁ : ∀ j : ℕ, C.Level j := fun j ↦ ⟨y₁, isFixedPt_mem_space hP hy₁ j⟩
+  let w₂ : ∀ j : ℕ, C.Level j := fun j ↦ ⟨y₂, isFixedPt_mem_space hP hy₂ j⟩
   have hdist_n :
       ∀ n : ℕ, dist (w₁ n) (w₂ n) ≤ (∏ k ∈ Finset.range n, rate (k + 1)) * dist (w₁ 0) (w₂ 0) := by
     intro n; induction n with
@@ -572,10 +597,10 @@ private lemma eq_of_isFixedPt {X : Type*} {C : DecreasingChain X} {P : X → X} 
     | succ n ih =>
       rw [Finset.prod_range_succ, mul_comm _ (rate (n + 1)), mul_assoc]
       have hle := hP.dist_le n (w₁ n) (w₂ n)
-      rw [show (⟨P (w₁ n).val, hP.mapsTo n (w₁ n).property⟩ : C.space (n + 1)) = w₁ (n + 1) from
-        Subtype.ext hy₁,
-        show (⟨P (w₂ n).val, hP.mapsTo n (w₂ n).property⟩ : C.space (n + 1)) = w₂ (n + 1) from
-        Subtype.ext hy₂] at hle
+      rw [show (⟨P (w₁ n).val, hP.mapsTo n (w₁ n).property⟩ : C.Level (n + 1)) = w₁ (n + 1) from
+        DecreasingChain.Level.ext hy₁,
+        show (⟨P (w₂ n).val, hP.mapsTo n (w₂ n).property⟩ : C.Level (n + 1)) = w₂ (n + 1) from
+        DecreasingChain.Level.ext hy₂] at hle
       exact hle.trans (mul_le_mul_of_nonneg_left ih (hP.rate_pos n).le)
   have hdist_zero : ∀ n : ℕ, dist (w₁ 0) (w₂ 0) ≤
       (∏ k ∈ Finset.Ico 0 n, C.scale (k + 1) * rate (k + 1)) * dist (w₁ 0) (w₂ 0) := by
@@ -590,7 +615,7 @@ private lemma eq_of_isFixedPt {X : Type*} {C : DecreasingChain X} {P : X → X} 
     simpa using
       (tendsto_prod_Ico_scale_mul_rate hP.rate_pos hP.eventually_scale_mul_rate_le 0).mul_const
         (dist (w₁ 0) (w₂ 0))
-  exact congrArg Subtype.val
+  exact congrArg DecreasingChain.Level.val
     (dist_le_zero.mp (le_of_tendsto_of_tendsto' tendsto_const_nhds htend hdist_zero))
 
 /-- Existence and uniqueness of the fixed point of a chain contraction `hP` on a nonempty space
@@ -632,7 +657,7 @@ theorem IsChainContraction.fixedPt_mem_iInter {X : Type*} [Nonempty X] {C : Decr
   Set.mem_iInter.mpr hP.fixedPt_mem_space
 
 /-- Convergence of the iterates `hP.iteratePt (Nat.le_add_left j n) x` to `hP.fixedPt` in
-`C.space j` for every initial point `x : X` and every level `j : ℕ`. -/
+`C.Level j` for every initial point `x : X` and every level `j : ℕ`. -/
 theorem IsChainContraction.tendsto_iteratePt {X : Type*} [Nonempty X] {C : DecreasingChain X}
     {P : X → X} {rate : ℕ → ℝ} (hP : IsChainContraction C P rate) (x : X) (j : ℕ) :
     Filter.Tendsto (fun n ↦ hP.iteratePt (Nat.le_add_left j n) x)
@@ -641,8 +666,8 @@ theorem IsChainContraction.tendsto_iteratePt {X : Type*} [Nonempty X] {C : Decre
   obtain ⟨hx, ht⟩ := hconv j
   rw [show (fun n ↦ hP.iteratePt (Nat.le_add_left j n) x) =
     fun n ↦ hP.iteratePt (Nat.le_add_right j n) x by ext n; simp [Nat.add_comm],
-    ← show (⟨x_inf, hx⟩ : C.space j) = ⟨hP.fixedPt, hP.fixedPt_mem_space j⟩ from
-      Subtype.ext (hP.eq_fixedPt_of_isFixedPt hfix)]
+    ← show (⟨x_inf, hx⟩ : C.Level j) = ⟨hP.fixedPt, hP.fixedPt_mem_space j⟩ from
+      DecreasingChain.Level.ext (hP.eq_fixedPt_of_isFixedPt hfix)]
   exact ht
 
 /-- Quantitative error estimate at level `j` between the unique fixed point `hP.fixedPt` and the
@@ -650,7 +675,7 @@ theorem IsChainContraction.tendsto_iteratePt {X : Type*} [Nonempty X] {C : Decre
 theorem IsChainContraction.dist_fixedPt_iterate_le {X : Type*} [Nonempty X]
     {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ} (hP : IsChainContraction C P rate)
     (x : X) {j n : ℕ} (hjn : j ≤ n) :
-    dist (⟨hP.fixedPt, hP.fixedPt_mem_space j⟩ : C.space j) (hP.iteratePt hjn x) ≤
+    dist (⟨hP.fixedPt, hP.fixedPt_mem_space j⟩ : C.Level j) (hP.iteratePt hjn x) ≤
       chainRateConst C rate * (∏ k ∈ Finset.Ico j n, C.scale (k + 1) * rate (k + 1)) *
         dist (hP.iteratePt (Nat.le_succ j) x) (hP.iteratePt le_rfl x) := by
   obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le hjn
@@ -672,7 +697,7 @@ theorem IsChainContraction.dist_fixedPt_iterate_factorial_le {X : Type*} [Nonemp
     {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ} (hP : IsChainContraction C P rate)
     {α L : ℝ} (hscale : ∀ j, C.scale (j + 1) = α) (hrate : ∀ j, rate (j + 1) = L / (j + 1))
     (hα : 0 < α) (hL : 0 ≤ L) (x : X) (n : ℕ) :
-    dist (⟨hP.fixedPt, hP.fixedPt_mem_space 0⟩ : C.space 0) (hP.iteratePt (Nat.zero_le n) x) ≤
+    dist (⟨hP.fixedPt, hP.fixedPt_mem_space 0⟩ : C.Level 0) (hP.iteratePt (Nat.zero_le n) x) ≤
       Real.exp (α * L) * ((α * L) ^ n / (n.factorial : ℝ)) *
         dist (hP.iteratePt (Nat.zero_le 1) x) (hP.iteratePt le_rfl x) := by
   have hbase := hP.dist_fixedPt_iterate_le x (Nat.zero_le n)
