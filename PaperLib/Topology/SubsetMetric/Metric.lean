@@ -30,8 +30,8 @@ non-metric singleton and incompleteness witnesses.
   cardinality stabilization of Cauchy sequences.
 - `Metric.completeSpace_subsetMetricSpace_of_discrete`, `Metric.SubsetSpace.instCompleteSpace`:
   completeness of `Finset X` under `[DiscreteTopology X] [CompleteSpace X]` when `∀ y, 0 < M y`.
-- `Metric.completeSpace_subsetMetricSpace_iff`: the converse using the singleton stratum and
-  two-point collisions at non-isolated points.
+- `PaperLib.Topology.SubsetMetric.completeSpace_subsetMetricSpace_iff`: the converse using the
+  singleton stratum and two-point collisions at non-isolated points.
 - `Metric.unit_zeroWeight_not_definite`, `Metric.supDistWeight_unitInterval`,
   `Metric.not_completeSpace_subsetMetricSpace_unitInterval`,
   `Metric.not_completeSpace_subsetMetricSpace_recipNat`: singleton non-definiteness and
@@ -172,7 +172,7 @@ theorem exists_pos_le_of_forall_pos {M : X → ℝ} (hM : IsSubsetWeight M)
   · exact exists_pos_le_of_nontrivial hM
 
 /-- Different cardinalities cost at least the uniform lower bound on weights. -/
-theorem le_subsetDist_of_card_ne {M : X → ℝ} (hM : IsSubsetWeight M) {C : ℝ}
+private theorem le_subsetDist_of_card_ne {M : X → ℝ} (hM : IsSubsetWeight M) {C : ℝ}
     (hCle : ∀ y : X, C ≤ M y) {A B : Finset X} (hne : A.card ≠ B.card) :
     C ≤ subsetDist M A B := by
   classical
@@ -335,7 +335,7 @@ private theorem card_eq_of_subset_limit {M : X → ℝ} (hM : IsSubsetWeight M)
 
 /-- A convergent sequence in the singleton stratum cannot leave it. In particular, if the
 finite-subset metric is complete then the original metric is complete. -/
-theorem completeSpace_of_completeSpace_subsetMetricSpace {M : X → ℝ} (hM : IsSubsetWeight M)
+private theorem completeSpace_of_completeSpace_subsetMetricSpace {M : X → ℝ} (hM : IsSubsetWeight M)
     (hpos : ∀ y : X, 0 < M y)
     (hc : @CompleteSpace (Finset X) (subsetMetricSpace hM hpos).toUniformSpace) :
     CompleteSpace X := by
@@ -411,6 +411,23 @@ private theorem not_completeSpace_of_collision {M : X → ℝ} (hM : IsSubsetWei
     rw [hz] at hzy
     linarith [dist_triangle y (u n) a]
 
+/-- Complete metric space instance on `SubsetSpace M` when `X` is discrete and complete and
+`M` is strictly positive everywhere. -/
+noncomputable instance SubsetSpace.instCompleteSpace [DiscreteTopology X] [CompleteSpace X]
+    (M : X → ℝ) [hM : Fact (IsSubsetWeight M)] [hpos : Fact (∀ y : X, 0 < M y)] :
+    CompleteSpace (SubsetSpace M) :=
+  completeSpace_subsetMetricSpace_of_discrete hM.out hpos.out
+
+end Completeness
+
+end Metric
+
+namespace PaperLib.Topology.SubsetMetric
+
+open Metric
+
+variable {X : Type*} [MetricSpace X]
+
 /-- Exact completeness criterion for the strictly positive subset metric. Discreteness is
 topological; no positive uniform separation of distinct points of `X` is assumed. This
 strengthens the sufficient direction and the collision example in Remark 3 of Castro et al.
@@ -436,18 +453,15 @@ theorem completeSpace_subsetMetricSpace_iff {M : X → ℝ} (hM : IsSubsetWeight
   · rintro ⟨_, _⟩
     exact completeSpace_subsetMetricSpace_of_discrete hM hpos
 
-/-- Complete metric space instance on `SubsetSpace M` when `X` is discrete and complete and
-`M` is strictly positive everywhere. -/
-noncomputable instance SubsetSpace.instCompleteSpace [DiscreteTopology X] [CompleteSpace X]
-    (M : X → ℝ) [hM : Fact (IsSubsetWeight M)] [hpos : Fact (∀ y : X, 0 < M y)] :
-    CompleteSpace (SubsetSpace M) :=
-  completeSpace_subsetMetricSpace_of_discrete hM.out hpos.out
+end PaperLib.Topology.SubsetMetric
 
-end Completeness
+namespace Metric
 
 /-! ### Non-Metric Singleton and Incompleteness Witnesses -/
 
 section Witnesses
+
+open PaperLib.Topology.SubsetMetric
 
 private lemma tendsto_inv_nat_add_one :
     Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
