@@ -38,7 +38,9 @@ factorization and hypothesis-sharpness counterexamples under standard Lean axiom
    $y^2 + x = q^\alpha$, and $2 y^2 = q^\alpha + 1$, yielding the unconditional equivalence
    $x^2 + 7 = y^4 \iff x = 3 \wedge y = 2$ over $\mathbb{N}$; four sharpness families/witnesses
    show that none of $1 \le x$, $q \nmid x$, $3 \le k$, or $q < 100$ can be omitted (and $q \ne 2$
-   is sharp in the quartic factorization).
+   is sharp in the quartic factorization). The same factorization applies to arbitrary square
+   targets and certifies every solution with odd $q<100$, $\alpha=1$, and even $k\ge 4$ without
+   using the full classification.
 3. **Canonical megatheorem pillar**: `PaperLib.Nat.bennett_siksek_prime_power_gap`.
 4. **Standard `@[megatheorem_corollary]` consequences over $\mathbb{N}$ and $\mathbb{Z}$**:
    complete table-membership equivalences (`PaperLib.Nat.mem_bennettSiksekTable_iff_exists_sol`,
@@ -63,7 +65,9 @@ factorization and hypothesis-sharpness counterexamples under standard Lean axiom
   `PaperLib.Nat.pow_mem_bennettSiksekPowerValues`,
   `PaperLib.Nat.eq_explicit_bennettSiksekPowerValues`, `PaperLib.Nat.card_bennettSiksekPowerValues`,
   `PaperLib.Nat.forall_mem_bennettSiksekTable_exists_sol`
-* `PaperLib.Nat.sq_eq_add_one_of_sq_add_prime_pow_eq_pow_four`,
+* `PaperLib.Nat.eq_add_one_of_sq_add_prime_pow_eq_sq`,
+  `PaperLib.Nat.sq_add_prime_eq_pow_even_iff`,
+  `PaperLib.Nat.sq_eq_add_one_of_sq_add_prime_pow_eq_pow_four`,
   `PaperLib.Nat.sq_add_seven_eq_pow_four_iff`,
   `PaperLib.Nat.sharpness_quartic_prime_power_gap_two`,
   `PaperLib.Nat.sharpness_prime_power_gap_zero_sq`,
@@ -351,45 +355,37 @@ theorem forall_mem_bennettSiksekTable_exists_sol :
 
 /-! ### 2. Unconditional Base Cases and Hypothesis-Sharpness Counterexamples -/
 
-/-- **Unconditional $k = 4$ factorization for odd primes**: for any odd prime $q$ ($q$ prime with
-$q \ne 2$), $x \ge 1$ with $q \nmid x$, and $\alpha \ge 1$, if $x^2 + q^\alpha = y^4$, then
-$y^2 = x + 1$, $y^2 + x = q^\alpha$, and $2 y^2 = q^\alpha + 1$. -/
-theorem sq_eq_add_one_of_sq_add_prime_pow_eq_pow_four
-    {x y q α : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hx : 1 ≤ x)
-    (hndvd : ¬ q ∣ x) (hα : 1 ≤ α) (heq : x ^ 2 + q ^ α = y ^ 4) :
-    y ^ 2 = x + 1 ∧ y ^ 2 + x = q ^ α ∧ 2 * y ^ 2 = q ^ α + 1 := by
-  have hqa_gt_one : 1 < q ^ α := Nat.one_lt_pow (by omega) hq.one_lt
-  have hx_lt_y2 : x < y ^ 2 := by
-    by_contra hle
-    have hy4_le : y ^ 4 ≤ x ^ 2 := by
-      calc
-        y ^ 4 = (y ^ 2) ^ 2 := by ring
-        _ ≤ x ^ 2 := Nat.pow_le_pow_left (by omega) 2
+/-- If the difference of two squares is a positive power of an odd prime not dividing
+the smaller base, the two bases are consecutive. In particular this applies to
+$z = y^m$ for *every* even exponent $k=2m$, not just to quartics. -/
+theorem eq_add_one_of_sq_add_prime_pow_eq_sq
+    {x z q α : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hx : 1 ≤ x)
+    (hndvd : ¬ q ∣ x) (hα : 1 ≤ α) (heq : x ^ 2 + q ^ α = z ^ 2) :
+    z = x + 1 ∧ z + x = q ^ α := by
+  have hqa : 1 < q ^ α := Nat.one_lt_pow (by omega) hq.one_lt
+  have hxz : x < z := by
+    by_contra! h
+    have := Nat.pow_le_pow_left h 2
     omega
-  have hfac : (y ^ 2 - x) * (y ^ 2 + x) = q ^ α := by
-    obtain ⟨d, hd⟩ := Nat.le.dest (Nat.le_of_lt hx_lt_y2)
-    have hsub : y ^ 2 - x = d := by omega
-    have hsum : x ^ 2 + d * (y ^ 2 + x) = x ^ 2 + q ^ α := by
-      calc
-        x ^ 2 + d * (y ^ 2 + x) = (x + d) ^ 2 := by rw [← hd]; ring
-        _ = (y ^ 2) ^ 2 := by rw [hd]
-        _ = y ^ 4 := by ring
-        _ = x ^ 2 + q ^ α := heq.symm
-    rw [hsub]
-    exact Nat.add_left_cancel hsum
-  obtain ⟨i, _, hi⟩ := (Nat.dvd_prime_pow hq).mp ⟨y ^ 2 + x, hfac.symm⟩
-  obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow hq).mp ⟨y ^ 2 - x, by rw [mul_comm, hfac]⟩
+  have hfac : (z - x) * (z + x) = q ^ α := by
+    obtain ⟨d, hd⟩ := Nat.le.dest hxz.le
+    have hsum : x ^ 2 + (z - x) * (z + x) = z ^ 2 := by
+      rw [← hd, Nat.add_sub_cancel_left]
+      ring
+    omega
+  obtain ⟨i, _, hi⟩ := (Nat.dvd_prime_pow hq).mp ⟨z + x, hfac.symm⟩
+  obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow hq).mp ⟨z - x, by rw [mul_comm, hfac]⟩
   have hij_zero : i = 0 ∨ j = 0 := by
     by_contra hboth
     push Not at hboth
-    have hq_u : q ∣ y ^ 2 - x := by
+    have hq_u : q ∣ z - x := by
       rw [hi]
       exact dvd_pow_self q hboth.1
-    have hq_v : q ∣ y ^ 2 + x := by
+    have hq_v : q ∣ z + x := by
       rw [hj]
       exact dvd_pow_self q hboth.2
     have hq_2x : q ∣ 2 * x := by
-      have hsub : (y ^ 2 + x) - (y ^ 2 - x) = 2 * x := by omega
+      have hsub : (z + x) - (z - x) = 2 * x := by omega
       exact hsub ▸ Nat.dvd_sub hq_v hq_u
     rcases hq.dvd_mul.mp hq_2x with hq_two | hq_x
     · rcases Nat.prime_two.eq_one_or_self_of_dvd q hq_two with rfl | rfl
@@ -402,10 +398,67 @@ theorem sq_eq_add_one_of_sq_add_prime_pow_eq_pow_four
     · exfalso
       rw [hj0, pow_zero] at hj
       omega
-  have hu1 : y ^ 2 - x = 1 := by rw [hi, hi0, pow_zero]
-  have hy2 : y ^ 2 = x + 1 := by omega
-  have hv_eq : y ^ 2 + x = q ^ α := by rw [hu1, one_mul] at hfac; exact hfac
-  exact ⟨hy2, hv_eq, by omega⟩
+  have hu1 : z - x = 1 := by rw [hi, hi0, pow_zero]
+  exact ⟨by omega, by simpa [hu1] using hfac⟩
+
+/-- **Unconditional $k = 4$ factorization for odd primes**: for any odd prime $q$ ($q$ prime with
+$q \ne 2$), $x \ge 1$ with $q \nmid x$, and $\alpha \ge 1$, if $x^2 + q^\alpha = y^4$, then
+$y^2 = x + 1$, $y^2 + x = q^\alpha$, and $2 y^2 = q^\alpha + 1$. -/
+theorem sq_eq_add_one_of_sq_add_prime_pow_eq_pow_four
+    {x y q α : ℕ} (hq : q.Prime) (hq2 : q ≠ 2) (hx : 1 ≤ x)
+    (hndvd : ¬ q ∣ x) (hα : 1 ≤ α) (heq : x ^ 2 + q ^ α = y ^ 4) :
+    y ^ 2 = x + 1 ∧ y ^ 2 + x = q ^ α ∧ 2 * y ^ 2 = q ^ α + 1 := by
+  have ⟨h₁, h₂⟩ := eq_add_one_of_sq_add_prime_pow_eq_sq hq hq2 hx hndvd hα
+    (show x ^ 2 + q ^ α = (y ^ 2) ^ 2 by rw [heq, ← pow_mul])
+  exact ⟨h₁, h₂, by omega⟩
+
+set_option maxRecDepth 4096 in
+/-- Bennett–Siksek, Theorem 1, for a single odd prime summand and an even exponent.
+The square factorization forces $y^{k/2}=x+1=(q+1)/2\le 50$, so this entire slice
+of the table can be proved without the prime-power gap megatheorem. -/
+theorem sq_add_prime_eq_pow_even_iff {x y q k : ℕ} (hq : q.Prime) (hq2 : q ≠ 2)
+    (hq100 : q < 100) (hx : 1 ≤ x) (hndvd : ¬ q ∣ x) (hk : 3 ≤ k) (heven : 2 ∣ k) :
+    x ^ 2 + q = y ^ k ↔ x + 1 = y ^ (k / 2) ∧ (q, 1, y, k) ∈ bennettSiksekTable := by
+  obtain ⟨m, rfl⟩ := heven
+  rw [two_mul] at hk ⊢
+  have hdiv : (m + m) / 2 = m := by omega
+  rw [hdiv]
+  have split {t : ℕ} (ht : 1 ≤ t) (htq : ¬ q ∣ t) (h : t ^ 2 + q = y ^ (m + m)) :
+      y ^ m = t + 1 ∧ y ^ m + t = q := by
+    have hs : t ^ 2 + q ^ 1 = (y ^ m) ^ 2 := by
+      simpa only [pow_one, pow_add, pow_two] using h
+    simpa only [pow_one] using eq_add_one_of_sq_add_prime_pow_eq_sq hq hq2 ht htq (by decide) hs
+  constructor
+  · intro h
+    obtain ⟨hz, hqz⟩ := split hx hndvd h
+    have hz50 : y ^ m ≤ 50 := by omega
+    have hy : 2 ≤ y := by
+      by_contra! hle
+      have := Nat.pow_le_pow_left (show y ≤ 1 by omega) m
+      rw [one_pow] at this
+      omega
+    have hy8 : y < 8 := by
+      by_contra! h8
+      have h64 : 8 ^ 2 ≤ y ^ m := (Nat.pow_le_pow_left h8 2).trans
+        (Nat.pow_le_pow_right (by omega) (show 2 ≤ m by omega))
+      omega
+    have hm6 : m < 6 := by
+      by_contra! h6
+      have h64 : 2 ^ 6 ≤ y ^ m := (Nat.pow_le_pow_left hy 6).trans
+        (Nat.pow_le_pow_right (by omega) h6)
+      omega
+    have cert : ∀ (v : Fin 8) (j : Fin 6), 2 ≤ v.val → 2 ≤ j.val →
+        let q' := 2 * v.val ^ j.val - 1
+        q' < 100 → q'.Prime → (q', 1, v.val, j.val + j.val) ∈ bennettSiksekTable := by decide
+    have hq' : 2 * y ^ m - 1 = q := by omega
+    refine ⟨hz.symm, ?_⟩
+    simpa only [hq'] using cert ⟨y, hy8⟩ ⟨m, hm6⟩ hy (show 2 ≤ m by omega)
+      (by simpa only [hq']) (by simpa only [hq'])
+  · rintro ⟨hxz, ht⟩
+    obtain ⟨t, ht₁, htq, htEq⟩ := (forall_mem_bennettSiksekTable_exists_sol _ ht).2.2.2.2.2
+    rw [pow_one] at htEq
+    have ht' := (split ht₁ htq htEq).1
+    rwa [show x = t by omega]
 
 /-- **Unconditional quartic base case $x^2 + 7 = y^4$**: over $\mathbb{N}$, the equation
 $x^2 + 7 = y^4$ holds if and only if $x = 3$ and $y = 2$. -/
