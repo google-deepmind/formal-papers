@@ -10,7 +10,8 @@ public import Mathlib.Topology.MetricSpace.Isometry
 Following Charikar, Geri, Kim and Kuszmaul, the distance on duplicate-free words (`UlamString`)
 is Levenshtein distance: an insertion, deletion, or substitution costs one.
 The one-line representation gives the same metric on permutations (`PermUlam`). This module also
-gives explicit maps that multiply Hamming distances by two and proves the sharp length bound.
+gives explicit maps that multiply Hamming distances by two and proves that length at most
+$n$ is impossible for $n \ge 1$.
 
 For permutations of the same $n$ symbols, Devlin and Douhovnikoff instead count the fewest
 distinct symbols deleted from both words to make them agree. Their distance is
