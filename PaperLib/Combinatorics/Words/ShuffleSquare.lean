@@ -23,7 +23,7 @@ import Mathlib.Data.List.Sublists
 
 This module develops the foundational combinatorics of shuffle squares, twins in words, deletion
 distance, and cutting distance over arbitrary alphabets under standard Lean axioms, together with
-canonical `Prop` formulations of the open enumeration, extremal deletion-distance, and
+canonical `Prop` formulations of the enumeration, extremal deletion-distance, and
 cutting-distance conjectures from the combinatorics-on-words literature.
 
 ## Main declarations
@@ -44,10 +44,11 @@ cutting-distance conjectures from the combinatorics-on-words literature.
   reassembly into shuffle squares and minimum cutting distance $c(W)$ on even words.
 - `Combinatorics.HeHuangNamThaperConjecture`, `Combinatorics.BukhSqrtDeletionConjecture`,
   `Combinatorics.CuttingDistanceConjecture`, `Combinatorics.KaryCuttingDistanceConjecture`,
-  `Combinatorics.KaryCuttingDistanceConjecture.cuttingDistanceConjecture`: canonical open
+  `Combinatorics.KaryCuttingDistanceConjecture.cuttingDistanceConjecture`: canonical
   conjectures on asymptotic shuffle-square density, extremal deletion distance, and binary/$k$-ary
   cutting distance, together with the unconditional specialization from $k$-ary to binary cutting
-  distance.
+  distance. The multiletter conjecture is refuted in
+  `PaperLib.Combinatorics.Words.ShuffleSquare.Counting`; the binary case is not settled there.
 
 ## References
 
@@ -993,7 +994,9 @@ theorem cuttingDistanceConjecture_iff :
 
 /-- **$k$-ary Cutting Distance Conjecture** (J. Grytczuk, B. Pawlik, and A. Ruciński, *Shuffle
 squares and nest-free graphs*, in WORDS 2025, Lecture Notes in Computer Science 15729 (2025),
-166--178): for each $k \ge 2$, every even $k$-ary word has cutting distance $c(W) \le k$. -/
+166--178): for each $k \ge 2$, every even $k$-ary word has cutting distance $c(W) \le k$.
+The proposition is retained as posed; see `Combinatorics.not_karyCuttingDistanceConjecture` in
+`PaperLib.Combinatorics.Words.ShuffleSquare.Counting` for its disproof. -/
 def KaryCuttingDistanceConjecture : Prop :=
   ∀ k : ℕ, 2 ≤ k → ∀ w : List (Fin k), IsEvenWord w → shuffleCuttingDist w ≤ k
 
