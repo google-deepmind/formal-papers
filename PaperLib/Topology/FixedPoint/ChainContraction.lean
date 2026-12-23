@@ -240,23 +240,9 @@ theorem nonneg_chainRateSeries {X : Type*} (C : DecreasingChain X) {rate : ℕ �
     (hrate : ∀ j, 0 ≤ rate (j + 1)) (n : ℕ) : 0 ≤ chainRateSeries C rate n :=
   tsum_nonneg (step_term_nonneg C hrate n)
 
-private lemma prod_le_prod_nonneg {ι : Type*} (s : Finset ι) (f g : ι → ℝ)
-    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
-    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact mul_le_mul (hfg a (Finset.mem_insert_self a s))
-      (ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-        (fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi)))
-      (Finset.prod_nonneg fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-      ((hf a (Finset.mem_insert_self a s)).trans (hfg a (Finset.mem_insert_self a s)))
-
 private lemma prod_le_pow_of_le {ι : Type*} (s : Finset ι) (f : ι → ℝ) (r : ℝ)
-    (hf : ∀ i ∈ s, 0 ≤ f i) (hr : ∀ i ∈ s, f i ≤ r) : ∏ i ∈ s, f i ≤ r ^ s.card :=
-  (prod_le_prod_nonneg s f (fun _ ↦ r) hf hr).trans_eq (by simp)
+    (hf : ∀ i ∈ s, 0 ≤ f i) (hr : ∀ i ∈ s, f i ≤ r) : ∏ i ∈ s, f i ≤ r ^ s.card := by
+  simpa using Finset.prod_le_prod₀ hf hr
 
 private lemma tail_prod_le_geometric {X : Type*} (C : DecreasingChain X) {rate : ℕ → ℝ}
     (hrate : ∀ j, 0 ≤ rate (j + 1)) {N : ℕ} {r : ℝ}
@@ -356,13 +342,9 @@ theorem one_le_chainRateConst {X : Type*} (C : DecreasingChain X) {rate : ℕ �
 
 private lemma prod_range_div_factorial (c : ℝ) (n : ℕ) :
     (∏ k ∈ Finset.range n, c / (k + 1 : ℝ)) = c ^ n / (n.factorial : ℝ) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.prod_range_succ, ih, pow_succ, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one]
-    have h1 : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    have h2 : (n : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
+  rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_range]
+  congr 1
+  exact_mod_cast Finset.prod_range_add_one_eq_factorial n
 
 private lemma factorial_step_prod_le {X : Type*} (C : DecreasingChain X) {rate : ℕ → ℝ}
     {α L : ℝ} (hscale : ∀ j, C.scale (j + 1) = α) (hrate : ∀ j, rate (j + 1) = L / (j + 1))
@@ -370,7 +352,7 @@ private lemma factorial_step_prod_le {X : Type*} (C : DecreasingChain X) {rate :
     ∏ k ∈ Finset.range m, C.scale (j + k + 1) * rate (j + k + 1) ≤
       (α * L) ^ m / (m.factorial : ℝ) := by
   have hc_nonneg : 0 ≤ α * L := mul_nonneg hα.le hL
-  refine (prod_le_prod_nonneg (Finset.range m) _ _ (fun k _ ↦ ?_) (fun k _ ↦ ?_)).trans_eq
+  refine (Finset.prod_le_prod₀ (s := Finset.range m) (fun k _ ↦ ?_) (fun k _ ↦ ?_)).trans_eq
     (prod_range_div_factorial (α * L) m)
   · rw [hscale, hrate]; positivity
   · rw [hscale, hrate, show α * (L / ((j + k : ℕ) + 1 : ℝ)) = (α * L) / ((j + k : ℕ) + 1 : ℝ) by
@@ -441,10 +423,7 @@ private lemma dist_iterateSub_le {X : Type*} {C : DecreasingChain X} {P : X → 
 
 private lemma prod_Ico_shift (f : ℕ → ℝ) (j m : ℕ) :
     (∏ k ∈ Finset.Ico j (j + m), f k) = ∏ k ∈ Finset.range m, f (j + k) := by
-  rw [← Nat.Ico_zero_eq_range,
-    show Finset.Ico j (j + m) = (Finset.Ico 0 m).image (fun k ↦ j + k) by
-      simpa using (Finset.image_add_left_Ico 0 m j).symm,
-    Finset.prod_image (fun a _ b _ h ↦ Nat.add_left_cancel h)]
+  simpa using Finset.prod_Ico_eq_prod_range f j (j + m)
 
 private lemma dist_iteratePt_add_succ_le {X : Type*} {C : DecreasingChain X} {P : X → X}
     {rate : ℕ → ℝ} (hP : IsChainContraction C P rate) (x : X) (j m : ℕ) :
@@ -480,14 +459,11 @@ private lemma dist_iteratePt_telescoping {X : Type*} {C : DecreasingChain X} {P 
       (hP.iteratePt (Nat.le_add_right j (p + q)) x) ≤
       (∑ m ∈ Finset.range q, ∏ k ∈ Finset.range (p + m), a (j + k)) *
         dist (hP.iteratePt (Nat.le_succ j) x) (hP.iteratePt le_rfl x) := by
-    induction q with
-    | zero => simp
-    | succ q ih =>
-      rw [Finset.sum_range_succ, add_mul]
-      refine (dist_triangle_right _ _ _).trans (add_le_add ih ?_)
-      rw [show hP.iteratePt (Nat.le_add_right j (p + (q + 1))) x =
-        hP.iteratePt (by omega : j ≤ j + (p + q) + 1) x by ext; simp [Nat.add_assoc]]
-      exact dist_iteratePt_add_succ_le hP x j (p + q)
+    rw [Finset.sum_mul]
+    apply dist_le_range_sum_of_dist_le (f := fun m ↦ hP.iteratePt (Nat.le_add_right j (p + m)) x)
+    intro m _
+    rw [dist_comm]
+    exact dist_iteratePt_add_succ_le hP x j (p + m)
   have hfactor : (∑ m ∈ Finset.range q, ∏ k ∈ Finset.range (p + m), a (j + k)) =
       (∏ k ∈ Finset.Ico j (j + p), a k) *
         (∑ m ∈ Finset.range q, ∏ k ∈ Finset.range m, a ((j + p) + k)) := by
@@ -532,37 +508,16 @@ private lemma tendsto_prod_Ico_scale_mul_rate {X : Type*} {C : DecreasingChain X
 private lemma cauchySeq_iteratePt {X : Type*} {C : DecreasingChain X} {P : X → X} {rate : ℕ → ℝ}
     (hP : IsChainContraction C P rate) (x : X) (j : ℕ) :
     CauchySeq (fun m ↦ hP.iteratePt (Nat.le_add_right j m) x) := by
-  rw [Metric.cauchySeq_iff]
-  intro ε hε
-  let M : ℝ :=
-    chainRateConst C rate * dist (hP.iteratePt (Nat.le_succ j) x) (hP.iteratePt le_rfl x)
-  have hM_nonneg : 0 ≤ M := mul_nonneg
-    ((one_le_chainRateConst C hP.rate_pos hP.eventually_scale_mul_rate_le).trans' zero_le_one)
-    dist_nonneg
-  have htend : Filter.Tendsto
-      (fun p ↦ (∏ k ∈ Finset.Ico j (j + p), C.scale (k + 1) * rate (k + 1)) * M)
-      Filter.atTop (nhds 0) := by
-    have h1 := ((tendsto_prod_Ico_scale_mul_rate hP.rate_pos hP.eventually_scale_mul_rate_le j).comp
-      (tendsto_add_atTop_nat j)).mul_const M
-    rw [zero_mul] at h1
-    rwa [show ((fun n ↦ ∏ k ∈ Finset.Ico j n, C.scale (k + 1) * rate (k + 1)) ∘
-      fun a ↦ a + j) = fun p ↦ ∏ k ∈ Finset.Ico j (j + p), C.scale (k + 1) * rate (k + 1) by
-        ext p; simp [Nat.add_comm]] at h1
-  obtain ⟨P0, hP0⟩ := Filter.eventually_atTop.mp (Metric.tendsto_nhds.mp htend ε hε)
-  have hbound : ∀ {m n : ℕ}, P0 ≤ m → m ≤ n →
-      dist (hP.iteratePt (Nat.le_add_right j m) x) (hP.iteratePt (Nat.le_add_right j n) x) < ε := by
-    intro m n hm hmn
-    obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le hmn
-    have hbnd0 := hP0 m hm
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg
-      (Finset.prod_nonneg fun k _ ↦ mul_nonneg (C.scale_pos k).le (hP.rate_pos k).le) hM_nonneg)]
-      at hbnd0
-    exact (dist_iteratePt_telescoping hP x j m q).trans_lt
-      (by simpa [M, mul_assoc, mul_left_comm] using hbnd0)
-  refine ⟨P0, fun m hm n hn ↦ ?_⟩
-  rcases le_total m n with hmn | hnm
-  · exact hbound hm hmn
-  · rw [dist_comm]; exact hbound hn hnm
+  let D := dist (hP.iteratePt (Nat.le_succ j) x) (hP.iteratePt le_rfl x)
+  refine cauchySeq_of_le_tendsto_0' (fun p ↦ chainRateConst C rate *
+    (∏ k ∈ Finset.Ico j (j + p), C.scale (k + 1) * rate (k + 1)) * D) ?_ ?_
+  · intro p n hpn
+    obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le hpn
+    exact dist_iteratePt_telescoping hP x j p q
+  · have h := (tendsto_prod_Ico_scale_mul_rate hP.rate_pos hP.eventually_scale_mul_rate_le j).comp
+      (tendsto_add_atTop_nat j)
+    simpa only [Function.comp_def, Nat.add_comm, mul_zero, zero_mul] using
+      (h.const_mul (chainRateConst C rate)).mul_const D
 
 private lemma exists_fixedPt_and_tendsto_of_seed {X : Type*} {C : DecreasingChain X} {P : X → X}
     {rate : ℕ → ℝ} (hP : IsChainContraction C P rate) (x : X) :
