@@ -3,6 +3,8 @@ module
 public import Mathlib.Basic.UnivLE
 public import Mathlib.Logic.Function.Basic
 
+import PaperLib.Meta.Linter.ForbidAxioms
+
 /-!
 # Weakly Initial Sets of Covers (WISC)
 
@@ -120,24 +122,24 @@ theorem isWiscFor_equiv_iff {X X' C C' : Type u} {E : C → Type u} {E' : C' →
      ((Equiv.cast (congrArg E' (eC.apply_symm_apply c')) :
        E' (eC (eC.symm c')) ≃ E' c')).symm.trans (eE (eC.symm c')).symm⟩
 
-/-- Lowering the cover universe in `Set.IsWiscFor` along `[UnivLE.{w, v}]` using `Shrink`. -/
+/-- Lowering the cover universe in `Set.IsWiscFor` along `[UnivLE.{w, v}]` without choice. -/
+@[constructive_zf]
 theorem IsWiscFor.of_univLE {X : Type u} {C : Type u} {E : C → Type u} [UnivLE.{w, v}]
     (h : IsWiscFor.{u, v} X E) : IsWiscFor.{u, w} X E := by
   intro Y f hf
-  let f' : Shrink.{v} Y → X := f ∘ (equivShrink.{v} Y).symm
-  have hf' : Function.Surjective f' := hf.comp (equivShrink.{v} Y).symm.surjective
-  obtain ⟨c, g, hg⟩ := h (Shrink.{v} Y) f' hf'
-  refine ⟨c, (equivShrink.{v} Y).symm ∘ g, fun x ↦ ?_⟩
-  obtain ⟨e, he⟩ := hg x
-  exact ⟨e, he⟩
+  obtain ⟨Y', ⟨e⟩⟩ := (UnivLE.small.{w, v} Y).equiv_small
+  obtain ⟨c, g, hg⟩ := h Y' (f ∘ e.symm) (hf.comp e.symm.surjective)
+  exact ⟨c, e.symm ∘ g, hg⟩
 
 /-- Specialization of `Set.IsWiscFor.of_univLE` to explicit `max` / `ULift` cover lowering from
 `Type (max w v)` to `Type w`. -/
+@[constructive_zf]
 theorem IsWiscFor.lower {X : Type u} {C : Type u} {E : C → Type u}
     (h : IsWiscFor.{u, max w v} X E) : IsWiscFor.{u, w} X E :=
   h.of_univLE
 
 /-- Lowering the cover universe in `Set.WiscAxiom` along `[UnivLE.{w, v}]`. -/
+@[constructive_zf]
 theorem WiscAxiom.of_univLE [UnivLE.{w, v}] (h : WiscAxiom.{u, v}) : WiscAxiom.{u, w} := by
   intro X
   obtain ⟨C, E, hE⟩ := h X
@@ -231,22 +233,27 @@ theorem wiscAxiom_of_classical : WiscAxiom.{u, v} := by
   exact ⟨PUnit.unit, Function.surjInv hf, Function.surjective_iff_hasRightInverse.mpr
     ⟨_root_.id, fun x ↦ Function.surjInv_eq hf x⟩⟩
 
-/-- Sharpness obstruction: when `UnivLE.{u, v}` holds so `X : Type u` admits a `Type v`-copy
-`Shrink.{v} X`, no empty index family `(E c)_{c : C}` can be a WISC for `X`. -/
+/-- Sharpness obstruction: when `UnivLE.{u, v}` holds, no empty index family
+`(E c)_{c : C}` can be a WISC for `X : Type u`. -/
+@[constructive_zf]
 theorem not_isWiscFor_of_isEmpty (X : Type u) {C : Type u} [IsEmpty C] (E : C → Type u)
     [UnivLE.{u, v}] : ¬ IsWiscFor.{u, v} X E := by
   intro h
-  obtain ⟨c, _, _⟩ := h (Shrink.{v} X) (equivShrink.{v} X).symm (equivShrink.{v} X).symm.surjective
+  obtain ⟨Y, ⟨e⟩⟩ := (UnivLE.small.{u, v} X).equiv_small
+  obtain ⟨c, _, _⟩ := h Y e.symm e.symm.surjective
   exact IsEmpty.false c
 
 /-- Sharpness obstruction: when `UnivLE.{u, v}` holds, a singleton family whose fiber is empty
 cannot be a WISC for any nonempty type `X`. -/
+@[constructive_zf]
 theorem not_isWiscFor_pempty_fiber_of_nonempty (X : Type u) [Nonempty X] [UnivLE.{u, v}] :
     ¬ IsWiscFor.{u, v} X (fun _ : PUnit.{u + 1} ↦ PEmpty.{u + 1}) := by
   intro h
-  obtain ⟨_, g, hg⟩ := h (Shrink.{v} X) (equivShrink.{v} X).symm (equivShrink.{v} X).symm.surjective
-  obtain ⟨e, _⟩ := hg (Classical.arbitrary X)
-  exact PEmpty.elim e
+  obtain ⟨Y, ⟨e⟩⟩ := (UnivLE.small.{u, v} X).equiv_small
+  obtain ⟨_, g, hg⟩ := h Y e.symm e.symm.surjective
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨z, _⟩ := hg x
+  exact PEmpty.elim z
 
 end WitnessesAndSharpness
 
