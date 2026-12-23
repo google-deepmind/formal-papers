@@ -413,7 +413,8 @@ private theorem not_completeSpace_of_collision {M : X → ℝ} (hM : IsSubsetWei
 
 /-- Exact completeness criterion for the strictly positive subset metric. Discreteness is
 topological; no positive uniform separation of distinct points of `X` is assumed. This
-strengthens the sufficient direction and the collision example in Remark 3. -/
+strengthens the sufficient direction and the collision example in Remark 3 of Castro et al.
+(2023), arXiv:2302.13433. -/
 theorem completeSpace_subsetMetricSpace_iff {M : X → ℝ} (hM : IsSubsetWeight M)
     (hpos : ∀ y : X, 0 < M y) :
     @CompleteSpace (Finset X) (subsetMetricSpace hM hpos).toUniformSpace ↔
