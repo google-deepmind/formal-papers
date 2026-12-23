@@ -475,13 +475,18 @@ theorem MarkedOrderedTree.toSkewDyckPath_injective :
 
 /-! ### First-return excursion decomposition and inverse bijection -/
 
-private def splitInside :
+-- Each scanned step is consed in constant time. Restore forward order only at a matching close.
+private def splitInsideRev :
     ℕ → List DecoratedDyckStep → List DecoratedDyckStep →
       Option (List DecoratedDyckStep × DecoratedDyckStep × List DecoratedDyckStep)
   | _, _, [] => none
-  | d, acc, .up :: rest => splitInside (d + 1) (acc ++ [.up]) rest
-  | 0, acc, s :: rest => some (acc, s, rest)
-  | d + 1, acc, s :: rest => splitInside d (acc ++ [s]) rest
+  | d, acc, .up :: rest => splitInsideRev (d + 1) (.up :: acc) rest
+  | 0, acc, s :: rest => some (acc.reverse, s, rest)
+  | d + 1, acc, s :: rest => splitInsideRev d (s :: acc) rest
+
+private def splitInside (d : ℕ) (acc rest : List DecoratedDyckStep) :
+    Option (List DecoratedDyckStep × DecoratedDyckStep × List DecoratedDyckStep) :=
+  splitInsideRev d acc.reverse rest
 
 private theorem prefix_nonneg_snoc {acc : List DecoratedDyckStep} {s : DecoratedDyckStep}
     (h_pre : ∀ p, p <+: acc → decDownCount p ≤ decUpCount p)
@@ -547,20 +552,22 @@ private theorem splitInside_spec (l : List DecoratedDyckStep)
       intro hs; have hups := decUpCount_down hs; have hdns := decDownCount_down hs
       rcases d with _ | d'
       · have hsp : splitInside 0 acc (s :: rest) = some (acc, s, rest) := by
-          rcases hs with rfl | rfl <;> rfl
+          rcases hs with rfl | rfl <;> simp [splitInside, splitInsideRev]
         obtain ⟨hv_bal, hv_pre⟩ :=
           splitInside_down_zero l acc rest s hs hl_bal hl_pre h_eq (by omega)
         exact ⟨acc, s, rest, hsp, by simpa [List.append_assoc] using h_eq,
           hs, by omega, h_pre, hv_bal, hv_pre⟩
       · have hsp : splitInside (d' + 1) acc (s :: rest) = splitInside d' (acc ++ [s]) rest := by
-          rcases hs with rfl | rfl <;> rfl
+          rcases hs with rfl | rfl <;> simp [splitInside, splitInsideRev]
         rw [hsp]; exact splitInside_spec l hl_bal hl_pre rest (acc ++ [s]) d'
           (by simpa [List.append_assoc] using h_eq)
           (by rw [decUpCount_append, decDownCount_append]; omega)
           (prefix_nonneg_snoc h_pre (by rw [decUpCount_append, decDownCount_append]; omega))
     cases s with
     | up =>
-      rw [splitInside]; have hup1 := decUpCount_up; have hdn1 := decDownCount_up
+      have hsp : splitInside d acc (.up :: rest) = splitInside (d + 1) (acc ++ [.up]) rest := by
+        simp [splitInside, splitInsideRev]
+      rw [hsp]; have hup1 := decUpCount_up; have hdn1 := decDownCount_up
       exact splitInside_spec l hl_bal hl_pre rest (acc ++ [.up]) (d + 1)
         (by simpa [List.append_assoc] using h_eq)
         (by rw [decUpCount_append, decDownCount_append]; omega)
