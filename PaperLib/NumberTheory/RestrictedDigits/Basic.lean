@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Data.Nat.Count
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.Data.Nat.GCD.Basic
 public import Mathlib.Data.Nat.Prime.Defs
@@ -37,8 +38,8 @@ prescribed base-`b` digit under standard Lean axioms:
   characterization `OmitsDigit 2 0 n ↔ ∃ k, n = 2 ^ k - 1`, and prime specialization identifying
   primes omitting `0` in base `2` with Mersenne primes `2 ^ k - 1` (`2 ≤ k`);
 * **Unconditional base cases and sharpness obstructions**: infinitude of primes omitting `d` when
-  `2 ≤ b ≤ d`, infinitude of integers coprime to `10` omitting any decimal digit `d < 10`, and
-  explicit finite prime sets under congruence or exhaustion obstructions (`b = 2, d = 1` gives `∅`;
+  `2 ≤ b ≤ d`, the exact coprime proportion within each decimal digit-omission set,
+  and finite prime sets under congruence or exhaustion obstructions (`b = 2, d = 1` gives `∅`;
   `b = 3, d = 1` forces `2 ∣ n` and gives `{2}`; omitting `{1, 3, 7, 9}` in base `10` gives
   `{2, 5}`).
 
@@ -55,6 +56,8 @@ prescribed base-`b` digit under standard Lean axioms:
 * `Nat.omitsDigit_two_one_iff`, `Nat.digits_two_pow_sub_one`,
   `Nat.omitsDigit_two_zero_iff_exists_pow_sub_one`,
   `Nat.prime_and_omitsDigit_two_zero_iff_mersenne`.
+* `Nat.count_omitsDigit_ten_mul`, `Nat.coprime_omitsDigit_ten_count_discrepancy`,
+  `Nat.tendsto_coprime_omitsDigit_ten_proportion`.
 * `Nat.infinite_primes_omitsDigit_of_base_le`, `Nat.infinite_coprime_ten_omitsDigit`.
 * `Nat.setOf_prime_omitsDigit_two_one_eq_empty`, `Nat.finite_primes_omitsDigit_two_one`,
   `Nat.dvd_two_of_omitsDigit_three_one`, `Nat.setOf_prime_omitsDigit_three_one_eq_singleton`,
@@ -63,6 +66,8 @@ prescribed base-`b` digit under standard Lean axioms:
 
 ## References
 
+* James Maynard, *Primes with restricted digits*, Invent. Math. 217 (2019), 127–218,
+  introduction, discussion after (1.1), DOI `10.1007/s00222-019-00865-6`.
 * Kannan Soundararajan, *The work of James Maynard*, arXiv:2207.03463 (2022) (source licensed
   under CC BY 4.0).
 -/
@@ -462,52 +467,150 @@ theorem infinite_primes_omitsDigit_of_base_le {b d : ℕ} (hb : 2 ≤ b) (hd : b
   rw [heq]
   exact Nat.infinite_setOfPred_prime
 
-/-- Unconditional coprime decimal family: for every decimal digit `d < 10`, there are infinitely
-many natural numbers coprime to `10` whose base-`10` expansion omits `d`. -/
+private lemma count_congr_lt {P Q : ℕ → Prop} [DecidablePred P] [DecidablePred Q] {n : ℕ}
+    (h : ∀ r < n, P r ↔ Q r) : count P n = count Q n := by
+  simp only [count_eq_card_filter_range]
+  exact congrArg Finset.card (Finset.filter_congr fun i hi ↦ h i (Finset.mem_range.mp hi))
+
+private lemma omitsDigit_ten_append {d q r : ℕ} (hq : 0 < q) (hr : r < 10) :
+    OmitsDigit 10 d (10 * q + r) ↔ r ≠ d ∧ OmitsDigit 10 d q := by
+  rw [omitsDigit_iff_mod_and_div (by decide) (by omega), Nat.mul_add_mod, Nat.mod_eq_of_lt hr,
+    Nat.mul_add_div (by decide), Nat.div_eq_of_lt hr, add_zero]
+
+private lemma count_decimal_block {P : ℕ → Prop} [DecidablePred P] {d q : ℕ}
+    (hP : ∀ r < 10, P (10 * q + r) ↔ P r) (hq : 0 < q) :
+    count (fun r ↦ P (10 * q + r) ∧ OmitsDigit 10 d (10 * q + r)) 10 =
+      if OmitsDigit 10 d q then count (fun r ↦ P r ∧ r ≠ d) 10 else 0 := by
+  by_cases h : OmitsDigit 10 d q
+  · simp only [h, ite_true]
+    apply count_congr_lt
+    intro r hr
+    rw [hP r hr, omitsDigit_ten_append hq hr]
+    simp [h]
+  · simp only [h, ite_false]
+    rw [count_iff_forall_not]
+    intro r hr
+    rw [omitsDigit_ten_append hq hr]
+    simp [h]
+
+private abbrev unitTails (d : ℕ) : ℕ := if d.Coprime 10 then 3 else 4
+
+private theorem decimal_unitTails {d : ℕ} (hd : d < 10) :
+    count (fun r ↦ r.Coprime 10 ∧ r ≠ d) 10 = unitTails d :=
+  (by decide : ∀ j : Fin 10,
+    count (fun r : ℕ ↦ r.Coprime 10 ∧ r ≠ (j : ℕ)) 10 = unitTails j) ⟨d, hd⟩
+
+private theorem decimal_tails {d : ℕ} (hd : d < 10) :
+    count (fun r : ℕ ↦ True ∧ r ≠ d) 10 = 9 :=
+  (by decide : ∀ j : Fin 10, count (fun r : ℕ ↦ True ∧ r ≠ (j : ℕ)) 10 = 9) ⟨d, hd⟩
+
+/-- Exact counts at a multiple of ten. Nine terminal digits are allowed. Three are units
+when the omitted digit is coprime to ten, and four otherwise. For `d = 0` the extra one counts
+zero itself, whose canonical expansion is empty: there are ten admissible numbers below ten. -/
+theorem count_omitsDigit_ten_mul {d : ℕ} (hd : d < 10) (q : ℕ) :
+    count (OmitsDigit 10 d) (10 * (q + 1)) =
+        9 * count (OmitsDigit 10 d) (q + 1) + (if d = 0 then 1 else 0) ∧
+      count (fun n ↦ n.Coprime 10 ∧ OmitsDigit 10 d n) (10 * (q + 1)) =
+        (if d.Coprime 10 then 3 else 4) * count (OmitsDigit 10 d) (q + 1) := by
+  induction q with
+  | zero =>
+    exact (by decide : ∀ j : Fin 10,
+      count (OmitsDigit 10 j) 10 = 9 * count (OmitsDigit 10 j) 1 + (if (j : ℕ) = 0 then 1 else 0) ∧
+      count (fun n ↦ n.Coprime 10 ∧ OmitsDigit 10 j n) 10 =
+        unitTails j * count (OmitsDigit 10 j) 1) ⟨d, hd⟩
+  | succ q ih =>
+    have hq : 0 < q + 1 := Nat.succ_pos _
+    have ha := count_decimal_block (P := fun _ ↦ True) (d := d) (fun _ _ ↦ Iff.rfl) hq
+    simp only [true_and] at ha
+    have he : count (fun r : ℕ ↦ r ≠ d) 10 = 9 := by simpa only [true_and] using decimal_tails hd
+    rw [he] at ha
+    have hc := count_decimal_block (P := fun n ↦ n.Coprime 10) (d := d)
+      (fun r _ ↦ by rw [Nat.add_comm (10 * _) r, Nat.coprime_add_mul_left_left]) hq
+    rw [decimal_unitTails hd] at hc
+    rw [Nat.mul_succ, count_add _ (10 * (q + 1)) 10, count_add _ (10 * (q + 1)) 10,
+      ih.1, ih.2, ha, hc, count_succ _ (q + 1)]
+    split_ifs <;> simp_all [unitTails, Nat.mul_add, add_comm, add_left_comm]
+
+/-- Uniform discrepancy between nine times the coprime count and the allowed-tail count
+times the count of digit-omitting integers, at an arbitrary cutoff. This finite-error form of the
+coprimality proportion following (1.1) in Maynard's *Primes with restricted digits*
+does not use the theorem about primes. -/
+theorem coprime_omitsDigit_ten_count_discrepancy {d : ℕ} (hd : d < 10) (X : ℕ) :
+    let a := count (OmitsDigit 10 d) X
+    let c := count (fun n ↦ n.Coprime 10 ∧ OmitsDigit 10 d n) X
+    let u := if d.Coprime 10 then 3 else 4
+    9 * c ≤ u * a + 81 ∧ u * a ≤ 9 * c + 81 := by
+  dsimp only
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r : ℕ, r < 10 ∧ X = 10 * q + r :=
+    ⟨X / 10, X % 10, Nat.mod_lt _ (by decide), (Nat.div_add_mod X 10).symm⟩
+  let P := fun n : ℕ ↦ n.Coprime 10 ∧ OmitsDigit 10 d n
+  change 9 * count P _ ≤ _ ∧ _ ≤ 9 * count P _ + _
+  have hC := count_le (fun k ↦ P (10 * q + k)) (n := r)
+  have hA := count_le (fun k ↦ OmitsDigit 10 d (10 * q + k)) (n := r)
+  rw [count_add P, count_add (OmitsDigit 10 d)]
+  cases q with
+  | zero =>
+    simp only [Nat.mul_zero, count_zero, Nat.zero_add] at *
+    split_ifs <;> omega
+  | succ q =>
+    obtain ⟨ha, hc⟩ := count_omitsDigit_ten_mul hd q
+    change count P (10 * (q + 1)) = _ at hc
+    rw [ha, hc]
+    split_ifs <;> omega
+
+private theorem pow_le_count_omitsDigit_ten {d : ℕ} (hd : d < 10) (k : ℕ) :
+    9 ^ k ≤ count (OmitsDigit 10 d) (10 ^ k) := by
+  rw [count_eq_card_filter_range]
+  rcases Nat.eq_zero_or_pos d with rfl | hpos
+  · rw [card_filter_omitsDigit_zero_range_pow (by decide)]
+    exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
+        (Finset.mem_range.mpr (Nat.lt_succ_self k))
+  · rw [card_filter_omitsDigit_range_pow (by decide) hpos hd]
+
+/-- The limiting proportion of integers coprime to ten among the integers omitting a
+fixed decimal digit: one third when the omitted digit is coprime to ten, and four ninths
+otherwise. This is the proportion following equation (1.1) of Maynard, not the conjectured
+asymptotic for the number of primes in (1.1). The denominator counts digit-omitting integers,
+not all integers. Including zero (empty canonical expansion) changes at most one term. -/
+theorem tendsto_coprime_omitsDigit_ten_proportion {d : ℕ} (hd : d < 10) :
+    Filter.Tendsto (fun X : ℕ ↦
+      (count (fun n ↦ n.Coprime 10 ∧ OmitsDigit 10 d n) X : ℝ) /
+        (count (OmitsDigit 10 d) X : ℝ)) Filter.atTop
+      (nhds (((if d.Coprime 10 then 3 else 4 : ℕ) : ℝ) / 9)) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨k, hk⟩ := exists_nat_gt (9 / ε)
+  have hk' := (div_lt_iff₀ hε).mp hk
+  refine ⟨10 ^ k, fun X hX ↦ ?_⟩
+  let a := count (OmitsDigit 10 d) X
+  let c := count (fun n ↦ n.Coprime 10 ∧ OmitsDigit 10 d n) X
+  let u : ℕ := if d.Coprime 10 then 3 else 4
+  have haN : k < a := (Nat.lt_pow_self (by decide : 1 < 9)).trans_le
+    ((pow_le_count_omitsDigit_ten hd k).trans (count_monotone _ hX))
+  have haR : (k : ℝ) < a := by exact_mod_cast haN
+  have ha : 0 < (a : ℝ) := (Nat.cast_nonneg k).trans_lt haR
+  obtain ⟨hl, hr⟩ := coprime_omitsDigit_ten_count_discrepancy hd X
+  have hl' : 9 * (c : ℝ) ≤ (u : ℝ) * a + 81 := by exact_mod_cast hl
+  have hr' : (u : ℝ) * a ≤ 9 * (c : ℝ) + 81 := by exact_mod_cast hr
+  rw [Real.dist_eq]
+  change |(c : ℝ) / a - (u : ℝ) / 9| < ε
+  rw [div_sub_div _ _ ha.ne' (by norm_num), abs_div, abs_of_pos (mul_pos ha (by norm_num)),
+    div_lt_iff₀ (mul_pos ha (by norm_num)), abs_lt]
+  constructor <;> nlinarith [mul_le_mul_of_nonneg_right haR.le hε.le]
+
+/-- For every decimal digit `d < 10`, infinitely many natural numbers coprime to ten omit `d`. -/
 theorem infinite_coprime_ten_omitsDigit {d : ℕ} (hd : d < 10) :
     {n : ℕ | n.Coprime 10 ∧ OmitsDigit 10 d n}.Infinite := by
-  let c : ℕ := if d < 9 then 9 else 7
-  have hc_ne_d : c ≠ d := by
-    dsimp only [c]
-    split_ifs with h9
-    · exact ne_of_gt h9
-    · have hd9 : d = 9 := Nat.le_antisymm (Nat.le_of_lt_succ hd) (Nat.not_lt.mp h9)
-      rw [hd9]
-      decide
-  have hc_pos : 0 < c := by
-    dsimp only [c]
-    split_ifs <;> decide
-  have hc_lt : c < 10 := by
-    dsimp only [c]
-    split_ifs <;> decide
-  have hc_coprime : c.Coprime 10 := by
-    dsimp only [c]
-    split_ifs <;> decide
-  let f : ℕ → ℕ := fun k ↦ Nat.ofDigits 10 (List.replicate (k + 1) c)
-  have hf_digits : ∀ k : ℕ, Nat.digits 10 (f k) = List.replicate (k + 1) c := by
-    intro k
-    refine Nat.digits_ofDigits 10 (by decide) (List.replicate (k + 1) c) ?_ ?_
-    · intro x hx
-      rw [List.eq_of_mem_replicate hx]
-      exact hc_lt
-    · intro hne
-      rw [List.eq_of_mem_replicate (List.getLast_mem hne)]
-      exact hc_pos.ne'
-  have hf_inj : Function.Injective f := by
-    intro k₁ k₂ heq
-    have hlen : (Nat.digits 10 (f k₁)).length = (Nat.digits 10 (f k₂)).length :=
-      congrArg List.length (congrArg (Nat.digits 10) heq)
-    rw [hf_digits k₁, hf_digits k₂, List.length_replicate, List.length_replicate] at hlen
-    omega
-  refine Set.infinite_of_injective_forall_mem hf_inj fun k ↦ ?_
-  refine ⟨?_, ?_⟩
-  · dsimp only [f]
-    rw [List.replicate_succ, Nat.ofDigits_cons, Nat.coprime_iff_gcd_eq_one, Nat.gcd_comm,
-      Nat.gcd_rec, add_mul_mod_self_left, Nat.mod_eq_of_lt hc_lt]
-    exact hc_coprime.gcd_eq_one
-  · rw [omitsDigit_iff, hf_digits k]
-    intro hmem
-    exact hc_ne_d (List.eq_of_mem_replicate hmem).symm
+  intro hf
+  let k := hf.toFinset.card
+  have hk : k < 9 ^ k := Nat.lt_pow_self (by decide)
+  have hpow := pow_le_count_omitsDigit_ten hd k
+  obtain ⟨q, hq⟩ : ∃ q, 10 ^ k = q + 1 := Nat.exists_eq_succ_of_ne_zero (by positivity)
+  have hfin := count_le_card (p := fun n : ℕ ↦ n.Coprime 10 ∧ OmitsDigit 10 d n) hf
+    (10 * (q + 1))
+  rw [(count_omitsDigit_ten_mul hd q).2, ← hq] at hfin
+  change _ ≤ k at hfin
+  split_ifs at hfin <;> omega
 
 /-! ### 6. Hypothesis-Sharpness Counterexamples and Congruence Obstructions -/
 
