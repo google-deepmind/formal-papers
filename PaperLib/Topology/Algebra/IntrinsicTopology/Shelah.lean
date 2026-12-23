@@ -4,8 +4,10 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.Topology.Algebra.IntrinsicTopology.Polynomial
 public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import Mathlib.SetTheory.Cardinal.Aleph
+import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 
 /-!
 # Shelah Groups and the Poór–Rinot ZFC Shelah-Group Existence Theorem
@@ -13,10 +15,9 @@ public import Mathlib.SetTheory.Cardinal.Aleph
 This module defines **`Group.IsShelahGroup`** (a group $G$ is $n$-Shelah if $A^n = G$ for every
 subset $A \subseteq G$ of cardinality $\#A = \#G$), establishes unconditional structural properties,
 base cases, and hypothesis-sharpness counterexamples under standard Lean axioms, and formalizes the
-published ZFC existence theorem of M. Poór and A. Rinot (*A Shelah group under standard Lean
-axioms*, *Advances in
-Mathematics*, Main Theorem and Lemma 5.11) as the canonical megatheorem
-**`Group.exists_poor_rinot_shelah_group`**.
+Poór–Rinot construction (*A Shelah group in ZFC*, *Forum of Mathematics, Pi* 13 (2025),
+Theorem 5.1, Corollary 5.7, and Lemma 5.21) as a single megatheorem. Countable-subgroup
+conjugate avoidance is deduced from the trivial centre and the Shelah property.
 
 ## Main declarations
 
@@ -32,8 +33,8 @@ Mathematics*, Main Theorem and Lemma 5.11) as the canonical megatheorem
   `Group.not_forall_groupPolynomial_nonroot_of_finite`,
   `Group.forall_groupPolynomial_nonroot_multiplicative_int`: unconditional sharpness and
   separation witnesses under standard Lean axioms.
-* `Group.exists_poor_rinot_shelah_group`: canonical megatheorem (Poór–Rinot, *Adv. Math.*)
-  asserting in every universe `u` the existence of a `10120`-Shelah group `G : Type u` of
+* `Group.exists_poor_rinot_shelah_group`: consequence of `exists_poor_rinot_centerless_group`
+  pillar giving, in every universe `u`, a `10120`-Shelah group `G : Type u` of
   cardinality `ℵ₁` in which every countable subgroup `H` has a conjugate `g * H * g⁻¹`
   intersecting `H` trivially and every finite family of group polynomials not vanishing at `1`
   admits a non-identity common non-root.
@@ -248,6 +249,70 @@ theorem isShelahGroup_of_finite {G : Type*} [Group G] [Finite G] {n : ℕ} (hn :
     · exact ⟨1, by simp, z, mem_univ z, (one_mul z).symm⟩
     · exact ⟨1, ih hm 1, z, mem_univ z, (one_mul z).symm⟩
 
+private theorem countable_conjugator_fiber {G : Type*} [Group G] {a : G}
+    (hc : (Subgroup.centralizer ({a} : Set G) : Set G).Countable) (b : G) :
+    {g : G | (MulAut.conj g) a = b}.Countable := by
+  rcases ({g : G | (MulAut.conj g) a = b} : Set G).eq_empty_or_nonempty with he | ⟨u, hu⟩
+  · rw [he]
+    exact countable_empty
+  refine Set.MapsTo.countable_of_injOn (f := fun g : G ↦ u⁻¹ * g) ?_
+    (fun _ _ _ _ hg ↦ mul_left_cancel hg) hc
+  intro g hg
+  apply Subgroup.mem_centralizer_singleton_iff.mpr
+  change (u⁻¹ * g) * a = a * (u⁻¹ * g)
+  have h : g * a * g⁻¹ = u * a * u⁻¹ := hg.trans hu.symm
+  simpa [mul_assoc] using congrArg (fun v : G ↦ u⁻¹ * v * g) h
+
+/-- In a centre-free Shelah group of cardinality `ℵ₁`, every countable subgroup has a conjugate
+intersecting it trivially. The bad conjugators form a countable union of cosets of proper
+centralizers; a proper subgroup of such a Shelah group is countable. -/
+theorem IsShelahGroup.exists_disjoint_conjugate_of_countable
+    {G : Type*} [Group G] {n : ℕ} (hS : IsShelahGroup G n) (hcard : #G = ℵ₁)
+    (hZ : Subgroup.center G = ⊥) (H : Subgroup G) [Countable H] :
+    ∃ g : G, H ⊓ Subgroup.map (MulAut.conj g).toMonoidHom H = ⊥ := by
+  classical
+  let bad (a b : H) : Set G := {g : G | (a : G) ≠ 1 ∧ (MulAut.conj g) (a : G) = (b : G)}
+  have hc (a b : H) : (bad a b).Countable := by
+    by_cases ha : (a : G) = 1
+    · exact countable_empty.mono (fun _ hg ↦ False.elim (hg.1 ha))
+    let C := Subgroup.centralizer ({(a : G)} : Set G)
+    have hC : C ≠ ⊤ := by
+      intro ht
+      have hmem := (Subgroup.centralizer_eq_top_iff_subset.mp ht) (mem_singleton (a : G))
+      exact ha (Subgroup.mem_bot.mp (hZ ▸ hmem))
+    have hlt : #(C : Set G) < #G :=
+      lt_of_le_of_ne (Cardinal.mk_set_le _) (fun h ↦ hC (hS.eq_top_of_card_eq h))
+    have hcount := Cardinal.le_aleph0_iff_set_countable.mp
+      (Cardinal.lt_aleph_one_iff.mp (hcard ▸ hlt))
+    exact (countable_conjugator_fiber hcount (b : G)).mono fun _ hg ↦ hg.2
+  let B : Set G := ⋃ a : H, ⋃ b : H, bad a b
+  have hB : B.Countable := countable_iUnion fun a ↦ countable_iUnion (hc a)
+  have hnot : B ≠ Set.univ := by
+    intro hall
+    have hcG := Cardinal.mk_le_aleph0_iff.mpr (countable_univ_iff.mp (hall ▸ hB))
+    exact Cardinal.aleph0_lt_aleph_one.not_ge (hcard ▸ hcG)
+  obtain ⟨g, hg⟩ := (Set.ne_univ_iff_exists_notMem B).mp hnot
+  refine ⟨g, le_antisymm ?_ bot_le⟩
+  rintro x ⟨hx, a, haH, hax⟩
+  by_contra hxb
+  have ha1 : a ≠ 1 := fun ha ↦ hxb (Subgroup.mem_bot.mpr (by simpa [ha] using hax.symm))
+  exact hg (mem_iUnion.mpr ⟨⟨a, haH⟩, mem_iUnion.mpr ⟨⟨x, hx⟩, ha1, hax⟩⟩)
+
+
+/-- The conjugate-avoidance property forces the centre to be trivial, since each central
+element belongs to a countable cyclic subgroup and is fixed by all conjugations. -/
+theorem center_eq_bot_of_countable_subgroup_conj_disjoint {G : Type*} [Group G]
+    (h : ∀ H : Subgroup G, Countable H →
+      ∃ g : G, H ⊓ Subgroup.map (MulAut.conj g).toMonoidHom H = ⊥) : Subgroup.center G = ⊥ := by
+  refine le_antisymm ?_ bot_le
+  intro a ha
+  obtain ⟨g, hg⟩ := h (Subgroup.zpowers a) inferInstance
+  have heq : (MulAut.conj g) a = a := by
+    rw [MulAut.conj_apply, Subgroup.mem_center_iff.mp ha g, mul_inv_cancel_right]
+  have hmem : a ∈ Subgroup.zpowers a ⊓ (Subgroup.zpowers a).map (MulAut.conj g).toMonoidHom :=
+    ⟨Subgroup.mem_zpowers a, a, Subgroup.mem_zpowers a, heq⟩
+  exact hg ▸ hmem
+
 /-- No nontrivial commutative group `A` satisfies the countable-subgroup conjugate-disjointness
 property: for any `a ≠ 1`, the cyclic subgroup `Subgroup.zpowers a` is countable and invariant
 under every conjugation. -/
@@ -256,22 +321,10 @@ theorem not_forall_countable_subgroup_conj_disjoint_of_commGroup
     ¬ (∀ H : Subgroup A, Countable H →
       ∃ g : A, H ⊓ Subgroup.map (MulAut.conj g).toMonoidHom H = ⊥) := by
   intro h
-  obtain ⟨a, ha1⟩ := exists_ne (1 : A)
-  let H : Subgroup A := Subgroup.zpowers a
-  have hHcnt : Countable H := by
-    have hsurj :
-        Function.Surjective
-          (fun k : ℤ => (⟨a ^ k, Subgroup.mem_zpowers_iff.mpr ⟨k, rfl⟩⟩ : H)) := by
-      rintro ⟨x, k, rfl⟩
-      exact ⟨k, rfl⟩
-    exact hsurj.countable
-  obtain ⟨g, hg⟩ := h H hHcnt
-  have haH : a ∈ H := Subgroup.mem_zpowers a
-  have haMap : a ∈ Subgroup.map (MulAut.conj g).toMonoidHom H :=
-    ⟨a, haH, by simp [MulAut.conj_apply, mul_comm]⟩
-  have hmem : a ∈ H ⊓ Subgroup.map (MulAut.conj g).toMonoidHom H := ⟨haH, haMap⟩
-  rw [hg, Subgroup.mem_bot] at hmem
-  exact ha1 hmem
+  have hZ := center_eq_bot_of_countable_subgroup_conj_disjoint h
+  obtain ⟨a, ha⟩ := exists_ne (1 : A)
+  have hmem := Subgroup.mem_center_iff.mpr (fun g : A ↦ mul_comm g a)
+  exact ha (Subgroup.mem_bot.mp (hZ ▸ hmem))
 
 /-- Every finite group `G` fails the finite group-polynomial common non-root property:
 enumerating `G \ {1}` gives finitely many degree-`1` polynomials `x * a⁻¹` that all avoid `1` at
@@ -355,14 +408,25 @@ section PoorRinotMegatheorem
 
 universe u
 
-/-- **Poór–Rinot ZFC Shelah-group existence theorem** (M. Poór and A. Rinot, *A Shelah group in
-ZFC*, *Advances in Mathematics*, Main Theorem and Lemma 5.11): under standard Lean axioms, for every
-universe `u`
-there exists a `10120`-Shelah group `G : Type u` of cardinality `ℵ₁` (`Cardinal.aleph 1`) such
-that every countable subgroup `H ≤ G` has a conjugate `g * H * g⁻¹` intersecting `H` trivially and
-every finite family of group polynomials not vanishing at `1` admits a non-identity common
-non-root. -/
-megatheorem exists_poor_rinot_shelah_group :
+/-- The group constructed by Poór and Rinot, *A Shelah group in ZFC*, Forum Math. Pi 13
+(2025), e13, DOI: 10.1017/fmp.2025.5, Theorem 5.1, Corollary 5.7 and Lemma 5.21.
+Its malnormal filtration implies that the centre is trivial: a central element in a
+filtration term remains fixed by conjugation by an element of the next term outside it.
+The polynomial clause records the nonalgebraicity of the complement of the identity. -/
+megatheorem exists_poor_rinot_centerless_group :
+    ∃ (G : Type u) (_ : Group G),
+      #G = Cardinal.aleph 1 ∧
+      IsShelahGroup G 10120 ∧
+      Subgroup.center G = ⊥ ∧
+      (∀ (n : ℕ) (ps : Fin n → GroupPolynomial G),
+        (∀ i : Fin n, (ps i).eval 1 ≠ 1) →
+        ∃ x : G, x ≠ 1 ∧ ∀ i : Fin n, (ps i).eval x ≠ 1)
+
+/-- The Poór–Rinot group also admits a trivially intersecting conjugate of each countable
+subgroup. Unlike the existence of the group and its polynomial property, this clause follows
+from the trivial centre, cardinality and Shelah property alone. -/
+@[megatheorem_corollary]
+theorem exists_poor_rinot_shelah_group :
     ∃ (G : Type u) (_ : Group G),
       #G = Cardinal.aleph 1 ∧
       IsShelahGroup G 10120 ∧
@@ -370,11 +434,12 @@ megatheorem exists_poor_rinot_shelah_group :
         ∃ g : G, H ⊓ Subgroup.map (MulAut.conj g).toMonoidHom H = ⊥) ∧
       (∀ (n : ℕ) (ps : Fin n → GroupPolynomial G),
         (∀ i : Fin n, (ps i).eval 1 ≠ 1) →
-        ∃ x : G, x ≠ 1 ∧ ∀ i : Fin n, (ps i).eval x ≠ 1)
+        ∃ x : G, x ≠ 1 ∧ ∀ i : Fin n, (ps i).eval x ≠ 1) := by
+  obtain ⟨G, hG, hcard, hS, hZ, hp⟩ := exists_poor_rinot_centerless_group.{u}
+  exact ⟨G, hG, hcard, hS, fun H _ ↦ hS.exists_disjoint_conjugate_of_countable hcard hZ H, hp⟩
 
 /-- **Poór–Rinot ZFC Shelah-group existence (pure group-theoretic form)** (M. Poór and A. Rinot,
-*A Shelah group under standard Lean axioms*, *Advances in Mathematics*, Main Theorem): under
-standard Lean axioms there exists a
+*A Shelah group in ZFC*, Forum Math. Pi 13 (2025), e13): there exists a
 `10120`-Shelah group `G : Type u` of cardinality `ℵ₁`. -/
 @[megatheorem_corollary]
 theorem exists_shelahGroup_aleph_one :
