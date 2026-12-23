@@ -23,6 +23,8 @@ Maker and maximized by Breaker.
   `Combinatorics.terminalMbMinimaxPassFrom_false_true_step`,
   `Combinatorics.terminalMbMinimaxPassVal_def`, `Combinatorics.terminalMbMinimaxPassVal_empty`,
   `Combinatorics.terminalMbMinimaxPassVal_nonempty`: `@[simp, grind =]` recursive unfolding API.
+- `Combinatorics.terminalMbMinimaxPassFrom_canPass_false`: the spent-pass value agrees with the
+  standard minimax value from any subposition.
 - `Combinatorics.terminalMbMinimaxVal_le_iff`,
   `Combinatorics.terminalMbMinimaxVal_true_empty_le_iff`,
   `Combinatorics.terminalMbMinimaxVal_false_empty_le_iff`,
@@ -56,25 +58,11 @@ variable {X : Type*} [DecidableEq X]
 
 private lemma minimax_card_left_lt {B A C : Finset X} {m : X} (hm : m ∈ B \ (A ∪ C)) :
     (B \ (insert m A ∪ C)).card < (B \ (A ∪ C)).card := by
-  have hSub : B \ (insert m A ∪ C) ⊂ B \ (A ∪ C) := by
-    refine ⟨fun x hx ↦ ?_, fun hEq ↦ ?_⟩
-    · simp only [Finset.mem_sdiff, Finset.mem_union, Finset.mem_insert] at hx ⊢
-      exact ⟨hx.1, fun h ↦ hx.2 (h.elim (Or.inl ∘ Or.inr) Or.inr)⟩
-    · have hm' := hEq hm
-      simp only [Finset.mem_sdiff, Finset.mem_union, Finset.mem_insert] at hm'
-      exact hm'.2 (Or.inl (Or.inl True.intro))
-  exact Finset.card_lt_card hSub
+  simpa only [Finset.insert_union, Finset.sdiff_insert] using Finset.card_erase_lt_of_mem hm
 
 private lemma minimax_card_right_lt {B A C : Finset X} {r : X} (hr : r ∈ B \ (A ∪ C)) :
     (B \ (A ∪ insert r C)).card < (B \ (A ∪ C)).card := by
-  have hSub : B \ (A ∪ insert r C) ⊂ B \ (A ∪ C) := by
-    refine ⟨fun x hx ↦ ?_, fun hEq ↦ ?_⟩
-    · simp only [Finset.mem_sdiff, Finset.mem_union, Finset.mem_insert] at hx ⊢
-      exact ⟨hx.1, fun h ↦ hx.2 (h.elim Or.inl (Or.inr ∘ Or.inr))⟩
-    · have hr' := hEq hr
-      simp only [Finset.mem_sdiff, Finset.mem_union, Finset.mem_insert] at hr'
-      exact hr'.2 (Or.inr (Or.inl True.intro))
-  exact Finset.card_lt_card hSub
+  simpa only [Finset.union_insert, Finset.sdiff_insert] using Finset.card_erase_lt_of_mem hr
 
 /-- Standard recursive minimax value of the terminal Maker–Breaker game on `(B, cost)` (Maker
 minimizes, Breaker maximizes) from `(makerTurn, A, C)`. -/
@@ -239,30 +227,34 @@ theorem terminalMbMinimaxPassFrom_le_iff (B : Finset X) (cost : Finset X → ℤ
           ih _ ?_ false cp (insert m A) C rfl
         have := minimax_card_left_lt hm; omega
 
+/-- Once Breaker has used the pass, the value agrees with the standard game from any position. -/
+theorem terminalMbMinimaxPassFrom_canPass_false (B : Finset X) (cost : Finset X → ℤ)
+    (mt : Bool) (A C : Finset X) :
+    terminalMbMinimaxPassFrom B cost mt false A C = terminalMbMinimaxVal B cost mt A C := by
+  refine terminalMbMinimaxVal.induct B (fun t A C ↦
+    terminalMbMinimaxPassFrom B cost t false A C = terminalMbMinimaxVal B cost t A C)
+    ?_ ?_ ?_ mt A C
+  · intro A C h ih
+    rw [terminalMbMinimaxPassFrom_true_step B cost false h,
+        terminalMbMinimaxVal_true_step B cost h]
+    exact Finset.inf'_congr h rfl ih
+  · intro A C h ih
+    rw [terminalMbMinimaxPassFrom_false_false_step B cost h,
+        terminalMbMinimaxVal_false_step B cost h]
+    exact Finset.sup'_congr h rfl ih
+  · intro t A C h
+    have he := Finset.not_nonempty_iff_eq_empty.mp h
+    rw [terminalMbMinimaxPassFrom_terminal B cost t false he,
+        terminalMbMinimaxVal_terminal B cost t he]
+
 /-- Exact threshold equivalence for `Combinatorics.terminalMbMinimaxVal`. -/
 theorem terminalMbMinimaxVal_le_iff (B : Finset X) (cost : Finset X → ℤ) (makerTurn : Bool)
     (A C : Finset X) (k : ℤ) :
     terminalMbMinimaxVal B cost makerTurn A C ≤ k ↔
       TerminalMakerWinsFrom B {S | cost S ≤ k} makerTurn A C := by
-  suffices ∀ n : ℕ, ∀ mt : Bool, ∀ A C : Finset X, (B \ (A ∪ C)).card = n →
-      (terminalMbMinimaxVal B cost mt A C ≤ k ↔
-        TerminalMakerWinsFrom B {S | cost S ≤ k} mt A C) from
-    this _ makerTurn A C rfl
-  intro n; induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro mt A C hn
-    by_cases hEnd : B \ (A ∪ C) = ∅
-    · rw [terminalMbMinimaxVal_terminal B cost mt hEnd,
-        terminalMakerWinsFrom_terminal_iff hEnd, Set.mem_ofPred_eq]
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
-      cases mt
-      · rw [terminalMbMinimaxVal_false_step B cost hne, Finset.sup'_le_iff,
-          terminalMakerWinsFrom_false_step_iff hne]
-        exact forall₂_congr fun r hr ↦ ih _ (hn ▸ minimax_card_right_lt hr) true A (insert r C) rfl
-      · rw [terminalMbMinimaxVal_true_step B cost hne, Finset.inf'_le_iff,
-          terminalMakerWinsFrom_true_step_iff hne]
-        exact exists_congr fun m ↦ and_congr_right fun hm ↦
-          ih _ (hn ▸ minimax_card_left_lt hm) false (insert m A) C rfl
+  rw [← terminalMbMinimaxPassFrom_canPass_false B cost makerTurn A C]
+  exact (terminalMbMinimaxPassFrom_le_iff B cost makerTurn false A C k).trans
+    terminalMakerWinsAnyPassFrom_canPass_false_iff
 
 /-- Exact Maker-starts minimax threshold equivalence. -/
 theorem terminalMbMinimaxVal_true_empty_le_iff (B : Finset X) (cost : Finset X → ℤ) (k : ℤ) :
