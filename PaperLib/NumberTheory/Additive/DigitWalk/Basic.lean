@@ -11,8 +11,8 @@ import Mathlib.Data.Nat.Squarefree
 This module develops the combinatorics and elementary arithmetic of base-$b$ digit-appending walks
 constrained to a predicate $P: \mathbb{N} \to \mathrm{Prop}$, rooted digit-walk trees of valid
 digit words, Kőnig's infinity lemma for finitely branching digit-walk trees, dead ends, and the
-specialization to square-free integers culminating in the canonical `Prop` statement of the
-Miller–Peng–Popescu–Şiktar–Wattanawanichkul Infinite Square-Free Digit Walk Conjecture.
+specialization to square-free integers, including a base-parametric version of the decimal walk
+question of Miller, Peng, Popescu, Siktar, and Wattanawanichkul.
 
 Every declaration in this module is proved in Lean under standard Lean axioms.
 
@@ -838,11 +838,11 @@ theorem hasFiniteDigitWalk_squarefree_ten_two_five :
   exists_mem_digitWalkTree_length_iff_hasFiniteDigitWalk.mp
     ⟨[1, 9], mem_digitWalkTree_squarefree_ten_five, rfl⟩
 
-/-- **The Infinite Square-Free Digit Walk Conjecture** in base `b` (posed for `b = 10` by
-S. Miller, Y. Peng, I. Popescu, K. Şiktar, and S. Wattanawanichkul, "Walking to infinity along
-number theory sequences", *Integers* 24 (2024)): there exist an infinite sequence `N : ℕ → ℕ` of
-square-free integers and a digit sequence `d : ℕ → ℕ` such that `d (k + 1) < b` and
-`N (k + 1) = b * N k + d (k + 1)` for every `k : ℕ`. -/
+/-- **The Infinite Square-Free Digit Walk Conjecture**, parameterized by the base `b`.
+Steven J. Miller, Fei Peng, Tudor Popescu, Joshua M. Siktar, and Nawapan Wattanawanichkul
+discuss the decimal case in "Walking to Infinity Along Some Number Theory Sequences"
+(*Integers* 24 (2024), #A78, §1.2). Here the predicate asks for an infinite square-free
+sequence in which each successive term appends one base-`b` digit to the right. -/
 @[expose]
 def SquarefreeDigitWalkConjecture (b : ℕ) : Prop :=
   ∃ (N : ℕ → ℕ) (d : ℕ → ℕ),
