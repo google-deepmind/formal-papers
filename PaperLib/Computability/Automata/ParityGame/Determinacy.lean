@@ -341,7 +341,7 @@ def zielonkaRun (G : ParityGame V) [DecidableEq V] [DecidableRel fun u v ↦ v �
       (match p with | .eve => (res2.1.1, res2.1.2 ∪ B) | .adam => (res2.1.1 ∪ B, res2.1.2),
        (2 * S.card + 1) + res1.2 + res2.2)
     else
-      (match p with | .eve => (S, ∅) | .adam => (∅, S), (2 * S.card + 1) + res1.2)
+      (match p with | .eve => (S, ∅) | .adam => (∅, S), (S.card + 1) + res1.2)
   else
     ((∅, ∅), 1)
 termination_by S.card
@@ -366,7 +366,7 @@ lemma zielonkaRun_def (G : ParityGame V) [DecidableEq V]
           (match p with | .eve => (res2.1.1, res2.1.2 ∪ B) | .adam => (res2.1.1 ∪ B, res2.1.2),
            (2 * S.card + 1) + res1.2 + res2.2)
         else
-          (match p with | .eve => (S, ∅) | .adam => (∅, S), (2 * S.card + 1) + res1.2)
+          (match p with | .eve => (S, ∅) | .adam => (∅, S), (S.card + 1) + res1.2)
       else ((∅, ∅), 1) := by
   rw [zielonkaRun]
   by_cases hS : S.Nonempty
@@ -392,7 +392,8 @@ lemma zielonkaFinset_def (G : ParityGame V) [DecidableEq V]
     [DecidableRel fun u v ↦ v ∈ G.succs u] : G.zielonkaFinset ∅ = (∅, ∅) := by
   simp [zielonkaFinset_def]
 
-/-- Operation count (attractor iterations plus recursive calls) of `zielonkaRun G S`. -/
+/-- Counts one unit per solver call (including empty subgames) and per executed
+    `finAttrStep` iteration. This does not count individual edge or set operations. -/
 def zielonkaSteps (G : ParityGame V) [DecidableEq V] [DecidableRel fun u v ↦ v ∈ G.succs u]
     (S : Finset V) : ℕ := (G.zielonkaRun S).2
 
@@ -446,7 +447,7 @@ private lemma zielonkaRun_nonempty_eq (G : ParityGame V) [DecidableEq V]
            G.zielonkaSteps (S \ G.finAttrIter p.opp S
              (playerRegion p.opp (G.zielonkaFinset (S \ A)))))
       else
-        (pairByPlayer p S ∅, (2 * S.card + 1) + G.zielonkaSteps (S \ A)) := by
+        (pairByPlayer p S ∅, (S.card + 1) + G.zielonkaSteps (S \ A)) := by
   subst hc; subst hp; subst hA
   rw [zielonkaRun_def]
   simp only [hS, dite_true, zielonkaFinset_def, zielonkaSteps_def]
@@ -906,10 +907,10 @@ theorem zielonkaSteps_le (G : ParityGame V) [DecidableEq V]
         rw [hStepEq, hd]
         exact le_trans (Nat.add_le_add (Nat.add_le_add_left h1_bound _) h2_bound)
           (zielonka_pow_step_ineq U.card d)
-      · have hStepEq : G.zielonkaSteps U = (2 * U.card + 1) + G.zielonkaSteps (U \ A) := by
+      · have hStepEq : G.zielonkaSteps U = (U.card + 1) + G.zielonkaSteps (U \ A) := by
           simpa [c, p, N, A, W_opp, hOpp] using hRunSnd
         rw [hStepEq, hd]
-        have hle0 : (2 * U.card + 1) + G.zielonkaSteps (U \ A) ≤
+        have hle0 : (U.card + 1) + G.zielonkaSteps (U \ A) ≤
             (2 * U.card + 1) + U.card ^ (d + 2) + U.card ^ (d + 3) := by omega
         exact le_trans hle0 (zielonka_pow_step_ineq U.card d)
     · obtain rfl := Finset.not_nonempty_iff_eq_empty.mp hU; simp
