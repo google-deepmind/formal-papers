@@ -535,123 +535,88 @@ def padToExactRounds : (R : ℕ) → (turn : Bool) → Protocol X Y Z → Protoc
   | r + 1, false, .bob send p₀ p₁ => .bob send (padActive r false p₀) (padActive r false p₁)
   | r + 1, false, p => .bob (fun _ ↦ false) (padActive r false p) (padActive r false p)
 
-/-- Padding to `R` rounds preserves the computed function `run` on every input pair. -/
-theorem run_padToExactRounds {R : ℕ} {turn : Bool} {p : Protocol X Y Z}
-    (hR : roundsFrom turn p ≤ R) (x : X) (y : Y) :
-    (padToExactRounds R turn p).run x y = p.run x y := by
+-- Establish the three normalization properties together, reusing each padded subprotocol's
+-- run, round-count and depth certificates from the same application of padActive_spec.
+private theorem padToExactRounds_spec {R : ℕ} {turn : Bool} {p : Protocol X Y Z}
+    (hR : roundsFrom turn p ≤ R) :
+    (∀ x y, (padToExactRounds R turn p).run x y = p.run x y) ∧
+      HasExactRoundsEveryPath R turn (padToExactRounds R turn p) ∧
+      (padToExactRounds R turn p).depth ≤ p.depth + R := by
   cases R with
-  | zero => rfl
+  | zero =>
+    refine ⟨fun _ _ ↦ rfl, ?_, by simp [padToExactRounds]⟩
+    cases p with
+    | output _ => trivial
+    | alice _ _ _ => cases turn <;> (simp only [roundsFrom] at hR; omega)
+    | bob _ _ _ => cases turn <;> (simp only [roundsFrom] at hR; omega)
   | succ r =>
     cases turn with
     | true =>
       cases p with
       | alice send p₀ p₁ =>
         simp only [roundsFrom] at hR
-        obtain ⟨hr₀, _, _⟩ := padActive_spec p₀ r true (by omega)
-        obtain ⟨hr₁, _, _⟩ := padActive_spec p₁ r true (by omega)
-        simp only [padToExactRounds, Protocol.run_alice]
-        cases send x <;> simp [hr₀, hr₁]
+        obtain ⟨hr₀, he₀, hd₀⟩ := padActive_spec p₀ r true (by omega)
+        obtain ⟨hr₁, he₁, hd₁⟩ := padActive_spec p₁ r true (by omega)
+        refine ⟨fun x y ↦ ?_, ⟨he₀, he₁⟩, ?_⟩
+        · simp only [padToExactRounds, Protocol.run_alice]
+          cases send x <;> simp [hr₀, hr₁]
+        · simp only [padToExactRounds, Protocol.depth_alice]
+          omega
       | output z =>
-        obtain ⟨hr, _, _⟩ := padActive_spec (.output z) r true hR
-        simpa [padToExactRounds] using hr x y
+        obtain ⟨hr, he, hd⟩ := padActive_spec (.output z : Protocol X Y Z) r true hR
+        refine ⟨fun x y ↦ ?_, ⟨he, he⟩, ?_⟩
+        · simpa [padToExactRounds] using hr x y
+        · simp only [padToExactRounds, Protocol.depth_alice, max_self,
+            Protocol.depth_output] at hd ⊢
+          omega
       | bob send p₀ p₁ =>
-        obtain ⟨hr, _, _⟩ := padActive_spec (.bob send p₀ p₁) r true hR
-        simpa [padToExactRounds] using hr x y
+        obtain ⟨hr, he, hd⟩ := padActive_spec (.bob send p₀ p₁) r true hR
+        refine ⟨fun x y ↦ ?_, ⟨he, he⟩, ?_⟩
+        · simpa [padToExactRounds] using hr x y
+        · simp only [padToExactRounds, Protocol.depth_alice, max_self]
+          omega
     | false =>
       cases p with
       | bob send p₀ p₁ =>
         simp only [roundsFrom] at hR
-        obtain ⟨hr₀, _, _⟩ := padActive_spec p₀ r false (by omega)
-        obtain ⟨hr₁, _, _⟩ := padActive_spec p₁ r false (by omega)
-        simp only [padToExactRounds, Protocol.run_bob]
-        cases send y <;> simp [hr₀, hr₁]
+        obtain ⟨hr₀, he₀, hd₀⟩ := padActive_spec p₀ r false (by omega)
+        obtain ⟨hr₁, he₁, hd₁⟩ := padActive_spec p₁ r false (by omega)
+        refine ⟨fun x y ↦ ?_, ⟨he₀, he₁⟩, ?_⟩
+        · simp only [padToExactRounds, Protocol.run_bob]
+          cases send y <;> simp [hr₀, hr₁]
+        · simp only [padToExactRounds, Protocol.depth_bob]
+          omega
       | output z =>
-        obtain ⟨hr, _, _⟩ := padActive_spec (.output z) r false hR
-        simpa [padToExactRounds] using hr x y
+        obtain ⟨hr, he, hd⟩ := padActive_spec (.output z : Protocol X Y Z) r false hR
+        refine ⟨fun x y ↦ ?_, ⟨he, he⟩, ?_⟩
+        · simpa [padToExactRounds] using hr x y
+        · simp only [padToExactRounds, Protocol.depth_bob, max_self, Protocol.depth_output] at hd ⊢
+          omega
       | alice send p₀ p₁ =>
-        obtain ⟨hr, _, _⟩ := padActive_spec (.alice send p₀ p₁) r false hR
-        simpa [padToExactRounds] using hr x y
+        obtain ⟨hr, he, hd⟩ := padActive_spec (.alice send p₀ p₁) r false hR
+        refine ⟨fun x y ↦ ?_, ⟨he, he⟩, ?_⟩
+        · simpa [padToExactRounds] using hr x y
+        · simp only [padToExactRounds, Protocol.depth_bob, max_self]
+          omega
+
+/-- Padding to `R` rounds preserves the computed function `run` on every input pair. -/
+theorem run_padToExactRounds {R : ℕ} {turn : Bool} {p : Protocol X Y Z}
+    (hR : roundsFrom turn p ≤ R) (x : X) (y : Y) :
+    (padToExactRounds R turn p).run x y = p.run x y :=
+  (padToExactRounds_spec hR).1 x y
 
 /-- Padding to `R` rounds guarantees `HasExactRoundsEveryPath R turn` on every root-to-leaf
 branch. -/
 theorem hasExactRoundsEveryPath_padToExactRounds {R : ℕ} {turn : Bool} {p : Protocol X Y Z}
     (hR : roundsFrom turn p ≤ R) :
-    HasExactRoundsEveryPath R turn (padToExactRounds R turn p) := by
-  cases R with
-  | zero =>
-    cases p with
-    | output _ => trivial
-    | alice _ _ _ =>
-      cases turn <;> (simp only [roundsFrom] at hR; omega)
-    | bob _ _ _ =>
-      cases turn <;> (simp only [roundsFrom] at hR; omega)
-  | succ r =>
-    cases turn with
-    | true =>
-      cases p with
-      | alice send p₀ p₁ =>
-        simp only [roundsFrom] at hR
-        exact ⟨(padActive_spec p₀ r true (by omega)).2.1,
-          (padActive_spec p₁ r true (by omega)).2.1⟩
-      | output z =>
-        have he := (padActive_spec (.output z : Protocol X Y Z) r true hR).2.1
-        exact ⟨he, he⟩
-      | bob send p₀ p₁ =>
-        have he := (padActive_spec (.bob send p₀ p₁) r true hR).2.1
-        exact ⟨he, he⟩
-    | false =>
-      cases p with
-      | bob send p₀ p₁ =>
-        simp only [roundsFrom] at hR
-        exact ⟨(padActive_spec p₀ r false (by omega)).2.1,
-          (padActive_spec p₁ r false (by omega)).2.1⟩
-      | output z =>
-        have he := (padActive_spec (.output z : Protocol X Y Z) r false hR).2.1
-        exact ⟨he, he⟩
-      | alice send p₀ p₁ =>
-        have he := (padActive_spec (.alice send p₀ p₁) r false hR).2.1
-        exact ⟨he, he⟩
+    HasExactRoundsEveryPath R turn (padToExactRounds R turn p) :=
+  (padToExactRounds_spec hR).2.1
 
 /-- Padding `p` to `R` rounds increases `depth` by at most `R`. -/
 theorem depth_padToExactRounds_le {R : ℕ} {turn : Bool} {p : Protocol X Y Z}
     (hR : roundsFrom turn p ≤ R) :
-    (padToExactRounds R turn p).depth ≤ p.depth + R := by
-  cases R with
-  | zero => simp [padToExactRounds]
-  | succ r =>
-    cases turn with
-    | true =>
-      cases p with
-      | alice send p₀ p₁ =>
-        simp only [roundsFrom] at hR
-        have hd₀ := (padActive_spec p₀ r true (by omega)).2.2
-        have hd₁ := (padActive_spec p₁ r true (by omega)).2.2
-        simp only [padToExactRounds, Protocol.depth_alice]
-        omega
-      | output z =>
-        have hd := (padActive_spec (.output z : Protocol X Y Z) r true hR).2.2
-        simp only [padToExactRounds, Protocol.depth_alice, max_self, Protocol.depth_output] at hd ⊢
-        omega
-      | bob send p₀ p₁ =>
-        have hd := (padActive_spec (.bob send p₀ p₁) r true hR).2.2
-        simp only [padToExactRounds, Protocol.depth_alice, max_self]
-        omega
-    | false =>
-      cases p with
-      | bob send p₀ p₁ =>
-        simp only [roundsFrom] at hR
-        have hd₀ := (padActive_spec p₀ r false (by omega)).2.2
-        have hd₁ := (padActive_spec p₁ r false (by omega)).2.2
-        simp only [padToExactRounds, Protocol.depth_bob]
-        omega
-      | output z =>
-        have hd := (padActive_spec (.output z : Protocol X Y Z) r false hR).2.2
-        simp only [padToExactRounds, Protocol.depth_bob, max_self, Protocol.depth_output] at hd ⊢
-        omega
-      | alice send p₀ p₁ =>
-        have hd := (padActive_spec (.alice send p₀ p₁) r false hR).2.2
-        simp only [padToExactRounds, Protocol.depth_bob, max_self]
-        omega
+    (padToExactRounds R turn p).depth ≤ p.depth + R :=
+  (padToExactRounds_spec hR).2.2
 
 /-- When Alice speaks first and `p` has exact round complexity `R`, padding to `R` rounds
 increases `depth` by at most a factor of `2`. -/
