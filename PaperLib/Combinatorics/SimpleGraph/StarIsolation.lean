@@ -64,8 +64,13 @@ nontrivial connected component.
 
 ## References
 
-* Jiangxu Kong, *Linear bounds for rich-neighbor edge-colorings*, arXiv:2610.21036 (2026)
-  (source licensed under CC BY 4.0).
+* Geoffrey Boyer and Wayne Goddard, *Disjoint isolating sets and graphs with maximum isolation
+  number*, Discrete Applied Mathematics **356** (2024), 110--116,
+  doi:10.1016/j.dam.2024.05.022 (Lemma 13 in arXiv:2401.03933v2).
+* Yair Caro and Adriana Hansberg, *Partial domination - the isolation number of a graph*,
+  Filomat **31** (2017), 3925--3944, doi:10.2298/FIL1712925C (isolation-number background).
+* Jiangxu Kong, *Linear bounds for rich-neighbor edge-colorings*, arXiv:2610.21036v1 (2026),
+  Lemma 2.3 (restatement of the Boyer--Goddard lemma; source licensed under CC BY 4.0).
 -/
 
 public section
