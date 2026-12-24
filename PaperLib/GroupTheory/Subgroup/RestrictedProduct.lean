@@ -411,80 +411,23 @@ theorem noncommProd_mulSingle [DecidableEq ι] (x : Πʳ i, [G i, (⊥ : Subgrou
     (finite_ne_one x).toFinset.noncommProd
       (fun i ↦ mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i (x i))
       (mulSingle_apply_commute x) = x := by
-  have hcomm :
-      Pairwise fun i j ↦
-        ∀ (a : G i) (b : G j),
-          Commute (mulSingleMonoidHom (fun k ↦ (⊥ : Subgroup (G k))) i a)
-            (mulSingleMonoidHom (fun k ↦ (⊥ : Subgroup (G k))) j b) :=
-    fun _ _ hij a b ↦ mulSingle_commute hij a b
-  have hid :
-      noncommCoprod (fun i ↦ mulSingleMonoidHom (fun k ↦ (⊥ : Subgroup (G k))) i) hcomm =
-        MonoidHom.id _ := by
-    ext z k
-    have hs : ∀ i, z i ≠ 1 → i ∈ insert k (finite_ne_one z).toFinset := fun i hi ↦
-      Finset.mem_insert_of_mem ((finite_ne_one z).mem_toFinset.mpr hi)
-    rw [noncommCoprod_eq_noncommProd
-      (fun i ↦ mulSingleMonoidHom (fun j ↦ (⊥ : Subgroup (G j))) i) hs]
-    let e : (Πʳ j, [G j, (⊥ : Subgroup (G j))]) →* G k := evalMonoidHom G k
-    change (insert k (finite_ne_one z).toFinset).noncommProd
-      (fun i ↦ mulSingleMonoidHom (fun j ↦ (⊥ : Subgroup (G j))) i (z i))
-      (fun _ _ _ _ hij ↦ hcomm hij _ _) k = z k
-    have hmap := Finset.map_noncommProd (insert k (finite_ne_one z).toFinset)
-      (fun i ↦ mulSingleMonoidHom (fun j ↦ (⊥ : Subgroup (G j))) i (z i))
-      (fun _ _ _ _ hij ↦ hcomm hij _ _) e
-    simp only [e, evalMonoidHom_apply] at hmap
-    rw [hmap]
-    by_cases hk : k ∈ (finite_ne_one z).toFinset
-    · have hins : insert k (finite_ne_one z).toFinset = (finite_ne_one z).toFinset :=
-        Finset.insert_eq_of_mem hk
-      have hcongr :
-          Finset.noncommProd (insert k (finite_ne_one z).toFinset)
-              (fun i ↦ (mulSingleMonoidHom (fun j ↦ (⊥ : Subgroup (G j))) i (z i)) k)
-              (fun i _ j _ hij ↦ (hcomm hij (z i) (z j)).map e) =
-            Finset.noncommProd (insert k ((finite_ne_one z).toFinset.erase k))
-              (fun i ↦ (mulSingleMonoidHom (fun j ↦ (⊥ : Subgroup (G j))) i (z i)) k)
-              (fun i _ j _ hij ↦ (hcomm hij (z i) (z j)).map e) :=
-        Finset.noncommProd_congr (by rw [hins, Finset.insert_erase hk]) (fun _ _ ↦ rfl) _
-      rw [hcongr]
-      refine (Finset.noncommProd_insert_of_notMem _ _ _ _ (Finset.notMem_erase k _)).trans ?_
-      have hrest :
-          ((finite_ne_one z).toFinset.erase k).noncommProd
-            (fun i ↦ (mulSingleMonoidHom (fun j ↦ (⊥ : Subgroup (G j))) i (z i)) k)
-            (fun i _ j _ hij ↦ (hcomm hij (z i) (z j)).map e) = 1 := by
-        refine (Finset.noncommProd_eq_pow_card _ _ _ 1 fun j hj ↦ ?_).trans (one_pow _)
-        simp only [Finset.mem_erase, mulSingleMonoidHom_apply] at hj ⊢
-        exact mulSingle_eq_of_ne' _ (z j) hj.1
-      rw [hrest, mul_one, mulSingleMonoidHom_apply, mulSingle_eq_same]
-    · refine (Finset.noncommProd_insert_of_notMem _ _ _ _ hk).trans ?_
-      have hrest :
-          (finite_ne_one z).toFinset.noncommProd
-            (fun i ↦ (mulSingleMonoidHom (fun j ↦ (⊥ : Subgroup (G j))) i (z i)) k)
-            (fun i _ j _ hij ↦ (hcomm hij (z i) (z j)).map e) = 1 := by
-        refine (Finset.noncommProd_eq_pow_card _ _ _ 1 fun j hj ↦ ?_).trans (one_pow _)
-        have hjk : j ≠ k := fun h ↦ hk (h ▸ hj)
-        rw [mulSingleMonoidHom_apply]
-        exact mulSingle_eq_of_ne' _ (z j) hjk
-      rw [hrest, mul_one, mulSingleMonoidHom_apply, mulSingle_eq_same]
-  simpa [noncommCoprod_def, mulSingleMonoidHom_apply] using DFunLike.congr_fun hid x
-
-/-- Uniqueness half of the universal property: two monoid homomorphisms out of
-`Πʳ i, [G i, (⊥ : Subgroup (G i))]` that agree on all single-coordinate elements are equal. -/
-theorem monoidHom_ext [DecidableEq ι]
-    {f g : (Πʳ i, [G i, (⊥ : Subgroup (G i))]) →* M}
-    (h : ∀ i y,
-      f (mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i y) =
-        g (mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i y)) :
-    f = g := by
-  ext x
-  have hx := noncommProd_mulSingle x
-  have hf := Finset.map_noncommProd (finite_ne_one x).toFinset
-    (fun i ↦ mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i (x i))
-    (mulSingle_apply_commute x) f
-  have hg := Finset.map_noncommProd (finite_ne_one x).toFinset
-    (fun i ↦ mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i (x i))
-    (mulSingle_apply_commute x) g
-  rw [← hx, hf, hg]
-  exact Finset.noncommProd_congr rfl (fun i _ ↦ h i (x i)) _
+  let A (i : ι) : Subgroup (G i) := ⊥
+  ext k
+  refine ((finite_ne_one x).toFinset.map_noncommProd
+    (fun i ↦ mulSingle A i (x i))
+    (mulSingle_apply_commute x) (evalMonoidHom G k)).trans ?_
+  by_cases hk : k ∈ (finite_ne_one x).toFinset
+  · refine (finset_noncommProd_eq_of_subset (Finset.singleton_subset_iff.mpr hk)
+      (fun i ↦ mulSingle A i (x i) k) (fun i _ hi ↦ ?_) _).trans ?_
+    · exact mulSingle_eq_of_ne' A (x i) (Finset.mem_singleton.not.mp hi)
+    · rw [Finset.noncommProd_singleton]
+      exact mulSingle_eq_same A k (x k)
+  · have hx : x k = 1 := by
+      by_contra hn
+      exact hk ((finite_ne_one x).mem_toFinset.mpr hn)
+    refine (Finset.noncommProd_eq_pow_card _ _ _ 1 (fun i hi ↦ ?_)).trans
+      ((one_pow _).trans hx.symm)
+    exact mulSingle_eq_of_ne' A (x i) (fun h ↦ hk (h ▸ hi))
 
 /-- Universal property of `PaperLib.RestrictedProduct.noncommCoprod`: monoid homomorphisms from
 `Πʳ i, [G i, (⊥ : Subgroup (G i))]` into `M` correspond bijectively to families of homomorphisms
@@ -500,8 +443,34 @@ noncomputable def noncommCoprodEquiv [DecidableEq ι] :
     ext i x
     simp
   right_inv f := by
-    refine monoidHom_ext fun i y ↦ ?_
-    simp
+    ext x
+    exact ((finite_ne_one x).toFinset.map_noncommProd
+      (fun i ↦ mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i (x i))
+      (mulSingle_apply_commute x) f).symm.trans (congrArg f (noncommProd_mulSingle x))
+
+/-- At coordinate `i`, the inverse of `noncommCoprodEquiv` restricts a homomorphism to
+the single-coordinate inclusion. -/
+theorem noncommCoprodEquiv_symm_apply [DecidableEq ι]
+    (f : (Πʳ i, [G i, (⊥ : Subgroup (G i))]) →* M) (i : ι) (y : G i) :
+    ((noncommCoprodEquiv (G := G) (M := M)).symm f).val i y =
+      f (mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i y) := by
+  rfl
+
+/-- Uniqueness half of the universal property: two monoid homomorphisms out of
+`Πʳ i, [G i, (⊥ : Subgroup (G i))]` that agree on all single-coordinate elements are equal. -/
+theorem monoidHom_ext [DecidableEq ι]
+    {f g : (Πʳ i, [G i, (⊥ : Subgroup (G i))]) →* M}
+    (h : ∀ i y,
+      f (mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i y) =
+        g (mulSingle (fun j ↦ (⊥ : Subgroup (G j))) i y)) :
+    f = g := by
+  apply (noncommCoprodEquiv (G := G) (M := M)).symm.injective
+  apply Subtype.ext
+  funext i
+  apply MonoidHom.ext
+  intro y
+  exact (noncommCoprodEquiv_symm_apply f i y).trans
+    ((h i y).trans (noncommCoprodEquiv_symm_apply g i y).symm)
 
 end MonoidTarget
 
