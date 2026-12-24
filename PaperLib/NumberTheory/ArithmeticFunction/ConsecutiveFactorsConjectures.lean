@@ -119,7 +119,6 @@ lemma erdos679Conjecture_def :
   rfl
 
 /-- Equivalence unfolding the simultaneous bounds in `ArithmeticFunction.Erdos679Conjecture`. -/
-@[simp]
 theorem erdos679Conjecture_iff :
     Erdos679Conjecture ↔
       ∀ ε : ℝ, 0 < ε → ∃ k₀ : ℕ, 3 ≤ k₀ ∧
