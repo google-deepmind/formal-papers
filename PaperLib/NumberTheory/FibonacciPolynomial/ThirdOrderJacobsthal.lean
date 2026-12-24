@@ -427,68 +427,31 @@ theorem eval_thirdOrderJacobsthalPoly_eq_binet {L : Type*} [Field L] {ω₁ ω�
           ring
   | more n ih0 ih1 =>
     rw [eval_thirdOrderJacobsthalPoly_add_two, ih1, ih0]
-    have hxsum :
-        x ^ (n + 2 + 1) / ((x - ω₁) * (x - ω₂)) +
-          x ^ (n + 1 + 1) / ((x - ω₁) * (x - ω₂)) +
-          x ^ (n + 1) / ((x - ω₁) * (x - ω₂)) = x ^ (n + 1) := by
-      field_simp
-      rw [hpoly x]
+    have triplet (a d : L) :
+        a ^ (n + 1 + 1) / d + a ^ (n + 1) / d + a ^ (n + 2 + 1) / d =
+          a ^ (n + 1) * (a ^ 2 + a + 1) / d := by
+      rw [← add_div, ← add_div]
+      congr 1
       ring
-    have h1sum :
-        ω₁ ^ (n + 1 + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
-          ω₁ ^ (n + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
-          ω₁ ^ (n + 2 + 1) / ((x - ω₁) * (ω₁ - ω₂)) = 0 := by
-      field_simp
-      rw [mul_zero]
-      calc
-        ω₁ ^ (n + 1 + 1) + ω₁ ^ (n + 1) + ω₁ ^ (n + 2 + 1)
-          = ω₁ ^ (n + 1) * (ω₁ ^ 2 + ω₁ + 1) := by ring
-        _ = 0 := by rw [hω₁, mul_zero]
-    have h2sum :
-        ω₂ ^ (n + 1 + 1) / ((x - ω₂) * (ω₁ - ω₂)) +
-          ω₂ ^ (n + 1) / ((x - ω₂) * (ω₁ - ω₂)) +
-          ω₂ ^ (n + 2 + 1) / ((x - ω₂) * (ω₁ - ω₂)) = 0 := by
-      field_simp
-      rw [mul_zero]
-      calc
-        ω₂ ^ (n + 1 + 1) + ω₂ ^ (n + 1) + ω₂ ^ (n + 2 + 1)
-          = ω₂ ^ (n + 1) * (ω₂ ^ 2 + ω₂ + 1) := by ring
-        _ = 0 := by rw [hω₂, mul_zero]
-    have hx' :
-        x ^ (n + 1) - x ^ (n + 1 + 1) / ((x - ω₁) * (x - ω₂)) -
-          x ^ (n + 1) / ((x - ω₁) * (x - ω₂)) =
-          x ^ (n + 2 + 1) / ((x - ω₁) * (x - ω₂)) := by
-      nth_rw 1 [← hxsum]
-      ring
-    have h1' :
-        ω₁ ^ (n + 1 + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
-          ω₁ ^ (n + 1) / ((x - ω₁) * (ω₁ - ω₂)) =
-          -(ω₁ ^ (n + 2 + 1) / ((x - ω₁) * (ω₁ - ω₂))) :=
-      eq_neg_of_add_eq_zero_left h1sum
-    have h2' :
-        ω₂ ^ (n + 1 + 1) / ((x - ω₂) * (ω₁ - ω₂)) +
-          ω₂ ^ (n + 1) / ((x - ω₂) * (ω₁ - ω₂)) =
-          -(ω₂ ^ (n + 2 + 1) / ((x - ω₂) * (ω₁ - ω₂))) :=
-      eq_neg_of_add_eq_zero_left h2sum
+    have hxsum := triplet x ((x - ω₁) * (x - ω₂))
+    rw [← hpoly x, mul_div_cancel_right₀ _ hmul_ne] at hxsum
+    have h1sum := triplet ω₁ ((x - ω₁) * (ω₁ - ω₂))
+    rw [hω₁, mul_zero, zero_div] at h1sum
+    have h2sum := triplet ω₂ ((x - ω₂) * (ω₁ - ω₂))
+    rw [hω₂, mul_zero, zero_div] at h2sum
+    apply sub_eq_zero.mp
     calc
-      -(x ^ (n + 1 + 1) / ((x - ω₁) * (x - ω₂)) -
-            ω₁ ^ (n + 1 + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
-            ω₂ ^ (n + 1 + 1) / ((x - ω₂) * (ω₁ - ω₂))) -
-          (x ^ (n + 1) / ((x - ω₁) * (x - ω₂)) -
-            ω₁ ^ (n + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
-            ω₂ ^ (n + 1) / ((x - ω₂) * (ω₁ - ω₂))) +
-          x ^ (n + 1)
-        = (x ^ (n + 1) - x ^ (n + 1 + 1) / ((x - ω₁) * (x - ω₂)) -
-            x ^ (n + 1) / ((x - ω₁) * (x - ω₂))) +
+      _ = x ^ (n + 1) -
+          (x ^ (n + 1 + 1) / ((x - ω₁) * (x - ω₂)) +
+            x ^ (n + 1) / ((x - ω₁) * (x - ω₂)) +
+            x ^ (n + 2 + 1) / ((x - ω₁) * (x - ω₂))) +
           (ω₁ ^ (n + 1 + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
-            ω₁ ^ (n + 1) / ((x - ω₁) * (ω₁ - ω₂))) -
+            ω₁ ^ (n + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
+            ω₁ ^ (n + 2 + 1) / ((x - ω₁) * (ω₁ - ω₂))) -
           (ω₂ ^ (n + 1 + 1) / ((x - ω₂) * (ω₁ - ω₂)) +
-            ω₂ ^ (n + 1) / ((x - ω₂) * (ω₁ - ω₂))) := by ring
-      _ = x ^ (n + 2 + 1) / ((x - ω₁) * (x - ω₂)) -
-            ω₁ ^ (n + 2 + 1) / ((x - ω₁) * (ω₁ - ω₂)) +
-            ω₂ ^ (n + 2 + 1) / ((x - ω₂) * (ω₁ - ω₂)) := by
-          rw [hx', h1', h2']
-          ring
+            ω₂ ^ (n + 1) / ((x - ω₂) * (ω₁ - ω₂)) +
+            ω₂ ^ (n + 2 + 1) / ((x - ω₂) * (ω₁ - ω₂))) := by ring
+      _ = 0 := by simp only [hxsum, h1sum, h2sum, sub_self, add_zero]
 
 /-- **Binet formula for third-order Jacobsthal numbers.** Over any field `L` with `(7 : L) ≠ 0`
 containing distinct roots `ω₁ ≠ ω₂` of `X ^ 2 + X + 1 = 0`, for all `n : ℕ`,
