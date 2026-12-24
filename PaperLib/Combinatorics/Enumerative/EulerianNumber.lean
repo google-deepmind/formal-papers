@@ -90,9 +90,6 @@ theorem eulerian_succ_succ (n k : ℕ) :
 theorem eulerian_one_zero : eulerian 1 0 = 1 :=
   rfl
 
-private theorem eulerian_self_zero (n : ℕ) : eulerian n 0 = 1 := by
-  cases n <;> rfl
-
 /-- For $n > 0$ and $n \le k$, the Eulerian number
 $\left\langle \begin{matrix} n \\ k \end{matrix} \right\rangle$ vanishes. -/
 theorem eulerian_eq_zero_of_ge {n k : ℕ} (hn : 0 < n) (hk : n ≤ k) : eulerian n k = 0 := by
@@ -171,65 +168,6 @@ $\left\langle \begin{matrix} n \\ n - 1 - k \end{matrix} \right\rangle =
 theorem eulerian_symm {n k : ℕ} (hk : k < n) : eulerian n (n - 1 - k) = eulerian n k := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   exact eulerian_succ_sub_self m k (Nat.lt_succ_iff.mp hk)
-
-/-- Row sum identity
-$\sum_{k = 0}^{n} \left\langle \begin{matrix} n \\ k \end{matrix} \right\rangle = n!$
-valid for all $n \in \mathbb{N}$ (including $n = 0$). -/
-theorem sum_eulerian_range_succ (n : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), eulerian n k = n ! := by
-  induction n with
-  | zero => simp
-  | succ m ih =>
-    have hsplit : ∑ k ∈ Finset.range (m + 2), eulerian (m + 1) k =
-        1 + ∑ k ∈ Finset.range (m + 1),
-          ((k + 2) * eulerian m (k + 1) + (m - k) * eulerian m k) := by
-      rw [Finset.sum_range_succ', eulerian_succ_zero, add_comm]
-      simp [eulerian_succ_succ]
-    have h1 : ∑ k ∈ Finset.range (m + 1), (k + 2) * eulerian m (k + 1) =
-        ∑ k ∈ Finset.range (m + 1), (k + 1) * eulerian m k - 1 := by
-      have hshift : ∑ k ∈ Finset.range (m + 1), (k + 1) * eulerian m k =
-          1 + ∑ k ∈ Finset.range m, (k + 2) * eulerian m (k + 1) := by
-        rw [Finset.sum_range_succ', zero_add, one_mul, eulerian_self_zero, add_comm]
-      have htop : ∑ k ∈ Finset.range (m + 1), (k + 2) * eulerian m (k + 1) =
-          ∑ k ∈ Finset.range m, (k + 2) * eulerian m (k + 1) := by
-        rw [Finset.sum_range_succ, eulerian_eq_zero_of_lt (Nat.lt_succ_self m), mul_zero, add_zero]
-      omega
-    have hpos : 1 ≤ ∑ k ∈ Finset.range (m + 1), (k + 1) * eulerian m k := by
-      rw [Finset.sum_range_succ', eulerian_self_zero]
-      omega
-    have hcombine : ∑ k ∈ Finset.range (m + 1),
-        ((k + 1) * eulerian m k + (m - k) * eulerian m k) =
-        (m + 1) * ∑ k ∈ Finset.range (m + 1), eulerian m k := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      have hkm : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      have hcoeff : (k + 1) + (m - k) = m + 1 := by omega
-      calc (k + 1) * eulerian m k + (m - k) * eulerian m k
-          = ((k + 1) + (m - k)) * eulerian m k := (Nat.add_mul _ _ _).symm
-        _ = (m + 1) * eulerian m k := by rw [hcoeff]
-    calc ∑ k ∈ Finset.range (m + 2), eulerian (m + 1) k
-        = (1 + ∑ k ∈ Finset.range (m + 1), (k + 2) * eulerian m (k + 1)) +
-            ∑ k ∈ Finset.range (m + 1), (m - k) * eulerian m k := by
-          rw [hsplit, Finset.sum_add_distrib, add_assoc]
-      _ = ∑ k ∈ Finset.range (m + 1), (k + 1) * eulerian m k +
-            ∑ k ∈ Finset.range (m + 1), (m - k) * eulerian m k := by
-          rw [h1, Nat.add_sub_of_le hpos]
-      _ = ∑ k ∈ Finset.range (m + 1),
-            ((k + 1) * eulerian m k + (m - k) * eulerian m k) :=
-          Finset.sum_add_distrib.symm
-      _ = (m + 1) * ∑ k ∈ Finset.range (m + 1), eulerian m k := hcombine
-      _ = (m + 1) * m ! := by rw [ih]
-      _ = (m + 1)! := (Nat.factorial_succ m).symm
-
-/-- Classical row sum identity
-$\sum_{k < n} \left\langle \begin{matrix} n \\ k \end{matrix} \right\rangle = n!$
-for every positive integer $n > 0$. -/
-theorem sum_eulerian_eq_factorial {n : ℕ} (hn : 0 < n) :
-    ∑ k ∈ Finset.range n, eulerian n k = n ! := by
-  rcases n with _ | m
-  · exact absurd hn (Nat.lt_irrefl 0)
-  · rw [← sum_eulerian_range_succ (m + 1), Finset.sum_range_succ (n := m + 1),
-      eulerian_eq_zero_of_ge (Nat.succ_pos m) le_rfl, add_zero]
 
 /-! ### Permutation ascents and combinatorial interpretation -/
 
@@ -769,6 +707,33 @@ theorem eulerian_eq_card_permAscents {n k : ℕ} (hn : 0 < n) :
       | succ r =>
         rw [eulerian_succ_succ, @ih (r + 1) (Nat.succ_pos j), @ih r (Nat.succ_pos j),
           card_permAscents_succ_succ]
+
+/-! ### Row sums from the combinatorial interpretation -/
+
+/-- Row sum identity
+$\sum_{k = 0}^{n} \left\langle \begin{matrix} n \\ k \end{matrix} \right\rangle = n!$
+valid for all $n \in \mathbb{N}$ (including $n = 0$). -/
+theorem sum_eulerian_range_succ (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), eulerian n k = n ! := by
+  by_cases hn : 0 < n
+  · have hcover : ∀ σ ∈ (Finset.univ : Finset (Equiv.Perm (Fin n))),
+        permAscents σ ∈ Finset.range (n + 1) :=
+      fun σ _ ↦ Finset.mem_range.mpr ((permAscents_lt hn σ).trans (Nat.lt_succ_self n))
+    simp_rw [eulerian_eq_card_permAscents hn]
+    rw [← Finset.card_eq_sum_card_fiberwise hcover, Finset.card_univ,
+      Fintype.card_perm, Fintype.card_fin]
+  · obtain rfl : n = 0 := by omega
+    simp
+
+/-- Classical row sum identity
+$\sum_{k < n} \left\langle \begin{matrix} n \\ k \end{matrix} \right\rangle = n!$
+for every positive integer $n > 0$. -/
+theorem sum_eulerian_eq_factorial {n : ℕ} (hn : 0 < n) :
+    ∑ k ∈ Finset.range n, eulerian n k = n ! := by
+  rcases n with _ | m
+  · exact absurd hn (Nat.lt_irrefl 0)
+  · rw [← sum_eulerian_range_succ (m + 1), Finset.sum_range_succ (n := m + 1),
+      eulerian_eq_zero_of_ge (Nat.succ_pos m) le_rfl, add_zero]
 
 end Nat
 
