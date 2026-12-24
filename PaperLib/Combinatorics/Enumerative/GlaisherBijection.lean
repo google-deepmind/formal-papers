@@ -5,6 +5,7 @@ public import Mathlib.Data.Nat.Digits.Lemmas
 
 import Mathlib.Algebra.BigOperators.Ring.Multiset
 import Mathlib.Data.Fintype.Card
+import Mathlib.Data.List.Indexes
 
 /-!
 # Glaisher's Explicit Partition Bijection
@@ -137,13 +138,6 @@ private theorem getD_eq_zero_of_le {L : List ℕ} {k : ℕ} (hk : L.length ≤ k
     L.getD k 0 = 0 := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none hk, Option.getD_none]
 
-private theorem count_finset_sum {ι : Type*} (s : Finset ι) (f : ι → Multiset ℕ) (x : ℕ) :
-    (∑ i ∈ s, f i).count x = ∑ i ∈ s, (f i).count x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Multiset.count_add, ih]
-
 private theorem count_mul_le_sum (s : Multiset ℕ) (r : ℕ) : s.count r * r ≤ s.sum := by
   by_cases hr : r ∈ s
   · conv_rhs => rw [Finset.sum_multiset_count s]
@@ -152,56 +146,44 @@ private theorem count_mul_le_sum (s : Multiset ℕ) (r : ℕ) : s.count r * r �
         (Multiset.mem_toFinset.mpr hr)
   · simp [Multiset.count_eq_zero.mpr hr]
 
+/-- The value of a fixed-length digit list, expressed as a sum over its positions. -/
+private theorem ofDigits_ofFn_eq_sum_range (m N : ℕ) (u : ℕ → ℕ) :
+    Nat.ofDigits m (List.ofFn fun i : Fin N ↦ u i) =
+      ∑ k ∈ Finset.range N, u k * m ^ k := by
+  simp only [Nat.ofDigits_eq_sum_mapIdx, List.mapIdx_eq_ofFn, List.get_ofFn,
+    List.length_ofFn, Fin.val_cast, List.sum_ofFn]
+  exact Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ u k * m ^ k) N
+
 private lemma sum_range_mul_pow_inj {m N : ℕ} {f g : ℕ → ℕ}
     (hf : ∀ k < N, f k < m) (hg : ∀ k < N, g k < m) :
     (∑ k ∈ Finset.range N, f k * m ^ k = ∑ k ∈ Finset.range N, g k * m ^ k) ↔
       ∀ k < N, f k = g k := by
-  refine ⟨fun h ↦ ?_, fun h ↦ Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range.mp hk)]⟩
-  induction N generalizing f g with
-  | zero => intro k hk; omega
-  | succ N ih =>
-    have hm : 0 < m := Nat.pos_of_ne_zero (by have := hf 0 (Nat.zero_lt_succ N); omega)
-    have hsplit (u : ℕ → ℕ) :
-        ∑ k ∈ Finset.range (N + 1), u k * m ^ k =
-          u 0 + m * ∑ k ∈ Finset.range N, u (k + 1) * m ^ k := by
-      rw [Finset.sum_range_succ', pow_zero, mul_one, add_comm, Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [pow_succ', mul_left_comm]
-    rw [hsplit f, hsplit g] at h
-    have h0 : f 0 = g 0 := by
-      have hmod := congrArg (· % m) h
-      rw [Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left,
-        Nat.mod_eq_of_lt (hf 0 (Nat.zero_lt_succ N)),
-        Nat.mod_eq_of_lt (hg 0 (Nat.zero_lt_succ N))] at hmod
-      exact hmod
-    have hrest : ∑ k ∈ Finset.range N, f (k + 1) * m ^ k =
-        ∑ k ∈ Finset.range N, g (k + 1) * m ^ k := by
-      rw [h0] at h
-      exact Nat.eq_of_mul_eq_mul_left hm (Nat.add_left_cancel h)
-    have htail := ih (fun k hk ↦ hf (k + 1) (Nat.succ_lt_succ hk))
-      (fun k hk ↦ hg (k + 1) (Nat.succ_lt_succ hk)) hrest
-    intro k hk
-    cases k with
-    | zero => exact h0
-    | succ k => exact htail k (Nat.lt_of_succ_lt_succ hk)
+  refine ⟨fun h k hk ↦ ?_, fun h ↦
+    Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range.mp hk)]⟩
+  by_cases hm : 1 < m
+  · have hbound (u : ℕ → ℕ) (hu : ∀ k < N, u k < m) :
+        ∀ d ∈ List.ofFn (fun i : Fin N ↦ u i), d < m := by
+      intro d hd
+      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hd
+      exact hu i i.isLt
+    have hvalue : Nat.ofDigits m (List.ofFn fun i : Fin N ↦ f i) =
+        Nat.ofDigits m (List.ofFn fun i : Fin N ↦ g i) := by
+      rw [ofDigits_ofFn_eq_sum_range, ofDigits_ofFn_eq_sum_range, h]
+    have hlist := Nat.ofDigits_inj_of_len_eq hm (by simp) (hbound f hf) (hbound g hg) hvalue
+    exact congrFun (List.ofFn_inj.mp hlist) ⟨k, hk⟩
+  · have hfk := hf k hk
+    have hgk := hg k hk
+    omega
 
 private theorem sum_range_getD_digits_mul_pow (m c : ℕ) :
     ∑ k ∈ Finset.range (Nat.digits m c).length,
       (Nat.digits m c).getD k 0 * m ^ k = c := by
-  have h1 : ∀ L : List ℕ,
-      ∑ k ∈ Finset.range L.length, L.getD k 0 * m ^ k = Nat.ofDigits m L := by
-    intro L
-    induction L with
-    | nil => simp
-    | cons d L ih =>
-      rw [List.length_cons, Finset.sum_range_succ', List.getD_cons_zero, pow_zero, mul_one,
-        Nat.ofDigits_cons, add_comm, ← ih, Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [List.getD_cons_succ, pow_succ']
-      ring
-  rw [h1 (Nat.digits m c), Nat.ofDigits_digits]
+  have hlist : List.ofFn (fun i : Fin (Nat.digits m c).length ↦ (Nat.digits m c).getD i 0) =
+      Nat.digits m c := by
+    refine List.ext_getElem (by simp) fun i _ hi ↦ ?_
+    rw [List.getElem_ofFn, getD_eq_getElem hi]
+  rw [← ofDigits_ofFn_eq_sum_range m (Nat.digits m c).length
+    (fun i ↦ (Nat.digits m c).getD i 0), hlist, Nat.ofDigits_digits]
 
 private theorem sum_range_getD_digits_mul_pow_of_le {m c N : ℕ}
     (hN : (Nat.digits m c).length ≤ N) :
@@ -372,7 +354,7 @@ private theorem count_glaisherContractAt {m r c x : ℕ} (hm : 2 ≤ m)
     (hr : ¬ m ∣ r) (hx : 0 < x) :
     (glaisherContractAt m r c).count x =
       if (splitBase m x).2 = r then (Nat.digits m c).getD (splitBase m x).1 0 else 0 := by
-  rw [glaisherContractAt_def, count_finset_sum]
+  rw [glaisherContractAt_def, Multiset.count_sum']
   simp only [Multiset.count_replicate]
   split_ifs with hmatch
   · set k₀ := (splitBase m x).1
@@ -416,7 +398,7 @@ theorem count_glaisherContractParts {m : ℕ} (hm : 2 ≤ m) {t : Multiset ℕ}
     (ht : ∀ r ∈ t, 0 < r ∧ ¬ m ∣ r) {x : ℕ} (hx : 0 < x) :
     (glaisherContractParts m t).count x =
       (Nat.digits m (t.count (splitBase m x).2)).getD (splitBase m x).1 0 := by
-  rw [glaisherContractParts_def, count_finset_sum]
+  rw [glaisherContractParts_def, Multiset.count_sum']
   let r₀ := (splitBase m x).2
   change (∑ r ∈ t.toFinset, (glaisherContractAt m r (t.count r)).count x) =
     (Nat.digits m (t.count r₀)).getD (splitBase m x).1 0
