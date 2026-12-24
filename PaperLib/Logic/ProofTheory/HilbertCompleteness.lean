@@ -369,7 +369,45 @@ theorem G3Deriv.sound {α : Type u} {Γ Δ : List (PropForm α)} (d : G3Deriv Γ
 
 /-- Every Gentzen $\mathfrak{LK}$-derivation `d : LKDeriv Γ Δ` is sound for `SequentValid`. -/
 theorem LKDeriv.sound {α : Type u} {Γ Δ : List (PropForm α)} (d : LKDeriv Γ Δ) :
-    PropForm.SequentValid Γ Δ := d.toG3Deriv.sound
+    PropForm.SequentValid Γ Δ := by
+  intro v hΓ
+  apply List.any_eq_true.mp
+  have h := List.all_eq_true.mpr hΓ
+  clear hΓ
+  revert h
+  -- Interpret the two finite contexts by their Boolean conjunction and disjunction.
+  induction d with
+  | id => simp
+  | botL => simp
+  | weakL _ _ ih =>
+    simp only [List.all_cons, Bool.and_eq_true]
+    exact fun h ↦ ih h.2
+  | weakR _ _ ih =>
+    simp only [List.any_cons, Bool.or_eq_true]
+    exact fun h ↦ Or.inr (ih h)
+  | contrL _ _ ih => simpa only [List.all_cons, ← Bool.and_assoc, Bool.and_self] using ih
+  | contrR _ _ ih => simpa only [List.any_cons, ← Bool.or_assoc, Bool.or_self] using ih
+  | exchL _ _ _ _ _ ih =>
+    simpa only [List.all_append, List.all_cons, Bool.and_left_comm] using ih
+  | exchR _ _ _ _ _ ih =>
+    simpa only [List.any_append, List.any_cons, Bool.or_left_comm] using ih
+  | impL φ ψ _ _ ih₁ ih₂ =>
+    simp only [List.all_cons, List.any_cons, List.any_append, Bool.and_eq_true, Bool.or_eq_true,
+      PropForm.eval_imp_eq_true_iff] at ih₁ ih₂ ⊢
+    rintro ⟨himp, hΓ⟩
+    exact (ih₁ hΓ).elim (fun hφ ↦ Or.inr (ih₂ ⟨himp hφ, hΓ⟩)) Or.inl
+  | impR φ ψ _ ih =>
+    simp only [List.all_cons, List.any_cons, Bool.and_eq_true, Bool.or_eq_true,
+      PropForm.eval_imp_eq_true_iff] at ih ⊢
+    intro hΓ
+    exact if hφ : φ.eval v = true then
+      (ih ⟨hφ, hΓ⟩).elim (fun hψ ↦ Or.inl fun _ ↦ hψ) Or.inr
+    else Or.inl fun h ↦ (hφ h).elim
+  | cut φ _ _ ih₁ ih₂ =>
+    simp only [List.all_cons, List.any_cons, List.any_append, Bool.and_eq_true, Bool.or_eq_true]
+      at ih₁ ih₂ ⊢
+    intro hΓ
+    exact (ih₁ hΓ).elim (fun hφ ↦ Or.inr (ih₂ ⟨hφ, hΓ⟩)) Or.inl
 
 namespace PropForm
 
