@@ -8,6 +8,7 @@ public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 
 import Mathlib.Algebra.Ring.Parity
+import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.Data.Nat.Choose.Lucas
 import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Tactic.FieldSimp
@@ -183,59 +184,15 @@ private lemma sum_digits_two_le (k : ℕ) : (_root_.Nat.digits 2 k).sum ≤ k :=
       have h1 := ih (n / 2) (_root_.Nat.div_lt_self (_root_.Nat.pos_of_ne_zero hn) (by omega))
       omega
 
-private lemma factorial_mul_two (k : ℕ) :
-    ∃ u : ℕ, Odd u ∧ (2 * k).factorial = u * 2 ^ k * k.factorial := by
-  induction k with
-  | zero => exact ⟨1, odd_one, by simp⟩
-  | succ m ih =>
-    rcases ih with ⟨u, hu, hfac⟩
-    refine ⟨u * (2 * m + 1), hu.mul ⟨m, rfl⟩, ?_⟩
-    have hstep : (2 * (m + 1)).factorial =
-        (2 * m + 2) * ((2 * m + 1) * (2 * m).factorial) := by
-      rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, _root_.Nat.factorial_succ,
-        _root_.Nat.factorial_succ]
-    rw [hstep, hfac, _root_.Nat.factorial_succ, pow_succ]
-    ring
-
 private lemma factorial_odd_mul_two_pow (k : ℕ) :
     ∃ u : ℕ, Odd u ∧ k.factorial = u * 2 ^ (k - (_root_.Nat.digits 2 k).sum) := by
-  induction k using _root_.Nat.strong_induction_on with
-  | ind n ih =>
-    rcases eq_or_ne n 0 with rfl | hn
-    · exact ⟨1, odd_one, by simp⟩
-    · have hdig : (_root_.Nat.digits 2 n).sum =
-          n % 2 + (_root_.Nat.digits 2 (n / 2)).sum := by
-        rw [_root_.Nat.digits_def' (by omega : 1 < 2) (_root_.Nat.pos_of_ne_zero hn),
-          List.sum_cons]
-      rcases _root_.Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-      · have hm : m < 2 * m := by omega
-        rcases ih m hm with ⟨v, hv, hvfac⟩
-        rcases factorial_mul_two m with ⟨u, hu, hufac⟩
-        have hle := sum_digits_two_le m
-        have hexp : 2 * m - (_root_.Nat.digits 2 (2 * m)).sum =
-            m + (m - (_root_.Nat.digits 2 m).sum) := by
-          have hmod : 2 * m % 2 = 0 := by omega
-          have hdiv : 2 * m / 2 = m := by omega
-          rw [hmod, hdiv] at hdig
-          omega
-        refine ⟨u * v, hu.mul hv, ?_⟩
-        rw [hufac, hvfac, hexp, pow_add]
-        ring
-      · rcases eq_or_ne m 0 with rfl | hm0
-        · exact ⟨1, odd_one, by simp⟩
-        · have hm : m < 2 * m + 1 := by omega
-          rcases ih m hm with ⟨v, hv, hvfac⟩
-          rcases factorial_mul_two m with ⟨u, hu, hufac⟩
-          have hle := sum_digits_two_le m
-          have hexp : (2 * m + 1) - (_root_.Nat.digits 2 (2 * m + 1)).sum =
-              m + (m - (_root_.Nat.digits 2 m).sum) := by
-            have hmod : (2 * m + 1) % 2 = 1 := by omega
-            have hdiv : (2 * m + 1) / 2 = m := by omega
-            rw [hmod, hdiv] at hdig
-            omega
-          refine ⟨(2 * m + 1) * (u * v), Odd.mul ⟨m, rfl⟩ (hu.mul hv), ?_⟩
-          rw [_root_.Nat.factorial_succ, hufac, hvfac, hexp, pow_add]
-          ring
+  have hv : k.factorial.factorization 2 = k - (_root_.Nat.digits 2 k).sum := by
+    simpa only [show (2 : ℕ) - 1 = 1 by decide, one_mul] using
+      (_root_.Nat.sub_one_mul_factorization_factorial (n := k) _root_.Nat.prime_two)
+  refine ⟨_, _root_.Nat.coprime_two_left.mp
+    (_root_.Nat.coprime_ordCompl _root_.Nat.prime_two (_root_.Nat.factorial_ne_zero k)), ?_⟩
+  rw [← hv, mul_comm]
+  exact (_root_.Nat.ordProj_mul_ordCompl_eq_self k.factorial 2).symm
 
 /-- Exact gcd-of-two-power formula for `k!`: `gcd(2^k, k!) = 2^(k - s_2(k))`. -/
 theorem gcd_two_pow_factorial (k : ℕ) :
