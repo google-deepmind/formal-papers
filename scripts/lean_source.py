@@ -317,6 +317,20 @@ def scan_public_declarations(src: str) -> list[tuple[str, str, int]]:
   ns_segments: list[str] = []
   decls: list[tuple[str, str, int]] = []
 
+  def _restore_quoted_name(name: str, start: int) -> str:
+    # The lexer masks quoted identifier interiors so they cannot introduce
+    # spurious commands. Restore only the quoted parts of a matched name,
+    # using the original source offsets, not the surrounding source text.
+    return re.sub(
+        r"«[^»\r\n]+»",
+        lambda m: src[start + m.start():start + m.end()],
+        name,
+    )
+
+  def _captured_name(command: re.Match[str], group: str) -> str | None:
+    name = command.group(group)
+    return None if name is None else _restore_quoted_name(name, command.start(group))
+
   def _vis(mod_str: str) -> bool:
     smods = set(_MOD_TOKEN_RE.findall(mod_str))
     if smods & {"private", "meta"}:
@@ -328,7 +342,7 @@ def scan_public_declarations(src: str) -> list[tuple[str, str, int]]:
     cur_line += masked.count("\n", last_pos, m.start())
     last_pos = m.start()
     cur_pub = scopes[-1][2] if scopes else root_pub
-    if (ns_name := m.group("ns_name")) is not None:
+    if (ns_name := _captured_name(m, "ns_name")) is not None:
       segs = split_lean_name(ns_name)
       if segs == ["_root_"]:
         scopes.append(("ns_root", [], cur_pub))
@@ -338,12 +352,12 @@ def scan_public_declarations(src: str) -> list[tuple[str, str, int]]:
         scopes.append(("ns", segs, cur_pub))
         ns_segments.extend(segs)
     elif (sec_mods := m.group("sec_mods")) is not None:
-      sraw = m.group("sec_name") or ""
+      sraw = _captured_name(m, "sec_name") or ""
       scopes.append(("sec", split_lean_name(sraw) if sraw else [], _vis(sec_mods)))
     elif (mut_mods := m.group("mutual")) is not None:
       scopes.append(("mut", [], _vis(mut_mods)))
     elif (kind := m.group("kind")) is None:
-      pop_scope_end(scopes, ns_segments, m.group("end_name"))
+      pop_scope_end(scopes, ns_segments, _captured_name(m, "end_name"))
     else:
       mods = set(_MOD_TOKEN_RE.findall(m.group("mods") or "")) | _preceding_mods(masked_lines, cur_line)
       if (mods & {"private", "meta"}) or (kind != "megatheorem" and "public" not in mods and not cur_pub):
@@ -355,10 +369,12 @@ def scan_public_declarations(src: str) -> list[tuple[str, str, int]]:
             for np in (pm.group(1).strip(), pm.group(2).strip()):
               if np != "_" and (afqn := _qualify_name(np, ns_segments)):
                 decls.append(("alias", afqn, cur_line))
-        elif afqn := _qualify_name(raw_name, ns_segments):
+        elif afqn := _qualify_name(_restore_quoted_name(raw_name, m.start("name")), ns_segments):
           decls.append(("alias", afqn, cur_line))
         continue
-      if raw_name.startswith("⟨") or not (fqn := _qualify_name(raw_name, ns_segments)):
+      if raw_name.startswith("⟨") or not (
+          fqn := _qualify_name(_restore_quoted_name(raw_name, m.start("name")), ns_segments)
+      ):
         continue
       norm_kind = (
           "def" if kind == "irreducible_def"
