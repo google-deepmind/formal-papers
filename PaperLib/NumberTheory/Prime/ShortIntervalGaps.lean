@@ -10,8 +10,9 @@ import Mathlib.Tactic.NormNum.Prime
 /-!
 # Explicit Short-Interval Prime Gaps of Dusart and Dudek–Cully-Hugill
 
-This module formalizes explicit short-interval prime-gap pillars of Dusart (2010) and
-Dudek–Cully-Hugill (2016, 2023), together with an unconditional
+This module formalizes explicit short-interval prime-gap pillars of Dusart (2018), supplemented by
+the finite prime-gap computations of Oliveira e Silva–Herzog–Pardi (2014) and Young–Potler
+(1989), and Dudek–Cully-Hugill (2016, 2023), together with an unconditional
 topological closed-to-half-open prime-gap transfer lemma, threshold and small-scale base-case
 witnesses, exact threshold- and coefficient-sharpness counterexamples (all proved under standard
 Lean axioms), and half-open, primes-between-cubes, and dyadic-threshold corollaries.
@@ -45,8 +46,13 @@ Lean axioms), and half-open, primes-between-cubes, and dyadic-threshold corollar
 
 ## References
 
-- Pierre Dusart (2010), *Estimates of Some Functions Over Primes without R.H.*,
-  arXiv:1002.0442, Proposition 6.8, p. 8.
+- Pierre Dusart (2018), *Explicit estimates of some functions over primes*, Ramanujan J. 45,
+  no. 1, 227–251 (online 2016, DOI 10.1007/s11139-016-9839-4), Corollary 5.5, p. 242.
+- Tomás Oliveira e Silva, Siegfried Herzog, and Silvio Pardi (2014), *Empirical verification of the
+  even Goldbach conjecture and computation of prime gaps up to $4 \cdot 10^{18}$*, Math. Comp.
+  83, no. 288, 2033–2060 (DOI 10.1090/S0025-5718-2013-02787-1).
+- Jeff Young and Aaron Potler (1989), *First occurrence prime gaps*, Math. Comp. 52, no. 185,
+  221–224 (DOI 10.1090/S0025-5718-1989-0947470-1).
 - Adrian W. Dudek (2016), *An explicit result for primes between cubes*, Funct. Approx. Comment.
   Math. 55, no. 2, 177–197 (DOI 10.7169/facm/2016.55.2.3).
 - Michaela Cully-Hugill (2023), *Primes between consecutive powers*, J. Number Theory 247,
@@ -79,26 +85,6 @@ theorem exists_prime_Ioc_of_exists_prime_Icc_right {x : ℝ} {f : ℝ → ℝ}
   have hp_le : (p : ℝ) ≤ (⌊f x⌋ : ℝ) := by
     exact_mod_cast (show (p : ℤ) ≤ ⌊f x⌋ by omega)
   exact ⟨p, hp, lt_of_lt_of_le hxy hyp, hp_le.trans (Int.floor_le _)⟩
-
-/-- **Continuous closed-to-half-open short-interval prime transfer**: if $f : \mathbb{R} \to
-\mathbb{R}$ is continuous on $[X_0, \infty)$ with $x < f(x)$ for every $x \ge X_0$, there exists a
-prime $p_0$ satisfying $X_0 < p_0 \le f(X_0)$, and every closed interval $[x, f(x)]$ with
-$x \ge X_0$ contains a prime, then every half-open interval $(x, f(x)]$ with $x \ge X_0$ contains
-a prime. -/
-theorem exists_prime_Ioc_of_exists_prime_Icc_continuous {X₀ : ℝ} {f : ℝ → ℝ}
-    (hf_cont : ContinuousOn f (Set.Ici X₀))
-    (hf_gt : ∀ x : ℝ, X₀ ≤ x → x < f x)
-    (hX₀ : ∃ p₀ : ℕ, p₀.Prime ∧ X₀ < (p₀ : ℝ) ∧ (p₀ : ℝ) ≤ f X₀)
-    (hIcc : ∀ x : ℝ, X₀ ≤ x → ∃ p : ℕ, p.Prime ∧ x ≤ (p : ℝ) ∧ (p : ℝ) ≤ f x)
-    {x : ℝ} (hx : X₀ ≤ x) :
-    ∃ p : ℕ, p.Prime ∧ x < (p : ℝ) ∧ (p : ℝ) ≤ f x := by
-  rcases eq_or_lt_of_le hx with rfl | hX
-  · exact hX₀
-  · apply exists_prime_Ioc_of_exists_prime_Icc_right ((hf_cont x hX.le).mono
-      (fun _ hy ↦ (hX.trans hy).le))
-    apply Eventually.frequently
-    filter_upwards [Ioo_mem_nhdsGT (hf_gt x hX.le)] with y hy
-    exact hIcc y (hX.trans hy.1).le
 
 private lemma log_396738_le : Real.log 396738 ≤ 129 / 10 := by
   have he : (27182 / 10000 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
@@ -265,8 +251,15 @@ there exists a prime $p \in \mathbb{N}$ satisfying
   x \le p \le x \left(1 + \frac{1}{25 (\log x)^2}\right).
 \]
 
-This is the closed-interval weakening of Dusart (2010), arXiv:1002.0442, Proposition 6.8
-(p. 8), which already gives a strict lower bound throughout the stated range. -/
+Published justification:
+- For $x \ge 468\,991\,632$, Dusart (2018), Ramanujan J. 45, Corollary 5.5 (p. 242),
+  gives a prime strictly above $x$ with the smaller coefficient $1/5000$ in place of $1/25$.
+- Below that threshold use the prime-gap computations of Oliveira e Silva–Herzog–Pardi
+  (2014) and Young–Potler (1989), both in Math. Comp. The width $x/(25(\log x)^2)$ is
+  increasing here. The prime $396\,833$ covers $[396\,738,396\,833)$. On the successive
+  half-open ranges with endpoints $396\,833$, $492\,113$, $1\,349\,533$, $2\,010\,733$,
+  $468\,991\,632$, distances to the next prime are at most $90,114,132,282$, respectively,
+  below the widths at the four left endpoints. -/
 megatheorem dusart_exists_prime_Icc {x : ℝ} (hx : 396738 ≤ x) :
     ∃ p : ℕ, p.Prime ∧ x ≤ (p : ℝ) ∧ (p : ℝ) ≤ x * (1 + 1 / (25 * (Real.log x) ^ 2))
 
