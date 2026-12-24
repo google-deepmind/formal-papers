@@ -97,6 +97,36 @@ theorem walsh_symm : ∀ (m : ℕ) (i j : Fin (2 ^ m)), walsh m i j = walsh m j 
       by_cases h1 : ((pow2Equiv m).symm i).1 = 1 <;>
         by_cases h2 : ((pow2Equiv m).symm j).1 = 1 <;> simp [h1, h2]
 
+/-- Orthogonality of a product indexed by an equivalence. The Walsh recursion uses
+the two-point sign matrix as the first factor; the final Hadamard construction uses
+the same identity for the factors or their transposes. -/
+private theorem reindexedProduct_ortho {ι κ τ : Type*} [Fintype ι] [Fintype κ] [Fintype τ]
+    [DecidableEq ι] [DecidableEq κ] [DecidableEq τ] (e : ι × κ ≃ τ)
+    (A : ι → ι → ℝ) (B : κ → κ → ℝ) {a b : ℝ}
+    (hA : ∀ i j, (∑ k, A i k * A j k) = if i = j then a else 0)
+    (hB : ∀ i j, (∑ k, B i k * B j k) = if i = j then b else 0) (i j : τ) :
+    (∑ k, (A (e.symm i).1 (e.symm k).1 * B (e.symm i).2 (e.symm k).2) *
+      (A (e.symm j).1 (e.symm k).1 * B (e.symm j).2 (e.symm k).2)) =
+      if i = j then a * b else 0 := by
+  let u := e.symm i
+  let v := e.symm j
+  let entry (i k : τ) := A (e.symm i).1 (e.symm k).1 * B (e.symm i).2 (e.symm k).2
+  change (∑ k, entry i k * entry j k) = _
+  have hsum : (∑ k, entry i k * entry j k) =
+      (∑ k, A u.1 k * A v.1 k) * (∑ k, B u.2 k * B v.2 k) := by
+    rw [← Fintype.sum_equiv e (fun p ↦ entry i (e p) * entry j (e p))
+      (fun k ↦ entry i k * entry j k) (fun _ ↦ rfl), Fintype.sum_prod_type]
+    simp only [entry, Equiv.symm_apply_apply, u, v]
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k₁ _ ↦ ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k₂ _ ↦ by ring
+  rw [hsum, hA, hB]
+  have hij : i = j ↔ u.1 = v.1 ∧ u.2 = v.2 := by
+    rw [← e.symm.apply_eq_iff_eq]
+    exact Prod.ext_iff
+  by_cases h₁ : u.1 = v.1 <;> by_cases h₂ : u.2 = v.2 <;> simp [hij, h₁, h₂]
+
 theorem walsh_row_ortho : ∀ (m : ℕ) (i j : Fin (2 ^ m)),
     ∑ k : Fin (2 ^ m), walsh m i k * walsh m j k = if i = j then (2 ^ m : ℝ) else 0
   | 0, i, j => by
@@ -105,59 +135,17 @@ theorem walsh_row_ortho : ∀ (m : ℕ) (i j : Fin (2 ^ m)),
       subst hi; subst hj
       simp [walsh]
   | m + 1, i, j => by
-      let pi := (pow2Equiv m).symm i
-      let pj := (pow2Equiv m).symm j
-      have hsum :
-          ∑ k : Fin (2 ^ (m + 1)), walsh (m + 1) i k * walsh (m + 1) j k =
-            (∑ bk : Fin 2,
-              (if pi.1 = 1 ∧ bk = 1 then (-1 : ℝ) else 1) *
-                (if pj.1 = 1 ∧ bk = 1 then (-1 : ℝ) else 1)) *
-              (∑ k' : Fin (2 ^ m), walsh m pi.2 k' * walsh m pj.2 k') := by
-        rw [← Fintype.sum_equiv (pow2Equiv m)
-          (fun p ↦ walsh (m + 1) i (pow2Equiv m p) * walsh (m + 1) j (pow2Equiv m p))
-          (fun k ↦ walsh (m + 1) i k * walsh (m + 1) j k) (fun _ ↦ rfl)]
-        rw [Fintype.sum_prod_type]
-        simp only [walsh, Equiv.symm_apply_apply, pi, pj]
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun bk _ ↦ ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k' _ ↦ by ring
-      rw [hsum, walsh_row_ortho m pi.2 pj.2]
-      have h2 : ∑ bk : Fin 2,
-          (if pi.1 = 1 ∧ bk = 1 then (-1 : ℝ) else 1) *
-            (if pj.1 = 1 ∧ bk = 1 then (-1 : ℝ) else 1) =
-          if pi.1 = pj.1 then (2 : ℝ) else 0 := by
-        by_cases h1 : pi.1 = 1 <;> by_cases h2 : pj.1 = 1
-        · rw [Fin.sum_univ_two]
-          simp [h1, h2]
-          norm_num
-        · have h20 : pj.1 = 0 := Fin.ext (by omega)
-          rw [Fin.sum_univ_two]
-          simp [h1, h20]
-        · have h10 : pi.1 = 0 := Fin.ext (by omega)
-          rw [Fin.sum_univ_two]
-          simp [h10, h2]
-        · have h10 : pi.1 = 0 := Fin.ext (by omega)
-          have h20 : pj.1 = 0 := Fin.ext (by omega)
-          rw [Fin.sum_univ_two]
-          simp [h10, h20]
-          norm_num
-      rw [show (∑ bk : Fin 2,
-          (if pi.1 = 1 ∧ bk = 1 then (-1 : ℝ) else 1) *
-            (if pj.1 = 1 ∧ bk = 1 then (-1 : ℝ) else 1)) =
-          if pi.1 = pj.1 then (2 : ℝ) else 0 from h2]
-      have hij : i = j ↔ pi.1 = pj.1 ∧ pi.2 = pj.2 := by
-        rw [← (pow2Equiv m).symm.apply_eq_iff_eq]
-        exact Prod.ext_iff
-      by_cases hb : pi.1 = pj.1 <;> by_cases hk : pi.2 = pj.2
-      · have heq : i = j := hij.mpr ⟨hb, hk⟩
-        simp [hb, hk, heq, pow_succ, mul_comm]
-      · have hne : i ≠ j := fun h ↦ hk (hij.mp h).2
-        simp [hb, hk, hne]
-      · have hne : i ≠ j := fun h ↦ hb (hij.mp h).1
-        simp [hb, hk, hne]
-      · have hne : i ≠ j := fun h ↦ hb (hij.mp h).1
-        simp [hb, hk, hne]
+      let sign (i j : Fin 2) : ℝ := if i = 1 ∧ j = 1 then -1 else 1
+      have hsign (i j : Fin 2) :
+          (∑ k : Fin 2, sign i k * sign j k) = if i = j then 2 else 0 := by
+        have cases₂ (p : Fin 2) : p = 1 ∨ p = 0 := by
+          by_cases h : p = 1
+          · exact Or.inl h
+          · exact Or.inr (Fin.ext (by omega))
+        rcases cases₂ i with rfl | rfl <;> rcases cases₂ j with rfl | rfl <;>
+          norm_num [sign, Fin.sum_univ_two]
+      simpa only [walsh, sign, pow_succ (2 : ℝ) m, mul_comm (2 : ℝ) (2 ^ m)] using
+        reindexedProduct_ortho (pow2Equiv m) sign (walsh m) hsign (walsh_row_ortho m) i j
 
 theorem walsh_col_ortho (m : ℕ) (i j : Fin (2 ^ m)) :
     ∑ k : Fin (2 ^ m), walsh m k i * walsh m k j = if i = j then (2 ^ m : ℝ) else 0 := by
@@ -174,67 +162,14 @@ theorem abs_hadamardMat (m : ℕ) (i j : Fin (12 * 2 ^ m)) : |hadamardMat m i j|
 
 theorem hadamardMat_row_ortho (m : ℕ) (i j : Fin (12 * 2 ^ m)) :
     ∑ k : Fin (12 * 2 ^ m), hadamardMat m i k * hadamardMat m j k =
-      if i = j then (12 * 2 ^ m : ℝ) else 0 := by
-  let pi := finProdFinEquiv.symm i
-  let pj := finProdFinEquiv.symm j
-  have hsum :
-      ∑ k : Fin (12 * 2 ^ m), hadamardMat m i k * hadamardMat m j k =
-        (∑ k1 : Fin 12, h12 pi.1 k1 * h12 pj.1 k1) *
-          (∑ k2 : Fin (2 ^ m), walsh m pi.2 k2 * walsh m pj.2 k2) := by
-    rw [← Fintype.sum_equiv finProdFinEquiv
-      (fun p ↦ hadamardMat m i (finProdFinEquiv p) * hadamardMat m j (finProdFinEquiv p))
-      (fun k ↦ hadamardMat m i k * hadamardMat m j k) (fun _ ↦ rfl)]
-    rw [Fintype.sum_prod_type]
-    simp only [hadamardMat, Equiv.symm_apply_apply, pi, pj]
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k1 _ ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k2 _ ↦ by ring
-  rw [hsum, h12_row_ortho pi.1 pj.1, walsh_row_ortho m pi.2 pj.2]
-  have hij : i = j ↔ pi.1 = pj.1 ∧ pi.2 = pj.2 := by
-    rw [← finProdFinEquiv.symm.apply_eq_iff_eq]
-    exact Prod.ext_iff
-  by_cases h1 : pi.1 = pj.1 <;> by_cases h2 : pi.2 = pj.2
-  · have heq : i = j := hij.mpr ⟨h1, h2⟩
-    simp [h1, h2, heq]
-  · have hne : i ≠ j := fun h ↦ h2 (hij.mp h).2
-    simp [h1, h2, hne]
-  · have hne : i ≠ j := fun h ↦ h1 (hij.mp h).1
-    simp [h1, h2, hne]
-  · have hne : i ≠ j := fun h ↦ h1 (hij.mp h).1
-    simp [h1, h2, hne]
+      if i = j then (12 * 2 ^ m : ℝ) else 0 :=
+  reindexedProduct_ortho finProdFinEquiv h12 (walsh m) h12_row_ortho (walsh_row_ortho m) i j
 
 theorem hadamardMat_col_ortho (m : ℕ) (i j : Fin (12 * 2 ^ m)) :
     ∑ k : Fin (12 * 2 ^ m), hadamardMat m k i * hadamardMat m k j =
-      if i = j then (12 * 2 ^ m : ℝ) else 0 := by
-  let pi := finProdFinEquiv.symm i
-  let pj := finProdFinEquiv.symm j
-  have hsum :
-      ∑ k : Fin (12 * 2 ^ m), hadamardMat m k i * hadamardMat m k j =
-        (∑ k1 : Fin 12, h12 k1 pi.1 * h12 k1 pj.1) *
-          (∑ k2 : Fin (2 ^ m), walsh m k2 pi.2 * walsh m k2 pj.2) := by
-    rw [← Fintype.sum_equiv finProdFinEquiv
-      (fun p ↦ hadamardMat m (finProdFinEquiv p) i * hadamardMat m (finProdFinEquiv p) j)
-      (fun k ↦ hadamardMat m k i * hadamardMat m k j) (fun _ ↦ rfl)]
-    rw [Fintype.sum_prod_type]
-    simp only [hadamardMat, Equiv.symm_apply_apply, pi, pj]
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k1 _ ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k2 _ ↦ by ring
-  rw [hsum, h12_col_ortho pi.1 pj.1, walsh_col_ortho m pi.2 pj.2]
-  have hij : i = j ↔ pi.1 = pj.1 ∧ pi.2 = pj.2 := by
-    rw [← finProdFinEquiv.symm.apply_eq_iff_eq]
-    exact Prod.ext_iff
-  by_cases h1 : pi.1 = pj.1 <;> by_cases h2 : pi.2 = pj.2
-  · have heq : i = j := hij.mpr ⟨h1, h2⟩
-    simp [h1, h2, heq]
-  · have hne : i ≠ j := fun h ↦ h2 (hij.mp h).2
-    simp [h1, h2, hne]
-  · have hne : i ≠ j := fun h ↦ h1 (hij.mp h).1
-    simp [h1, h2, hne]
-  · have hne : i ≠ j := fun h ↦ h1 (hij.mp h).1
-    simp [h1, h2, hne]
+      if i = j then (12 * 2 ^ m : ℝ) else 0 :=
+  reindexedProduct_ortho finProdFinEquiv (fun i k ↦ h12 k i) (fun i k ↦ walsh m k i)
+    h12_col_ortho (walsh_col_ortho m) i j
 
 @[simp] theorem hadamardMat_sq (m : ℕ) (i j : Fin (12 * 2 ^ m)) :
     hadamardMat m i j ^ 2 = 1 := by
