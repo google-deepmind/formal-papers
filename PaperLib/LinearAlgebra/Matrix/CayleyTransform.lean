@@ -146,61 +146,30 @@ theorem isUnit_one_sub_cayleyTransform (Z : Matrix n n R) (z₀ : R)
   · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc2, one_smul,
       Matrix.mul_nonsing_inv _ hdet]
 
+-- The factors also commute in the singular case, since the totalized matrix inverse is zero.
+private theorem cayleyTransform_eq_sub_mul_inv_total (Z : Matrix n n R) (z₀ : R) :
+    cayleyTransform Z z₀ = (Z - z₀ • 1) * (Z + z₀ • 1)⁻¹ := by
+  by_cases h : IsUnit (Z + z₀ • 1)
+  · exact cayleyTransform_eq_sub_mul_inv Z z₀ h
+  · have hdet : ¬ IsUnit (Z + z₀ • 1).det :=
+      fun hd ↦ h ((Matrix.isUnit_iff_isUnit_det _).mpr hd)
+    rw [cayleyTransform_def, Matrix.nonsing_inv_apply_not_isUnit _ hdet, zero_mul, mul_zero]
+
 @[simp]
 theorem cayleyTransform_transpose (Z : Matrix n n R) (z₀ : R) :
     (cayleyTransform Z z₀)ᵀ = cayleyTransform Zᵀ z₀ := by
-  by_cases h : IsUnit (Z + z₀ • 1)
-  · have hT : IsUnit (Zᵀ + z₀ • (1 : Matrix n n R)) := by
-      rw [Matrix.isUnit_iff_isUnit_det] at h ⊢
-      have heq : Zᵀ + z₀ • (1 : Matrix n n R) = (Z + z₀ • 1)ᵀ := by
-        simp [Matrix.transpose_add, Matrix.transpose_smul]
-      rw [heq, Matrix.det_transpose]
-      exact h
-    rw [cayleyTransform_eq_sub_mul_inv Zᵀ z₀ hT, cayleyTransform_def, Matrix.transpose_mul,
-      Matrix.transpose_nonsing_inv]
-    simp [Matrix.transpose_add, Matrix.transpose_sub, Matrix.transpose_smul]
-  · have hT : ¬ IsUnit (Zᵀ + z₀ • (1 : Matrix n n R)) := by
-      intro hT
-      apply h
-      rw [Matrix.isUnit_iff_isUnit_det] at hT ⊢
-      have heq : Zᵀ + z₀ • (1 : Matrix n n R) = (Z + z₀ • 1)ᵀ := by
-        simp [Matrix.transpose_add, Matrix.transpose_smul]
-      rw [heq, Matrix.det_transpose] at hT
-      exact hT
-    have hdet1 : ¬ IsUnit (Z + z₀ • 1).det := fun hd ↦ h ((Matrix.isUnit_iff_isUnit_det _).mpr hd)
-    have hdet2 : ¬ IsUnit (Zᵀ + z₀ • (1 : Matrix n n R)).det :=
-      fun hd ↦ hT ((Matrix.isUnit_iff_isUnit_det _).mpr hd)
-    rw [cayleyTransform_def, cayleyTransform_def, Matrix.nonsing_inv_apply_not_isUnit _ hdet1,
-      Matrix.nonsing_inv_apply_not_isUnit _ hdet2]
-    simp
+  rw [cayleyTransform_def Z z₀, Matrix.transpose_mul, Matrix.transpose_nonsing_inv,
+    cayleyTransform_eq_sub_mul_inv_total Zᵀ z₀]
+  simp only [Matrix.transpose_add, Matrix.transpose_sub, Matrix.transpose_smul,
+    Matrix.transpose_one]
 
 @[simp]
 theorem cayleyTransform_conjTranspose [StarRing R] (Z : Matrix n n R) (z₀ : R) :
     (cayleyTransform Z z₀)ᴴ = cayleyTransform Zᴴ (star z₀) := by
-  by_cases h : IsUnit (Z + z₀ • 1)
-  · have hH : IsUnit (Zᴴ + (star z₀) • (1 : Matrix n n R)) := by
-      rw [Matrix.isUnit_iff_isUnit_det] at h ⊢
-      have heq : Zᴴ + (star z₀) • (1 : Matrix n n R) = (Z + z₀ • 1)ᴴ := by
-        simp [Matrix.conjTranspose_add, Matrix.conjTranspose_smul]
-      rw [heq, Matrix.det_conjTranspose]
-      exact h.star
-    rw [cayleyTransform_eq_sub_mul_inv Zᴴ (star z₀) hH, cayleyTransform_def,
-      Matrix.conjTranspose_mul, Matrix.conjTranspose_nonsing_inv]
-    simp [Matrix.conjTranspose_add, Matrix.conjTranspose_sub, Matrix.conjTranspose_smul]
-  · have hH : ¬ IsUnit (Zᴴ + (star z₀) • (1 : Matrix n n R)) := by
-      intro hH
-      apply h
-      rw [Matrix.isUnit_iff_isUnit_det] at hH ⊢
-      have heq : Zᴴ + (star z₀) • (1 : Matrix n n R) = (Z + z₀ • 1)ᴴ := by
-        simp [Matrix.conjTranspose_add, Matrix.conjTranspose_smul]
-      rw [heq, Matrix.det_conjTranspose] at hH
-      exact isUnit_star.mp hH
-    have hdet1 : ¬ IsUnit (Z + z₀ • 1).det := fun hd ↦ h ((Matrix.isUnit_iff_isUnit_det _).mpr hd)
-    have hdet2 : ¬ IsUnit (Zᴴ + (star z₀) • (1 : Matrix n n R)).det :=
-      fun hd ↦ hH ((Matrix.isUnit_iff_isUnit_det _).mpr hd)
-    rw [cayleyTransform_def, cayleyTransform_def, Matrix.nonsing_inv_apply_not_isUnit _ hdet1,
-      Matrix.nonsing_inv_apply_not_isUnit _ hdet2]
-    simp
+  rw [cayleyTransform_def Z z₀, Matrix.conjTranspose_mul, Matrix.conjTranspose_nonsing_inv,
+    cayleyTransform_eq_sub_mul_inv_total Zᴴ (star z₀)]
+  simp only [Matrix.conjTranspose_add, Matrix.conjTranspose_sub, Matrix.conjTranspose_smul,
+    Matrix.conjTranspose_one]
 
 private theorem neg_nonsing_inv_of_isUnit {A : Matrix n n R} (h : IsUnit A) :
     (-A)⁻¹ = -A⁻¹ := by
@@ -243,28 +212,8 @@ theorem cayleyTransform_conjTranspose_mul_self [StarRing R]
 theorem cayleyTransform_mul_conjTranspose_self [StarRing R]
     (Z : Matrix n n R) (z₀ : R) (hZ : Zᴴ = -Z) (hz₀ : star z₀ = z₀)
     (hplus : IsUnit (Z + z₀ • 1)) (hminus : IsUnit (Z - z₀ • 1)) :
-    cayleyTransform Z z₀ * (cayleyTransform Z z₀)ᴴ = 1 := by
-  have hdetPlus : IsUnit (Z + z₀ • 1).det := (Matrix.isUnit_iff_isUnit_det _).mp hplus
-  have hdetMinus : IsUnit (Z - z₀ • 1).det := (Matrix.isUnit_iff_isUnit_det _).mp hminus
-  have hconj : (cayleyTransform Z z₀)ᴴ = (Z + z₀ • 1) * (Z - z₀ • 1)⁻¹ := by
-    rw [cayleyTransform_conjTranspose, hZ, hz₀]
-    have hunit : IsUnit (-Z + z₀ • (1 : Matrix n n R)) := by
-      have h1 : -Z + z₀ • (1 : Matrix n n R) = -(Z - z₀ • 1) := by abel
-      rw [h1]
-      exact hminus.neg
-    rw [cayleyTransform_eq_sub_mul_inv (-Z) z₀ hunit]
-    have h1 : -Z + z₀ • (1 : Matrix n n R) = -(Z - z₀ • 1) := by abel
-    have h2 : -Z - z₀ • (1 : Matrix n n R) = -(Z + z₀ • 1) := by abel
-    rw [h1, h2, neg_nonsing_inv_of_isUnit hminus, neg_mul_neg]
-  calc
-    cayleyTransform Z z₀ * (cayleyTransform Z z₀)ᴴ
-        = ((Z - z₀ • 1) * (Z + z₀ • 1)⁻¹) * ((Z + z₀ • 1) * (Z - z₀ • 1)⁻¹) := by
-          rw [hconj, cayleyTransform_eq_sub_mul_inv Z z₀ hplus]
-    _ = (Z - z₀ • 1) * ((Z + z₀ • 1)⁻¹ * (Z + z₀ • 1)) * (Z - z₀ • 1)⁻¹ := by
-        simp only [Matrix.mul_assoc]
-    _ = (Z - z₀ • 1) * (Z - z₀ • 1)⁻¹ := by
-        rw [Matrix.nonsing_inv_mul _ hdetPlus, Matrix.mul_one]
-    _ = 1 := Matrix.mul_nonsing_inv _ hdetMinus
+    cayleyTransform Z z₀ * (cayleyTransform Z z₀)ᴴ = 1 :=
+  mul_eq_one_comm.mp (cayleyTransform_conjTranspose_mul_self Z z₀ hZ hz₀ hplus hminus)
 
 end CayleyTransform
 
