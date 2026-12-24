@@ -851,17 +851,17 @@ theorem negRadixLen_max_pos {b : ℕ} (hb : 1 < b) (k : ℕ) :
     negRadixLen b (((b ^ (2 * (k + 1)) - 1) / (b + 1) : ℕ) : ℤ) = 2 * k + 1 := by
   rw [negRadixLen_def, negRadixDigits_max_pos hb k, List.length_map, List.length_range]
 
+private theorem negRadixLead_of_range_succ {b k : ℕ} {z : ℤ} {f : ℕ → ℕ}
+    (hd : negRadixDigits b z = (List.range (k + 1)).map f) : negRadixLead b z = f k := by
+  rw [negRadixLead_def, hd, List.range_succ, List.map_append, List.map_singleton,
+    List.getLastD_concat]
+
 /-- The integer `(b ^ (2 * (k + 1)) - 1) / (b + 1)` has leading base-`(-b)` digit `b - 1`. -/
 @[grind =]
 theorem negRadixLead_max_pos {b : ℕ} (hb : 1 < b) (k : ℕ) :
     negRadixLead b (((b ^ (2 * (k + 1)) - 1) / (b + 1) : ℕ) : ℤ) = b - 1 := by
-  rw [negRadixLead_eq_getD hb, negRadixLen_max_pos hb k, negRadixDigits_max_pos hb k]
-  have hidx : 2 * k < ((List.range (2 * k + 1)).map
-      (fun j ↦ if Even j then b - 1 else 0)).length := by simp
-  have he : Even (2 * k) := ⟨k, by omega⟩
-  rw [Nat.add_sub_cancel, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx,
-    Option.getD_some, List.getElem_map, List.getElem_range]
-  simp [he]
+  simpa only [ite_eq_left (show Even (2 * k) from ⟨k, by omega⟩)] using
+    negRadixLead_of_range_succ (k := 2 * k) (negRadixDigits_max_pos hb k)
 
 /-- Sublevel characterization of non-negative integers of digit length at most `2 * k + 1`
 (`1 < b`, `0 ≤ z`): `negRadixLen b z ≤ 2 * k + 1 ↔ z ≤ ((b ^ (2 * (k + 1)) - 1) / (b + 1) : ℕ)`. -/
@@ -910,13 +910,8 @@ theorem negRadixLen_min_pos_succ {b : ℕ} (hb : 1 < b) (k : ℕ) :
 @[grind =]
 theorem negRadixLead_min_pos_succ {b : ℕ} (hb : 1 < b) (k : ℕ) :
     negRadixLead b ((b * (b ^ (2 * k + 1) + 1) / (b + 1) : ℕ) : ℤ) = 1 := by
-  rw [negRadixLead_eq_getD hb, negRadixLen_min_pos_succ hb k, negRadixDigits_min_pos_succ hb k,
-    show 2 * k + 3 - 1 = 2 * k + 2 by omega]
-  have hidx : 2 * k + 2 < ((List.range (2 * k + 3)).map
-      (fun j ↦ if j = 2 * k + 2 then 1 else if Odd j then b - 1 else 0)).length := by simp
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx, Option.getD_some,
-    List.getElem_map, List.getElem_range]
-  simp
+  exact (negRadixLead_of_range_succ (k := 2 * k + 2) (negRadixDigits_min_pos_succ hb k)).trans
+    (ite_eq_left rfl)
 
 /-- Superlevel characterization of non-negative integers of digit length at least `2 * k + 3`
 (`1 < b`, `0 ≤ z`):
@@ -955,15 +950,9 @@ theorem negRadixLen_min_neg {b k : ℕ} (hb : 1 < b) (hk : 1 ≤ k) :
 @[grind =]
 theorem negRadixLead_min_neg {b k : ℕ} (hb : 1 < b) (hk : 1 ≤ k) :
     negRadixLead b (-(((b * (b ^ (2 * k) - 1) / (b + 1)) : ℕ) : ℤ)) = b - 1 := by
-  rw [negRadixLead_eq_getD hb, negRadixLen_min_neg hb hk, negRadixDigits_min_neg hb hk]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  rw [show 2 * (m + 1) - 1 = 2 * m + 1 by omega]
-  have hidx : 2 * m + 1 < ((List.range (2 * (m + 1))).map
-      (fun j ↦ if Odd j then b - 1 else 0)).length := by simp; omega
-  have ho : Odd (2 * m + 1) := ⟨m, rfl⟩
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx, Option.getD_some,
-    List.getElem_map, List.getElem_range]
-  simp [ho]
+  simpa only [ite_eq_left (show Odd (2 * m + 1) from ⟨m, rfl⟩)] using
+    negRadixLead_of_range_succ (k := 2 * m + 1) (negRadixDigits_min_neg hb (Nat.succ_pos m))
 
 /-- Sublevel characterization of negative integers of digit length at most `2 * k`
 (`1 < b`, `1 ≤ k`, `z < 0`):
@@ -1022,13 +1011,8 @@ digit `1`. -/
 @[grind =]
 theorem negRadixLead_max_neg {b : ℕ} (hb : 1 < b) (k : ℕ) :
     negRadixLead b (-((((b ^ (2 * k + 1) + 1) / (b + 1)) : ℕ) : ℤ)) = 1 := by
-  rw [negRadixLead_eq_getD hb, negRadixLen_max_neg hb k, negRadixDigits_max_neg hb k,
-    show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
-  have hidx : 2 * k + 1 < ((List.range (2 * k + 2)).map
-      (fun j ↦ if j = 2 * k + 1 then 1 else if Even j then b - 1 else 0)).length := by simp
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hidx, Option.getD_some,
-    List.getElem_map, List.getElem_range]
-  simp
+  exact (negRadixLead_of_range_succ (k := 2 * k + 1) (negRadixDigits_max_neg hb k)).trans
+    (ite_eq_left rfl)
 
 /-- Superlevel characterization of negative integers of digit length at least `2 * (k + 1)`
 (`1 < b`, `z < 0`):
