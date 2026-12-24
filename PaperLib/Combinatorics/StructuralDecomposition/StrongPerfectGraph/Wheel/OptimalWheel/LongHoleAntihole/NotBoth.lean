@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import Mathlib.Algebra.Order.Ring.Star
@@ -42,34 +43,11 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- A singleton is anticonnected. -/
-private theorem anticonn_singleton (G : SimpleGraph V) (v : V) :
-    AnticonnectedSet G ({v} : Set V) := by
-  intro p q
-  exact (Subtype.ext (p.property.trans q.property.symm) ▸ SimpleGraph.Reachable.refl p)
-
 /-- The first three elements of a list of length at least three form a prefix. -/
 private theorem prefix_three {α : Type*} (l : List α) (h : 3 ≤ l.length) :
     [l[0]'(by omega), l[1]'(by omega), l[2]'(by omega)] <+: l := by
   match l, h with
   | a :: b :: c :: t, _ => exact ⟨t, rfl⟩
-
-/-- The mod-free reading of hole adjacency. -/
-private theorem hole_adj_index {G : SimpleGraph V} {cl : List V} (hc : IsHoleList G cl)
-    {i j : ℕ} (hi : i < cl.length) (hj : j < cl.length)
-    (h : G.Adj ((cl)[i]'hi) ((cl)[j]'hj)) :
-    j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = cl.length - 1) ∨ (j = 0 ∧ i = cl.length - 1) := by
-  have hres := (hc.adj_iff hi hj).mp h
-  have e1 : (i + 1) % cl.length = if i + 1 = cl.length then 0 else i + 1 := by
-    by_cases h' : i + 1 = cl.length
-    · simp [h']
-    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
-  have e2 : (j + 1) % cl.length = if j + 1 = cl.length then 0 else j + 1 := by
-    by_cases h' : j + 1 = cl.length
-    · simp [h']
-    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
-  rw [e1, e2] at hres
-  split_ifs at hres <;> omega
 
 /-- `F₁₀`'s clause, in index form: no vertex has three cyclically consecutive
 neighbours on a hole of length at least six. -/
@@ -165,7 +143,7 @@ private theorem indep_or_two [Finite V] {G : SimpleGraph V} (hberge : IsBerge G)
     · intro h; exact h v rfl
     · intro h x hx; rw [Set.mem_singleton_iff] at hx; exact hx ▸ h
   have key := (completeEdge_parity G hberge ({v} : Set V)
-      (anticonn_singleton G v) C hvc).2 hC
+      (anticonnectedSet_singleton v) C hvc).2 hC
   rcases key with heven | ⟨a, b, hset, hab, hadjab⟩
   · left
     by_contra hcon
@@ -204,7 +182,7 @@ private theorem indep_or_two [Finite V] {G : SimpleGraph V} (hberge : IsBerge G)
       rintro rfl
       have hac' : a ≠ c := by rintro rfl; exact hne rfl
       exact no_three_v hG10 hC hm ha hb hc hEab.1 hEcd.1.symm hac' hva hvb hvc'
-    exact hnowheel ⟨C, ({v} : Set V), hC, hm, ⟨v, rfl⟩, anticonn_singleton G v, hvc,
+    exact hnowheel ⟨C, ({v} : Set V), hC, hm, ⟨v, rfl⟩, anticonnectedSet_singleton v, hvc,
       ⟨a, b, c, d, ha, hb, hc, hd, hEab, hEcd, hac, had, hbc, hbd⟩⟩
   · right
     refine ⟨a, b, ?_, hab, hadjab⟩

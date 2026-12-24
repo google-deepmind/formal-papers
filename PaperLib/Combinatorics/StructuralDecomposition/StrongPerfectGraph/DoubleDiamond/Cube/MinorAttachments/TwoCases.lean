@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SquareConnectedAdjoin
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -99,7 +101,7 @@ private theorem eq_one_of_complete_B {G : SimpleGraph V} {A B C D : Set V}
         have := (hfnd.getElem_inj_iff (hi := hfpos) (hj := hi₀)).mp he
         omega)
       ⟨isPathList_pair e01, rfl, rfl⟩
-      ⟨isPathList_pair e23.symm, rfl, rfl⟩ (isPathFrom_take hcfg.path hi₀pos hi₀)
+      ⟨isPathList_pair e23.symm, rfl, rfl⟩ (isPathFrom_take_getElem hcfg.path hi₀)
       hsq.adj_iff_sides (hcross a haA b₁ hb₁B) (hcross a₂ ha₂A b₂ hb₂B)
   by_contra hne
   have hlong : 1 < pathLength (f.take (i₀ + 1)) := by
@@ -296,7 +298,7 @@ private theorem isHoleList_cons_take_append {G : SimpleGraph V} {A B C D : Set V
     obtain ⟨i, hi, hin, hix⟩ := mem_take_iff_exists_getElem.mp hx
     exact ⟨i, hi, by omega, hix⟩
   refine isHoleList_three_blocks (s₀ := a₁) (t₀ := a₁) ⟨isPathList_singleton G a₁, rfl, rfl⟩
-    (isPathFrom_take hcfg.path hn0 hn) hQ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    (isPathFrom_take_getElem hcfg.path hn) hQ ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro x hx hx'
     rw [List.mem_singleton] at hx
     rw [hx] at hx'

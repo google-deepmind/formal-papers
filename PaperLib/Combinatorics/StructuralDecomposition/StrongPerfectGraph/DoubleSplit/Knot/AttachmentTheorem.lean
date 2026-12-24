@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentCases
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Model.Appearance
@@ -118,12 +119,6 @@ private theorem attachments_compl_singleton (G : SimpleGraph V) (K : Set V) (f :
     refine (SimpleGraph.compl_adj G v f).mpr ⟨hvf, ?_⟩
     intro hadj
     exact hvnot ⟨hadj.symm, hvK⟩
-
-/-- A singleton is connected in every graph. -/
-private theorem connectedSet_singleton (G : SimpleGraph V) (f : V) :
-    ConnectedSet G ({f} : Set V) := by
-  intro a b
-  exact Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a
 
 /-- The attachment theorem for knots in the case where both paths have length one and the
 antipaths do not both have length one. -/

@@ -32,6 +32,7 @@ An edge with no end in `{i, j}` is excluded by the file on disjoint traversals.
 * `exists_rung_choice_replacing`: changing one rung
 * `attachment_edges_meet_traversal`: strips meeting `X` meet the traversal
 * `attachment_at_traversal_end`: strips of edges at a traversal end meet `X`
+* `k4_of_traversals_meet`: two different traversals force `J` to be `K₄`
 
 ## References
 
@@ -110,10 +111,51 @@ theorem attachment_at_traversal_end {G : SimpleGraph V} {J : SimpleGraph U}
   have hrS : r ∈ S h w := rung_subset_strip (hR h w hhw) r hrR
   exact ⟨r, ⟨strip_subset_vertices hhw hrS, f₁, hf₁, hadj⟩, hrS⟩
 
+/-- Let `R` and `R'` be choices of rungs with traversals `hi` and `jk`, where `hi` and `jk` are
+different edges of a 3-connected graph `J`. Suppose every edge of `J` whose strip meets the
+attachments of `F` has an end in `{h, i}`, and also has an end in `{j, k}`. Then `h, i, j, k` are
+distinct, and each of them is adjacent in `J` exactly to the other three. -/
+theorem k4_of_traversals_meet [Finite U] {G : SimpleGraph V} {J : SimpleGraph U}
+    (hJ : IsKConnected J 3) {S : U → U → Set V} {N : U → Set V}
+    {F : Set V} {f₁ fn : V} (hf₁ : f₁ ∈ F) (hfn : fn ∈ F)
+    {R R' : U → U → List V} {h i j k : U}
+    (hR : RungChoice G J S N R) (hR' : RungChoice G J S N R')
+    (htrav : IsTraversal G J N F f₁ fn R h i) (htrav' : IsTraversal G J N F f₁ fn R' j k)
+    (hne : s(h, i) ≠ s(j, k))
+    (hmeet : ∀ u v : U, J.Adj u v →
+      (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty →
+      u = h ∨ u = i ∨ v = h ∨ v = i)
+    (hmeet' : ∀ u v : U, J.Adj u v →
+      (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty →
+      u = j ∨ u = k ∨ v = j ∨ v = k) :
+    [h, i, j, k].Nodup ∧
+      (∀ w : U, J.Adj h w ↔ (w = i ∨ w = j ∨ w = k)) ∧
+      (∀ w : U, J.Adj i w ↔ (w = h ∨ w = j ∨ w = k)) ∧
+      (∀ w : U, J.Adj j w ↔ (w = h ∨ w = i ∨ w = k)) ∧
+      (∀ w : U, J.Adj k w ↔ (w = h ∨ w = i ∨ w = j)) := by
+  -- every other edge at an end of a traversal has a strip that meets the attachments of `F`
+  have hend : ∀ {T : U → U → List V} {a b c d : U}, RungChoice G J S N T →
+      IsTraversal G J N F f₁ fn T a b →
+      (∀ u v : U, J.Adj u v → (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty →
+        u = c ∨ u = d ∨ v = c ∨ v = d) →
+      (∀ w : U, w ≠ b → J.Adj a w → (w = c ∨ w = d ∨ a = c ∨ a = d)) ∧
+        ∀ w : U, w ≠ a → J.Adj b w → (w = c ∨ w = d ∨ b = c ∨ b = d) := by
+    intro T a b c d hT htr hm
+    refine ⟨fun w hw haw => ?_, fun w hw hbw => ?_⟩
+    · have := hm a w haw (attachment_at_traversal_end hT.1 hf₁ htr hw haw)
+      tauto
+    · obtain ⟨r, hrR, -, -, -, hadj, -⟩ := htr.2.2.1 w hw hbw
+      have hrS : r ∈ S b w := rung_subset_strip (hT.1 b w hbw) r hrR
+      have := hm b w hbw ⟨r, ⟨strip_subset_vertices hbw hrS, fn, hfn, hadj⟩, hrS⟩
+      tauto
+  obtain ⟨h1, h2⟩ := hend hR htrav hmeet'
+  obtain ⟨h3, h4⟩ := hend hR' htrav' hmeet
+  exact k4_of_edges_meet hJ htrav.1 htrav'.1 hne h1 h2 h3 h4
+
 /-- The case of `attachment_edges_meet_traversal` where `j` is an end of the new traversal
 `(i₂, j₂)` but `i` is not. Then every neighbour of `i` in `J` is `i₂` or `j₂`. This is impossible,
 since `J` is 3-connected. -/
-private theorem false_of_i_not_traversal_end {V U : Type*} [Finite U] {G : SimpleGraph V}
+theorem false_of_left_not_traversal_end {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {N : U → Set V} {F : Set V} {f₁ fn : V} {i j : U}
     {R₂ : U → U → List V} {i₂ j₂ : U} (htrav₂ : IsTraversal G J N F f₁ fn R₂ i₂ j₂)
     (hi₂j₂ : J.Adj i₂ j₂)
@@ -146,7 +188,7 @@ private theorem false_of_i_not_traversal_end {V U : Type*} [Finite U] {G : Simpl
 /-- The case of `attachment_edges_meet_traversal` where `i` is an end of the new traversal
 `(i₂, j₂)` but `j` is not. Then every neighbour of `j` in `J` is `i₂` or `j₂`. This is impossible,
 since `J` is 3-connected. -/
-private theorem false_of_j_not_traversal_end {V U : Type*} [Finite U] {G : SimpleGraph V}
+theorem false_of_right_not_traversal_end {V U : Type*} [Finite U] {G : SimpleGraph V}
     {J : SimpleGraph U} (hJ : IsKConnected J 3) {N : U → Set V} {F : Set V} {f₁ fn : V} {i j : U}
     {R₂ : U → U → List V} {i₂ j₂ : U} (htrav₂ : IsTraversal G J N F f₁ fn R₂ i₂ j₂)
     (hi₂j₂ : J.Adj i₂ j₂)
@@ -196,7 +238,7 @@ theorem attachment_edges_meet_traversal [Finite V] [Finite U]
         (Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateAppearance J H))
     (hbroadUnique : ∀ Rc : U → U → List V,
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) Rc →
-      HasUniqueTraversal G J N F f₁ fn Rc)
+      ∃ p q : U, IsTraversal G J N F f₁ fn Rc p q)
     (hallBroad : ∀ Rc : U → U → List V, RungChoice G J S N Rc →
       BroadChoice G J S N (attachments G F (stripSystemVertices J S)) Rc)
     (R : U → U → List V) (hR : RungChoice G J S N R) (i j : U)
@@ -219,7 +261,7 @@ theorem attachment_edges_meet_traversal [Finite V] [Finite U]
   obtain ⟨x, hxX, hxS⟩ := hK
   obtain ⟨L, hL, hxL⟩ := IsJStripSystem.exists_rung hSN _ _ huv _ hxS
   obtain ⟨R₂, hR₂, hR₂uv, hR₂eq⟩ := exists_rung_choice_replacing hSN R hR huv hL
-  obtain ⟨i₂, j₂, htrav₂, -⟩ := hbroadUnique R₂ (hallBroad R₂ hR₂)
+  obtain ⟨i₂, j₂, htrav₂⟩ := hbroadUnique R₂ (hallBroad R₂ hR₂)
   have hi₂j₂ : J.Adj i₂ j₂ := htrav₂.1
   have hedgeI : ∀ w : U, J.Adj i w → s(i, w) ≠ s(u, v) := by
     intro w hiw h
@@ -262,9 +304,9 @@ theorem attachment_edges_meet_traversal [Finite V] [Finite U]
           simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
             and_true, not_or] <;> tauto
       exact htrav₂.2.2.2 u v huv hnd2 hmemx hfF hxf
-    · exact false_of_j_not_traversal_end hJ htrav₂ hi₂j₂ hb2 hiT hjT
+    · exact false_of_right_not_traversal_end hJ htrav₂ hi₂j₂ hb2 hiT hjT
   · by_cases hjT : j = i₂ ∨ j = j₂
-    · exact false_of_i_not_traversal_end hJ htrav₂ hi₂j₂ hb1 hiT hjT
+    · exact false_of_left_not_traversal_end hJ htrav₂ hi₂j₂ hb1 hiT hjT
     · push Not at hiT hjT
       have hi₂j₂ne : i₂ ≠ j₂ := hi₂j₂.ne
       have hnd3 : [i, j, i₂, j₂].Nodup := by

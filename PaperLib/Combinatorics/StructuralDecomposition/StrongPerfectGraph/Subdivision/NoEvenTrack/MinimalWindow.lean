@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
@@ -56,35 +57,6 @@ variable {W : Type*}
 @[expose] def unmarkedEdgesOffTrack (H : SimpleGraph W) (X : Set (Sym2 W)) (C : List W) (c : W) :
     Set (Sym2 W) :=
   (H.incidenceSet c \ X) \ trackEdges C
-
-/-- The only edge of a track incident with its first vertex is its first edge. -/
-theorem head_edge_unique {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)
-    (h2 : 2 ≤ q.length) {e : Sym2 W} (he : e ∈ trackEdges q)
-    (hmem : q[0]'(by omega) ∈ e) :
-    e = s(q[0]'(by omega), q[1]'(by omega)) := by
-  classical
-  obtain ⟨k, hk, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hmem with h | h
-  · have hki : (0 : ℕ) = k := hq.2.1.getElem_inj_iff.mp h
-    subst k
-    rfl
-  · have hki : (0 : ℕ) = k + 1 := hq.2.1.getElem_inj_iff.mp h
-    omega
-
-/-- The only edge of a track incident with its last vertex is its last edge. -/
-theorem last_edge_unique {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q)
-    (h2 : 2 ≤ q.length) {e : Sym2 W} (he : e ∈ trackEdges q)
-    (hmem : q[q.length - 1]'(by omega) ∈ e) :
-    e = s(q[q.length - 2]'(by omega), q[q.length - 2 + 1]'(by omega)) := by
-  classical
-  obtain ⟨k, hk, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hmem with h | h
-  · have hki : q.length - 1 = k := hq.2.1.getElem_inj_iff.mp h
-    omega
-  · have hki : q.length - 1 = k + 1 := hq.2.1.getElem_inj_iff.mp h
-    have hk' : k = q.length - 2 := by omega
-    subst k
-    rfl
 
 /-- If a shortest window has length at least two, its left end meets a marked edge outside it. -/
 private theorem markedEdgesOffTrack_left_nonempty {H : SimpleGraph W} {X : Set (Sym2 W)}

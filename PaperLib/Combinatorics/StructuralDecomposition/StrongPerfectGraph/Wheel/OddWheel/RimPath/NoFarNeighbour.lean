@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.Arcs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedNoLeap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedOfVertex
@@ -19,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.CompleteEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.FourNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.TwoHubsLineGraph
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -134,14 +135,6 @@ private theorem hat_of_hole [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
 
 /-! ## From the hat to the contradiction -/
 
-/-- A singleton vertex set is anticonnected. -/
-private theorem anticonnected_singleton {G : SimpleGraph V} (c : V) :
-    AnticonnectedSet G ({c} : Set V) := by
-  intro u v
-  have huv : u = v := Subtype.ext (u.property.trans v.property.symm)
-  subst huv
-  exact SimpleGraph.Reachable.refl u
-
 /-- An arc with no `Z`-complete cyclic edge has `arcCount` equal to zero. -/
 private theorem arcCount_zero_of {G : SimpleGraph V} {Z : Set V} {C : List V} {k : ℕ} :
     ∀ m : ℕ, (∀ t, t < m → ¬ CycEdge G Z C (k + t)) →
@@ -244,7 +237,7 @@ private theorem not_adj_hat_second_vertex [Finite V] {G : SimpleGraph V} (hBerge
     Set.mem_singleton_iff.mp hz ▸ hy2adj.symm
   have hDccomp : VertexComplete G (D c) ({y} : Set V) := fun z hz =>
     Set.mem_singleton_iff.mp hz ▸ hyc.symm
-  rcases (completeEdge_parity G hBerge ({y} : Set V) (anticonnected_singleton y) C hCy).1
+  rcases (completeEdge_parity G hBerge ({y} : Set V) (anticonnectedSet_singleton y) C hCy).1
       Q (D 2) (D c) (Or.inr ⟨hC, hQpre⟩) hQ hD2comp hDccomp with hpar | honly
   · rw [yEdges_empty hnoedge, hQlen] at hpar
     rw [Nat.even_iff] at hcodd
@@ -428,7 +421,7 @@ theorem false_of_no_far_neighbour [Finite V] {G : SimpleGraph V} (hG : InF6 G)
     rw [e1, e2, z1, z2, o1]
     norm_num
   have hYy : Y' = ({y} : Set V) :=
-    (hmin ({y} : Set V) (Set.singleton_subset_iff.mpr hyY') (anticonnected_singleton y) harc
+    (hmin ({y} : Set V) (Set.singleton_subset_iff.mpr hyY') (anticonnectedSet_singleton y) harc
       (fun hvc => hyv (hvc y rfl).symm)).symm
   have hyfull : ∀ t, t < n → (G.Adj y (D t) ↔ (t = s ∨ t = s + 1 ∨ t = c ∨ t = c + 1)) := by
     intro t ht

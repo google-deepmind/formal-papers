@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.SymmetricRungChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -43,22 +44,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 /-! ## Private helper -/
-
-/-- A set of size ≥ 3 has a member outside any prescribed pair. -/
-private theorem exists_mem_ne_pair {α : Type*} {s : Set α} (hs : 3 ≤ s.ncard) (y z : α) :
-    ∃ x ∈ s, x ≠ y ∧ x ≠ z := by
-  by_contra h
-  push Not at h
-  have hsub : s ⊆ ({y, z} : Set α) := by
-    intro x hx
-    by_cases hxy : x = y
-    · exact Or.inl hxy
-    · exact Or.inr (h x hx hxy)
-  have h1 : s.ncard ≤ ({y, z} : Set α).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
-  have h2 : ({y, z} : Set α).ncard ≤ 2 := by
-    have := Set.ncard_insert_le y ({z} : Set α)
-    simpa using this
-  omega
 
 section
 

@@ -11,8 +11,9 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.DiagonalVertex
@@ -43,23 +44,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-section Helpers
-
-variable {V : Type*}
-
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx (q : List V) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
-/-- A one-element set is connected. -/
-private theorem connectedSet_singleton (G : SimpleGraph V) (v : V) :
-    ConnectedSet G ({v} : Set V) := by
-  intro a b
-  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
-
-end Helpers
 
 /-- A vertex outside a staircase adjacent to `b₀` and to `A ∪ C`, with no neighbour in `B`, is a
 left star. -/
@@ -120,12 +104,12 @@ private theorem isOneBreaker_of_adj_both_ends {V : Type*}
       getElem_last_of_getLast? hR₀.getLast?_eq (by omega)
     have h := (path_adj_succ hR₀.isPathList (i := R₀.length - 2) (by omega)).symm
     have he : R₀[(R₀.length - 2) + 1]'(by omega) = b₀ :=
-      (gidx R₀ (by omega) (by omega) (by omega)).trans hl
+      (getElem_eq_of_index_eq R₀ (by omega) (by omega) (by omega)).trans hl
     rwa [he] at h
   obtain ⟨a, haA, hna⟩ := hAnn
   obtain ⟨b, hbB, hnb⟩ := hBnn
   refine ⟨hK.stepConnected,
-    ⟨fun w hw => hban.notMem w (interior_subset hw), connectedSet_interior hR₀,
+    ⟨fun w hw => hban.notMem w (interior_subset hw), connectedSet_interior hR₀.isPathList,
       hban.interior_anticomplete, ⟨a₀, hban.isLeftStar, ha₀f⟩, ⟨b₀, hban.isRightStar, hb₀f⟩⟩,
     ⟨fun q hq hc => hc.elim (fun h => hv (Or.inr (hq ▸ h)))
         (fun h => hv (Or.inl (interior_subset (hq ▸ h)))),

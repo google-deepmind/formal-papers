@@ -69,7 +69,7 @@ private theorem maj_split [Finite V] {G : SimpleGraph V} {a b : Fin 3 → V} {v 
 
 /-- If `v` has two distinct neighbours on a duplicate-free list `p`, then the first attachment index
 is strictly smaller than the last attachment index. -/
-private theorem first_lt_last_of_two_neighbours {G : SimpleGraph V} {p : List V} {v : V}
+theorem first_lt_last_of_two_neighbours {G : SimpleGraph V} {p : List V} {v : V}
     (hnd : p.Nodup) {k k' : ℕ}
     (hkmin : ∀ (t : ℕ) (ht : t < p.length), G.Adj v (p[t]'ht) → k ≤ t)
     (hkmax : ∀ (t : ℕ) (ht : t < p.length), G.Adj v (p[t]'ht) → t ≤ k')
@@ -207,7 +207,7 @@ private theorem case_two_paths [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {
 /-! ### Main theorem for a single vertex -/
 
 /-- Exchanging the two triangles and reversing the prism paths preserves `PrismPathOutcome`. -/
-private theorem concl_swap_rev (G : SimpleGraph V) (a b : Fin 3 → V) (R : Fin 3 → List V)
+theorem PrismPathOutcome.of_swap_reverse (G : SimpleGraph V) (a b : Fin 3 → V) (R : Fin 3 → List V)
     (K : Set V) (f : List V) (f₁ fn : V)
     (h : PrismPathOutcome G b a
         (fun i => (R i).reverse) K f f₁ fn) :
@@ -307,7 +307,7 @@ theorem prismPathOutcome_of_single_vertex [Finite V] (G : SimpleGraph V) (hG : I
   rcases fin3_all_or_perm_two (fun i => ∃ x ∈ R i, G.Adj v x) hone with hm | ⟨σ, hm0, hm1, hn2⟩
   · rcases maj_split hAtri hBtri hmajv with hA1 | hB1
     · exact prismPathOutcome_of_neighbours_on_all_paths hG hprism hK hXdef hFloc hA1 hm
-    · refine concl_swap_rev G a b R K [v] v v ?_
+    · refine PrismPathOutcome.of_swap_reverse G a b R K [v] v v ?_
       exact prismPathOutcome_of_neighbours_on_all_paths hG (formPrism_swap hprism)
         (by rw [hK]; exact (prismVertices_reverse (R 0) (R 1) (R 2)).symm)
         hXdef (fun h => hFloc (localForPrism_swap.mp h)) hB1

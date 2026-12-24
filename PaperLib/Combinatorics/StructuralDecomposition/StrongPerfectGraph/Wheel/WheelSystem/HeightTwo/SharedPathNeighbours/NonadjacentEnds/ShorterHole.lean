@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -16,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.L
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HatOrLeap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.UniqueCompleteEdge
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import Mathlib.Tactic.TypeStar
 
@@ -98,12 +99,12 @@ private theorem leap_adj_facts_of_shorter_hole {G : SimpleGraph V}
   have hlp : IsLeapForPath (G.deleteEdges {s(x 1, z)}) C₁ a b := by
     rcases hl with ⟨-, t, hhd, hlst, hlp⟩ | ⟨-, t, hhd, hlst, -⟩
     · have hrot : C₁.rotate t = C₁ := by
-        have hr := rotate_index hC₁nd (k := t) (j := 0) (by omega : 0 < C₁.length) hhd
+        have hr := rotate_index hC₁nd (i := t) (k := 0) (by omega : 0 < C₁.length) hhd
         simpa only [List.rotate_zero] using hr
       rwa [hrot] at hlp
     · exfalso
       have hrot : C₁.rotate t = C₁.rotate (C₁.length - 1) :=
-        rotate_index hC₁nd (k := t) (j := C₁.length - 1)
+        rotate_index hC₁nd (i := t) (k := C₁.length - 1)
           (by omega) (by rw [hC1last]; exact hhd)
       have hmod : (C₁.length - 1 + (C₁.length - 1)) % C₁.length = C₁.length - 2 := by
         rw [show C₁.length - 1 + (C₁.length - 1) = C₁.length + (C₁.length - 2) by omega,
@@ -237,8 +238,7 @@ private theorem false_of_leap_path_shorter_hole [Finite V] {G : SimpleGraph V} (
   obtain ⟨hR, hRlen⟩ := isPathFrom_leap_shorter_hole hHyp hP hPI hx2P hi3 hxI hlast haY hbY
     hane hnab hax2 hbx2 hbpn hanot hbnot
   have hX : AnticonnectedSet G ({x 0, x 1} : Set V) :=
-    anticonnectedSet_pair (fun he => by have := hws.inj 0 (by omega) 1 (by omega) he; omega)
-      (x0_not_adj_x1 hws)
+    anticonnectedSet_pair (x0_not_adj_x1 hws)
   have hRmem : ∀ w ∈ (a :: x 2 :: T) ++ [b],
       w = a ∨ w = x 2 ∨ (∃ m, ∃ hm : m < P.length, i ≤ m ∧ m ≤ P.length - 2 ∧
         (P[m]'hm) = w) ∨ w = b := by

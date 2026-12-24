@@ -11,9 +11,10 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.LeftStarBanister.MajorOrBanister
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Regions.VertexClasses
@@ -127,7 +128,8 @@ private theorem noOneSidedComponent {V : Type*} [Finite V]
     · exact h.notMem hwVS
     · exact hNVS w hwVS h
   have hbal2 := (balanced_transfer H hBerge (B ∪ C) A hbal1 F hFsub).1
-    (connectedSet_far_side hsc) (exists_far_neighbour_of_mem_left hsc) hFanti
+    (StepConnected.connectedSet_union_right_middle hsc)
+    (exists_far_neighbour_of_mem_left hsc) hFanti
   refine hskew (balancedSkewPartition_of_four_sets H hBerge
     ({v : V | IsLeftStar H A C B v} ∪ {v : V | VertexComplete H v (A ∪ B)}) A F
     (({v : V | IsLeftStar H A C B v} ∪ {v : V | VertexComplete H v (A ∪ B)}) ∪ A ∪ F)ᶜ
@@ -442,7 +444,7 @@ theorem banister_component_no_strip_attachment
     vertex_classes_of_stronglyMaximalStaircase
       H hBerge hK4 heven h1breaker h3breaker A C B a₀ b₀ R₀ hstairs
   have hintconn : ConnectedSet H {v : V | v ∈ interior R₀} :=
-    connectedSet_interior hpath
+    connectedSet_interior hpath.isPathList
   have heq : F ∪ {v : V | v ∈ interior R₀} = F :=
     hFcomp.2.2 (F ∪ {v : V | v ∈ interior R₀}) Set.subset_union_left
       (Set.union_subset hFcomp.1 hintsub)

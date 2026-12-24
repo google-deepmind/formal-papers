@@ -10,13 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AttachedPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.InteriorAttachmentLink
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.InteriorAttachmentUnique
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.K4FromAttachedPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Tactic.TypeStar

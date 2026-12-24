@@ -66,12 +66,6 @@ theorem image_subset {S : Set (Sym2 (Fin n))} : edgeImage φ S ⊆ K := by
   rintro x ⟨e, he, _, rfl⟩
   exact (φ ⟨e, he⟩).property
 
-/-- Every vertex of the appearance is the image of an edge of `H`. -/
-theorem exists_edge {x : V} (hx : x ∈ K) :
-    ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), x = (φ ⟨e, he⟩ : V) := by
-  refine ⟨(φ.symm ⟨x, hx⟩).val, (φ.symm ⟨x, hx⟩).property, ?_⟩
-  exact (congrArg Subtype.val (φ.apply_symm_apply ⟨x, hx⟩)).symm
-
 /-- If the attachments of `A`, read as edges, lie in `S`, then the attachments of `A` lie in the
 image of `S`. -/
 theorem attachments_subset_image {A : Set V} {S : Set (Sym2 (Fin n))}
@@ -80,7 +74,7 @@ theorem attachments_subset_image {A : Set V} {S : Set (Sym2 (Fin n))}
     attachments G A K ⊆ edgeImage φ S := by
   classical
   intro x hx
-  obtain ⟨e, he, rfl⟩ := exists_edge (φ := φ) hx.1
+  obtain ⟨e, he, rfl⟩ := exists_edge φ hx.1
   exact ⟨e, he, h ⟨he, hx⟩, rfl⟩
 
 /-- The hypotheses of the branch-vertex and branch case, stated in `G`: the path hypotheses hold,

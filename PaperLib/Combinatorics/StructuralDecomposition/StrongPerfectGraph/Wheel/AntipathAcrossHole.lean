@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.AntipathOnHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.AntipathAcrossPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEndsPath.EvenLength
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.Arcs
@@ -43,57 +43,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-! ### Odd-antihole closures -/
-
-/-- Adjacency in the complement graph implies non-adjacency in the original graph. -/
-private theorem not_adj_of_compl_adj {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj u v) :
-    ¬ G.Adj u v := by
-  rw [SimpleGraph.compl_adj] at h; exact h.2
-
-/-- An odd antipath whose ends are nonadjacent to `w` and whose interior is adjacent to `w`
-closes with `w` into an odd antihole, contradicting Berge. -/
-private theorem odd_antihole_absurd {G : SimpleGraph V} (hBerge : IsBerge G)
-    {R : List V} {u v w : V} (hR : IsAntipathFrom G R u v) (hlen : 2 ≤ pathLength R)
-    (hwune : w ≠ u) (hwu : ¬ G.Adj w u) (hwvne : w ≠ v) (hwv : ¬ G.Adj w v)
-    (hwR : w ∉ R) (hwint : ∀ y ∈ interior R, G.Adj w y)
-    (hodd : Odd (pathLength R)) : False := by
-  classical
-  have hhole : IsHoleList Gᶜ (w :: R) :=
-    isHoleList_of_path_add_vertex (G := Gᶜ) hR hlen
-      (by rw [SimpleGraph.compl_adj]; exact ⟨hwune, hwu⟩)
-      (by rw [SimpleGraph.compl_adj]; exact ⟨hwvne, hwv⟩) hwR
-      (fun y hy hc => not_adj_of_compl_adj hc (hwint y hy))
-  have hev := hBerge.even_of_isHoleList_compl hhole
-  rw [length_cons_eq_pathLength_add_two _ hR.1.ne_nil] at hev
-  obtain ⟨k, hk⟩ := hev
-  obtain ⟨j, hj⟩ := hodd
-  omega
-
-/-- An even antipath with two nonadjacent vertices attached to its opposite ends closes into an
-odd antihole, contradicting Berge. -/
-private theorem odd_antihole_absurd_two {G : SimpleGraph V} (hBerge : IsBerge G)
-    {R : List V} {u v s t : V} (hR : IsAntipathFrom G R u v) (hlen : 1 ≤ pathLength R)
-    (hsune : s ≠ u) (hsu : ¬ G.Adj s u) (htvne : t ≠ v) (htv : ¬ G.Adj t v)
-    (hstne : s ≠ t) (hst : ¬ G.Adj s t)
-    (hsR : s ∉ R) (htR : t ∉ R) (hsv : G.Adj s v) (htu : G.Adj t u)
-    (hsint : ∀ y ∈ interior R, G.Adj s y) (htint : ∀ y ∈ interior R, G.Adj t y)
-    (hpar : Even (pathLength R)) : False := by
-  classical
-  have hhole : IsHoleList Gᶜ (t :: s :: R) :=
-    isHoleList_of_path_add_two_vertices (G := Gᶜ) hR hlen
-      (by rw [SimpleGraph.compl_adj]; exact ⟨hsune, hsu⟩)
-      (by rw [SimpleGraph.compl_adj]; exact ⟨htvne, htv⟩)
-      (by rw [SimpleGraph.compl_adj]; exact ⟨hstne, hst⟩) hsR htR
-      (fun hc => not_adj_of_compl_adj hc hsv)
-      (fun hc => not_adj_of_compl_adj hc htu)
-      (fun y hy hc => not_adj_of_compl_adj hc (hsint y hy))
-      (fun y hy hc => not_adj_of_compl_adj hc (htint y hy))
-  have hev := hBerge.even_of_isHoleList_compl hhole
-  rw [length_cons_cons_eq_pathLength_add_three _ _ hR.1.ne_nil] at hev
-  obtain ⟨k, hk⟩ := hev
-  obtain ⟨j, hj⟩ := hpar
-  omega
 
 /-! ### Setup for an even antipath across a hole edge -/
 
@@ -217,7 +166,7 @@ private theorem HoleAntipathCtx.not_adj_Q (ctx : HoleAntipathCtx G C m D Q n)
     (i j : ℕ) (hi : i < Q.length) (hj : j < Q.length)
     (hc : i + 1 = j ∨ j + 1 = i) : ¬ G.Adj (Q[i]'hi) (Q[j]'hj) := by
   have ⟨⟨_, _, hQadj⟩, _, _⟩ := ctx.hQp
-  exact not_adj_of_compl_adj ((hQadj i j hi hj).mpr hc)
+  exact not_adj_of_adj_compl ((hQadj i j hi hj).mpr hc)
 
 /-- Indexing into `interior Q` shifts indices by one. -/
 private theorem HoleAntipathCtx.getElem_interior_Q (ctx : HoleAntipathCtx G C m D Q n)
@@ -459,7 +408,6 @@ private theorem HoleAntipathCtx.suffix_slice_antipath (ctx : HoleAntipathCtx G C
 /-! ### Case where an interior vertex of `Q` lies on `C` -/
 
 section FiniteHelpers
-
 
 /-- When `Q[1] = D 2` and all later interior vertices of `Q` avoid `C`, `D 3` is not complete
 to either `dropLastSet Q` or `tailSet Q`. -/

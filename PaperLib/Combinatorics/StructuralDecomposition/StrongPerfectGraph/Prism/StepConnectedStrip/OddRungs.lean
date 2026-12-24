@@ -48,19 +48,8 @@ section Helpers
 
 variable {V : Type*}
 
-/-- A path with two distinct ends has at least two vertices. -/
-private theorem len_ge_two {G : SimpleGraph V} {P : List V} {x y : V}
-    (hP : IsPathFrom G P x y) (hxy : x ≠ y) : 2 ≤ P.length := by
-  have h0 : 0 < P.length := path_length_pos hP.1
-  by_contra hcon
-  have hone : P.length = 1 := by omega
-  obtain ⟨c, rfl⟩ := List.length_eq_one_iff.mp hone
-  have h1 : c = x := Option.some_injective _ hP.2.1
-  have h2 : c = y := Option.some_injective _ hP.2.2
-  exact hxy (h1.symm.trans h2)
-
 /-- The only edges between a banister `a₀-R₀-b₀` and a rung `a-R-b` are `a₀a` and `b₀b`. -/
-private theorem banister_rung_edges {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ a b : V}
+theorem banister_rung_adj_iff {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ a b : V}
     {R₀ R : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
     (hr : IsRungOfStrip G A C B a R b) :
     ∀ u ∈ R₀, ∀ w ∈ R, (G.Adj u w ↔ (u = a₀ ∧ w = a) ∨ (u = b₀ ∧ w = b)) := by
@@ -102,10 +91,10 @@ private theorem rung_odd_of_banister_odd {G : SimpleGraph V} {A C B : Set V}
   have hbB : b ∈ B := hr.right_mem
   have hne : a₀ ≠ b₀ := fun hc => hRS.anticomplete a (Or.inl haA) (hc ▸ hLS.complete a haA)
   have hab : a ≠ b := fun hc => Set.disjoint_left.mp hdAB haA (hc ▸ hbB)
-  have hlen0 : 2 ≤ R₀.length := len_ge_two hR₀path hne
-  have hlenR : 2 ≤ R.length := len_ge_two hr.isPathFrom hab
+  have hlen0 : 2 ≤ R₀.length := two_le_length_of_ends_ne hR₀path hne
+  have hlenR : 2 ≤ R.length := two_le_length_of_ends_ne hr.isPathFrom hab
   have hRrev : IsPathFrom G R.reverse b a := isPathFrom_reverse hr.isPathFrom
-  have hcross := banister_rung_edges hban hr
+  have hcross := banister_rung_adj_iff hban hr
   have hhole : IsHoleList G (R₀ ++ R.reverse) := by
     refine glue_hole hR₀path hRrev ?_ ?_ ?_
     · intro x hx hx'
@@ -161,7 +150,7 @@ private theorem banister_odd {G : SimpleGraph V} {A C B : Set V}
       (hne_Ab0 a₁ ha₁A) (hne_AB a₁ ha₁A b₁ hb₁B) (hne_AB a₁ ha₁A b₂ hb₂B)
       (hne_Ab0 a₂ ha₂A) (hne_AB a₂ ha₂A b₁ hb₁B) (hne_AB a₂ ha₂A b₂ hb₂B)
       hR₀path hr₁.isPathFrom hr₂.isPathFrom
-      (banister_rung_edges hban hr₁) (banister_rung_edges hban hr₂) hcross12
+      (banister_rung_adj_iff hban hr₁) (banister_rung_adj_iff hban hr₂) hcross12
   have hpar := formPrism_rungs_same_parity G hBerge
     ![a₀, a₁, a₂] ![b₀, b₁, b₂] R₀ R₁ R₂ hprism
   have hnotEven0 : ¬ Even (pathLength R₀) := fun he0 =>

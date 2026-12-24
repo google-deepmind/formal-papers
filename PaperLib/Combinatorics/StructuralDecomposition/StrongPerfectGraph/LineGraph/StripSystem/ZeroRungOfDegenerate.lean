@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
@@ -88,19 +89,6 @@ theorem eq_pair_of_length_two {H : SimpleGraph W} {q : List W} {a b : W}
   · simpa using h0
   · simpa using h1
 
-private theorem two_le_length_of_trackFrom_ne {H : SimpleGraph W} {q : List W} {a b : W}
-    (hq : IsTrackFrom H q a b) (hab : a ≠ b) : 2 ≤ q.length := by
-  by_contra hcon
-  have hne : q ≠ [] := hq.ne_nil
-  have hpos : 0 < q.length := List.length_pos_of_ne_nil hne
-  have hlen : q.length = 1 := by omega
-  have h0 : q[0]'(by omega) = a := track_head hq (by omega)
-  have hlast : q.getLast? = some (q[0]'(by omega)) := by
-    rw [List.getLast?_eq_getElem?, (by omega : q.length - 1 = 0),
-      List.getElem?_eq_getElem (by omega)]
-  rw [hq.getLast?_eq] at hlast
-  exact hab (h0 ▸ (Option.some_injective _ hlast).symm ▸ rfl)
-
 private theorem three_le_length_of_mem_interior {q : List W} {w : W}
     (h : w ∈ interior q) : 3 ≤ q.length := by
   rw [mem_interior_iff_exists_getElem_succ] at h
@@ -137,7 +125,7 @@ theorem exists_branch_dictionary_of_formsLineGraph {V U W : Type*} [Finite U] [F
   have hRnd : (R u v).Nodup := hpath.nodup
   have hιne : ι u ≠ ι v := fun h => huv.ne (hιinj h)
   have htrack : IsTrackList H (B u v) := (hbranch u v huv).2.isTrackList
-  have h2le : 2 ≤ (B u v).length := two_le_length_of_trackFrom_ne (hbranch u v huv).2 hιne
+  have h2le : 2 ≤ (B u v).length := two_le_length_of_isTrackFrom_ne (hbranch u v huv).2 hιne
   have hsub := himg u v huv
   constructor
   · intro hzero
@@ -213,7 +201,7 @@ private theorem edge_to_zero_rung {V U W : Type*} {J : SimpleGraph U} {H : Simpl
     rw [hE]; exact Set.subsingleton_singleton
   have hle := length_le_two_of_trackEdges_subsingleton (hbranch p q hpq).2.isTrackList hsub
   have hιne : ι p ≠ ι q := fun h => hpq.ne (hιinj h)
-  have h2 := two_le_length_of_trackFrom_ne (hbranch p q hpq).2 hιne
+  have h2 := two_le_length_of_isTrackFrom_ne (hbranch p q hpq).2 hιne
   have hpair : B p q = [ι p, ι q] := eq_pair_of_length_two (hbranch p q hpq).2 (by omega)
   refine ⟨p, q, hpq, (hdict p q hpq).mpr hpair, ?_⟩
   rw [hpair, trackEdges_pair] at hE
@@ -334,7 +322,7 @@ private theorem iso_k33_of_zero_rungs {V U : Type*} [Finite U]
       by_contra hc
       exact hbr'.2.1 _ (getElem_succ_mem_interior (B' p q) 0 (by omega))
         (hbvuniv ▸ Set.mem_univ _)
-    have h2 := two_le_length_of_trackFrom_ne htf' (fun h => hpq.ne (hι'inj h))
+    have h2 := two_le_length_of_isTrackFrom_ne htf' (fun h => hpq.ne (hι'inj h))
     exact (hdictH' p q hpq).mpr (eq_pair_of_length_two htf' (by omega))
   obtain ⟨ι₀, T, hι₀inj, htrack0, hlen0, hrev0, hdisj0, hnew0, hcover0, hedges0⟩ := hsubH
   have hdegJ : ∀ u : U, 3 ≤ (J.neighborSet u).ncard := three_le_degree_of_three_connected J hJ

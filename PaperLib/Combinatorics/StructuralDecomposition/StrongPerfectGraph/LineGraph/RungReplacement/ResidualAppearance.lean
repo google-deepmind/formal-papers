@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
@@ -111,29 +110,6 @@ theorem not_resGraph_adj_ends [Finite U] [Finite W]
   · have hlen : 2 ≤ pathLength q := by simp only [pathLength]; omega
     exact (branchEnds_ne_and_not_adj J hJ H hsub q b₁ b₂
       hq hqf hlen).2.2.2 hadj
-
-/-- Every vertex of a track is one of its two ends or an internal vertex. -/
-theorem mem_track_cases {H : SimpleGraph W} {q : List W} {b₁ b₂ w : W}
-    (hqf : IsTrackFrom H q b₁ b₂) (hq2 : 2 ≤ q.length) (hw : w ∈ q) :
-    w = b₁ ∨ w = b₂ ∨ w ∈ interior q := by
-  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hw
-  have h0 : q[0]'(by omega) = b₁ :=
-    track_head hqf (by omega)
-  have hL : q[q.length - 1]'(by omega) = b₂ := by
-    have h' := hqf.getLast?_eq
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h'
-    exact Option.some_injective _ h'
-  rcases Nat.eq_zero_or_pos j with rfl | hpos
-  · exact Or.inl h0
-  · rcases Nat.lt_or_ge j (q.length - 1) with hlt | hge
-    · obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-      exact Or.inr (Or.inr
-        (getElem_succ_mem_interior q k
-            (by omega)))
-    · refine Or.inr (Or.inl ?_)
-      rw [getElem_eq_of_index_eq q
-        (show j = q.length - 1 by omega) hj (by omega)]
-      exact hL
 
 /-- **A clique away from the deleted branch is unchanged.** -/
 theorem nset_resGraph_of_notMem

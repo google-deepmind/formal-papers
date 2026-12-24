@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TrackListFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
@@ -38,15 +39,6 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- The final vertex, with a bound proof suitable for calculations on track edges. -/
-theorem last_vertex {H : SimpleGraph W} {q : List W} {a b : W}
-    (hq : IsTrackFrom H q a b) : q[q.length -
-        1]'(by have := List.length_pos_of_ne_nil hq.1.1; omega) = b := by
-  have h := hq.2.2
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem
-      (by have := List.length_pos_of_ne_nil hq.1.1; omega)] at h
-  exact Option.some_injective _ h
-
 /-- Appending a new end creates the edge from the old end to the new one. -/
 private theorem concat_last_edge {q : List W} {b : W} (hq : q ≠ [])
     (hb : q.getLast? = some b) (z : W) :
@@ -63,13 +55,6 @@ private theorem concat_last_edge {q : List W} {b : W} (hq : q ≠ [])
     getElem_eq_of_index_eq q (by omega : q.length + 1 - 2 = q.length - 1) (by omega) (by omega),
     hl]
   simp
-
-/-- The first edge is unchanged when a vertex is appended to a nontrivial track. -/
-private theorem concat_first_edge {q : List W} (hq : 2 ≤ q.length) (z : W) :
-    s((q ++ [z])[0]'(by simp only [List.length_append, List.length_singleton]; omega),
-        (q ++ [z])[1]'(by simp only [List.length_append, List.length_singleton]; omega)) =
-        s(q[0], q[1]) := by
-  rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)]
 
 /-- Every edge after appending one vertex is old or is the new last edge. -/
 private theorem concat_edges {q : List W} {b : W} (hq : q ≠ [])
@@ -104,7 +89,7 @@ private theorem glue_edges {H : SimpleGraph W} {P R : List W} {a r b : W}
     · refine ⟨0, by omega, ?_⟩
       rw [List.getElem_append_left hkP', List.getElem_append_right (by omega),
         List.getElem_tail, getElem_eq_of_index_eq P (by omega : k = P.length - 1) _ _,
-        last_vertex hP, track_head hR,
+        track_getLast hP (List.length_pos_of_ne_nil hP.1.1), track_head hR,
         getElem_eq_of_index_eq R (by omega : k + 1 - P.length + 1 = 0 + 1) _ _]
       omega
     · refine ⟨k - P.length + 1, by omega, ?_⟩
@@ -146,7 +131,7 @@ theorem clean_join_odd {H : SimpleGraph W} {X : Set (Sym2 W)}
   have hfirsteq :
       s((P ++ R.tail ++ [z])[0]'(by rw [hlen]; omega),
         (P ++ R.tail ++ [z])[1]'(by rw [hlen]; omega)) = s(P[0], P[1]) := by
-    rw [concat_first_edge (by simp only [List.length_append, List.length_tail]; omega),
+    rw [first_edge_concat (by simp only [List.length_append, List.length_tail]; omega),
         List.getElem_append_left (by omega),
       List.getElem_append_left (by omega)]
   have hlasteq := concat_last_edge hglue.1.1 hglue.2.2 z

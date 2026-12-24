@@ -11,14 +11,15 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.MinimalNonlocalPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AvoidedThirdPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.AdjoinBanister
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.EndAttachment
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrism
@@ -53,20 +54,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-private theorem getElem_eq_of_index_eq' {W : Type*} (p : List W) {i j : ℕ}
-    (hi : i < p.length) (hj : j < p.length) (hij : i = j) : p[i]'hi = p[j]'hj := by
-  subst j
-  rfl
-
-private theorem isPathFrom_take_to_index {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (i : ℕ) (hi : i < p.length) :
-    IsPathFrom G (p.take (i + 1)) u (p[i]'hi) := by
-  refine ⟨isPathList_take hp.1 (by omega), ?_, ?_⟩
-  · simpa [List.head?_take] using hp.2.1
-  · have h := getLast?_slice p
-        (i := 0) (j := i) (by omega) hi
-    simpa using h
-
 /-- The first vertex of `p` having a neighbour in `X`. -/
 private theorem exists_min_adj_to_set
     (G : SimpleGraph V) (p : List V) (X : Set V)
@@ -82,63 +69,6 @@ private theorem exists_min_adj_to_set
   refine ⟨Nat.find hindex, hi, y, hyX, hadj, ?_⟩
   intro j hj hji z hzX hjz
   exact Nat.find_min hindex hji ⟨hj, z, hzX, hjz⟩
-
-private theorem left_obstruction_nonlocal
-    (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
-    (D : Set V) (hK : IsStaircase G A C B a₀ R₀ b₀)
-    (hleft : ∃ x ∈ D, ∃ u ∈ A ∪ C, G.Adj x u)
-    (hrung : ∃ x ∈ D, ∃ r ∈ R₀, r ≠ a₀ ∧ G.Adj x r) :
-    ¬ LocalForStaircase A C B a₀ R₀ b₀
-      (attachments G D (staircaseVertices A C B R₀)) := by
-  obtain ⟨x, hxD, u, hu, hxu⟩ := hleft
-  obtain ⟨y, hyD, r, hrR, hrne, hyr⟩ := hrung
-  have hban := hK.isBanister
-  have huS : u ∈ A ∪ B ∪ C := hu.elim (fun h => Or.inl (Or.inl h)) Or.inr
-  have huatt : u ∈ attachments G D (staircaseVertices A C B R₀) :=
-    ⟨Or.inr huS, x, hxD, hxu.symm⟩
-  have hratt : r ∈ attachments G D (staircaseVertices A C B R₀) :=
-    ⟨Or.inl hrR, y, hyD, hyr.symm⟩
-  rintro (hloc | hloc | hloc | hloc)
-  · exact hban.notMem r hrR (hloc hratt)
-  · exact hban.notMem u (hloc huatt) huS
-  · rcases hloc hratt with hrA | hra
-    · exact hban.notMem r hrR (Or.inl (Or.inl hrA))
-    · exact hrne (Set.mem_singleton_iff.mp hra)
-  · rcases hloc huatt with huB | hub
-    · rcases hu with huA | huC
-      · exact Set.disjoint_left.mp hK.stepConnected.disjoint.1 huA huB
-      · exact Set.disjoint_left.mp hK.stepConnected.disjoint.2.2 huB huC
-    · exact hban.notMem b₀
-        (List.mem_of_mem_getLast? hban.isPathFrom.2.2)
-        (Set.mem_singleton_iff.mp hub ▸ huS)
-
-private theorem right_obstruction_nonlocal
-    (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
-    (D : Set V) (hK : IsStaircase G A C B a₀ R₀ b₀)
-    (hright : ∃ x ∈ D, ∃ u ∈ B ∪ C, G.Adj x u)
-    (hrung : ∃ x ∈ D, ∃ r ∈ R₀, r ≠ b₀ ∧ G.Adj x r) :
-    ¬ LocalForStaircase A C B a₀ R₀ b₀
-      (attachments G D (staircaseVertices A C B R₀)) := by
-  obtain ⟨x, hxD, u, hu, hxu⟩ := hright
-  obtain ⟨y, hyD, r, hrR, hrne, hyr⟩ := hrung
-  have hban := hK.isBanister
-  have huS : u ∈ A ∪ B ∪ C := hu.elim (fun h => Or.inl (Or.inr h)) Or.inr
-  have huatt : u ∈ attachments G D (staircaseVertices A C B R₀) :=
-    ⟨Or.inr huS, x, hxD, hxu.symm⟩
-  have hratt : r ∈ attachments G D (staircaseVertices A C B R₀) :=
-    ⟨Or.inl hrR, y, hyD, hyr.symm⟩
-  rintro (hloc | hloc | hloc | hloc)
-  · exact hban.notMem r hrR (hloc hratt)
-  · exact hban.notMem u (hloc huatt) huS
-  · rcases hloc huatt with huA | hua
-    · rcases hu with huB | huC
-      · exact Set.disjoint_left.mp hK.stepConnected.disjoint.1 huA huB
-      · exact Set.disjoint_left.mp hK.stepConnected.disjoint.2.1 huA huC
-    · exact hban.notMem a₀ (List.mem_of_mem_head? hban.isPathFrom.2.1)
-        (Set.mem_singleton_iff.mp hua ▸ huS)
-  · rcases hloc hratt with hrB | hrb
-    · exact hban.notMem r hrR (Or.inl (Or.inr hrB))
-    · exact hrne (Set.mem_singleton_iff.mp hrb)
 
 /-- If `v` has a neighbour `x` and a nonneighbour `y` in `B`, then some step has its first rung
 ending at a neighbour of `v` and its second rung ending at a nonneighbour of `v`. The step comes
@@ -191,7 +121,7 @@ private theorem prefix_prism_ends [Finite V]
   let D : Set V := {x : V | x ∈ L}
   let KP : Set V := {x : V | x ∈ R₁} ∪ {x : V | x ∈ R₂} ∪ {x : V | x ∈ R₀}
   have hLp : IsPathFrom G L f₁ (p[i]'hi) := by
-    simpa [L] using isPathFrom_take_to_index hp i hi
+    simpa [L] using isPathFrom_take_succ hp hi
   have hf₁L : f₁ ∈ L := List.mem_of_mem_head? hLp.2.1
   have hpiL : p[i]'hi ∈ L := List.mem_of_mem_getLast? hLp.2.2
   have hDconn : ConnectedSet G D := connectedSet_setOf_mem_of_isPathList hLp.1
@@ -268,7 +198,7 @@ private theorem prefix_prism_ends [Finite V]
     have hjeq : j = i := by
       by_contra hne
       exact hmin j hj (by omega) b (Or.inl hbB) (hjx ▸ hbx.symm)
-    have heq : p[j]'hj = p[i]'hi := getElem_eq_of_index_eq' p hj hi hjeq
+    have heq : p[j]'hj = p[i]'hi := getElem_eq_of_index_eq p hjeq hj hi
     rw [← heq, hjx]
     exact hbx.symm
   have hb₁att : b₁ ∈ attachments G D KP := by rw [h104.2]; simp
@@ -281,7 +211,7 @@ private theorem prefix_prism_ends [Finite V]
     obtain ⟨j, hj, hjx⟩ := List.mem_take_iff_getElem.mp hxD
     obtain ⟨k, hk, hkz⟩ := List.mem_take_iff_getElem.mp hzD
     have hjk : j = k := by omega
-    exact hxz (hjx.symm.trans (getElem_eq_of_index_eq' p (by omega) (by omega) hjk) |>.trans hkz)
+    exact hxz (hjx.symm.trans (getElem_eq_of_index_eq p hjk (by omega) (by omega)) |>.trans hkz)
   exact ⟨hipos, endpoint b₁ hstep.rung₁.right_mem hb₁att,
     endpoint b₂ hstep.rung₂.right_mem hb₂att⟩
 
@@ -516,7 +446,7 @@ private theorem isBanister_take [Finite V]
     IsBanister G A C B f₁ (f.take (i + 1)) (f[i]'hi) := by
   obtain ⟨hipos, hfiB⟩ := vertexComplete_B_of_prefix G hG hK4 hNoEvenPrism A C B a₀ b₀ R₀ hK f
     f₁ fk hPath hfOut hAComplete i hi y hyBC hfiy hmin hnoR₀
-  have hLpath : IsPathFrom G (f.take (i + 1)) f₁ (f[i]'hi) := isPathFrom_take_to_index hPath i hi
+  have hLpath : IsPathFrom G (f.take (i + 1)) f₁ (f[i]'hi) := isPathFrom_take_succ hPath hi
   have hLmem : ∀ x ∈ f.take (i + 1), x ∈ f := fun x hx => List.take_subset _ _ hx
   have hfStripOut : ∀ x ∈ f, x ∉ A ∪ B ∪ C := fun x hx hxs => hfOut x hx (Or.inr hxs)
   have hzero : f[0]'(by omega) = f₁ := getElem_zero_of_head? hPath.2.1 (by omega)
@@ -538,7 +468,7 @@ private theorem isBanister_take [Finite V]
       have hj : j < f.length := by omega
       have hji : j < i := by
         by_contra hn
-        exact hxfi (hjx.symm.trans (getElem_eq_of_index_eq' f hj hi (by omega)))
+        exact hxfi (hjx.symm.trans (getElem_eq_of_index_eq f (by omega) hj hi))
       exact hmin j hj hji z (Or.inl hzB) (hjx ▸ hxz)
     · exact hxf₁ (hLeftUnique x (hLmem x hxL) ⟨z, Or.inr hzC, hxz⟩)
 
@@ -556,7 +486,7 @@ private theorem index_eq_of_prefix_rung_adj
     (i : ℕ) (hi : i < f.length) (y : V) (hyBC : y ∈ B ∪ C) (hfiy : G.Adj (f[i]'hi) y)
     {x₀ r₀ : V} (hx₀ : x₀ ∈ f.take (i + 1)) (hr₀ : r₀ ∈ R₀) (hx₀r₀ : G.Adj x₀ r₀) :
     i = f.length - 1 := by
-  have hLpath : IsPathFrom G (f.take (i + 1)) f₁ (f[i]'hi) := isPathFrom_take_to_index hPath i hi
+  have hLpath : IsPathFrom G (f.take (i + 1)) f₁ (f[i]'hi) := isPathFrom_take_succ hPath hi
   have ha₀b₀ : a₀ ≠ b₀ := by
     apply isPathFrom_ends_ne hK.isBanister.isPathFrom
     exact le_trans (by decide : 1 ≤ 3) hK.three_le_length
@@ -575,10 +505,10 @@ private theorem index_eq_of_prefix_rung_adj
     (connectedSet_setOf_mem_of_isPathList hLpath.1)
   by_cases hrb : r₀ = b₀
   · obtain ⟨a, haA⟩ := hK.stepConnected.nonempty.1
-    exact left_obstruction_nonlocal G A C B a₀ b₀ R₀ D hK
+    exact nonlocal_of_left_obstruction G A C B a₀ b₀ R₀ D hK
       ⟨f₁, List.mem_of_mem_head? hLpath.2.1, a, Or.inl haA, hAComplete a haA⟩
       ⟨x₀, hx₀, r₀, hr₀, hrb ▸ ha₀b₀.symm, hx₀r₀⟩ hDlocal
-  · exact right_obstruction_nonlocal G A C B a₀ b₀ R₀ D hK
+  · exact nonlocal_of_right_obstruction G A C B a₀ b₀ R₀ D hK
       ⟨f[i]'hi, List.mem_of_mem_getLast? hLpath.2.2, y, hyBC, hfiy⟩
       ⟨x₀, hx₀, r₀, hr₀, hrb, hx₀r₀⟩ hDlocal
 
@@ -679,7 +609,7 @@ private theorem false_of_last_vertex_attached
   have hfkT : fk ∈ T := (hmemTail fk).2 ⟨hfkmem, hf₁fk.symm⟩
   have htailNoR : ∀ x ∈ f, x ≠ f₁ → ∀ r ∈ R₀, r ≠ b₀ → ¬ G.Adj x r := by
     intro x hxf hxf₁ r hrR hrb hxr
-    exact right_obstruction_nonlocal G A C B a₀ b₀ R₀ T hK ⟨fk, hfkT, y, hyBC, hfky⟩
+    exact nonlocal_of_right_obstruction G A C B a₀ b₀ R₀ T hK ⟨fk, hfkT, y, hyBC, hfky⟩
       ⟨x, (hmemTail x).2 ⟨hxf, hxf₁⟩, r, hrR, hrb, hxr⟩ hTlocal
   have hfkb₀ : G.Adj fk b₀ := by
     obtain ⟨r, hrR, -, hfkr⟩ := hRungAttach
@@ -688,7 +618,7 @@ private theorem false_of_last_vertex_attached
     · exact (htailNoR fk hfkmem hf₁fk.symm r hrR hrb hfkr).elim
   have htailAC : ∀ x ∈ f, x ≠ f₁ → ∀ z ∈ A ∪ C, ¬ G.Adj x z := by
     intro x hxf hxf₁ z hz hxz
-    exact left_obstruction_nonlocal G A C B a₀ b₀ R₀ T hK
+    exact nonlocal_of_left_obstruction G A C B a₀ b₀ R₀ T hK
       ⟨x, (hmemTail x).2 ⟨hxf, hxf₁⟩, z, hz, hxz⟩ ⟨fk, hfkT, b₀, hb₀R₀, ha₀b₀.symm, hfkb₀⟩
       hTlocal
   have hyB : y ∈ B := hyBC.resolve_right fun hyC =>
@@ -774,7 +704,7 @@ theorem major_or_banister_or_star_path_of_complete_first_vertex
       obtain ⟨x₀, hx₀, r₀, hr₀, hx₀r₀⟩ := hnoR₀
       have hilast : i = f.length - 1 := index_eq_of_prefix_rung_adj G A C B a₀ b₀ R₀ hK F f f₁
         fk hFvertices hPath hFminimal hAComplete i hi y hyBC hfiy hx₀ hr₀ hx₀r₀
-      have hfi : f[i]'hi = fk := (getElem_eq_of_index_eq' f hi (by omega) hilast).trans
+      have hfi : f[i]'hi = fk := (getElem_eq_of_index_eq f hilast hi (by omega)).trans
         (getElem_last_of_getLast? hPath.2.2 (by omega))
       refine (false_of_last_vertex_attached G hBerge hNoEvenPrism A C B a₀ b₀ R₀ hMaximal F f f₁
         fk hFvertices hPath hLength hfOut hFminimal hRungAttach
@@ -783,7 +713,7 @@ theorem major_or_banister_or_star_path_of_complete_first_vertex
       obtain ⟨j, hj, hjx⟩ := List.getElem_of_mem hx
       have hji : j < i := by
         by_contra hn
-        exact hxfk ((hjx.symm.trans (getElem_eq_of_index_eq' f hj hi (by omega))).trans hfi)
+        exact hxfk ((hjx.symm.trans (getElem_eq_of_index_eq f (by omega) hj hi)).trans hfi)
       exact hmin j hj hji z hz (hjx ▸ hxz)
   · push Not at hBC
     refine Or.inr (Or.inr ⟨f₁, fk, f, fun x hx => hFsub (hmemF x hx), hPath, Or.inl

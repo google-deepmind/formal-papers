@@ -92,7 +92,7 @@ private theorem a₂_adj_T_facts {T : List V} {a₃ : V}
     intro hcon
     exact hTN₂ _ ha₃T (hcon ▸ CommonNeighbourCase.a₂_mem_star₂ hc)
   · intro x hx hadj
-    obtain ⟨e, he, rfl⟩ := exists_edge (φ := φ) (hTK x hx)
+    obtain ⟨e, he, rfl⟩ := exists_edge φ (hTK x hx)
     have hL : H.lineGraph.Adj ⟨s(c₂, w), hc.adjw₂⟩ ⟨e, he⟩ := φ.map_rel_iff.mp hadj
     obtain ⟨-, v, hv1, hv2⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hL
     have hvw : v = w := by

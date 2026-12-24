@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.TypeStar
@@ -37,34 +38,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem getElem_index {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
-/-- Greatest index below `n` satisfying `Q`. -/
-private theorem exists_greatest {Q : ℕ → Prop} : ∀ n : ℕ, (∃ k, k < n ∧ Q k) →
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < n → Q m → m ≤ k := by
-  intro n
-  induction n with
-  | zero => rintro ⟨k, hk, -⟩; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro hex
-    by_cases hQ : Q n
-    · exact ⟨n, by omega, hQ, fun m hm _ => by omega⟩
-    · have hex' : ∃ k, k < n ∧ Q k := by
-        obtain ⟨k, hk, hQk⟩ := hex
-        refine ⟨k, ?_, hQk⟩
-        rcases (by omega : k < n ∨ k = n) with h | h
-        · exact h
-        · exact absurd (h ▸ hQk) hQ
-      obtain ⟨k, hk, hQk, hmax⟩ := ih hex'
-      refine ⟨k, by omega, hQk, ?_⟩
-      intro m hm hQm
-      rcases (by omega : m < n ∨ m = n) with h | h
-      · exact hmax m h hQm
-      · exact absurd (h ▸ hQm) hQ
-
 /-- Let `P` be a path and `x ∉ P` nonadjacent to `P[i]` and `P[i + 1]`, with a neighbour on `P`
 before position `i` and one after position `i + 1`. Then there are positions `a < i` and `b > i + 1`
 such that `x` is adjacent to `P[a]` and `P[b]` and to nothing strictly between them, and the part of
@@ -84,13 +57,13 @@ theorem exists_hole_through_gap
   classical
   -- `a` is the last neighbour of `x` on `P` before position `i`
   obtain ⟨a, ha, hxa', hamax⟩ :=
-    exists_greatest (Q := fun k => ∃ hk : k < P.length, G.Adj x (P[k]'hk)) i
+    exists_greatest_index_below (Q := fun k => ∃ hk : k < P.length, G.Adj x (P[k]'hk)) i
       ⟨a₀, ha₀, ⟨by omega, hxa₀⟩⟩
   obtain ⟨hka, hxa⟩ := hxa'
   -- `b` is the first neighbour of `x` on `P` after position `a`
   have hex : ∃ t : ℕ, ∃ hk : a + 1 + t < P.length, G.Adj x (P[a + 1 + t]'hk) := by
     refine ⟨b₀ - (a + 1), by omega, ?_⟩
-    rw [getElem_index P (show a + 1 + (b₀ - (a + 1)) = b₀ from by omega) (by omega) hb₀len]
+    rw [getElem_eq_of_index_eq P (show a + 1 + (b₀ - (a + 1)) = b₀ from by omega) (by omega) hb₀len]
     exact hxb₀
   obtain ⟨hblen, hxb⟩ := Nat.find_spec hex
   have hbmin : ∀ t : ℕ, t < Nat.find hex → ¬ ∃ hk : a + 1 + t < P.length,
@@ -100,7 +73,7 @@ theorem exists_hole_through_gap
       ¬ G.Adj x (P[k]'hk) := by
     intro k hk h1 h2 hadj
     refine hbmin (k - (a + 1)) (by omega) ⟨by omega, ?_⟩
-    rw [getElem_index P (show a + 1 + (k - (a + 1)) = k from by omega) (by omega) hk]
+    rw [getElem_eq_of_index_eq P (show a + 1 + (k - (a + 1)) = k from by omega) (by omega) hk]
     exact hadj
   have hbgap : i + 1 < a + 1 + Nat.find hex := by
     by_contra hcon
@@ -109,10 +82,10 @@ theorem exists_hole_through_gap
     · have := hamax (a + 1 + Nat.find hex) h ⟨hblen, hxb⟩
       omega
     · refine hxi ?_
-      rw [← getElem_index P h hblen (by omega)]
+      rw [← getElem_eq_of_index_eq P h hblen (by omega)]
       exact hxb
     · refine hxi1 ?_
-      rw [← getElem_index P h hblen hi]
+      rw [← getElem_eq_of_index_eq P h hblen hi]
       exact hxb
   have hsne : (P.drop a).take (a + 1 + Nat.find hex - a + 1) ≠ [] := by
     intro hnil

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.MinimalSegment
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -49,21 +50,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- A path whose endpoints are adjacent has length one. -/
-private theorem pathLength_one_of_ends_adj
-    {V : Type*} {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (hab : G.Adj a b) :
-    pathLength P = 1 := by
-  have hpos : 0 < P.length := path_length_pos hP.1
-  have h0 : P[0]'hpos = a :=
-    getElem_zero_of_head? hP.2.1 hpos
-  have hn : P[P.length - 1]'(by omega) = b :=
-    getElem_last_of_getLast? hP.2.2 hpos
-  have hidx := (hP.1.adj_iff hpos
-    (show P.length - 1 < P.length by omega)).mp (by simpa [h0, hn] using hab)
-  rw [pathLength.eq_1]
-  omega
 
 /-- If the head of a path `U` is an internal vertex of a path `S` contained in `{q} ∪ U`, then `q`
 is adjacent to that head. -/
@@ -136,25 +122,6 @@ private theorem start_adj_head_of_internal
     exact hjp.symm.trans hkn
   exact (path_ne_of_ne_index hS.1 him hip (by omega))
       hpn
-
-/-- A vertex anticomplete to a connected set of size at least two does not belong to it. -/
-private theorem notMem_of_connected_anticomplete_pair {V : Type*} {G : SimpleGraph V}
-    {A : Set V} {a b v : V} (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
-    (hvanti : VertexAnticomplete G v A) : v ∉ A := by
-  intro hvA
-  obtain ⟨c, hc, hcv⟩ : ∃ c ∈ A, c ≠ v := by
-    by_cases hva : v = a
-    · exact ⟨b, hb, by simpa [hva] using hab.symm⟩
-    · exact ⟨a, ha, fun hav => hva hav.symm⟩
-  obtain ⟨L, hL, hLmem⟩ := exists_isPathFrom_of_connected hAconn hvA hc
-  have hLtwo : 2 ≤ L.length := by
-    have hLpos := path_length_pos hL.1
-    by_contra hlt
-    obtain ⟨d, rfl⟩ := List.length_eq_one_iff.mp (by omega : L.length = 1)
-    exact hcv ((by simpa using hL.2.2 : d = c).symm.trans (by simpa using hL.2.1))
-  have hfirst := path_adj_succ hL.1 (i := 0) (by omega)
-  rw [getElem_zero_of_head? hL.2.1 (by omega)] at hfirst
-  exact hvanti _ (hLmem _ (List.getElem_mem (show 1 < L.length by omega))) hfirst
 
 /-- The path `S` from `x (t + 1)` to its first `X_t`-complete vertex `s` through `u.dropLast` has
 odd length. -/

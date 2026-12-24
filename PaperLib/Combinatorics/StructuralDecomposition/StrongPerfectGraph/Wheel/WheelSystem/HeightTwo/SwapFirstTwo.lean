@@ -66,7 +66,7 @@ theorem swapFirstTwo_one (x : ℕ → V) : swapFirstTwo x 1 = x 0 := by simp [sw
 /-- The swap does not change `x₂`. -/
 theorem swapFirstTwo_two (x : ℕ → V) : swapFirstTwo x 2 = x 2 := by simp [swapFirstTwo]
 
-private theorem sw_apply (x : ℕ → V) (n : ℕ) :
+theorem swapFirstTwo_apply (x : ℕ → V) (n : ℕ) :
     swapFirstTwo x n = x (if n = 0 then 1 else if n = 1 then 0 else n) := by
   simp only [swapFirstTwo]; split_ifs <;> rfl
 
@@ -78,10 +78,10 @@ theorem swapFirstTwo_swapFirstTwo (x : ℕ → V) : swapFirstTwo (swapFirstTwo x
   · subst h0; rw [swapFirstTwo_zero, swapFirstTwo_one]
   by_cases h1 : n = 1
   · subst h1; rw [swapFirstTwo_one, swapFirstTwo_zero]
-  · rw [sw_apply, sw_apply]
+  · rw [swapFirstTwo_apply, swapFirstTwo_apply]
     simp [h0, h1]
 
-private theorem sw_X1 (x : ℕ → V) : wheelSystemX (swapFirstTwo x) 1 = wheelSystemX x
+theorem wheelSystemX_swapFirstTwo_one (x : ℕ → V) : wheelSystemX (swapFirstTwo x) 1 = wheelSystemX x
     1 := by
   classical
   rw [wheelSystemX_one, wheelSystemX_one, swapFirstTwo_zero, swapFirstTwo_one]
@@ -92,7 +92,7 @@ theorem wheelSystemA_one_swapFirstTwo (G : SimpleGraph V) (z : V) (A₀ : Set V)
     → V) :
     wheelSystemA G z A₀ (swapFirstTwo x) 1 = wheelSystemA G z A₀ x 1 := by
   classical
-  simp only [wheelSystemA, sw_X1]
+  simp only [wheelSystemA, wheelSystemX_swapFirstTwo_one]
 
 /-- If `x₀, x₁, x₂` is a wheel system, so is `x₁, x₀, x₂`. -/
 theorem isWheelSystem_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
@@ -101,11 +101,11 @@ theorem isWheelSystem_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x
   obtain ⟨h1, hinj, hout, ⟨he0, he1, hnc⟩, hcond2, hcond3, hz⟩ := hws
   refine ⟨h1, ?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · intro j hj k hk hjk
-    rw [sw_apply, sw_apply] at hjk
+    rw [swapFirstTwo_apply, swapFirstTwo_apply] at hjk
     have := hinj _ (by split_ifs <;> omega) _ (by split_ifs <;> omega) hjk
     split_ifs at this <;> omega
   · intro j hj
-    rw [sw_apply]
+    rw [swapFirstTwo_apply]
     exact hout _ (by split_ifs <;> omega)
   · rw [swapFirstTwo_zero]; exact he1
   · rw [swapFirstTwo_one]; exact he0
@@ -121,7 +121,7 @@ theorem isWheelSystem_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x
     subst hi
     obtain ⟨B, hB0, hBc, ⟨b, hbB, hadj⟩, hBz, hBX⟩ := hcond2 2 (by omega) (by omega)
     exact ⟨B, hB0, hBc, ⟨b, hbB, by rw [swapFirstTwo_two]; exact hadj⟩, hBz,
-      by simp only [show (2 : ℕ) - 1 = 1 from rfl, sw_X1]; exact hBX⟩
+      by simp only [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_swapFirstTwo_one]; exact hBX⟩
   · intro i hi1 hi2
     interval_cases i
     · intro hcon
@@ -133,10 +133,10 @@ theorem isWheelSystem_swapFirstTwo {G : SimpleGraph V} {z : V} {A₀ : Set V} {x
       have h := hcon (swapFirstTwo x 0) ⟨0, le_rfl, rfl⟩
       rw [swapFirstTwo_zero, swapFirstTwo_one] at h
       exact h.symm
-    · simp only [swapFirstTwo_two, show (2 : ℕ) - 1 = 1 from rfl, sw_X1]
+    · simp only [swapFirstTwo_two, show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_swapFirstTwo_one]
       exact hcond3 2 (by omega) (by omega)
   · intro j hj
-    rw [sw_apply]
+    rw [swapFirstTwo_apply]
     exact hz _ (by split_ifs <;> omega)
 
 /-- The hypotheses of the height-two theorem transfer along the swap. -/

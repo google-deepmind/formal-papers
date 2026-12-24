@@ -40,35 +40,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- The hole `q` with its first and its last vertex removed is an induced path of `G`:
-it is a cyclically contiguous block of `q` on `|q| - 2 ≤ |q| - 1` vertices. -/
-private theorem isPathList_hole_interior {G : SimpleGraph V} {q : List V}
-    (hq : IsHoleList G q) :
-    IsPathList G ((q.drop 1).take (q.length - 2)) := by
-  have hn : 4 ≤ q.length := hq.four_le_length
-  have hMlen : ((q.drop 1).take (q.length - 2)).length = q.length - 2 := by
-    simp only [List.length_take, List.length_drop]
-    omega
-  refine ⟨?_, ?_, ?_⟩
-  · intro hnil
-    rw [hnil] at hMlen
-    simp only [List.length_nil] at hMlen
-    omega
-  · exact List.Nodup.sublist ((List.take_sublist _ _).trans (List.drop_sublist _ _)) hq.nodup
-  · intro s t hs ht
-    have hs2 : s < q.length - 2 := by omega
-    have ht2 : t < q.length - 2 := by omega
-    have es : ((q.drop 1).take (q.length - 2))[s]'hs = q[1 + s]'(by omega) := by
-      simp only [List.getElem_take, List.getElem_drop]
-    have et : ((q.drop 1).take (q.length - 2))[t]'ht = q[1 + t]'(by omega) := by
-      simp only [List.getElem_take, List.getElem_drop]
-    have hadj := hq.adj_iff (i := 1 + s) (j := 1 + t) (by omega) (by omega)
-    rw [es, et, hadj]
-    have m1 : (1 + s + 1) % q.length = 1 + s + 1 := Nat.mod_eq_of_lt (by omega)
-    have m2 : (1 + t + 1) % q.length = 1 + t + 1 := Nat.mod_eq_of_lt (by omega)
-    rw [m1, m2]
-    omega
-
 /-- The middle of a hole `p` is an induced path from `p[1]` to `p[p.length - 2]`. -/
 private theorem isPathFrom_hole_interior {G : SimpleGraph V} {p : List V}
     (hp : IsHoleList G p) :

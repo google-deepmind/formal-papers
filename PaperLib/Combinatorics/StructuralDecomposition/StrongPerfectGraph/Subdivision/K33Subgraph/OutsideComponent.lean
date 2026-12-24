@@ -41,28 +41,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- A pair of adjacent vertices forms a two-vertex track. -/
-private theorem twoTrack {W : Type*} {H : SimpleGraph W} {x y : W}
-    (hxy : x ≠ y) (hadj : H.Adj x y) : IsTrackFrom H [x, y] x y := by
-  refine ⟨⟨by simp, by simp [hxy], ?_⟩, rfl, rfl⟩
-  intro i hi
-  simp only [List.length_cons, List.length_nil] at hi
-  have : i = 0 := by omega
-  subst i
-  simpa using hadj
-
-/-- Three distinct vertices with two consecutive edges form a three-vertex track. -/
-private theorem threeTrack {W : Type*} {H : SimpleGraph W} {x y z : W}
-    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
-    (hxy' : H.Adj x y) (hyz' : H.Adj y z) : IsTrackFrom H [x, y, z] x z := by
-  refine ⟨⟨by simp, by simp [hxy, hxz, hyz], ?_⟩, rfl, rfl⟩
-  intro i hi
-  simp only [List.length_cons, List.length_nil] at hi
-  have hc : i = 0 ∨ i = 1 := by omega
-  rcases hc with rfl | rfl
-  · simpa using hxy'
-  · simpa using hyz'
-
 /-- Enumeration of strict pairs `u < v` in `Fin 4`. -/
 private theorem fin4_lt_cases {u v : Fin 4} (h : u < v) :
     (u = 0 ∧ v = 1) ∨ (u = 0 ∧ v = 2) ∨ (u = 0 ∧ v = 3) ∨
@@ -228,12 +206,12 @@ private theorem sameSide
   have db01 : b 0 ≠ b 1 := fun e => absurd (hb e) (by decide)
   have db12 : b 1 ≠ b 2 := fun e => absurd (hb e) (by decide)
   have e02 : IsTrackFrom H [a 0, b 2, a 2] (a 0) (a 2) :=
-    threeTrack (habne 0 2) d02 (habne 2 2).symm (hadj 0 2) (hadj 2 2).symm
-  have e03 : IsTrackFrom H [a 0, b 1] (a 0) (b 1) := twoTrack (habne 0 1) (hadj 0 1)
+    isTrackFrom_triple (hadj 0 2) (hadj 2 2).symm d02
+  have e03 : IsTrackFrom H [a 0, b 1] (a 0) (b 1) := isTrackFrom_pair (hadj 0 1)
   have e12 : IsTrackFrom H [a 1, b 0, a 2] (a 1) (a 2) :=
-    threeTrack (habne 1 0) d12 (habne 2 0).symm (hadj 1 0) (hadj 2 0).symm
-  have e13 : IsTrackFrom H [a 1, b 1] (a 1) (b 1) := twoTrack (habne 1 1) (hadj 1 1)
-  have e23 : IsTrackFrom H [a 2, b 1] (a 2) (b 1) := twoTrack (habne 2 1) (hadj 2 1)
+    isTrackFrom_triple (hadj 1 0) (hadj 2 0).symm d12
+  have e13 : IsTrackFrom H [a 1, b 1] (a 1) (b 1) := isTrackFrom_pair (hadj 1 1)
+  have e23 : IsTrackFrom H [a 2, b 1] (a 2) (b 1) := isTrackFrom_pair (hadj 2 1)
   have hιinj : Function.Injective ι := by
     intro i j hij
     fin_cases i <;> fin_cases j
@@ -458,12 +436,12 @@ private theorem oppositeSide
   have da02 : a 0 ≠ a 2 := fun e => absurd (ha e) (by decide)
   have db02 : b 0 ≠ b 2 := fun e => absurd (hb e) (by decide)
   have e02 : IsTrackFrom H [a 0, b 1, a 2] (a 0) (a 2) :=
-    threeTrack (habne 0 1) da02 (habne 2 1).symm (hadj 0 1) (hadj 2 1).symm
-  have e03 : IsTrackFrom H [a 0, b 2] (a 0) (b 2) := twoTrack (habne 0 2) (hadj 0 2)
-  have e12 : IsTrackFrom H [b 0, a 2] (b 0) (a 2) := twoTrack (habne 2 0).symm (hadj 2 0).symm
+    isTrackFrom_triple (hadj 0 1) (hadj 2 1).symm da02
+  have e03 : IsTrackFrom H [a 0, b 2] (a 0) (b 2) := isTrackFrom_pair (hadj 0 2)
+  have e12 : IsTrackFrom H [b 0, a 2] (b 0) (a 2) := isTrackFrom_pair (hadj 2 0).symm
   have e13 : IsTrackFrom H [b 0, a 1, b 2] (b 0) (b 2) :=
-    threeTrack (habne 1 0).symm db02 (habne 1 2) (hadj 1 0).symm (hadj 1 2)
-  have e23 : IsTrackFrom H [a 2, b 2] (a 2) (b 2) := twoTrack (habne 2 2) (hadj 2 2)
+    isTrackFrom_triple (hadj 1 0).symm (hadj 1 2) db02
+  have e23 : IsTrackFrom H [a 2, b 2] (a 2) (b 2) := isTrackFrom_pair (hadj 2 2)
   have hιinj : Function.Injective ι := by
     intro i j hij
     fin_cases i <;> fin_cases j

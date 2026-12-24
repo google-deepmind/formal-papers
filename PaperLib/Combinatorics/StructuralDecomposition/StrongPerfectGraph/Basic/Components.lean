@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import Mathlib.Tactic.TypeStar
 
@@ -36,12 +37,6 @@ distinct components. Applied in the complement, these give the same facts for an
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- A singleton is connected. -/
-private theorem connectedSet_singleton {V : Type*} (G : SimpleGraph V) (v : V) :
-    ConnectedSet G ({v} : Set V) := by
-  intro a b
-  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 /-- Two components that are *linked* (they meet, or there is an edge between them)
 coincide: their union is a connected subset of `A` containing each of them, so
@@ -132,5 +127,78 @@ theorem exists_two_isComponent {V : Type*} [Finite V] (G : SimpleGraph V) {A : S
   obtain ⟨w⟩ := hP.2.1 ⟨(u : V), huP⟩ ⟨(v : V), hvQ⟩
   exact ⟨SimpleGraph.Walk.map
     (⟨fun z => ⟨z.val, hP.1 z.property⟩, fun {_ _} hab => hab⟩ : (G.induce P) →g (G.induce A)) w⟩
+
+/-- Every component of `X` meets `A` if every vertex of `X` lies in a connected subset of `X`
+meeting `A`. -/
+theorem inter_nonempty_of_isComponent_of_link
+    {V : Type*} {G : SimpleGraph V} {X A : Set V}
+    (hAX : A ⊆ X) (hAne : A.Nonempty)
+    (hlink : ∀ v ∈ X, ∃ S : Set V, S ⊆ X ∧ ConnectedSet G S ∧ v ∈ S ∧ (S ∩ A).Nonempty)
+    {Cc : Set V} (hC : IsComponent G X Cc) : (Cc ∩ A).Nonempty := by
+  obtain ⟨a₀, ha₀⟩ := hAne
+  have hCne : Cc.Nonempty := by
+    by_contra hne
+    rw [Set.not_nonempty_iff_eq_empty] at hne
+    subst hne
+    have hsing := hC.2.2 ({a₀} : Set V) (Set.empty_subset _)
+      (Set.singleton_subset_iff.mpr (hAX ha₀))
+      (connectedSet_singleton G a₀)
+    exact Set.notMem_empty a₀ (hsing.subset (Set.mem_singleton a₀))
+  obtain ⟨v, hv⟩ := hCne
+  obtain ⟨S, hSX, hScon, hvS, hSA⟩ := hlink v (hC.1 hv)
+  have hun : ConnectedSet G (Cc ∪ S) :=
+    connectedSet_union hC.2.1 hScon (Or.inl ⟨v, hv, hvS⟩)
+  have heq : Cc ∪ S = Cc :=
+    hC.2.2 (Cc ∪ S) Set.subset_union_left (Set.union_subset hC.1 hSX) hun
+  obtain ⟨x, hxS, hxA⟩ := hSA
+  have hxC : x ∈ Cc := by rw [← heq]; exact Or.inr hxS
+  exact ⟨x, hxC, hxA⟩
+
+/-- A connected subset of `A` meeting a component `C` of `A` is contained in `C`. -/
+theorem subset_component {V : Type*} {G : SimpleGraph V} {A S C : Set V}
+    (hS : ConnectedSet G S) (hSA : S ⊆ A) (hC : IsComponent G A C)
+    {x : V} (hxS : x ∈ S) (hxC : x ∈ C) : S ⊆ C := by
+  have hcon : ConnectedSet G (C ∪ S) :=
+    connectedSet_union hC.2.1 hS (Or.inl ⟨x, hxC, hxS⟩)
+  have heq : C ∪ S = C :=
+    hC.2.2 (C ∪ S) Set.subset_union_left (Set.union_subset hC.1 hSA) hcon
+  intro y hy
+  have hy' : y ∈ C ∪ S := Or.inr hy
+  rwa [heq] at hy'
+
+/-- Removing a vertex from a connected set yields a strictly smaller connected component adjacent
+to the removed vertex. -/
+theorem exists_connected_subset_avoiding {V : Type*} [Finite V] {G : SimpleGraph V} {F : Set V} {v
+    w : V}
+    (hFconn : ConnectedSet G F) (hvF : v ∈ F) (hwF : w ∈ F) (hwv : w ≠ v) :
+    ∃ D : Set V, D ⊆ F ∧ v ∉ D ∧ w ∈ D ∧ ConnectedSet G D ∧
+      (∃ d ∈ D, G.Adj v d) ∧ D.ncard < F.ncard := by
+  classical
+  have hwmem : w ∈ F \ ({v} : Set V) := ⟨hwF, hwv⟩
+  obtain ⟨D, hD, hwD⟩ :=
+    exists_isComponent_mem G (F \ ({v} : Set V)) hwmem
+  have hDsub : D ⊆ F := fun z hz => (hD.1 hz).1
+  have hvD : v ∉ D := fun hz => (hD.1 hz).2 rfl
+  refine ⟨D, hDsub, hvD, hwD, hD.2.1, ?_, ?_⟩
+  · by_contra hcon
+    push Not at hcon
+    have hclosed : ∀ a ∈ D, ∀ b ∈ F, G.Adj a b → b ∈ D := by
+      intro a haD b hbF hab
+      have hbv : b ≠ v := fun hbe => hcon a haD (hbe ▸ hab.symm)
+      have hconn : ConnectedSet G (D ∪ ({b} : Set V)) :=
+        connectedSet_union_singleton hD.2.1 ⟨a, haD, hab.symm⟩
+      have hsub : D ∪ ({b} : Set V) ⊆ F \ ({v} : Set V) := by
+        rintro z (hz | hz)
+        · exact hD.1 hz
+        · have hzb : z = b := hz
+          rw [hzb]
+          exact ⟨hbF, hbv⟩
+      have heq := hD.2.2 (D ∪ ({b} : Set V)) Set.subset_union_left hsub hconn
+      have hbin : b ∈ D ∪ ({b} : Set V) := Set.mem_union_right _ rfl
+      rw [heq] at hbin
+      exact hbin
+    obtain ⟨walk⟩ := hFconn ⟨w, hwF⟩ ⟨v, hvF⟩
+    exact hvD (mem_of_walk_of_closed hclosed walk hwD)
+  · exact Set.ncard_lt_ncard ⟨hDsub, fun hc => hvD (hc hvF)⟩ (Set.toFinite _)
 
 end PaperLib.PerfectGraph

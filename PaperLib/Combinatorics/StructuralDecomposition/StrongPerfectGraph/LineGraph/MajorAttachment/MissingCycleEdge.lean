@@ -220,7 +220,6 @@ private theorem second_track_edges_of_leap
     T2 hT2def hT2track hT2five hT2par alpha beta hab (hYmajor alpha haY).1
     (hYmajor beta hbY).1 hpairAnti hT2first hT2last hT2internal haLast hNoCommon
 
-
 /-- Assembles the fifth disjunct of `MajorAttachmentOutcome` once the leap vertices `alpha, beta`
 and their exact edge neighbourhoods on `Bp`, `Bq`, and the four-cycle are established. -/
 private theorem outcome_of_four_cycle_leap

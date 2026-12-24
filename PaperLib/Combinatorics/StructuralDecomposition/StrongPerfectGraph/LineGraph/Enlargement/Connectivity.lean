@@ -103,7 +103,8 @@ theorem isKConnected_sup_edge_of_no_common_branch {W : Type*} [Finite W] (B : Si
     exact hnb ⟨q, hq, hqs habES.1, hqs habES.2⟩
   have : Nonempty (↥Sᶜ) := ⟨⟨z, hz⟩⟩
   refine ⟨fun x y => ?_⟩
-  obtain ⟨_, _, h⟩ := (reaches x x.property).trans (reaches y y.property).symm
+  obtain ⟨_, _, h⟩ := (reaches x x.property).trans (reaches y
+      y.property).symm
   exact h
 
 end PaperLib.PerfectGraph

@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.TwoCompleteEdges.CrossingPath
@@ -38,25 +40,6 @@ namespace PaperLib.PerfectGraph
 attribute [local instance] Classical.propDecidable
 
 variable {V : Type*}
-
-/-- A one-vertex list is a path from that vertex to itself. -/
-private theorem singleton_path (G : SimpleGraph V) (x : V) : IsPathFrom G [x] x x :=
-  ⟨isPathList_singleton G x, rfl, rfl⟩
-
-/-- Two adjacent vertices of an induced path occupy consecutive positions. -/
-private theorem adjacent_pair_positions {G : SimpleGraph V} {Q : List V} {c d : V}
-    (hQ : IsPathList G Q) (hc : c ∈ Q) (hd : d ∈ Q) (hcd : G.Adj c d) :
-    ∃ (t : ℕ) (ht : t + 1 < Q.length),
-      ((Q[t]'(by omega) = c ∧ Q[t + 1]'ht = d) ∨
-        (Q[t]'(by omega) = d ∧ Q[t + 1]'ht = c)) := by
-  obtain ⟨i, hi, hie⟩ := List.getElem_of_mem hc
-  obtain ⟨j, hj, hje⟩ := List.getElem_of_mem hd
-  have hij := (hQ.adj_iff hi hj).mp (by simpa [hie, hje] using hcd)
-  rcases hij with hij | hij
-  · refine ⟨i, by omega, Or.inl ⟨hie, ?_⟩⟩
-    simpa [hij] using hje
-  · refine ⟨j, by omega, Or.inr ⟨hje, ?_⟩⟩
-    simpa [hij] using hie
 
 /-- Bundled hypotheses for the no-banister contradiction. -/
 private structure BanisterCtx (G : SimpleGraph V) (Y : Set V) (S Q R : List V)
@@ -102,7 +85,7 @@ private theorem BanisterCtx.hfne (ctx : BanisterCtx G Y S Q R f₁ fk q₁ q₂ 
 private theorem BanisterCtx.sideA_path (ctx : BanisterCtx G Y S Q R f₁ fk q₁ q₂ r₁ r₂ c d e g) :
     IsPathFrom G ([f₁] ++ Q) f₁ q₂ := by
   have hf₁S := (isPathFrom_ends_mem ctx.hS).1
-  refine glue_path (singleton_path G f₁) ctx.hQ ?_ ?_
+  refine glue_path (isPathFrom_singleton G f₁) ctx.hQ ?_ ?_
   · intro x hx hxQ
     rw [List.mem_singleton] at hx
     exact ctx.hSQdisj f₁ hf₁S (hx ▸ hxQ)
@@ -121,7 +104,7 @@ private theorem BanisterCtx.sideA_path (ctx : BanisterCtx G Y S Q R f₁ fk q₁
 private theorem BanisterCtx.sideB_path (ctx : BanisterCtx G Y S Q R f₁ fk q₁ q₂ r₁ r₂ c d e g) :
     IsPathFrom G ([fk] ++ R.reverse) fk r₁ := by
   have hfkS := (isPathFrom_ends_mem ctx.hS).2
-  refine glue_path (singleton_path G fk) (isPathFrom_reverse ctx.hR) ?_ ?_
+  refine glue_path (isPathFrom_singleton G fk) (isPathFrom_reverse ctx.hR) ?_ ?_
   · intro x hx hxR
     rw [List.mem_singleton] at hx
     exact ctx.hSRdisj fk hfkS (hx ▸ List.mem_reverse.mp hxR)
@@ -390,8 +373,8 @@ private theorem BanisterCtx.cycle_complete_vertices
   have hgR : g ∈ R ∧ VertexComplete G g Y := by
     have hm : g ∈ {x : V | x ∈ R ∧ VertexComplete G x Y} := by rw [ctx.hRc]; simp
     exact hm
-  obtain ⟨t, ht, hQt⟩ := adjacent_pair_positions ctx.hQ.1 hcQ.1 hdQ.1 ctx.hcdadj
-  obtain ⟨v, hv, hRv⟩ := adjacent_pair_positions ctx.hR.1 heR.1 hgR.1 ctx.hegadj
+  obtain ⟨t, ht, hQt⟩ := exists_index_of_adj ctx.hQ.1 hcQ.1 hdQ.1 ctx.hcdadj
+  obtain ⟨v, hv, hRv⟩ := exists_index_of_adj ctx.hR.1 heR.1 hgR.1 ctx.hegadj
   have hQexact : {x : V | x ∈ Q ∧ VertexComplete G x Y} = {Q[t]'(by omega), Q[t + 1]'ht} := by
     rw [ctx.hQc]
     rcases hQt with ⟨h1, h2⟩ | ⟨h1, h2⟩

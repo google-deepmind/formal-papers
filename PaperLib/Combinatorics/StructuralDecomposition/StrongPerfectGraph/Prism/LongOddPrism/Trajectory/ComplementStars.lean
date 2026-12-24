@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -34,19 +35,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Swapping the two rungs of a step gives a step. -/
-private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    IsStep G A C B a₂ R₂ b₂ a₁ R₁ b₁ := by
-  classical
-  refine ⟨h.rung₂, h.rung₁, ?_, ?_⟩
-  · intro z hz₂ hz₁
-    exact h.disjoint z hz₁ hz₂
-  · intro u hu v hv
-    rw [G.adj_comm, h.adj_iff v hv u hu]
-    tauto
 
 /-- A rung of a strip with empty middle class consists only of its ends. -/
 private theorem mem_rung_of_empty
@@ -205,7 +193,7 @@ private theorem exists_compl_step_of_partition {G : SimpleGraph V} {A B X Y : Se
       have hzS : z ∈ S :=
         hzUnion.resolve_right (fun h => Set.disjoint_right.mp hXYdis hvY (h ▸ hzX))
       obtain ⟨c, d, hs, hzend⟩ := exists_compl_spoke_step hS hr hb hrb (hSub hzS)
-      exact ⟨c, [c, d], d, r, [r, b], b, step_symm hs,
+      exact ⟨c, [c, d], d, r, [r, b], b, isStep_symm hs,
         hzend.elim (fun h => Or.inl (h.symm ▸ hzX)) (fun h => Or.inr (h.symm ▸ hzX)),
         hvSide.elim (fun h => Or.inl (h ▸ hvY)) (fun h => Or.inr (h ▸ hvY))⟩
   rcases hXY with hXY | hXY

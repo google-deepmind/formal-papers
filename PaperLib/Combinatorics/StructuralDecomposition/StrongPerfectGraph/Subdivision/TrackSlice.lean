@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
@@ -71,35 +72,6 @@ theorem isTrackFrom_slice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R
     refine congrArg some ?_
     rw [getElem_slice R (by omega)]
     exact getElem_eq_of_index_eq R (by omega) _ _
-
-/-- If `R[i₀] ∈ A` and `R[j₀] ∈ B` with `i₀ < j₀`, then there are positions `i₀ ≤ i < j ≤ j₀` with
-`R[i] ∈ A`, `R[j] ∈ B`, and no position strictly between them in `A` or in `B`. -/
-theorem exists_clean_indices {R : List W} {A B : Set W} :
-    ∀ (d i₀ j₀ : ℕ) (_hd : j₀ - i₀ ≤ d) (hj₀ : j₀ < R.length) (hlt : i₀ < j₀)
-      (_hA : R[i₀]'(by omega) ∈ A) (_hB : R[j₀]'hj₀ ∈ B),
-      ∃ i j, i₀ ≤ i ∧ i < j ∧ j ≤ j₀ ∧ ∃ (hi : i < R.length) (hj : j < R.length),
-        R[i]'hi ∈ A ∧ R[j]'hj ∈ B ∧
-        ∀ (k : ℕ) (hk : k < R.length), i < k → k < j → R[k]'hk ∉ A ∧ R[k]'hk ∉ B := by
-  classical
-  intro d
-  induction d with
-  | zero => intro i₀ j₀ hd hj₀ hlt _ _; exact absurd hlt (by omega)
-  | succ n ih =>
-      intro i₀ j₀ hd hj₀ hlt hA hB
-      by_cases hbad : ∃ (k : ℕ) (hk : k < R.length),
-          i₀ < k ∧ k < j₀ ∧ (R[k]'hk ∈ A ∨ R[k]'hk ∈ B)
-      · obtain ⟨k, hk, hik, hkj, hor⟩ := hbad
-        rcases hor with hkA | hkB
-        · obtain ⟨i, j, h1, h2, h3, hi, hj, h4, h5, h6⟩ :=
-            ih k j₀ (by omega) hj₀ (by omega) hkA hB
-          exact ⟨i, j, by omega, h2, h3, hi, hj, h4, h5, h6⟩
-        · obtain ⟨i, j, h1, h2, h3, hi, hj, h4, h5, h6⟩ :=
-            ih i₀ k (by omega) hk hik hA hkB
-          exact ⟨i, j, h1, h2, by omega, hi, hj, h4, h5, h6⟩
-      · refine ⟨i₀, j₀, le_refl _, hlt, le_refl _, by omega, hj₀, hA, hB, ?_⟩
-        intro k hk hik hkj
-        exact ⟨fun hc => hbad ⟨k, hk, hik, hkj, Or.inl hc⟩,
-          fun hc => hbad ⟨k, hk, hik, hkj, Or.inr hc⟩⟩
 
 /-- If a track `R` has a vertex in `A` at an earlier position than a vertex in `B`, then it contains
 a track from a vertex of `A` to a vertex of `B`, with at least two vertices, whose interior avoids

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
@@ -46,14 +47,14 @@ open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 
 /-- `Ḡ`-anticonnectedness is `G`-connectedness. -/
-private theorem anticonnected_compl {G : SimpleGraph V} {S : Set V} (h : ConnectedSet G S) :
+theorem anticonnected_compl {G : SimpleGraph V} {S : Set V} (h : ConnectedSet G S) :
     AnticonnectedSet Gᶜ S := by
   unfold AnticonnectedSet
   rwa [compl_compl]
 
 /-- Being `Ḡ`-complete to `S` means being distinct from and nonadjacent to every vertex
 of `S`. -/
-private theorem vertexComplete_compl_iff {G : SimpleGraph V} {v : V} {S : Set V} :
+theorem vertexComplete_compl_iff {G : SimpleGraph V} {v : V} {S : Set V} :
     VertexComplete Gᶜ v S ↔ ∀ s ∈ S, v ≠ s ∧ ¬ G.Adj v s := by
   constructor
   · intro h s hs
@@ -179,7 +180,7 @@ theorem isYSquare_union_of_isYDiamond {G : SimpleGraph V} {z : V} {A₀ : Set V}
   refine ⟨wheelSystem_truncate hws (by omega) (by omega), ?_, ?_,
     ⟨?_, ?_⟩, ?_, ?_, by omega, ?_, ?_, ?_⟩
   · exact hYne.mono Set.subset_union_left
-  · exact anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC
+  · exact anticonnectedSet_union_singleton hYanti hnVC
   · rintro (hz | hz)
     · exact hzY hz
     · rw [Set.mem_singleton_iff] at hz

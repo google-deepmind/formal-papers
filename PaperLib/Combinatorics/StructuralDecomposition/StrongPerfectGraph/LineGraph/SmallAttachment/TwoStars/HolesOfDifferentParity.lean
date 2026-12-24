@@ -64,8 +64,8 @@ theorem even_path_iff_even_rung_of_stars_complete
   have hinterR := inter_subset_rung h hq hfrom hq2 hRset
   have ha₁ne : a₁ ≠ r₁ := by simpa using ha₁.2
   have ha₂ne : a₂ ≠ r₂ := by simpa using ha₂.2
-  have ha₁R : a₁ ∉ R := not_mem_rung₁ hi₁ ha₁.1 ha₁ne
-  have ha₂R : a₂ ∉ R := not_mem_rung₂ hi₂ ha₂.1 ha₂ne
+  have ha₁R : a₁ ∉ R := not_mem_rung_of_inter_eq hi₁ ha₁.1 ha₁ne
+  have ha₂R : a₂ ∉ R := not_mem_rung_of_inter_eq hi₂ ha₂.1 ha₂ne
   have ha₂not₁ : a₂ ∉ N c₁ := fun hc => ha₂R (hinterR ⟨hc, ha₂.1⟩)
   have ha₁not₂ : a₁ ∉ N c₂ := fun hc => ha₁R (hinterR ⟨ha₁.1, hc⟩)
   have hTR : ∀ x ∈ T, x ∉ R := by
@@ -79,8 +79,8 @@ theorem even_path_iff_even_rung_of_stars_complete
     intro x hx hmem
     have hxR : x ∈ {y : V | y ∈ R} := by rw [hRset]; exact hmem
     exact hTR x hx hxR
-  have hr₁ := mem_rung₁ hi₁
-  have hr₂ := mem_rung₂ hi₂
+  have hr₁ := mem_rung_of_inter_eq hi₁
+  have hr₂ := mem_rung_of_inter_eq hi₂
   have hcross : ∀ x ∈ T, ∀ y ∈ R, (G.Adj x y ↔ (x = a₂ ∧ y = r₂) ∨ (x = a₁ ∧ y = r₁)) := by
     intro x hx y hy
     constructor

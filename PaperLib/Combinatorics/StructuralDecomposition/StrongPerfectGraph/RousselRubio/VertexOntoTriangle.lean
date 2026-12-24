@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import Mathlib.Tactic.TypeStar
@@ -22,6 +24,7 @@ vertices of the triangle.
 ## Main results
 
 * `adj_two_of_linked_onto_triangle`: the vertex sees two triangle vertices
+* `no_link_with_two_nonneighbors`: the vertex does not miss two triangle vertices
 
 ## References
 
@@ -41,57 +44,6 @@ section Helpers
 
 variable {V : Type*}
 
-/-- Greatest element of a nonempty set of naturals bounded by `n`. -/
-private theorem exists_greatest {Q : ℕ → Prop} : ∀ (n : ℕ), (∃ k, k < n ∧ Q k) →
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < n → Q m → m ≤ k := by
-  intro n
-  induction n with
-  | zero => rintro ⟨k, hk, -⟩; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro hex
-    by_cases hQ : Q n
-    · exact ⟨n, by omega, hQ, fun m hm _ => by omega⟩
-    · have hex' : ∃ k, k < n ∧ Q k := by
-        obtain ⟨k, hk, hQk⟩ := hex
-        refine ⟨k, ?_, hQk⟩
-        rcases (by omega : k < n ∨ k = n) with h | h
-        · exact h
-        · exact absurd (h ▸ hQk) hQ
-      obtain ⟨k, hk, hQk, hmax⟩ := ih hex'
-      refine ⟨k, by omega, hQk, ?_⟩
-      intro m hm hQm
-      rcases (by omega : m < n ∨ m = n) with h | h
-      · exact hmax m h hQm
-      · exact absurd (h ▸ hQm) hQ
-
-/-- Prefixing a path `r` by a vertex `v` whose only neighbour on `r` is its first
-vertex again gives a path. -/
-private theorem isPathList_cons {G : SimpleGraph V} {r : List V} {v x : V}
-    (hr : IsPathList G r) (hhead : r.head? = some x) (hv : v ∉ r)
-    (hadj : ∀ y ∈ r, (G.Adj v y ↔ y = x)) :
-    IsPathList G (v :: r) := by
-  have hrlen : 0 < r.length := path_length_pos hr
-  have hr0 : r[0]'hrlen = x :=
-    getElem_zero_of_head? hhead hrlen
-  refine ⟨by simp, List.nodup_cons.mpr ⟨hv, hr.nodup⟩, ?_⟩
-  intro i j hi hj
-  rcases i with _ | s <;> rcases j with _ | t
-  · simp
-  · have ht : t < r.length := by simpa using hj
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-    rw [hadj (r[t]'ht) (List.getElem_mem ht), ← hr0, hr.nodup.getElem_inj_iff]
-    omega
-  · have hs : s < r.length := by simpa using hi
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-    rw [SimpleGraph.adj_comm, hadj (r[s]'hs) (List.getElem_mem hs), ← hr0,
-      hr.nodup.getElem_inj_iff]
-    omega
-  · have hs : s < r.length := by simpa using hi
-    have ht : t < r.length := by simpa using hj
-    simp only [List.getElem_cons_succ]
-    rw [hr.adj_iff hs ht]
-    omega
-
 /-- Given a path `p` ending at `a` and a vertex `v ∉ p` with a neighbour on `p`, taking the suffix
 from the last neighbour gives a path `v :: r` from `v` to `a` whose only `v`-neighbour on `r` is
 the first vertex of `r`. -/
@@ -107,7 +59,7 @@ private theorem link_core {G : SimpleGraph V} {p : List V} {a v : V}
       obtain ⟨x, hxp, hadjx⟩ := hex
       obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hxp
       exact ⟨j, hj, hj, hadjx⟩
-    obtain ⟨k, hk, ⟨hk', hadj⟩, hmax⟩ := exists_greatest p.length hQ
+    obtain ⟨k, hk, ⟨hk', hadj⟩, hmax⟩ := exists_greatest_index_below p.length hQ
     exact ⟨k, hk, hadj, fun m hm hadjm => hmax m hm ⟨hm, hadjm⟩⟩
   have hdlen : (p.drop k).length = p.length - k := List.length_drop
   have hd1 : 1 ≤ (p.drop k).length := by omega
@@ -138,7 +90,7 @@ private theorem link_core {G : SimpleGraph V} {p : List V} {a v : V}
       subst ht0
       simpa using hkadj
   refine ⟨p.drop k, p[k]'hk, ⟨hdpath, hdhead, hdlast⟩, ⟨?_, by simp, ?_⟩, hd1, hdsub, hdnbr⟩
-  · exact isPathList_cons hdpath hdhead hvd hdnbr
+  · exact isPathList_cons_of_adj_head hdpath hdhead hvd hdnbr
   · rw [List.getLast?_cons_of_ne_nil (by intro hc; rw [hc] at hd1; simp at hd1)]
     exact hdlast
 
@@ -252,5 +204,16 @@ theorem adj_two_of_linked_onto_triangle (G : SimpleGraph V) (hG : IsBerge G) (v 
       hl₁ hl₃ hb₃ h13))
   · exact Or.inr (Or.inr (adj_pair_of_equal_parity_links hG hv₂ hv₃ ha₂ hd23 hc23 hs₂ hs₃ hq₂ hr₃
       hl₂ hl₃ hb₃ (by omega)))
+
+/-- If a vertex `v` of a Berge graph can be linked onto a triangle `{a, b, d}`, then `v` is adjacent
+to `a` or to `b`. -/
+theorem no_link_with_two_nonneighbors {G : SimpleGraph V} (hG : IsBerge G) {v a b d : V}
+    (hl : VertexCanBeLinkedOntoTriangle G v a b d)
+    (hna : ¬ G.Adj v a) (hnb : ¬ G.Adj v b) : False := by
+  classical
+  rcases adj_two_of_linked_onto_triangle G hG v a b d hl with hh | hh | hh
+  · exact hna hh.1
+  · exact hna hh.1
+  · exact hnb hh.1
 
 end PaperLib.PerfectGraph

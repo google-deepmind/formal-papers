@@ -11,7 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.TwoJoinFromStrip
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.SingleVertexBlock
 import Mathlib.Tactic.TypeStar
@@ -45,44 +46,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Any vertex of `X` adjacent to a member of a component `F` of `X` lies in `F`. -/
-private theorem component_add_adjacent {G : SimpleGraph V} {X F : Set V}
-    (hF : IsComponent G X F) {x y : V} (hx : x ∈ F) (hy : y ∈ X)
-    (hxy : G.Adj x y) : y ∈ F := by
-  have hcon : ConnectedSet G (F ∪ {y}) :=
-    connectedSet_union_singleton hF.2.1 ⟨x, hx, hxy.symm⟩
-  have heq := hF.2.2 (F ∪ {y}) Set.subset_union_left
-    (Set.union_subset hF.1 (Set.singleton_subset_iff.mpr hy)) hcon
-  have hy' : y ∈ F ∪ {y} := Or.inr rfl
-  rwa [heq] at hy'
-
-/-- An isolated vertex is reachable only from itself. -/
-private theorem eq_of_reachable_isolated {W : Type*} {H : SimpleGraph W} {a b : W}
-    (hiso : ∀ z, ¬ H.Adj a z) (h : H.Reachable a b) : a = b := by
-  obtain ⟨w⟩ := h
-  cases w with
-  | nil => rfl
-  | cons hadj _ => exact absurd hadj (hiso _)
-
-/-- A vertex of `X` with no neighbours in `X` forms a singleton component of `X`. -/
-private theorem singleton_component_of_isolated {H : SimpleGraph V} {X : Set V} {z : V}
-    (hzX : z ∈ X) (hiso : ∀ x ∈ X, ¬ H.Adj z x) :
-    IsComponent H X ({z} : Set V) := by
-  refine ⟨Set.singleton_subset_iff.mpr hzX, ?_, ?_⟩
-  · intro a b
-    have hab : a = b := Subtype.ext (by simpa using a.property.trans b.property.symm)
-    rw [hab]
-  · intro D hzD hDX hDcon
-    apply Set.Subset.antisymm
-    · intro y hyD
-      have hr := hDcon ⟨z, hzD rfl⟩ ⟨y, hyD⟩
-      have heq : (⟨z, hzD rfl⟩ : ↥D) = ⟨y, hyD⟩ :=
-        eq_of_reachable_isolated
-          (H := H.induce D)
-          (fun q h => hiso q.val (hDX q.property) h) hr
-      simpa using (congrArg Subtype.val heq).symm
-    · exact hzD
 
 /-- Let `(S, T)` be a striation, and let `M` be the set of vertices off it. If some nonempty
 component of `M` has no attachments in the striation, then `G` is not connected. -/
@@ -183,7 +146,7 @@ theorem balancedSkewPartition_of_middle_vertex [Finite V]
   have hskew : IsSkewPartition G A B :=
     ⟨Set.compl_union_self B, disjoint_compl_left, hAncon, hBnacon⟩
   have hzcomp : IsAnticomponent G B ({z} : Set V) :=
-    singleton_component_of_isolated (H := Gᶜ) (X := B) (Or.inr rfl) (by
+    isComponent_singleton_of_isolated (H := Gᶜ) (X := B) (Or.inr rfl) (by
       intro x hx hadj
       rcases hx with hxS | hxz
       · exact ((SimpleGraph.compl_adj G z x).mp hadj).2 (hcomplete x hxS)

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -38,19 +39,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-! ### Private bookkeeping -/
-
-/-- Two entries of a list at equal indices are equal. -/
-private theorem getElem_eq_of_eq {l : List V} {i j : ℕ} (hi : i < l.length) (hj : j < l.length)
-    (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
-/-- The `k`-th entry of `l.tail` is the `(k+1)`-st entry of `l`. -/
-private theorem tail_getElem : ∀ {l : List V} {k : ℕ} (hk : k < l.tail.length)
-    (hk' : k + 1 < l.length), l.tail[k]'hk = l[k + 1]'hk'
-  | [], k, hk, _ => absurd hk (by simp)
-  | _ :: t, k, hk, hk' => rfl
-
 /-! ### The two exported lemmas -/
 
 /-- Let `p` be a path from `a` to `c` and `q` a path from `c` to `b`, sharing only `c`. If no vertex
@@ -72,7 +60,7 @@ theorem isPathList_append_at_end {G : SimpleGraph V} {p q : List V} {a b c : V}
   have hqb : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hqt hnq
   have htlen : q.tail.length = q.length - 1 := List.length_tail
   have hget : ∀ (k : ℕ) (hk : k < q.tail.length),
-      q.tail[k]'hk = q[k + 1]'(by omega) := fun k hk => tail_getElem hk (by omega)
+      q.tail[k]'hk = q[k + 1]'(by omega) := fun k hk => getElem_tail_eq_succ _ hk (by omega)
   have hmemt : ∀ x ∈ q.tail, x ∈ q := fun x hx => List.mem_of_mem_tail hx
   have hcnt : c ∉ q.tail := by
     intro hc
@@ -100,7 +88,7 @@ theorem isPathList_append_at_end {G : SimpleGraph V} {p q : List V} {a b c : V}
       omega
     by_cases hilast : i = p.length - 1
     · have hpi : p[i]'hip = c := by
-        rw [getElem_eq_of_eq hip (by omega) hilast]; exact hpc
+        rw [getElem_eq_of_index_eq _ hilast hip (by omega)]; exact hpc
       rw [hpi, ← hq0, hql.adj_iff hnq hkq]
       constructor
       · rintro (h | h) <;> omega
@@ -142,7 +130,7 @@ theorem isPathList_append_at_end {G : SimpleGraph V} {p q : List V} {a b c : V}
       have htz : q.tail.length = 0 := by rw [hte]; rfl
       have hq1 : q.length = 1 := by omega
       have hbc : b = c := by
-        rw [← hqb, ← hq0]; exact getElem_eq_of_eq (by omega) (by omega) (by omega)
+        rw [← hqb, ← hq0]; exact getElem_eq_of_index_eq _ (by omega) (by omega) (by omega)
       rw [hte, List.append_nil, hpt, hbc]
     · rw [List.getLast?_append_of_ne_nil _ hte]
       have hlt : 0 < q.tail.length := by
@@ -154,7 +142,7 @@ theorem isPathList_append_at_end {G : SimpleGraph V} {p q : List V} {a b c : V}
         hget _ (show q.tail.length - 1 < q.tail.length by omega)]
       refine congrArg some ?_
       rw [← hqb]
-      exact getElem_eq_of_eq (by omega) (by omega) (by omega)
+      exact getElem_eq_of_index_eq _ (by omega) (by omega) (by omega)
 
 /-- **First-hitting extraction.**  Let `S` be a connected set, let `v` have a neighbour in
 `S`, and let a predicate `P` hold somewhere in `S` but not at `v`.  Then there is an induced
@@ -189,7 +177,7 @@ private theorem exists_path_to_first {G : SimpleGraph V} {S : Set V} (hS : Conne
     rcases Nat.eq_zero_or_pos i with h0 | h0
     · exfalso
       apply hPv
-      have : r[i]'hi = v := by rw [getElem_eq_of_eq hi hrpos h0]; exact hr0
+      have : r[i]'hi = v := by rw [getElem_eq_of_index_eq _ h0 hi hrpos]; exact hr0
       exact this ▸ hPi
     · exact h0
   refine ⟨(r.drop 0).take (i - 0 + 1), r[i]'hi, ?_, ?_, hPi, ?_, ?_, ?_⟩
@@ -212,6 +200,6 @@ private theorem exists_path_to_first {G : SimpleGraph V} {S : Set V} (hS : Conne
     obtain ⟨k, hk, _, hki, hkx⟩ := (mem_slice_iff r (show 0 ≤ i by omega) hi).mp hx
     rcases lt_or_eq_of_le hki with hlt | heq
     · exact absurd ⟨hk, hkx ▸ hPx⟩ (hmin k hlt)
-    · rw [← hkx]; exact getElem_eq_of_eq hk hi heq
+    · rw [← hkx]; exact getElem_eq_of_index_eq _ heq hk hi
 
 end PaperLib.PerfectGraph

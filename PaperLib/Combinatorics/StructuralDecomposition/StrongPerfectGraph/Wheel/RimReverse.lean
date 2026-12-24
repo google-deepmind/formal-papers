@@ -10,7 +10,7 @@ module
 
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Tactic.ToDual
-import Mathlib.Data.Nat.ModEq
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.Ring.RingNF
 import Mathlib.Tactic.TypeStar
 
@@ -37,11 +37,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Equal indices give equal entries of a list. -/
-private theorem getElem_congr_idx (q : List V) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
 
 /-- The arithmetic behind `exists_reverse_rim`: the position `A` of the reversed rim's `t`-th
 vertex, measured along `C.reverse`, corresponds to the position `(k+u) mod n` along `C`. -/
@@ -117,7 +112,7 @@ theorem exists_reverse_rim {C : List V} {D : ℕ → V} {k n : ℕ}
     rw [hrl]
     exact index_key hn (Nat.mod_lt _ hn) rfl htu
   rw [List.getElem_reverse]
-  rw [getElem_congr_idx C hkey _ (Nat.mod_lt _ hn)]
+  rw [getElem_eq_of_index_eq C hkey _ (Nat.mod_lt _ hn)]
   have hDu := hD u
   rw [List.getElem?_eq_getElem (Nat.mod_lt _ hn)] at hDu
   exact Option.some_injective _ hDu

@@ -10,6 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.LeftEndNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -47,100 +50,6 @@ section Helpers
 
 variable {V : Type*}
 
-/-- A nonempty bounded predicate on `ℕ` has a least witness. -/
-private theorem exists_least {Q : ℕ → Prop} (n : ℕ) (h : ∃ k, k < n ∧ Q k) :
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < k → ¬ Q m := by
-  classical
-  obtain ⟨k, hk, hQk⟩ := h
-  have hex : ∃ m, Q m := ⟨k, hQk⟩
-  exact ⟨Nat.find hex, lt_of_le_of_lt (Nat.find_min' hex hQk) hk, Nat.find_spec hex,
-    fun m hm => Nat.find_min hex hm⟩
-
-/-- Membership in `p.take k` characterized by index. -/
-private theorem mem_take_iff (p : List V) (k : ℕ) (x : V) :
-    x ∈ p.take k ↔ ∃ (i : ℕ) (hi : i < p.length), i < k ∧ p[i]'hi = x := by
-  constructor
-  · intro hx
-    obtain ⟨j, hj, hjx⟩ := List.mem_iff_getElem.mp hx
-    rw [List.length_take, lt_min_iff] at hj
-    exact ⟨j, hj.2, hj.1, by rw [← hjx, List.getElem_take]⟩
-  · rintro ⟨i, hi, hik, rfl⟩
-    exact List.mem_iff_getElem.mpr
-      ⟨i, by rw [List.length_take, lt_min_iff]; exact ⟨hik, hi⟩, List.getElem_take⟩
-
-/-- Membership in `p.drop k` characterized by index. -/
-private theorem mem_drop_iff (p : List V) (k : ℕ) (x : V) :
-    x ∈ p.drop k ↔ ∃ (i : ℕ) (hi : i < p.length), k ≤ i ∧ p[i]'hi = x := by
-  constructor
-  · intro hx
-    obtain ⟨j, hj, hjx⟩ := List.mem_iff_getElem.mp hx
-    rw [List.length_drop] at hj
-    refine ⟨k + j, by omega, by omega, ?_⟩
-    rw [← hjx, List.getElem_drop]
-  · rintro ⟨i, hi, hki, rfl⟩
-    obtain ⟨j, rfl⟩ : ∃ j, i = k + j := ⟨i - k, by omega⟩
-    exact List.mem_iff_getElem.mpr
-      ⟨j, by rw [List.length_drop]; omega, by rw [List.getElem_drop]⟩
-
-/-- Every vertex of a rung of the strip `(A, C, B)` lies in `A ∪ B ∪ C`. -/
-private theorem rung_mem_ABC {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
-    (h : IsRungOfStrip G A C B a p b) : ∀ w ∈ p, w ∈ A ∪ B ∪ C := by
-  intro w hw
-  by_cases hwa : w = a
-  · exact Or.inl (Or.inl (hwa ▸ h.left_mem))
-  by_cases hwb : w = b
-  · exact Or.inl (Or.inr (hwb ▸ h.right_mem))
-  · exact Or.inr (h.interior_mem w
-      ((mem_interior_iff_of_pathFrom h.isPathFrom).mpr ⟨hw, hwa, hwb⟩))
-
-/-- The only edges between a banister `a₀-R₀-b₀` and a rung `a-R-b` are `a₀a` and `b₀b`. -/
-private theorem banister_rung_edges {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ a b : V}
-    {R₀ R : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
-    (hr : IsRungOfStrip G A C B a R b) :
-    ∀ u ∈ R₀, ∀ w ∈ R, (G.Adj u w ↔ (u = a₀ ∧ w = a) ∨ (u = b₀ ∧ w = b)) := by
-  obtain ⟨hR₀path, -, hLS, hRS, hR₀int⟩ := hban
-  intro u hu w hw
-  constructor
-  · intro hadj
-    have hwS : w ∈ A ∪ B ∪ C := rung_mem_ABC hr w hw
-    by_cases hua : u = a₀
-    · subst hua
-      refine Or.inl ⟨rfl, ?_⟩
-      rcases hwS with (hwA | hwB) | hwC
-      · exact hr.eq_left w hw hwA
-      · exact absurd hadj (hLS.anticomplete w (Or.inl hwB))
-      · exact absurd hadj (hLS.anticomplete w (Or.inr hwC))
-    by_cases hub : u = b₀
-    · subst hub
-      refine Or.inr ⟨rfl, ?_⟩
-      rcases hwS with (hwA | hwB) | hwC
-      · exact absurd hadj (hRS.anticomplete w (Or.inl hwA))
-      · exact hr.eq_right w hw hwB
-      · exact absurd hadj (hRS.anticomplete w (Or.inr hwC))
-    · exact absurd hadj (hR₀int
-        ((mem_interior_iff_of_pathFrom hR₀path).mpr ⟨hu, hua, hub⟩) hwS)
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact hLS.complete w hr.left_mem
-    · exact hRS.complete w hr.right_mem
-
-/-- If every neighbour of `w` among `x, y, z` equals `c`, then `w` has at most one neighbour
-in `{x, y, z}`, so it does not saturate a triangle. -/
-private theorem not_two_le_ncard {G : SimpleGraph V} {x y z c w : V}
-    (hx : G.Adj w x → x = c) (hy : G.Adj w y → y = c) (hz : G.Adj w z → z = c) :
-    ¬ (2 ≤ (({x, y, z} : Set V) ∩ G.neighborSet w).ncard) := by
-  have hsub : ({x, y, z} : Set V) ∩ G.neighborSet w ⊆ ({c} : Set V) := by
-    rintro t ⟨ht1, ht2⟩
-    have ht2' : G.Adj w t := ht2
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht1 ⊢
-    rcases ht1 with rfl | rfl | rfl
-    · exact hx ht2'
-    · exact hy ht2'
-    · exact hz ht2'
-  intro hle
-  have hcard := Set.ncard_le_ncard hsub (Set.finite_singleton _)
-  rw [Set.ncard_singleton] at hcard
-  omega
-
 /-- A banister and a step of a strip with disjoint `A` and `B` form a prism. -/
 private theorem formPrism_of_banister_step {G : SimpleGraph V} {A C B : Set V}
     (hdAB : Disjoint A B) {a₀ b₀ a₁ b₁ a₂ b₂ : V} {R₀ R₁ R₂ : List V}
@@ -173,7 +82,7 @@ private theorem formPrism_of_banister_step {G : SimpleGraph V} {A C B : Set V}
     (hne_Ab0 a₁ ha₁A) (hne_AB a₁ ha₁A b₁ hb₁B) (hne_AB a₁ ha₁A b₂ hb₂B)
     (hne_Ab0 a₂ ha₂A) (hne_AB a₂ ha₂A b₁ hb₁B) (hne_AB a₂ ha₂A b₂ hb₂B)
     hR₀path hr₁.isPathFrom hr₂.isPathFrom
-    (banister_rung_edges hban hr₁) (banister_rung_edges hban hr₂) hcross12
+    (banister_rung_adj_iff hban hr₁) (banister_rung_adj_iff hban hr₂) hcross12
 
 /-- The prefix of `P` before its first intersection with `R₀` is a connected set disjoint from
 `K = R₀ ∪ R₁ ∪ R₂`, with nonlocal attachments and no major vertex. -/
@@ -201,7 +110,7 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V} {A 
     getElem_last_of_getLast? hP.2.2 hPlen
   have ha₀R₀ : a₀ ∈ R₀ := (isPathFrom_ends_mem hR₀path).1
   obtain ⟨k, hk, ⟨hkP, hkmem⟩, hkmin⟩ :=
-    exists_least (Q := fun m => ∃ h : m < P.length, P[m]'h ∈ R₀) P.length
+    exists_least_bounded (Q := fun m => ∃ h : m < P.length, P[m]'h ∈ R₀) P.length
       ⟨P.length - 1, by omega, by omega, by rw [hPlast]; exact ha₀R₀⟩
   have hkpos : 0 < k := by
     rcases Nat.eq_zero_or_pos k with rfl | h
@@ -212,21 +121,21 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V} {A 
   let K : Set V := {x : V | x ∈ R₀} ∪ {x : V | x ∈ R₁} ∪ {x : V | x ∈ R₂}
   have hFnotR₀ : ∀ x ∈ P.take (j + 1), x ∉ R₀ := by
     intro x hx hc
-    obtain ⟨i, hi, hik, rfl⟩ := (mem_take_iff P (j + 1) x).mp hx
+    obtain ⟨i, hi, hik, rfl⟩ := (mem_take_iff_exists_getElem).mp hx
     exact hkmin i hik ⟨hi, hc⟩
   have hFnotS : ∀ x ∈ P.take (j + 1), x ∉ A ∪ B ∪ C := fun x hx hc =>
     hPavoid x (List.mem_of_mem_take hx) (Or.inl hc)
-  have hvF : v ∈ F := (mem_take_iff P (j + 1) v).mpr ⟨0, hPlen, by omega, hP0 hPlen⟩
+  have hvF : v ∈ F := (mem_take_iff_exists_getElem).mpr ⟨0, hPlen, by omega, hP0 hPlen⟩
   have hFanti : ∀ x ∈ F, x ≠ v → VertexAnticomplete G x (A ∪ B ∪ C) := by
     intro x hx hxv
-    obtain ⟨i, hi, hik, rfl⟩ := (mem_take_iff P (j + 1) x).mp hx
+    obtain ⟨i, hi, hik, rfl⟩ := (mem_take_iff_exists_getElem).mp hx
     have hi0 : 1 ≤ i := by
       rcases Nat.eq_zero_or_pos i with rfl | h
       · exact absurd (hP0 hi) hxv
       · exact h
     exact hPint (getElem_mem_interior hP.1 hi hi0 (by omega))
-  have hR₁S : ∀ w ∈ R₁, w ∈ A ∪ B ∪ C := rung_mem_ABC hr₁
-  have hR₂S : ∀ w ∈ R₂, w ∈ A ∪ B ∪ C := rung_mem_ABC hr₂
+  have hR₁S : ∀ w ∈ R₁, w ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr₁
+  have hR₂S : ∀ w ∈ R₂, w ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr₂
   have hFK : F ⊆ Kᶜ := by
     intro x hx
     rintro ((h | h) | h)
@@ -237,7 +146,7 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V} {A 
     connectedSet_setOf_mem_of_isPathList (isPathList_take hP.1 (by omega))
   have hattR₀ : P[j + 1]'hkP ∈ attachments G F K :=
     ⟨Or.inl (Or.inl hkmem), P[j]'(by omega),
-      (mem_take_iff P (j + 1) _).mpr ⟨j, by omega, by omega, rfl⟩,
+      (mem_take_iff_exists_getElem).mpr ⟨j, by omega, by omega, rfl⟩,
       (path_adj_succ hP.1 (i := j) hkP).symm⟩
   have hb₁att : b₁ ∈ attachments G F K := ⟨Or.inl (Or.inr hb₁R₁), v, hvF, hvb₁.symm⟩
   have hPjS : P[j + 1]'hkP ∉ A ∪ B ∪ C := hR₀avoid _ hkmem
@@ -269,9 +178,9 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V} {A 
       Matrix.cons_val_two, Matrix.tail_cons] at h2
     by_cases hxv : x = v
     · subst hxv
-      exact not_two_le_ncard (x := b₀) (y := b₁) (z := b₂) (c := b₁)
+      exact not_two_le_ncard_inter_neighborSet (x := b₀) (y := b₁) (z := b₂) (c := b₁)
         (fun h => absurd h hvb₀) (fun _ => rfl) (fun h => absurd h hvb₂) h2
-    · exact not_two_le_ncard (x := b₀) (y := b₁) (z := b₂) (c := b₀)
+    · exact not_two_le_ncard_inter_neighborSet (x := b₀) (y := b₁) (z := b₂) (c := b₀)
         (fun _ => rfl)
         (fun h => absurd h (hFanti x hx hxv b₁ (Or.inl (Or.inr hb₁B))))
         (fun h => absurd h (hFanti x hx hxv b₂ (Or.inl (Or.inr hb₂B)))) h2
@@ -296,7 +205,7 @@ private theorem false_of_adj_left_end_and_path_to_b₀ {G : SimpleGraph V} (hG :
   have ha₂R₂ : a₂ ∈ R₂ := (isPathFrom_ends_mem hr₂.isPathFrom).1
   have hb₂R₂ : b₂ ∈ R₂ := (isPathFrom_ends_mem hr₂.isPathFrom).2
   have hB1 : b₁ ∈ A ∪ B ∪ C := Or.inl (Or.inr hb₁B)
-  have hR₂S : ∀ w ∈ R₂, w ∈ A ∪ B ∪ C := rung_mem_ABC hr₂
+  have hR₂S : ∀ w ∈ R₂, w ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr₂
   have hne_a1b1 : a₁ ≠ b₁ := fun hc => Set.disjoint_left.mp hdAB hr₁.left_mem (hc ▸ hb₁B)
   have hAdj_b0b1 : G.Adj b₀ b₁ := hRS.complete b₁ hb₁B
   have hAdj_b0b2 : G.Adj b₀ b₂ := hRS.complete b₂ hb₂B
@@ -317,7 +226,7 @@ private theorem false_of_adj_left_end_and_path_to_b₀ {G : SimpleGraph V} (hG :
     exact hQ.2.2
   have hp₁anti : ∀ x ∈ Q.drop 1, ∀ y ∈ A ∪ B ∪ C, x ≠ b₀ → ¬ G.Adj x y := by
     intro x hx y hy hxb
-    obtain ⟨i, hi, h1i, rfl⟩ := (mem_drop_iff Q 1 x).mp hx
+    obtain ⟨i, hi, h1i, rfl⟩ := (mem_drop_iff_exists_le_getElem).mp hx
     by_cases hlast : i + 2 ≤ Q.length
     · exact hQint (getElem_mem_interior hQ.1 hi h1i hlast) hy
     · have hie : i = Q.length - 1 := by omega
@@ -371,7 +280,8 @@ private theorem false_of_adj_left_end_and_path_to_b₀ {G : SimpleGraph V} (hG :
         · exact ⟨rfl, he⟩
       · rintro ⟨-, rfl⟩
         exact hAdj_b1b2
-    · refine ⟨Q[1]'(by omega), (mem_drop_iff Q 1 _).mpr ⟨1, by omega, le_refl 1, rfl⟩, ?_⟩
+    · refine ⟨Q[1]'(by omega), (mem_drop_iff_exists_le_getElem).mpr ⟨1, by
+        omega, le_refl 1, rfl⟩, ?_⟩
       have hadj := path_adj_succ hQ.1 (i := 0) (by omega)
       rw [hQ0] at hadj
       exact hadj

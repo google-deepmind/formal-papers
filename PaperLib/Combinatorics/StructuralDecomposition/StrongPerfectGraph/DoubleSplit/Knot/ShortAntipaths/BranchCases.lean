@@ -98,34 +98,6 @@ theorem longBranchCase_or_shortBranchCase {V : Type*}
     hlen₁ hlen₂ hodd₁ hodd₂ K hK H phi happ c₁ c₂ c₃ c₄ N hdict d₁ d₂ q R r₁ r₂ hd₁ hd₂ hq hqt
     hR hRset hR₁ hR₂
 
-/-- An even path with distinct ends attaching around a single-edge branch produces an overshadowed
-appearance of `K₄`. -/
-private theorem even_short_path_overshadowed_gap {V : Type*}
-    (G : SimpleGraph V) {n : ℕ}
-    (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g G.induce K)
-    (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
-    (N : Fin n → Set V)
-    (hN : ∀ c, N c = {v | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
-    (d₁ d₂ : Fin n) (q : List (Fin n)) (R : List V) (x : V)
-    (hd₁ : d₁ ∈ branchVertices H) (hd₂ : d₂ ∈ branchVertices H)
-    (hqt : IsTrackFrom H q d₁ d₂)
-    (hRset : {v | v ∈ R} = {v | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-      e ∈ trackEdges q ∧ v = (↑(phi ⟨e, he⟩) : V)})
-    (hR₁ : N d₁ ∩ {v | v ∈ R} = {x}) (hR₂ : N d₂ ∩ {v | v ∈ R} = {x})
-    (P : List V) (p₁ p₂ : V) (hP : IsPathFrom G P p₁ p₂) (hne : p₁ ≠ p₂)
-    (hfirst : ∀ v ∈ N d₁ \ {x}, G.Adj p₁ v)
-    (hlast : ∀ v ∈ N d₂ \ {x}, G.Adj p₂ v)
-    (hno : ∀ u ∈ P, ∀ v ∈ K, v ≠ x → G.Adj u v →
-      (u = p₁ ∧ v ∈ N d₁ \ {x}) ∨ (u = p₂ ∧ v ∈ N d₂ \ {x}))
-    (heven : Even (pathLength P)) :
-    ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V)
-      (psi : H'.lineGraph ≃g G.induce K'),
-      IsAppearance G (⊤ : SimpleGraph (Fin 4)) H' K' ∧ IsOvershadowedAppearance G H' K' psi :=
-  open scoped Classical in
-  exists_overshadowed_of_even_path_at_edge_branch G H K phi happ N hN d₁ d₂ q R x hd₁ hd₂ hqt hRset
-    hR₁ hR₂ P p₁ p₂ hP hne hfirst hlast hno heven
-
 /-- Let `H` give a degenerate appearance of `K₄` in a Berge graph, and let the branch of `H` from
 `d₁` to `d₂` be carried by a single vertex `x` of `G`. Let `P` be a path with distinct ends that
 attaches to this branch in one of the patterns of the result on paths with nonlocal attachments to a
@@ -153,7 +125,7 @@ theorem exists_overshadowed_of_short_branch {V : Type*}
   have hlenR : pathLength R = 0 :=
     pathLength_eq_of_support (isPathList_singleton G x) hR (by simpa using hshort)
   have heR : Even (pathLength R) := by simp [hlenR]
-  have finish := even_short_path_overshadowed_gap G H K phi happ N hN
+  have finish := exists_overshadowed_of_even_path_at_edge_branch G H K phi happ N hN
     d₁ d₂ q R x hd₁ hd₂ hqt hRset hR₁ hR₂ P p₁ p₂ hP hne
   rcases halt with ⟨_, hhit, _⟩ | ⟨hfirst, hlast, hno, hpar⟩ | ⟨heq, _⟩ | ⟨_, hfirst, hlast, hno,
       heven⟩

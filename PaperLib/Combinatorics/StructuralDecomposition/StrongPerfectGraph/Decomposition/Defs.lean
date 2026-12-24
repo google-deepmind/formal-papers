@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -34,6 +36,10 @@ and it is balanced if the pair is balanced. This file defines these decompositio
 * `AdmitsBalancedSkewPartition`: the graph has a balanced skew partition
 * `IsStarCutset`: star cutsets
 * `AdmitsStarCutset`: the graph has a star cutset
+
+## Main results
+
+* `IsStarCutset.isSkewPartition`: a star cutset with at least two vertices gives a skew partition
 
 ## References
 
@@ -136,14 +142,29 @@ nonadjacent vertices of `B` with interior in `A`, and no odd antipath joins two 
 
 /-! ### Star cutsets -/
 
-/-- The pair `(A, B)` is a star cutset: a skew partition in which some vertex of `B` is adjacent to
-all other vertices of `B`. -/
+/-- The pair `(A, B)` is a star cutset: `A` and `B` partition the vertices, `A` is not connected,
+and some vertex of `B` is adjacent to all other vertices of `B`. The set `B` may be a single
+vertex. -/
 @[expose] def IsStarCutset (G : SimpleGraph V) (A B : Set V) : Prop :=
-  IsSkewPartition G A B ∧ ∃ v ∈ B, ∀ u ∈ B, u ≠ v → G.Adj v u
+  A ∪ B = Set.univ ∧ Disjoint A B ∧ ¬ ConnectedSet G A ∧ ∃ v ∈ B, ∀ u ∈ B, u ≠ v → G.Adj v u
 
 /-- The graph `G` admits a star cutset. -/
 @[expose] def AdmitsStarCutset (G : SimpleGraph V) : Prop :=
   ∃ A B : Set V, IsStarCutset G A B
+
+/-- A star cutset `(A, B)` in which `B` has at least two vertices is a skew partition. Chudnovsky,
+Robertson, Seymour and Thomas only use the term for star cutsets of this kind. -/
+theorem IsStarCutset.isSkewPartition {W : Type*} {G : SimpleGraph W} {A B : Set W}
+    (h : IsStarCutset G A B) (hB : B.Nontrivial) : IsSkewPartition G A B := by
+  obtain ⟨hAB, hdisj, hA, v, hv, hstar⟩ := h
+  refine ⟨hAB, hdisj, hA, fun hc => ?_⟩
+  obtain ⟨u, hu, huv⟩ := hB.exists_ne v
+  obtain ⟨p⟩ := hc ⟨v, hv⟩ ⟨u, hu⟩
+  cases p with
+  | nil => exact huv rfl
+  | @cons _ w _ hadj _ =>
+    obtain ⟨hvw, hnadj⟩ : Gᶜ.Adj v w := hadj
+    exact hnadj (hstar w w.property hvw.symm)
 
 /-! ### Examples -/
 
@@ -157,31 +178,6 @@ private theorem connectedSet_of_star {W : Type*} {H : SimpleGraph W} {X : Set W}
     · subst hxc; rfl
     · exact SimpleGraph.Adj.reachable (by simpa using h x hx hxc)
   exact fun x y => (hr x).trans (hr y).symm
-
-/-- Two distinct nonadjacent vertices do not form a connected set. -/
-private theorem not_connectedSet_pair {W : Type*} {H : SimpleGraph W} {a b : W} (hab : a ≠ b)
-    (hn : ¬ H.Adj a b) : ¬ ConnectedSet H {a, b} := by
-  intro hc
-  obtain ⟨w⟩ := hc ⟨a, by simp⟩ ⟨b, by simp⟩
-  obtain ⟨d, -, hd, hd'⟩ := w.exists_boundary_dart {⟨a, by simp⟩} rfl (by simpa using hab.symm)
-  rw [Set.mem_singleton_iff] at hd hd'
-  have hadj := d.adj
-  rw [hd, SimpleGraph.induce_adj] at hadj
-  rcases d.snd.property with h | h
-  · exact hd' (Subtype.ext h)
-  · exact hn (h ▸ hadj)
-
-/-- A path that starts and ends at the same vertex has length zero, so its length is not odd. -/
-private theorem not_odd_pathLength_of_isPathFrom_self {W : Type*} {H : SimpleGraph W} {p : List W}
-    {u : W} (hp : IsPathFrom H p u u) : ¬ Odd (pathLength p) := by
-  obtain ⟨⟨hne, hnd, -⟩, hh, hl⟩ := hp
-  obtain ⟨a, l, rfl⟩ := List.exists_cons_of_ne_nil hne
-  obtain rfl : a = u := by simpa using hh
-  cases l with
-  | nil => simp [pathLength]
-  | cons b l =>
-    rw [List.getLast?_cons_cons] at hl
-    exact absurd (List.mem_of_getLast? hl) (List.nodup_cons.1 hnd).1
 
 /-- The graph used in the 2-join witness below. The side `X₁ = {0, 1, 2}` has the edges `02` and
 `12`, the side `X₂ = {3, 4, 5}` has the edges `35` and `45`, and the edges between the sides join
@@ -273,15 +269,28 @@ example : IsBalancedSkewPartition skewWitness {0, 2} {1, 3} := by
   · obtain rfl : u = v := by
       rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;>
         first | rfl | exact absurd huv (by decide)
-    exact not_odd_pathLength_of_isPathFrom_self hp
+    exact not_odd_pathLength_of_ends_eq hp
 
 /-- In `K₄` minus the edge `02`, the skew partition `({0, 2}, {1, 3})` is a star cutset with centre
 `1`. -/
-example : IsStarCutset skewWitness {0, 2} {1, 3} :=
-  ⟨isSkewPartition_skewWitness, 1, by simp, fun u hu hu1 => by
-    rcases hu with rfl | rfl
-    · exact absurd rfl hu1
-    · decide⟩
+example : IsStarCutset skewWitness {0, 2} {1, 3} := by
+  obtain ⟨hAB, hdisj, hA, -⟩ := isSkewPartition_skewWitness
+  refine ⟨hAB, hdisj, hA, 1, by simp, fun u hu hu1 => ?_⟩
+  rcases hu with rfl | rfl
+  · exact absurd rfl hu1
+  · decide
+
+/-- The path with vertices `0, 1, 2` in order. -/
+private def cutVertexWitness : SimpleGraph (Fin 3) :=
+  SimpleGraph.fromRel fun x y => (x, y) ∈ [(0, 1), (1, 2)]
+
+private instance : DecidableRel cutVertexWitness.Adj := fun x y => by
+  unfold cutVertexWitness; infer_instance
+
+/-- The middle vertex of a path with three vertices is a star cutset on its own. -/
+example : IsStarCutset cutVertexWitness {0, 2} {1} :=
+  ⟨by ext v; fin_cases v <;> simp, by simp, not_connectedSet_pair (by decide) (by decide), 1, rfl,
+    fun _ hu hu1 => absurd hu hu1⟩
 
 end Examples
 

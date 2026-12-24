@@ -10,11 +10,11 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteComponents
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Neighbourhood
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedOfVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedTransfer
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.BalancedComponentwise
@@ -102,18 +102,6 @@ theorem not_connectedSet_of_anticomplete_split [Finite V] {G : SimpleGraph V} {A
   rw [hA]
   exact (not_connectedSet_union_and_components_of_anticomplete
     G S T hdisj hS hT hanti).1
-
-/-- A connected subset of `A` meeting a component `C` of `A` is contained in `C`. -/
-theorem subset_component {G : SimpleGraph V} {A S C : Set V}
-    (hS : ConnectedSet G S) (hSA : S ⊆ A) (hC : IsComponent G A C)
-    {x : V} (hxS : x ∈ S) (hxC : x ∈ C) : S ⊆ C := by
-  have hcon : ConnectedSet G (C ∪ S) :=
-    connectedSet_union hC.2.1 hS (Or.inl ⟨x, hxC, hxS⟩)
-  have heq : C ∪ S = C :=
-    hC.2.2 (C ∪ S) Set.subset_union_left (Set.union_subset hC.1 hSA) hcon
-  intro y hy
-  have hy' : y ∈ C ∪ S := Or.inr hy
-  rwa [heq] at hy'
 
 /-- A set with at least two elements has an element different from any prescribed vertex. -/
 private theorem exists_ne_of_two {S : Set V} (hS : S.Nonempty)

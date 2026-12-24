@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FewestCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -44,10 +45,6 @@ attribute [local instance] Classical.propDecidable
 
 variable {V : Type*} {G : SimpleGraph V} {C : List V} {Y : Set V}
 
-/-- Cancels a common right summand in a modular congruence. -/
-private theorem mod_cancel_add_right {n a b c : ℕ} (h : (a + c) % n = (b + c) % n) :
-    a % n = b % n := Nat.ModEq.add_right_cancel' c h
-
 /-- On a hole `C`, `C[(a + r) % n]` and `C[(b + r) % n]` are distinct for distinct `a, b < n`,
 and are adjacent iff `a` and `b` are cyclically consecutive modulo `n`. -/
 private theorem hole_shifted_ne_and_adj (hC : IsHoleList G C) (hn : 0 < C.length) (r : ℕ) :
@@ -58,17 +55,17 @@ private theorem hole_shifted_ne_and_adj (hC : IsHoleList G C) (hn : 0 < C.length
           (C[(b + r) % C.length]'(Nat.mod_lt _ hn)) ↔
         (b = (a + 1) % C.length ∨ a = (b + 1) % C.length))) := by
   refine ⟨fun a b ha hb hab => hole_ne_of_ne_index hC _ _ fun h => hab ?_, fun a b ha hb => ?_⟩
-  · have h2 : a % C.length = b % C.length := mod_cancel_add_right h
+  · have h2 : a % C.length = b % C.length := mod_add_right_cancel h
     rwa [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h2
   · rw [hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn), Nat.mod_add_mod, Nat.mod_add_mod]
     have e1 : ((b + r) % C.length = (a + r + 1) % C.length) ↔ b = (a + 1) % C.length := by
       rw [show a + r + 1 = (a + 1) + r from by omega]
       refine ⟨fun h => ?_, fun h => Nat.add_mod_eq_add_mod_right r (by rwa [Nat.mod_eq_of_lt hb])⟩
-      have h2 := mod_cancel_add_right h; rwa [Nat.mod_eq_of_lt hb] at h2
+      have h2 := mod_add_right_cancel h; rwa [Nat.mod_eq_of_lt hb] at h2
     have e2 : ((a + r) % C.length = (b + r + 1) % C.length) ↔ a = (b + 1) % C.length := by
       rw [show b + r + 1 = (b + 1) + r from by omega]
       refine ⟨fun h => ?_, fun h => Nat.add_mod_eq_add_mod_right r (by rwa [Nat.mod_eq_of_lt ha])⟩
-      have h2 := mod_cancel_add_right h; rwa [Nat.mod_eq_of_lt ha] at h2
+      have h2 := mod_add_right_cancel h; rwa [Nat.mod_eq_of_lt ha] at h2
     rw [e1, e2]
 
 /-- Deleting the middle vertex `c₂` of a consecutive triple `[c₁, c₂, c₃]` from a hole `C` yields
@@ -241,7 +238,7 @@ private theorem rim_surgery_hole
 /-- If no vertex of `E` at index `i ≥ m + 1` is `Y`-complete, then `cycCount G Y E` stabilizes at
 `m`. -/
 private theorem cycCount_eq_prefix_of_tail_not_complete {E : List V} {m : ℕ}
-    (hEhole : IsHoleList G E) (hm : m + 2 ≤ E.length)
+    (hm : m + 2 ≤ E.length)
     (hcvE2 : ∀ i : ℕ, m + 1 ≤ i → i < E.length → ¬ CycVert G Y E i) :
     cycCount G Y E E.length = cycCount G Y E m := by
   classical
@@ -250,8 +247,8 @@ private theorem cycCount_eq_prefix_of_tail_not_complete {E : List V} {m : ℕ}
     · refine hcvE2 (m + 1) (by omega) (by omega) ?_
       refine (cycVert_congr (C := E) (a := m + 0 + 1) (b := m + 1)
         (by rw [show m + 0 + 1 = m + 1 from by omega])).mp ?_
-      exact cycVert_succ_of_cycEdge hEhole hce
-    · exact hcvE2 (m + t) (by omega) (by omega) (cycVert_of_cycEdge hEhole hce)
+      exact cycVert_succ_of_cycEdge hce
+    · exact hcvE2 (m + t) (by omega) (by omega) (cycVert_of_cycEdge hce)
   have hsplit := cycCount_add (G := G) (Y := Y) (C := E) m (E.length - m)
   rw [show m + (E.length - m) = E.length from by omega] at hsplit
   have hz : ∑ t ∈ Finset.range (E.length - m), (if CycEdge G Y E (m + t) then 1 else 0) = 0 :=
@@ -302,7 +299,7 @@ private theorem rim_surgery_yEdgeCount
       cycVert_congr (a := i + 1 + r) (b := r + i + 1)
         (hmodeq (i + 1 + r) (r + i + 1) (by omega))]
   have hEcount : cycCount G Y E E.length = cycCount G Y E (C.length - 2) :=
-    cycCount_eq_prefix_of_tail_not_complete (Y := Y) (m := C.length - 2) hEhole (by omega)
+    cycCount_eq_prefix_of_tail_not_complete (Y := Y) (m := C.length - 2) (by omega)
       (fun i hi1 hi2 => hcvE2 i (by omega) hi2)
   have hCcount : cycCount G Y C (r + (C.length - 2))
       = cycCount G Y C r + cycCount G Y E (C.length - 2) := by
@@ -360,32 +357,6 @@ private theorem core
     hEhole hEge hEget1 hEget2
   exact ⟨_, hEhole, by omega, hEmemY, hEmem, hcount⟩
 
-/-- Replacing `c₂` in a hole `C` by the interior of a path `P` between its neighbours `c₁` and `c₃`
-yields a hole of length at least six with two fewer `Y`-complete edges. -/
-private theorem exists_rim_surgery
-    (hC : IsHoleList G C) (hn6 : 6 ≤ C.length) (hCY : ∀ v ∈ C, v ∉ Y)
-    (c₁ c₂ c₃ : V) (P : List V)
-    (hblock : ∃ k : ℕ, [c₁, c₂, c₃] <+: C.rotate k)
-    (h₁ : VertexComplete G c₁ Y) (h₂ : VertexComplete G c₂ Y) (h₃ : VertexComplete G c₃ Y)
-    (hP : IsPathFrom G P c₁ c₃)
-    (hPCY : ∀ w ∈ interior P, w ∉ C ∧ w ∉ Y)
-    (hPnc : ∀ w ∈ interior P, ¬ VertexComplete G w Y)
-    (hPno : ∀ w ∈ interior P, ∀ c ∈ C, c ≠ c₁ → c ≠ c₂ → c ≠ c₃ → ¬ G.Adj w c) :
-    ∃ C' : List V,
-      IsHoleList G C' ∧
-      6 ≤ C'.length ∧
-      (∀ v ∈ C', v ∉ Y) ∧
-      (∀ v : V, v ∈ C' ↔ ((v ∈ C ∧ v ≠ c₂) ∨ v ∈ interior P)) ∧
-      yEdgeCount G Y C = yEdgeCount G Y C' + 2 ∧
-      yEdgeCount G Y C'
-        = yEdgeCount G Y C - 2 := by
-  classical
-  obtain ⟨k, hk⟩ := hblock
-  obtain ⟨C', hhole, hlen, hY, hmem, hcount⟩ :=
-    core hC (by exact hn6) hCY c₁ c₂ c₃ k hk h₁ h₂ h₃ P hP
-      (fun w hw => (hPCY w hw).1) (fun w hw => (hPCY w hw).2) hPnc hPno
-  exact ⟨C', hhole, hlen, hY, hmem, hcount, by omega⟩
-
 /-- Let `(C, Y)` be a wheel and let `c₁, c₂, c₃` be consecutive `Y`-complete vertices of `C`. Let
 `P` be a path from `c₁` to `c₃` whose interior avoids `C ∪ Y`, contains no `Y`-complete vertex, and
 has no neighbour on `C` other than `c₁, c₂, c₃`. Then there is a hole `C'` of length at least six,
@@ -408,7 +379,10 @@ theorem exists_rim_surgery_of_wheel
       yEdgeCount G Y C = yEdgeCount G Y C' + 2 ∧
       yEdgeCount G Y C'
         = yEdgeCount G Y C - 2 := by
-  exact exists_rim_surgery hw.isHoleList hw.six_le_length hw.notMem c₁ c₂ c₃ P hblock h₁ h₂ h₃
-    hP hPCY hPnc hPno
+  obtain ⟨k, hk⟩ := hblock
+  obtain ⟨C', hhole, hlen, hY, hmem, hcount⟩ :=
+    core hw.isHoleList hw.six_le_length hw.notMem c₁ c₂ c₃ k hk h₁ h₂ h₃ P hP
+      (fun w hw => (hPCY w hw).1) (fun w hw => (hPCY w hw).2) hPnc hPno
+  exact ⟨C', hhole, hlen, hY, hmem, hcount, by omega⟩
 
 end PaperLib.PerfectGraph

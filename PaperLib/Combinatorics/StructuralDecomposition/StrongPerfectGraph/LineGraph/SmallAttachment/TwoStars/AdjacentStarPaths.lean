@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoStarsContext
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchComplementConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchBetweenStars
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CommonNeighbourCase
@@ -65,33 +66,19 @@ theorem inter_subset_rung (hq : IsBranch H q) (hfrom : IsTrackFrom H q c₁ c₂
   exact stars_inter_subset_rung h hq hfrom hq2
 
 omit h in
-/-- A vertex of the first star other than `r₁` is off the rung. -/
-theorem not_mem_rung₁ (hi₁ : N c₁ ∩ {x : V | x ∈ R} = {r₁}) {x : V}
-    (hx : x ∈ N c₁) (hne : x ≠ r₁) : x ∉ R := by
+/-- If the clique at `c` meets `R` only in `r`, then its other vertices are off `R`. -/
+theorem not_mem_rung_of_inter_eq {c : Fin n} {r : V} (hi : N c ∩ {x : V | x ∈ R} = {r}) {x : V}
+    (hx : x ∈ N c) (hne : x ≠ r) : x ∉ R := by
   intro hmem
-  have : x ∈ N c₁ ∩ {y : V | y ∈ R} := ⟨hx, hmem⟩
-  rw [hi₁] at this
+  have : x ∈ N c ∩ {y : V | y ∈ R} := ⟨hx, hmem⟩
+  rw [hi] at this
   exact hne this
 
 omit h in
-/-- A vertex of the second star other than `r₂` is off the rung. -/
-theorem not_mem_rung₂ (hi₂ : N c₂ ∩ {x : V | x ∈ R} = {r₂}) {x : V}
-    (hx : x ∈ N c₂) (hne : x ≠ r₂) : x ∉ R := by
-  intro hmem
-  have : x ∈ N c₂ ∩ {y : V | y ∈ R} := ⟨hx, hmem⟩
-  rw [hi₂] at this
-  exact hne this
-
-omit h in
-/-- The vertex `r₁` lies in the clique at `c₁` and on `R`. -/
-theorem mem_rung₁ (hi₁ : N c₁ ∩ {x : V | x ∈ R} = {r₁}) : r₁ ∈ N c₁ ∧ r₁ ∈ R := by
-  have : r₁ ∈ N c₁ ∩ {y : V | y ∈ R} := by rw [hi₁]; rfl
-  exact ⟨this.1, this.2⟩
-
-omit h in
-/-- The vertex `r₂` lies in the clique at `c₂` and on `R`. -/
-theorem mem_rung₂ (hi₂ : N c₂ ∩ {x : V | x ∈ R} = {r₂}) : r₂ ∈ N c₂ ∧ r₂ ∈ R := by
-  have : r₂ ∈ N c₂ ∩ {y : V | y ∈ R} := by rw [hi₂]; rfl
+/-- If the clique at `c` meets `R` only in `r`, then `r` lies in the clique and on `R`. -/
+theorem mem_rung_of_inter_eq {c : Fin n} {r : V} (hi : N c ∩ {x : V | x ∈ R} = {r}) :
+    r ∈ N c ∧ r ∈ R := by
+  have : r ∈ N c ∩ {y : V | y ∈ R} := by rw [hi]; rfl
   exact ⟨this.1, this.2⟩
 
 /-! ## The crossing path of the first half -/
@@ -136,10 +123,10 @@ private theorem exists_crossTrack
     exact hd f hfQ ((image_mem_iff hf).mp this)
   have hne₁ : firstRungVertex φ Q hQ.isTrackList h2 ≠ r₁ := by
     intro hc
-    exact hnotR _ (firstRungVertex_mem φ hQ.isTrackList h2) (hc ▸ (mem_rung₁ hi₁).2)
+    exact hnotR _ (firstRungVertex_mem φ hQ.isTrackList h2) (hc ▸ (mem_rung_of_inter_eq hi₁).2)
   have hne₂ : lastRungVertex φ Q hQ.isTrackList h2 ≠ r₂ := by
     intro hc
-    exact hnotR _ (lastRungVertex_mem φ hQ.isTrackList h2) (hc ▸ (mem_rung₂ hi₂).2)
+    exact hnotR _ (lastRungVertex_mem φ hQ.isTrackList h2) (hc ▸ (mem_rung_of_inter_eq hi₂).2)
   exact ⟨Q, h4, hQ, hd,
     hB₁ _ ⟨firstRungVertex_mem_star (StarStarContext.star_eq h) hQ h2, by simpa using hne₁⟩,
     hB₂ _ ⟨lastRungVertex_mem_star (StarStarContext.star_eq h) hQ h2, by simpa using hne₂⟩⟩
@@ -169,10 +156,10 @@ theorem exists_crossPath
     ?_⟩
   · refine ⟨firstRungVertex_mem_star (StarStarContext.star_eq h) hQ h2, ?_⟩
     intro hcon
-    exact hoff _ (firstRungVertex_mem φ hQ.1 h2) (hcon ▸ (mem_rung₁ hi₁).2)
+    exact hoff _ (firstRungVertex_mem φ hQ.1 h2) (hcon ▸ (mem_rung_of_inter_eq hi₁).2)
   · refine ⟨lastRungVertex_mem_star (StarStarContext.star_eq h) hQ h2, ?_⟩
     intro hcon
-    exact hoff _ (lastRungVertex_mem φ hQ.1 h2) (hcon ▸ (mem_rung₂ hi₂).2)
+    exact hoff _ (lastRungVertex_mem φ hQ.1 h2) (hcon ▸ (mem_rung_of_inter_eq hi₂).2)
   · intro x hx hx₁ hx₂
     refine ⟨fun hcon => hx₁ (eq_firstRungVertex (StarStarContext.star_eq h) hQ h2 hcon hx),
       fun hcon => hx₂ (eq_lastRungVertex (StarStarContext.star_eq h) hQ h2 hcon hx), hoff x hx⟩

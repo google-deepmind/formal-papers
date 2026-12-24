@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.AdjacentFarEndsTriads
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenTrackCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -97,7 +96,7 @@ theorem exists_fourthBranch
     hB₃, he₃B₃, hfrom₃⟩ := hbc
   obtain ⟨-, -, he₄uniq, -⟩ := triad_facts G n H K φ Y hmin y₁ y₂ Q hQ hQY hy b₂ htriad
   obtain ⟨e₄, he₄, -⟩ := he₄uniq
-  obtain ⟨B₄, b₄, hB₄, he₄B₄, hfrom₄⟩ := branch_from_incident hJ hsub.1 hb₂V he₄.1
+  obtain ⟨B₄, b₄, hB₄, he₄B₄, hfrom₄⟩ := exists_branch_of_incident_edge hJ hsub.1 hb₂V he₄.1
   have he₂inc₂ : e₂ ∈ H.incidenceSet b₂ := ⟨he₂inc.1, by rw [he₂eq]; simp⟩
   have hpair : IsTrackFrom H [b₂, b₁] b₂ b₁ := isTrackFrom_pair hadj.symm
   have hpairBr : IsBranch H [b₂, b₁] := isBranch_of_ends_branch hpair

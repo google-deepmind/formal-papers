@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTruncation
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -47,18 +48,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Truncating a wheel system: `x₀,…,x_s` is a wheel system whenever `x₀,…,x_t`
-is and `1 ≤ s ≤ t`. -/
-private theorem wheelSystem_truncate {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {t s : ℕ} (hws : IsWheelSystem G z A₀ x t) (hs : 1 ≤ s) (hst : s ≤ t) :
-    IsWheelSystem G z A₀ x s := by
-  obtain ⟨-, hinj, hout, hfr, h2, h3, h4⟩ := hws
-  exact ⟨hs, fun j hj k hk h => hinj j (by omega) k (by omega) h,
-    fun j hj => hout j (by omega), hfr,
-    fun i hi hit => h2 i hi (by omega),
-    fun i hi hit => h3 i hi (by omega),
-    fun j hj => h4 j (by omega)⟩
 
 /-- A vertex in `A₂ \ A₁` with a neighbour in `A₁` is `X₁`-complete and nonadjacent to `x 2`. -/
 private theorem vertexComplete_wheelSystemX_one_and_not_adj_x2 {G : SimpleGraph V}

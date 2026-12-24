@@ -84,6 +84,40 @@ theorem two_le_length_of_isBranch_of_forall_exists_adj {H : SimpleGraph W} (hnbr
   obtain ⟨i, hi, -⟩ := hmem
   simp at hi
 
+/-- A branch of a subdivision of a 3-connected graph has two different ends. -/
+theorem branch_ends_ne {U : Type*} [Finite U]
+    {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} (hsub : IsSubdivision J H)
+    {b1 b2 : W} {q : List W} (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
+    b1 ≠ b2 := by
+  classical
+  obtain ⟨ι0, T, -, htrack, hlen, -, -, -, hcover, -⟩ := hsub
+  have hdeg : ∀ a : U, 3 ≤ (J.neighborSet a).ncard := three_le_degree_of_three_connected J hJ
+  have hnbr : ∀ w : W, ∃ z : W, H.Adj w z := by
+    intro w
+    rcases hcover w with ⟨a, rfl⟩ | ⟨a, b, hab, hw⟩
+    · obtain ⟨z, hz⟩ : (J.neighborSet a).Nonempty := by
+        rw [← Set.ncard_pos (Set.toFinite _)]
+        have := hdeg a
+        omega
+      have hlen2 : 2 ≤ (T a z).length := by
+        have := hlen a z hz; simp only [pathLength] at this; omega
+      refine ⟨(T a z)[1]'(by omega), ?_⟩
+      have hadj := (htrack a z hz).adj 0 (by omega)
+      rwa [track_head (htrack a z hz) (by omega)] at hadj
+    · rw [mem_interior_iff_exists_getElem_succ] at hw
+      obtain ⟨j, hj, rfl⟩ := hw
+      exact ⟨(T a b)[j + 2]'(by omega), (htrack a b hab).adj (j + 1) (by omega)⟩
+  have hq2 := two_le_length_of_isBranch_of_forall_exists_adj hnbr hq
+  intro heq
+  have hhead : q[0]'(by omega) = b1 := track_head hqfrom (by omega)
+  have hlast : q[q.length - 1]'(by omega) = b2 := by
+    have h := hqfrom.getLast?_eq
+    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
+    exact Option.some_injective _ h
+  have hi := hqfrom.nodup.getElem_inj_iff.mp (by rw [hhead, hlast, heq] :
+    q[0]'(by omega) = q[q.length - 1]'(by omega))
+  omega
+
 end Small
 
 /-! ## The branch half of the rung dictionary -/

@@ -60,12 +60,6 @@ private theorem list_eq_nil_of_not_ne_nil {A : Type*} (l : List A)
   · exact heq
   · exact (h heq).elim
 
-private theorem exists_mem_of_ne_nil {A : Type*} {l : List A} (h : l ≠ []) :
-    ∃ a, a ∈ l := by
-  cases l with
-  | nil => exact (h rfl).elim
-  | cons a l => exact ⟨a, by simp⟩
-
 private theorem finTwo_not_three_pairwise (a b c : Fin 2) :
     ¬ (a ≠ b ∧ b ≠ c ∧ c ≠ a) := by
   fin_cases a <;> fin_cases b <;> fin_cases c <;> simp
@@ -271,8 +265,8 @@ private theorem six_le_card_of_bipartite_k4_subdivision [Fintype W]
       s(u, v) ≠ s(a, b) → interior (T u v) ≠ [] →
         interior (T a b) ≠ [] → False := by
     intro u v a b huv hab hpairs huvi habi
-    obtain ⟨w, hw⟩ := exists_mem_of_ne_nil huvi
-    obtain ⟨z, hz⟩ := exists_mem_of_ne_nil habi
+    obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil _ huvi
+    obtain ⟨z, hz⟩ := List.exists_mem_of_ne_nil _ habi
     have hwnew : w ∉ Set.range ι := hnew u v (htop u v huv) w hw
     have hznew : z ∉ Set.range ι := hnew a b (htop a b hab) z hz
     have hzT : z ∈ T a b :=

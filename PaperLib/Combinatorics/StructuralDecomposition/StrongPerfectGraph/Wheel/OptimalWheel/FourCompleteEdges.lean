@@ -127,11 +127,11 @@ private theorem run_edges_le (hC : IsHoleList G C) {k L : ℕ} (hL : L + 1 ≤ C
 
 /-- The maximal run through a `Y`-complete edge has at least two positions, and therefore at least
 three because its length is odd. -/
-private theorem run_length_ge_three (hC : IsHoleList G C) {k L : ℕ}
+private theorem run_length_ge_three {k L : ℕ}
     (hodd : L % 2 = 1) (hnext : ¬ CycVert G Y C (k + L))
     {t₀ : ℕ} (ht₀ : t₀ < L) (hedge : CycEdge G Y C (k + t₀)) :
     3 ≤ L := by
-  have hsucc : CycVert G Y C (k + t₀ + 1) := cycVert_succ_of_cycEdge hC hedge
+  have hsucc : CycVert G Y C (k + t₀ + 1) := cycVert_succ_of_cycEdge hedge
   have ht₀L : t₀ + 1 < L := by
     rcases Nat.lt_or_ge (t₀ + 1) L with h | h
     · exact h
@@ -149,7 +149,7 @@ theorem run_length_eq_three_or_five (hC : IsHoleList G C)
     (hnext : ¬ CycVert G Y C (k + L))
     {t₀ : ℕ} (ht₀ : t₀ < L) (hedge : CycEdge G Y C (k + t₀)) :
     L = 3 ∨ L = 5 := by
-  have h3 := run_length_ge_three hC hodd hnext ht₀ hedge
+  have h3 := run_length_ge_three hodd hnext ht₀ hedge
   have hle := run_edges_le (Y := Y) hC hL hall
   rw [h4] at hle
   omega

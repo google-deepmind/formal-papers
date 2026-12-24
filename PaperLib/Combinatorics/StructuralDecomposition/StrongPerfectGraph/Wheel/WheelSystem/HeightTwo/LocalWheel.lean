@@ -41,7 +41,7 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 
 /-- A vertex of a connected set with no neighbour in that set is its only vertex. -/
-private theorem eq_of_connected_isolated {H : SimpleGraph V} {B : Set V} (hB : ConnectedSet H B)
+theorem eq_of_connected_isolated {H : SimpleGraph V} {B : Set V} (hB : ConnectedSet H B)
     {w : V} (hw : w ∈ B) (hiso : ∀ u ∈ B, ¬ H.Adj w u) : ∀ u ∈ B, u = w := by
   intro u hu
   obtain ⟨p⟩ := hB ⟨w, hw⟩ ⟨u, hu⟩
@@ -51,7 +51,7 @@ private theorem eq_of_connected_isolated {H : SimpleGraph V} {B : Set V} (hB : C
 
 /-- The vertex `z` belongs to no `Aᵢ`. A connected set that contains `A₀` and no neighbour of `z`
 cannot contain `z`, since `A₀` is nonempty and misses `z`. -/
-private theorem z_notMem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem z_notMem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {i : ℕ} (hframe : IsFrame G z A₀) : z ∉ wheelSystemA G z A₀ x i := by
   classical
   intro hz
@@ -64,19 +64,17 @@ private theorem z_notMem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V}
 and height-two hypothesis all hold. -/
 private theorem induced_frame_ws_hypothesis {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
-    {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V}
-    (hY0 : AnticonnectedSet G (Y \ {y})) {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
-    (hx2 : ¬ VertexComplete G (x 2) (Y \ {y}))
-    {S : Set V} (hAS : A ⊆ S) (hY₀S : Y \ {y} ⊆ S) (hzS : z ∈ S)
+    {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V} {A : Set V}
+    (hA : IsGoodSet G z A₀ x Y y A) {Y₀ : Set V} (hY₀Y : Y₀ ⊆ Y) (hY0 : AnticonnectedSet G Y₀)
+    (hx2 : ¬ VertexComplete G (x 2) Y₀)
+    {S : Set V} (hAS : A ⊆ S) (hY₀S : Y₀ ⊆ S) (hzS : z ∈ S)
     {x' : ℕ → ↥S} (hx' : ∀ j, j ≤ 2 → (x' j).val = x j) :
     IsFrame (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) ∧
       IsWheelSystem (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x' 2 ∧
-      HeightTwoHypothesis (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x'
-        (Subtype.val ⁻¹' (Y \ {y})) := by
+      HeightTwoHypothesis (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x' (Subtype.val ⁻¹' Y₀) := by
   classical
   obtain ⟨hYsub, _, hYx0, hYx1, _, hYnb⟩ := hHyp
   obtain ⟨hAA1, hAconn, hAx0, hAx1, hAx2, hAYnb, _⟩ := hA
-  set Y₀ : Set V := Y \ {y}
   set z' : ↥S := ⟨z, hzS⟩
   set A' : Set ↥S := Subtype.val ⁻¹' A
   set Y' : Set ↥S := Subtype.val ⁻¹' Y₀
@@ -86,14 +84,12 @@ private theorem induced_frame_ws_hypothesis {G : SimpleGraph V}
   have hnbzA : ∀ v ∈ A, ¬ G.Adj z v := fun v hv => wheelSystemA_no_nbr (hAA1 hv)
   have hAnc : ∀ v ∈ A, ¬ VertexComplete G v ({x 0, x 1} : Set V) := fun v hv hc =>
     wheelSystemA_no_complete (hAA1 hv) (by rw [wheelSystemX_one]; exact hc)
-  have hY₀Y : Y₀ ⊆ Y := fun _ hw => hw.1
   have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
   have hvinj : Function.Injective (Subtype.val : ↥S → V) := Subtype.val_injective
-  have hrange : Set.range (Subtype.val : ↥S → V) = S := Subtype.range_coe
   have himgA : (Subtype.val : ↥S → V) '' A' = A :=
-    Set.image_preimage_eq_of_subset (by rw [hrange]; exact hAS)
+    Set.image_preimage_eq_of_subset (by rw [Subtype.range_coe]; exact hAS)
   have himgY : (Subtype.val : ↥S → V) '' Y' = Y₀ :=
-    Set.image_preimage_eq_of_subset (by rw [hrange]; exact hY₀S)
+    Set.image_preimage_eq_of_subset (by rw [Subtype.range_coe]; exact hY₀S)
   have ⟨a₀, ha₀, _⟩ := hAx0
   have hframe' : IsFrame (G.induce S) z' A' :=
     ⟨⟨⟨a₀, hAS ha₀⟩, ha₀⟩, by rw [connectedSet_map hvinj hadjS, himgA]; exact hAconn,
@@ -164,9 +160,9 @@ private theorem induced_frame_ws_hypothesis {G : SimpleGraph V}
 contained in the preimage of `A`. -/
 private theorem wheelSystemA_induce_subset {G : SimpleGraph V}
     {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
-    {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V}
-    {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
-    {S : Set V} (hS : S = A ∪ ({x 0, x 1, x 2, z} ∪ (Y \ {y}))) (hAS : A ⊆ S) (hzS : z ∈ S)
+    {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {y : V} {A : Set V}
+    (hA : IsGoodSet G z A₀ x Y y A) {Y₀ : Set V} (hY₀Y : Y₀ ⊆ Y)
+    {S : Set V} (hS : S = A ∪ ({x 0, x 1, x 2, z} ∪ Y₀)) (hAS : A ⊆ S) (hzS : z ∈ S)
     {x' : ℕ → ↥S} (hx' : ∀ j, j ≤ 2 → (x' j).val = x j) :
     wheelSystemA (G.induce S) ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x' 1 ⊆ Subtype.val ⁻¹' A := by
   classical
@@ -177,7 +173,7 @@ private theorem wheelSystemA_induce_subset {G : SimpleGraph V}
   have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
   intro v hv
   obtain ⟨B, ⟨hA'B, hBc, hBz, hBX⟩, hvB⟩ := mem_wheelSystemA hv
-  have hvS : v.val ∈ A ∪ ({x 0, x 1, x 2, z} ∪ (Y \ {y})) := hS ▸ v.property
+  have hvS : v.val ∈ A ∪ ({x 0, x 1, x 2, z} ∪ Y₀) := hS ▸ v.property
   rcases hvS with hvA | hv3 | hvY
   · exact hvA
   · exfalso
@@ -194,37 +190,33 @@ private theorem wheelSystemA_induce_subset {G : SimpleGraph V}
     refine hBX v hvB ?_
     rw [hX1]
     rintro u (rfl | rfl)
-    · rw [hadjS, hx' 0 (by omega)]; exact (hYx0 v.val hvY.1).symm
-    · rw [hadjS, hx' 1 (by omega)]; exact (hYx1 v.val hvY.1).symm
+    · rw [hadjS, hx' 0 (by omega)]; exact (hYx0 v.val (hY₀Y hvY)).symm
+    · rw [hadjS, hx' 1 (by omega)]; exact (hYx1 v.val (hY₀Y hvY)).symm
 
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
-satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
-also inside induced subgraphs. Let `y ∈ Y` with `Y₀ = Y \ {y}` anticonnected, let `A` be a good set
-of minimum size, and suppose `x₂` is not `Y₀`-complete. Then some wheel with hub `Y₀` has `x₀`, `x₁`
-and `z` on its rim and its rim inside `{x₀, x₁, z} ∪ A`. -/
-theorem exists_local_wheel_of_induction [Finite V] (G : SimpleGraph V) (hG : InF7 G)
+satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub
+inside every induced subgraph of `G`. Let `A` be a good set for some vertex `y`, and let `Y₀ ⊆ Y` be
+anticonnected with fewer vertices than `Y`, such that `x₂` is not `Y₀`-complete. Then there is a
+wheel with hub `Y₀` whose rim passes through `x₀`, `x₁` and `z` and has all its other vertices in
+`A`. -/
+theorem exists_local_wheel_of_induction (G : SimpleGraph V) (hG : InF7 G)
     (z : V) (A₀ : Set V) (hframe : IsFrame G z A₀)
     (x : ℕ → V) (hws : IsWheelSystem G z A₀ x 2)
     (Y : Set V) (hHyp : HeightTwoHypothesis G z A₀ x Y)
-    (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
-        G z A₀ x Y') ∧
-      HeightTwoInduction G Y.ncard)
-    (y : V) (hyY : y ∈ Y)
-    (hY0 : AnticonnectedSet G (Y \ {y}))
-    (A : Set V) (hA : IsGoodSet G z A₀ x Y y A)
-    (hx2 : ¬ VertexComplete G (x 2) (Y \ {y})) :
-    ∃ C : List V, IsWheel G C (Y \ {y}) ∧
+    (ihu : HeightTwoInduction G Y.ncard)
+    (y : V) (A : Set V) (hA : IsGoodSet G z A₀ x Y y A)
+    (Y₀ : Set V) (hY₀Y : Y₀ ⊆ Y) (hY0 : AnticonnectedSet G Y₀)
+    (hx2 : ¬ VertexComplete G (x 2) Y₀)
+    (hcard0 : Y₀.ncard < Y.ncard) :
+    ∃ C : List V, IsWheel G C Y₀ ∧
       x 0 ∈ C ∧ x 1 ∈ C ∧ z ∈ C ∧
       {v : V | v ∈ C} ⊆ ({x 0, x 1, z} : Set V) ∪ A := by
   classical
-  obtain ⟨_, ihu⟩ := ih
-  set Y₀ : Set V := Y \ {y} with hY₀def
   set S : Set V := A ∪ ({x 0, x 1, x 2, z} ∪ Y₀) with hSdef
   have hAS : A ⊆ S := Set.subset_union_left
   have hzS : z ∈ S := Or.inr (Or.inl (by simp))
   have hxS : ∀ j, j ≤ 2 → x j ∈ S := by
-    intro j hj
-    interval_cases j <;> exact Or.inr (Or.inl (by simp))
+    intro j hj; interval_cases j <;> exact Or.inr (Or.inl (by simp))
   have hY₀S : Y₀ ⊆ S := fun _ hw => Or.inr (Or.inr hw)
   have hadjS : ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
   have hvinj : Function.Injective (Subtype.val : ↥S → V) := Subtype.val_injective
@@ -236,19 +228,15 @@ theorem exists_local_wheel_of_induction [Finite V] (G : SimpleGraph V) (hG : InF
     · rfl
     · exact absurd (hxS j hj) h
   obtain ⟨hframe', hws', hHyp'⟩ :=
-    induced_frame_ws_hypothesis hframe hws hHyp hY0 hA hx2 hAS hY₀S hzS hx'
+    induced_frame_ws_hypothesis hframe hws hHyp hA hY₀Y hY0 hx2 hAS hY₀S hzS hx'
   have hcard : (Subtype.val ⁻¹' Y₀ : Set ↥S).ncard < Y.ncard := by
     have h1 : Y₀.ncard = (Subtype.val ⁻¹' Y₀ : Set ↥S).ncard := by
       rw [← Set.ncard_image_of_injective (Subtype.val ⁻¹' Y₀) hvinj, himgY]
-    have h2 : Y₀.ncard < Y.ncard := by
-      rw [hY₀def, Set.ncard_sdiff_singleton_of_mem hyY]
-      have hpos : 0 < Y.ncard := (Set.ncard_pos (Set.toFinite Y)).mpr ⟨y, hyY⟩
-      omega
     omega
   obtain ⟨-, C', hC', h0C, h1C, hzC, hCsub⟩ :=
     ihu S ⟨z, hzS⟩ (Subtype.val ⁻¹' A) x' (Subtype.val ⁻¹' Y₀) (inF7_induce hG S)
       hframe' hws' hcard hHyp'
-  have hA1' := wheelSystemA_induce_subset hframe hws hHyp hA hSdef hAS hzS hx'
+  have hA1' := wheelSystemA_induce_subset hframe hws hHyp hA hY₀Y hSdef hAS hzS hx'
   refine ⟨C'.map Subtype.val, ?_, ?_, ?_, List.mem_map_of_mem hzC, ?_⟩
   · have hw := isWheel_map hvinj hadjS hC'
     rwa [himgY] at hw

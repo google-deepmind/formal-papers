@@ -37,10 +37,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Adjacency in the complement, spelled out. -/
-private theorem compl_adj_iff {G : SimpleGraph V} {u w : V} :
-    Gᶜ.Adj u w ↔ (u ≠ w ∧ ¬ G.Adj u w) := Iff.rfl
-
 /-- Translate a nonedge clause between a path and the ends of an antipath into an edge clause in
 the complement. -/
 private theorem compl_edge_clause {G : SimpleGraph V} {Q P : List V} {a b x y : V}
@@ -60,7 +56,7 @@ private theorem compl_edge_clause {G : SimpleGraph V} {Q P : List V} {a b x y : 
     · rw [Set.mem_singleton_iff] at hw
       subst hw
       exact Or.inl rfl
-  rw [compl_adj_iff, hN u hu w hw']
+  rw [SimpleGraph.compl_adj, hN u hu w hw']
   tauto
 
 /-- Translate an edge clause between a path and the ends of an antipath into a nonedge clause in
@@ -78,7 +74,7 @@ private theorem compl_nonedge_clause {G : SimpleGraph V} {P Q : List V} {x y a b
     · rw [Set.mem_singleton_iff] at hw
       subst hw
       exact fun heq => hdisj u hu' (heq ▸ (isPathFrom_ends_mem hQ).2)
-  rw [compl_adj_iff, not_and_or, not_not, not_not, hE u hu' w hw]
+  rw [SimpleGraph.compl_adj, not_and_or, not_not, not_not, hE u hu' w hw]
   tauto
 
 /-- If `(P₁, P₂, Q₁, Q₂)` is a knot in `G`, then `(Q₁, Q₂, P₁.reverse, P₂.reverse)` is a knot in

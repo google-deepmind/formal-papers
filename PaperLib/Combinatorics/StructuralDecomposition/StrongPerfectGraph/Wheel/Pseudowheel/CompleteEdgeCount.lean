@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleThroughGap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -47,28 +48,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 /-! ### Helper lemmas -/
-
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
-/-- Two adjacent vertices of an induced path occupy consecutive positions. -/
-private theorem edge_index {W : Type*} {G : SimpleGraph W} {P : List W} (hP : IsPathList G P)
-    {u v : W} (hu : u ∈ P) (hv : v ∈ P) (hadj : G.Adj u v) :
-    ∃ (k : ℕ) (hk : k + 1 < P.length),
-      (P[k]'(by omega) = u ∧ P[k + 1]'hk = v) ∨ (P[k]'(by omega) = v ∧ P[k + 1]'hk = u) := by
-  obtain ⟨j, hj, hju⟩ := List.getElem_of_mem hu
-  obtain ⟨j', hj', hjv⟩ := List.getElem_of_mem hv
-  have h : j + 1 = j' ∨ j' + 1 = j :=
-    (hP.adj_iff hj hj').mp (by rw [hju, hjv]; exact hadj)
-  rcases h with h | h
-  · refine ⟨j, by omega, Or.inl ⟨hju, ?_⟩⟩
-    rw [gidx P h (by omega) hj']
-    exact hjv
-  · refine ⟨j', by omega, Or.inr ⟨hjv, ?_⟩⟩
-    rw [gidx P h (by omega) hj]
-    exact hju
 
 variable {V : Type*}
 
@@ -117,7 +96,7 @@ private theorem exists_common_nonneighbour_in_X [Finite V] {G : SimpleGraph V} (
       (i + 1) (by omega) (by omega) q (q.length - 2) (by omega) (by omega)
       (by
         have e1 : P[i + 1 - 1]'(by omega) = P[i]'(by omega) :=
-          gidx P (by omega) (by omega) (by omega)
+          getElem_eq_of_index_eq P (by omega) (by omega) (by omega)
         rw [e1]; exact hq)
       (fun z hz => ⟨by rw [hp₁eq]; exact (hXuniq p₁ hp₁mem).mpr (Or.inl rfl) z (hqint z hz),
         by rw [hpₙeq]; exact (hXuniq pₙ hpₙmem).mpr (Or.inr rfl) z (hqint z hz)⟩)
@@ -215,15 +194,15 @@ private theorem exists_disjoint_complete_edge_on_gap_hole [Finite V] {G : Simple
       obtain ⟨k', hk', -, -, rfl⟩ := honP v' hv'C hvx
       rcases (hP.adj_iff hk hk').mp hadj' with h | h
       · have hklt : k + 1 < P.length := by omega
-        have hki := huniq k hklt hu'Y (by rw [gidx P h hklt hk']; exact hv'Y)
+        have hki := huniq k hklt hu'Y (by rw [getElem_eq_of_index_eq P h hklt hk']; exact hv'Y)
         refine hne' ?_
-        rw [gidx P h.symm hk' hklt, gidx P hki hk (by omega),
-          gidx P (by omega : k + 1 = i + 1) hklt hi]
+        rw [getElem_eq_of_index_eq P h.symm hk' hklt, getElem_eq_of_index_eq P hki hk (by omega),
+          getElem_eq_of_index_eq P (by omega : k + 1 = i + 1) hklt hi]
       · have hklt : k' + 1 < P.length := by omega
-        have hki := huniq k' hklt hv'Y (by rw [gidx P h hklt hk]; exact hu'Y)
+        have hki := huniq k' hklt hv'Y (by rw [getElem_eq_of_index_eq P h hklt hk]; exact hu'Y)
         refine hne' ?_
-        rw [gidx P h.symm hk hklt, gidx P hki hk' (by omega),
-          gidx P (by omega : k' + 1 = i + 1) hklt hi]
+        rw [getElem_eq_of_index_eq P h.symm hk hklt, getElem_eq_of_index_eq P hki hk' (by omega),
+          getElem_eq_of_index_eq P (by omega : k' + 1 = i + 1) hklt hi]
         exact Sym2.eq_swap
 
 /-- If `P[i] P[i + 1]` is the unique `Y`-complete edge on `P`, then the gap hole
@@ -292,7 +271,9 @@ private theorem isOddWheel_of_unique_complete_edge {G : SimpleGraph V}
         rw [he, Nat.add_mod_right]
       have h2 := (hcyc (i - 1) (by omega) (by omega) (by omega)).mp ((cycVert_congr hmodeq).mp hcv)
       have := huniq (i - 1) (by omega) h2
-        (by rw [gidx P (by omega : (i - 1) + 1 = i) (by omega) (by omega)]; exact hPiY)
+        (by
+            rw [getElem_eq_of_index_eq P (by omega : (i - 1) + 1 = i) (by omega) (by omega)];
+                exact hPiY)
       omega
   · have hlen2 : ((C.rotate ((i - a) + 1)).take 2).length = 2 := by
       rw [List.length_take, List.length_rotate, hCl]; omega
@@ -390,7 +371,7 @@ theorem odd_completeEdges_of_pseudowheel [Finite V] (G : SimpleGraph V) (hG : In
         VertexComplete G (P[k]'(by omega)) Y ∧ VertexComplete G (P[k + 1]'hk) Y := fun e => by
     constructor
     · rintro ⟨u, hu, v, hv, rfl, hadj, huY, hvY⟩
-      obtain ⟨k, hk, ⟨e1, e2⟩ | ⟨e1, e2⟩⟩ := edge_index hP hu hv hadj
+      obtain ⟨k, hk, ⟨e1, e2⟩ | ⟨e1, e2⟩⟩ := exists_index_of_adj hP hu hv hadj
       · exact ⟨k, hk, by rw [e1, e2], e1.symm ▸ huY, e2.symm ▸ hvY⟩
       · exact ⟨k, hk, by rw [e1, e2, Sym2.eq_swap], e1.symm ▸ hvY, e2.symm ▸ huY⟩
     · rintro ⟨k, hk, rfl, h1, h2⟩
@@ -405,7 +386,9 @@ theorem odd_completeEdges_of_pseudowheel [Finite V] (G : SimpleGraph V) (hG : In
       · exact hp₂Y (hp₂eq ▸ h1)
     · by_contra hcon
       exact hpₙY
-        (by rw [← hpₙeq, ← gidx P (by omega : k + 1 = P.length - 1) hk (by omega)]; exact h2)
+        (by
+            rw [← hpₙeq, ← getElem_eq_of_index_eq P (by omega : k + 1 = P.length - 1) hk (by
+                omega)]; exact h2)
   have hpar := even_pathLength_and_completeEdge_parity G hG X Y hXY hXanti hYanti hcompl
     P p₁ pₙ hP (fun w hw h => h.elim (hPX w hw) (hPY w hw)) hPlen hPfrom.2.1 hPfrom.2.2 hXuniq
   have h2vert : 2 ≤ {w : V | w ∈ P ∧ VertexComplete G w Y}.ncard := by

@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.CompleteEdge
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ThreeCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteRuns
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
@@ -466,15 +466,6 @@ private theorem bullet_two [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     omega
 
 /-! ### Two disjoint arcs make an enlarged wheel -/
-
-private theorem edgeComplete_of_cycEdge (hn : 0 < C.length) {W : Set V} {m : ℕ}
-    (h : CycEdge G W C m) :
-    EdgeComplete G W (C[m % C.length]'(Nat.mod_lt _ hn))
-      (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
-  obtain ⟨x, y, hx, hy, hE⟩ := h
-  rw [List.getElem?_eq_getElem (Nat.mod_lt _ hn)] at hx hy
-  rw [Option.some_injective _ hx, Option.some_injective _ hy]
-  exact hE
 
 private theorem pos_ne (hC : IsHoleList G C) (hn : 0 < C.length) (base : ℕ) {i j : ℕ}
     (hij : i < j) (hjn : j - i < C.length) :

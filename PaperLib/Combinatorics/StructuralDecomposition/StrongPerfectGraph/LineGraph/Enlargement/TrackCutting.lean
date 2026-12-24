@@ -25,7 +25,7 @@ other vertex is a branch-vertex.
 
 ## Main definitions
 
-* `PromotionData`: the data of the refined skeleton
+* `Promotion`: the data of the refined skeleton
 
 ## Main results
 
@@ -44,7 +44,7 @@ namespace PaperLib.PerfectGraph
 variable {U W : Type*}
 
 /-- The conclusion asked for by `Promotion`, written out. -/
-@[expose] def PromotionData (J : SimpleGraph U) (H : SimpleGraph W) (c₁ c₂ : W) : Prop :=
+@[expose] def Promotion (J : SimpleGraph U) (H : SimpleGraph W) (c₁ c₂ : W) : Prop :=
   ∃ (m : ℕ) (B : SimpleGraph (Fin m)) (a b : Fin m)
     (ι : Fin m → W) (T : Fin m → Fin m → List W),
     IsSubdivision J B ∧ IsSubdivisionWith B H ι T ∧ ι a = c₁ ∧ ι b = c₂ ∧
@@ -52,7 +52,7 @@ variable {U W : Type*}
     (¬ ∃ q, IsBranch B q ∧ a ∈ q ∧ b ∈ q)
 
 private theorem promotionData_symm {J : SimpleGraph U} {H : SimpleGraph W} {c₁ c₂ : W}
-    (h : PromotionData J H c₁ c₂) : PromotionData J H c₂ c₁ := by
+    (h : Promotion J H c₁ c₂) : Promotion J H c₂ c₁ := by
   obtain ⟨m, B, a, b, ι, T, h1, h2, h3, h4, h5, h6⟩ := h
   refine ⟨m, B, b, a, ι, T, h1, h2, h4, h3, fun v => ?_, ?_⟩
   · rcases h5 v with h | h | h
@@ -82,7 +82,7 @@ private theorem promotionData_of_split [Finite U] {J : SimpleGraph U} (hJ : IsKC
     {k : ℕ} (D : SplitData J T k) (a b : U ⊕ Fin k)
     (hmark : ∀ t : Fin k, Sum.inr t = a ∨ Sum.inr t = b)
     (hnab : ¬ D.graph.Adj a b) (hne : D.emb ι a ≠ D.emb ι b) :
-    PromotionData J H (D.emb ι a) (D.emb ι b) := by
+    Promotion J H (D.emb ι a) (D.emb ι b) := by
   have := Fintype.ofFinite U
   classical
   set Bg := D.graph.overFin (rfl : Fintype.card (U ⊕ Fin k) = Fintype.card (U ⊕ Fin k)) with hBg
@@ -120,7 +120,7 @@ private theorem promotionData_of_internal_first [Finite U] {J : SimpleGraph U}
     (hJ : IsKConnected J 3) {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
     (hS : FullWitness J H ι T) (c₁ c₂ : W) (hne : c₁ ≠ c₂)
     (hsep : ∀ i j : U, J.Adj i j → ¬ (c₁ ∈ T i j ∧ c₂ ∈ T i j))
-    (hc₁ : c₁ ∉ Set.range ι) : PromotionData J H c₁ c₂ := by
+    (hc₁ : c₁ ∉ Set.range ι) : Promotion J H c₁ c₂ := by
   classical
   obtain ⟨i₁, j₁, p₁, hij₁, hp₁, hpos₁, hmk₁⟩ := exists_mark_data hS c₁ hc₁
   have hc₁mem : c₁ ∈ T i₁ j₁ := by rw [← hmk₁]; exact List.getElem_mem _
@@ -192,12 +192,12 @@ private theorem promotionData_of_internal_first [Finite U] {J : SimpleGraph U}
 
 /-- Let `H` be a subdivision of a 3-connected graph `J`, and let `c₁` and `c₂` be vertices of `H` on
 no common branch, at least one of them not a branch-vertex. Then cutting the tracks at `c₁` and `c₂`
-gives a refined skeleton with the properties in `PromotionData`. -/
+gives a refined skeleton with the properties in `Promotion`. -/
 theorem promotionData_of_no_common_branch [Finite U] [Finite W] (J : SimpleGraph U)
     (hJ : IsKConnected J 3) (H : SimpleGraph W) (hsub : IsSubdivision J H) (c₁ c₂ : W)
     (hnb : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
     (hint : c₁ ∉ branchVertices H ∨ c₂ ∉ branchVertices H) :
-    PromotionData J H c₁ c₂ := by
+    Promotion J H c₁ c₂ := by
   classical
   obtain ⟨ι, T, hS⟩ := exists_fullWitness hsub
   have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard := three_le_degree_of_three_connected J hJ

@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
@@ -40,66 +42,17 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- Both ends of an edge of a track belong to the track. -/
-private theorem mem_of_mem_trackEdges {q : List W} {e : Sym2 W}
-    (he : e ∈ trackEdges q) {w : W} (hw : w ∈ e) : w ∈ q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
-
-/-- An unordered pair containing two distinct elements equals their pair. -/
-private theorem sym2_eq_of_mem_of_mem {a b : W} {e : Sym2 W}
-    (ha : a ∈ e) (hb : b ∈ e) (hab : a ≠ b) : e = s(a, b) := by
-  exact (Sym2.mem_and_mem_iff hab).mp ⟨ha, hb⟩
-
-/-- A vertex shared by two distinct edges of a nodup track lies in its interior. -/
-private theorem mem_interior_of_two_edges {q : List W} (hnd : q.Nodup)
-    {e f : Sym2 W} (hef : e ≠ f) (he : e ∈ trackEdges q) (hf : f ∈ trackEdges q)
-    {b : W} (hbe : b ∈ e) (hbf : b ∈ f) : b ∈ interior q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  obtain ⟨j, hj, rfl⟩ := hf
-  rw [mem_interior_iff_exists_getElem_succ]
-  rcases Sym2.mem_iff.mp hbe with h1 | h1 <;> rcases Sym2.mem_iff.mp hbf with h2 | h2
-  · exfalso
-    have hij : i = j := (hnd.getElem_inj_iff).mp (h1.symm.trans h2)
-    subst hij
-    exact hef rfl
-  · have hij : i = j + 1 := (hnd.getElem_inj_iff).mp (h1.symm.trans h2)
-    exact ⟨j, by omega, h2.symm⟩
-  · have hij : i + 1 = j := (hnd.getElem_inj_iff).mp (h1.symm.trans h2)
-    exact ⟨i, by omega, h1.symm⟩
-  · exfalso
-    have hij : i + 1 = j + 1 := (hnd.getElem_inj_iff).mp (h1.symm.trans h2)
-    have : i = j := by omega
-    subst this
-    exact hef rfl
-
 /-- A branch-vertex incident to an edge of a branch is one of the ends of the branch. -/
-private theorem branch_vertex_on_edge_is_end {H : SimpleGraph W} {q : List W}
+theorem branch_vertex_on_edge_is_end {H : SimpleGraph W} {q : List W}
     {b₁ b₂ b : W}
     (hq : IsBranch H q) (hfrom : IsTrackFrom H q b₁ b₂)
     (hb : b ∈ branchVertices H) {e : Sym2 W} (he : e ∈ trackEdges q) (hbe : b ∈ e) :
     b = b₁ ∨ b = b₂ := by
   classical
-  have hbq : b ∈ q := mem_of_mem_trackEdges he hbe
+  have hbq : b ∈ q := ends_mem_of_mem_trackEdges he hbe
   have hbnot : b ∉ interior q := fun hbin => hq.2.1 b hbin hb
   exact mem_ends_of_mem
     hfrom.2.1 hfrom.2.2 hbq hbnot
-
-/-- The unique edge of a two-vertex track joins its two vertices. -/
-private theorem trackEdges_of_length_two {q : List W} (h2 : q.length = 2) {e : Sym2 W}
-    (he : e ∈ trackEdges q) : e = s(q[0]'(by omega), q[1]'(by omega)) := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rw [h2] at hi
-  have : i = 0 := by omega
-  subst this
-  rfl
-
-/-- The first element of a list equals its `head?` value. -/
-private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
-    (h0 : 0 < l.length) : l[0]'h0 = a := by
-  cases l with
-  | nil => simp at h0
-  | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
 
 /-- If every edge of `X` is at `b`, only `b` can meet two edges of `X`. -/
 private theorem big_subset_of_incident (H : SimpleGraph W) (X : Set (Sym2 W))
@@ -109,8 +62,8 @@ private theorem big_subset_of_incident (H : SimpleGraph W) (X : Set (Sym2 W))
   by_contra hcb
   have hcb' : c ≠ b := by simpa using hcb
   obtain ⟨e, he, f, hf, hef⟩ := hc.2
-  have heq : e = s(c, b) := sym2_eq_of_mem_of_mem he.1.2 (hX he.2).2 hcb'
-  have hfq : f = s(c, b) := sym2_eq_of_mem_of_mem hf.1.2 (hX hf.2).2 hcb'
+  have heq : e = s(c, b) := eq_sym2_of_mem_mem hcb' he.1.2 (hX he.2).2
+  have hfq : f = s(c, b) := eq_sym2_of_mem_mem hcb' hf.1.2 (hX hf.2).2
   exact hef (heq.trans hfq.symm)
 
 /-- If every edge of `X` lies on one branch, no branch-vertex meets two edges of `X`. -/
@@ -121,8 +74,7 @@ private theorem big_subset_of_branch (H : SimpleGraph W) (X : Set (Sym2 W))
   obtain ⟨⟨-, hqnd, -⟩, hqint, -⟩ := hq
   intro c hc
   obtain ⟨e, he, f, hf, hef⟩ := hc.2
-  have hcint := mem_interior_of_two_edges hqnd hef
-    (hX he.2) (hX hf.2) he.1.2 hf.1.2
+  have hcint := mem_interior_of_two_edges hqnd (hX he.2) (hX hf.2) hef he.1.2 hf.1.2
   exact (hqint c hcint) hc.1
 
 /-- When `X` outside `q` equals the edges at `b₁` outside `q`, each edge of `X` is on `q` or at
@@ -160,19 +112,19 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
       c ∈ eoff ∧ eoff ∈ H.incidenceSet b₁ ∧ eoff ∉ trackEdges q := by
     rcases hecat with heB | heO <;> rcases hfcat with hfB | hfO
     · exact False.elim ((hqint c
-        (mem_interior_of_two_edges hqnd hef heB hfB he.1.2 hf.1.2)) hc.1)
+        (mem_interior_of_two_edges hqnd heB hfB hef he.1.2 hf.1.2)) hc.1)
     · exact ⟨e, f, heB, he.1.2, hf.2, hf.1.2, hfO.1, hfO.2⟩
     · exact ⟨f, e, hfB, hf.1.2, he.2, he.1.2, heO.1, heO.2⟩
     · have heq : e = s(c, b₁) :=
-        sym2_eq_of_mem_of_mem he.1.2 heO.1.2 hcb'
+        eq_sym2_of_mem_mem hcb' he.1.2 heO.1.2
       have hfq : f = s(c, b₁) :=
-        sym2_eq_of_mem_of_mem hf.1.2 hfO.1.2 hcb'
+        eq_sym2_of_mem_mem hcb' hf.1.2 hfO.1.2
       exact False.elim (hef (heq.trans hfq.symm))
   obtain ⟨eon, eoff, heon, hceon, heoffX, hceoff, heoff, heoffnot⟩ := honoff
   have hcend := branch_vertex_on_edge_is_end hq hfrom hc.1 heon hceon
   have hcb2 : c = b₂ := hcend.resolve_left hcb'
   have heoffEq : eoff = s(b₁, b₂) := by
-    apply sym2_eq_of_mem_of_mem heoff.2
+    apply eq_sym2_of_mem_mem _ heoff.2
     · rw [← hcb2]
       exact hceoff
     · intro h
@@ -192,7 +144,7 @@ private theorem big_subset_of_one_end [Finite W] (H : SimpleGraph W)
       simp only [pathLength] at hlen
       omega
     have heonEq := trackEdges_of_length_two hq2 heon
-    have h0 : q[0]'(by omega) = b₁ := head_getElem hfrom.2.1 (by omega)
+    have h0 : q[0]'(by omega) = b₁ := getElem_zero_of_head? hfrom.2.1 (by omega)
     have h1 : q[1]'(by omega) = b₂ := by
       have hl := getElem_last_of_getLast? hfrom.2.2 (by omega)
       exact (getElem_eq_of_index_eq q
@@ -256,29 +208,29 @@ private theorem big_subset_of_both_ends (H : SimpleGraph W) (hbip : H.IsBipartit
   have hadj1 : H.Adj c b₁ := by
     rcases heoff with he1 | he2
     · apply H.mem_edgeSet.mp
-      have heq := sym2_eq_of_mem_of_mem he.1.2 he1.2 hcne.1
+      have heq := eq_sym2_of_mem_mem hcne.1 he.1.2 he1.2
       rw [← heq]
       exact he.1.1
     · rcases hfoff with hf1 | hf2
       · apply H.mem_edgeSet.mp
-        have hfq := sym2_eq_of_mem_of_mem hf.1.2 hf1.2 hcne.1
+        have hfq := eq_sym2_of_mem_mem hcne.1 hf.1.2 hf1.2
         rw [← hfq]
         exact hf.1.1
-      · have heq := sym2_eq_of_mem_of_mem he.1.2 he2.2 hcne.2
-        have hfq := sym2_eq_of_mem_of_mem hf.1.2 hf2.2 hcne.2
+      · have heq := eq_sym2_of_mem_mem hcne.2 he.1.2 he2.2
+        have hfq := eq_sym2_of_mem_mem hcne.2 hf.1.2 hf2.2
         exact False.elim (hef (heq.trans hfq.symm))
   have hadj2 : H.Adj c b₂ := by
     rcases heoff with he1 | he2
     · rcases hfoff with hf1 | hf2
-      · have heq := sym2_eq_of_mem_of_mem he.1.2 he1.2 hcne.1
-        have hfq := sym2_eq_of_mem_of_mem hf.1.2 hf1.2 hcne.1
+      · have heq := eq_sym2_of_mem_mem hcne.1 he.1.2 he1.2
+        have hfq := eq_sym2_of_mem_mem hcne.1 hf.1.2 hf1.2
         exact False.elim (hef (heq.trans hfq.symm))
       · apply H.mem_edgeSet.mp
-        have hfq := sym2_eq_of_mem_of_mem hf.1.2 hf2.2 hcne.2
+        have hfq := eq_sym2_of_mem_mem hcne.2 hf.1.2 hf2.2
         rw [← hfq]
         exact hf.1.1
     · apply H.mem_edgeSet.mp
-      have heq := sym2_eq_of_mem_of_mem he.1.2 he2.2 hcne.2
+      have heq := eq_sym2_of_mem_mem hcne.2 he.1.2 he2.2
       rw [← heq]
       exact he.1.1
   have hkey : ∀ x y z : Bool, x ≠ y → x ≠ z → y = z := by decide

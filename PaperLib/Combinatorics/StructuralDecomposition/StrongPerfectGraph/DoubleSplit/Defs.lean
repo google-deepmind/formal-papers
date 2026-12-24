@@ -338,7 +338,7 @@ section Examples
 
 /-- A rung of `({x}, ∅, {y})` with `x ≠ y` has no interior vertex, so it is the edge `xy` and has
 odd length. -/
-private theorem odd_of_isSRung_singleton {W : Type*} {H : SimpleGraph W} {x y : W} (hxy : x ≠ y)
+theorem odd_of_isSRung_singleton {W : Type*} {H : SimpleGraph W} {x y : W} (hxy : x ≠ y)
     {p : List W} (hp : IsSRung H ({x}, ∅, {y}) p) : Odd (pathLength p) := by
   obtain ⟨a, b, ⟨-, ha, hb⟩, hax, hby, -, -, hint⟩ := hp
   rw [Set.mem_singleton_iff] at hax hby

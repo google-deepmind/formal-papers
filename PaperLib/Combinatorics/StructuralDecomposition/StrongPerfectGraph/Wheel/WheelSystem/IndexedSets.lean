@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
@@ -118,15 +119,6 @@ theorem A₀_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
     (hnc : ∀ v ∈ A₀, ¬ VertexComplete G v (wheelSystemX x i)) :
     A₀ ⊆ wheelSystemA G z A₀ x i :=
   subset_wheelSystemA ⟨subset_rfl, hframe.connectedSet, hframe.not_adj, hnc⟩
-
-/-- Reachability in an induced subgraph transfers to a larger induced subgraph. -/
-private theorem reachable_induce_mono {H : SimpleGraph V} {A B : Set V}
-    (hAB : A ⊆ B) {u v : V} (hu : u ∈ A) (hv : v ∈ A)
-    (hr : (H.induce A).Reachable ⟨u, hu⟩ ⟨v, hv⟩) :
-    (H.induce B).Reachable ⟨u, hAB hu⟩ ⟨v, hAB hv⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun w => ⟨w.val, hAB w.property⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
 
 /-- If `A₀` is nonempty, then `Aᵢ` is connected, since every set in the family contains `A₀`. -/
 theorem connectedSet_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}

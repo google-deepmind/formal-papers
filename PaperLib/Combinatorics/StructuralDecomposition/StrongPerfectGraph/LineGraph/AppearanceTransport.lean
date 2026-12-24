@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.NonlocalPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
@@ -275,15 +276,6 @@ theorem isAppearance_map {J : SimpleGraph U} {H : SimpleGraph α} {H' : SimpleGr
     (φ : H.lineGraph ≃g G.induce K) : IsAppearance G J H' K :=
   ⟨isBipartiteSubdivision_map ψ happ.isBipartiteSubdivision, ⟨(lineGraphIso ψ).symm.trans φ⟩⟩
 
-private theorem nondegenerate_map {J : SimpleGraph U} {H : SimpleGraph α} {H' : SimpleGraph β}
-    (ψ : H ≃g H') (h : NondegenerateAppearance J H) : NondegenerateAppearance J H' := by
-  intro hdeg
-  refine h ?_
-  rcases hdeg with ⟨hk4, hd⟩ | ⟨hnk4, hk33, ⟨iso⟩⟩
-  · exact Or.inl ⟨hk4,
-      degenerateK4Appearance_of_iso ψ.symm hd⟩
-  · exact Or.inr ⟨hnk4, hk33, ⟨ψ.trans iso⟩⟩
-
 end Appearance
 
 /-! ### The enlargement from a nonlocal attachment path, for `H` on any finite type
@@ -357,7 +349,7 @@ theorem exists_enlargement_of_nonlocal_attachment_path_of_finite [Finite U] [Fin
   · simpa using h₂
   · simpa using hno
   · intro hk4
-    exact nondegenerate_map ψ (hnd hk4)
+    exact nondegenerateAppearance_map ψ (hnd hk4)
 
 end Carveout
 
@@ -597,14 +589,6 @@ theorem phi_inj {G : SimpleGraph V} {H : SimpleGraph α} {K : Set V}
   have h1 : (⟨e, he⟩ : H.edgeSet) = ⟨f, hf⟩ := φ.injective (Subtype.ext h)
   exact congrArg Subtype.val h1
 
-private theorem reachable_of_subset (Γ : SimpleGraph V) {S S' : Set V} (hSS' : S ⊆ S')
-    (hS : ConnectedSet Γ S) {a b : V} (ha : a ∈ S) (hb : b ∈ S)
-    (ha' : a ∈ S') (hb' : b ∈ S') :
-    (Γ.induce S').Reachable ⟨a, ha'⟩ ⟨b, hb'⟩ :=
-  (hS ⟨a, ha⟩ ⟨b, hb⟩).map
-    ({ toFun := fun z => ⟨(z : V), hSS' z.property⟩, map_rel' := fun h => h } :
-      Γ.induce S →g Γ.induce S')
-
 /-- If `Y` is anticonnected and `v ≠ y₀` is a nonneighbour of some `y₀ ∈ Y`, then `Y ∪ {v}` is
 anticonnected. -/
 theorem anticonnected_union_singleton (Γ : SimpleGraph V) (Y : Set V)
@@ -616,7 +600,7 @@ theorem anticonnected_union_singleton (Γ : SimpleGraph V) (Y : Set V)
     rintro ⟨a, ha⟩
     have haM : a ∈ Y ∪ ({v} : Set V) := ha
     rcases ha with haY | hav
-    · exact reachable_of_subset Γᶜ hsub hY haY hy₀ _ hy₀'
+    · exact ConnectedSet.reachable_of_subset Γᶜ hsub hY haY hy₀ _ hy₀'
     · have hav' : a = v := hav
       refine SimpleGraph.Adj.reachable
         (show (Γᶜ.induce (Y ∪ ({v} : Set V))).Adj ⟨a, haM⟩ ⟨y₀, hy₀'⟩ from ?_)

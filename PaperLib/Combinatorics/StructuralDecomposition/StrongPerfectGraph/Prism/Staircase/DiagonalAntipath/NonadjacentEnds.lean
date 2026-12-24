@@ -12,7 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AdjoinCrossedPair
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.CrossedPairExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.CrossedPair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
@@ -45,12 +45,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-private theorem staircaseVertices_swap (A C B : Set V) (R : List V) :
-    staircaseVertices B C A R.reverse = staircaseVertices A C B R := by
-  ext z
-  simp only [staircaseVertices, Set.mem_union, Set.mem_ofPred_eq, List.mem_reverse]
-  tauto
-
 /-- A vertex is left-diagonal for a staircase if and only if it is right-diagonal for the staircase
 with the two ends exchanged. -/
 theorem leftDiagonal_swap
@@ -60,9 +54,9 @@ theorem leftDiagonal_swap
   classical
   constructor
   · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap], hc⟩
+    exact ⟨by rwa [staircaseVertices_swap_ends], hc⟩
   · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap] at hout, hc⟩
+    exact ⟨by rwa [staircaseVertices_swap_ends] at hout, hc⟩
 
 /-- A vertex is right-diagonal for a staircase if and only if it is left-diagonal for the staircase
 with the two ends exchanged. -/
@@ -73,9 +67,9 @@ theorem rightDiagonal_swap
   classical
   constructor
   · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap], hc⟩
+    exact ⟨by rwa [staircaseVertices_swap_ends], hc⟩
   · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap] at hout, hc⟩
+    exact ⟨by rwa [staircaseVertices_swap_ends] at hout, hc⟩
 
 /-- In the orientation where `qk` has an `A`-neighbour, the crossed pair enlarges the
 strongly maximal staircase. -/

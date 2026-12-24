@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.MinimalSegment
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -41,92 +42,6 @@ triangle on `z`, `y` and the hat, which is impossible.
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- The three vertices of a triangle are pairwise distinct. -/
-private theorem triangle_ne
-    {V : Type*} {G : SimpleGraph V} {b₁ b₂ b₃ : V}
-    (h : IsTriangle G ({b₁, b₂, b₃} : Set V)) :
-    b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₂ ≠ b₃ := by
-  have hpair : ∀ a b : V, ({a, b} : Set V).ncard ≤ 2 := by
-    intro a b
-    have hle := Set.ncard_insert_le a ({b} : Set V)
-    simpa using hle
-  have hcard := h.1
-  refine ⟨?_, ?_, ?_⟩ <;> intro he
-  · have hs : ({b₁, b₂, b₃} : Set V) = ({b₂, b₃} : Set V) := by
-      ext v
-      simp [he]
-    rw [hs] at hcard
-    exact (by have := hpair b₂ b₃; omega)
-  · have hs : ({b₁, b₂, b₃} : Set V) = ({b₂, b₃} : Set V) := by
-      ext v
-      simp [he]
-    rw [hs] at hcard
-    exact (by have := hpair b₂ b₃; omega)
-  · have hs : ({b₁, b₂, b₃} : Set V) = ({b₁, b₃} : Set V) := by
-      ext v
-      simp [he]
-    rw [hs] at hcard
-    exact (by have := hpair b₁ b₃; omega)
-
-/-- Two distinct vertices of a triangle have adjacent partners in any reflection. -/
-private theorem reflection_pair
-    {V : Type*} {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂ b₃ u v : V}
-    (h : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃)
-    (hu : u ∈ ({a₁, a₂, a₃} : Set V))
-    (hv : v ∈ ({a₁, a₂, a₃} : Set V)) (huv : u ≠ v) :
-    ∃ bu ∈ ({b₁, b₂, b₃} : Set V), ∃ bv ∈ ({b₁, b₂, b₃} : Set V),
-      G.Adj u bu ∧ G.Adj v bv ∧ G.Adj bu bv := by
-  obtain ⟨hA, hB, hdisj, hiff⟩ := h
-  obtain ⟨hb12, hb13, hb23⟩ := triangle_ne hB
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
-  rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
-  · exact absurd rfl huv
-  · exact ⟨b₁, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hb12⟩
-  · exact ⟨b₁, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hb13⟩
-  · exact ⟨b₂, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) hb12.symm⟩
-  · exact absurd rfl huv
-  · exact ⟨b₂, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hb23⟩
-  · exact ⟨b₃, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) hb13.symm⟩
-  · exact ⟨b₃, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hb23.symm⟩
-  · exact absurd rfl huv
-
-/-- A vertex anticomplete to a connected set of size at least two does not belong to it. -/
-private theorem notMem_of_connected_anticomplete_pair {V : Type*} {G : SimpleGraph V}
-    {A : Set V} {a b v : V} (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
-    (hvanti : VertexAnticomplete G v A) : v ∉ A := by
-  intro hvA
-  obtain ⟨c, hc, hcv⟩ : ∃ c ∈ A, c ≠ v := by
-    by_cases hva : v = a
-    · exact ⟨b, hb, by simpa [hva] using hab.symm⟩
-    · exact ⟨a, ha, fun hav => hva hav.symm⟩
-  obtain ⟨L, hL, hLmem⟩ := exists_isPathFrom_of_connected hAconn hvA hc
-  have hLtwo : 2 ≤ L.length := by
-    have hLpos := path_length_pos hL.1
-    by_contra hlt
-    obtain ⟨d, rfl⟩ := List.length_eq_one_iff.mp (by omega : L.length = 1)
-    exact hcv ((by simpa using hL.2.2 : d = c).symm.trans (by simpa using hL.2.1))
-  have hedge := path_adj_succ hL.1 (i := 0) (by omega)
-  rw [getElem_zero_of_head? hL.2.1 (by omega)] at hedge
-  exact hvanti _ (hLmem _ (List.getElem_mem (show 1 < L.length by omega))) hedge
 
 /-- Every vertex of `(A ∪ {v | v ∈ u}) ∪ {q}` has at most one neighbour in `{z, y, h}`. -/
 private theorem hat_catching_set_le_one_nbr {V : Type*} [Finite V] {G : SimpleGraph V}
@@ -328,7 +243,8 @@ theorem false_of_hat_on_least_hole
   rcases reflection_or_two_neighbours_of_catches G hG.1 K hKtri F hcatch with href | htwo
   · obtain ⟨a₁, a₂, a₃, b₁, b₂, b₃, hKeq, hbF, href⟩ := href
     obtain ⟨bz, hbz, by', hby, hzbz, hyby, hbzby⟩ :=
-      reflection_pair href (by rw [← hKeq]; simp [K]) (by rw [← hKeq]; simp [K]) hzy.ne
+      IsReflectionOfTriangle.exists_adj_pair href (by rw [← hKeq]; simp [K]) (by
+          rw [← hKeq]; simp [K]) hzy.ne
     have hbzq : bz = q := by
       rcases hbF hbz with (hfA | hfU) | hfq
       · exact (hzA bz hfA hzbz).elim

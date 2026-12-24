@@ -47,25 +47,6 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- A vertex anticomplete to a connected set of size at least two does not belong to it. -/
-private theorem notMem_of_connected_anticomplete_pair {V : Type*} {G : SimpleGraph V}
-    {A : Set V} {a b v : V} (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
-    (hvanti : VertexAnticomplete G v A) : v ∉ A := by
-  intro hvA
-  obtain ⟨c, hc, hcv⟩ : ∃ c ∈ A, c ≠ v := by
-    by_cases hav : a = v
-    · exact ⟨b, hb, fun hbv => hab (hav.trans hbv.symm)⟩
-    · exact ⟨a, ha, hav⟩
-  obtain ⟨P, hP, hPmem⟩ := exists_isPathFrom_of_connected hAconn hvA hc
-  have hPpos : 0 < P.length := path_length_pos hP.1
-  have hP2 : 2 ≤ P.length := by
-    by_contra hlt
-    obtain ⟨d, rfl⟩ := List.length_eq_one_iff.mp (by omega : P.length = 1)
-    exact hcv ((Option.some_injective _ hP.2.2).symm.trans (Option.some_injective _ hP.2.1))
-  have hadj := path_adj_succ hP.1 (i := 0) (by omega)
-  rw [getElem_zero_of_head? hP.2.1 hPpos] at hadj
-  exact hvanti _ (hPmem _ (List.getElem_mem (show 1 < P.length by omega))) hadj
-
 /-- Extending an antipath `L` from `u₁` to `q` with interior in `X` by `z` and `y` yields an
 antipath `z :: (L ++ [y])` of length at least four. -/
 private theorem extend_antipath_z_y {V : Type*} {G : SimpleGraph V}

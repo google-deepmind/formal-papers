@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.RungChoices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -40,21 +41,6 @@ one by changing the rungs one edge at a time, so every choice is broad.
 public section
 
 namespace PaperLib.PerfectGraph
-
-private theorem exists_mem_ne_pair {α : Type*} {t : Set α} (ht : 3 ≤ t.ncard) (a b : α) :
-    ∃ x ∈ t, x ≠ a ∧ x ≠ b := by
-  by_contra h
-  push Not at h
-  have hsub : t ⊆ ({a, b} : Set α) := by
-    intro x hx
-    by_cases hxa : x = a
-    · exact Or.inl hxa
-    · exact Or.inr (h x hx hxa)
-  have hcard : t.ncard ≤ ({a, b} : Set α).ncard :=
-    Set.ncard_le_ncard hsub (Set.toFinite _)
-  have hp : ({a, b} : Set α).ncard ≤ 2 := by
-    simpa using Set.ncard_insert_le a ({b} : Set α)
-  omega
 
 private theorem other_eq_of_edge_eq {α : Type*} {a b c : α} (hab : a ≠ b)
     (h : s(a, b) = s(a, c)) : b = c := by

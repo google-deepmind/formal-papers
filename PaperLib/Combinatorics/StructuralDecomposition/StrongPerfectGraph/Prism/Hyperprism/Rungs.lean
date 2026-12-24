@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -42,28 +43,6 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*} {G : SimpleGraph V} {A B C : Fin 3 → Set V}
 
 /-! ### `dropLast` and `tail` of a path -/
-
-/-- A vertex lies in the tail of a path from `u` exactly when it lies on the path and differs from
-`u`. -/
-theorem mem_tail_iff_of_pathFrom {p : List V} {u v : V} (h : IsPathFrom G p u v) {x : V} :
-    x ∈ p.tail ↔ (x ∈ p ∧ x ≠ u) := by
-  cases p with
-  | nil => exact absurd rfl h.1.1
-  | cons a t =>
-    have ha : a = u := Option.some.inj h.2.1
-    have hnd : (a :: t).Nodup := h.1.nodup
-    simp only [List.tail_cons]
-    constructor
-    · intro hx
-      refine ⟨List.mem_cons_of_mem _ hx, ?_⟩
-      intro hxu
-      have hxa : x = a := hxu.trans ha.symm
-      rw [hxa] at hx
-      exact (List.nodup_cons.mp hnd).1 hx
-    · rintro ⟨hx, hxu⟩
-      rcases List.mem_cons.mp hx with hxa | hx'
-      · exact absurd (hxa.trans ha) hxu
-      · exact hx'
 
 /-- Removing the last vertex of a path with at least two vertices gives a path. -/
 theorem isPathList_dropLast {p : List V} (h : IsPathList G p) (hlen : 2 ≤ p.length) :
@@ -114,25 +93,13 @@ private theorem rung_tail_connected (hH : IsHyperprism G A B C)
   exact connectedSet_setOf_mem_of_isPathList
     (isPathList_tail hpath.1 (rung_two_le_length hH hP))
 
-/-- A vertex of a rung without its last vertex lies on the rung. -/
-private theorem rung_mem_of_mem_dropLast (hP : IsRungFrom G A B C i P x y) {z : V}
-    (hz : z ∈ P.dropLast) : z ∈ P := by
-  obtain ⟨_, _, hpath, _⟩ := hP
-  exact ((mem_dropLast_iff_of_pathFrom hpath).mp hz).1
-
-/-- A vertex of a rung without its first vertex lies on the rung. -/
-private theorem rung_mem_of_mem_tail (hP : IsRungFrom G A B C i P x y) {z : V}
-    (hz : z ∈ P.tail) : z ∈ P := by
-  obtain ⟨_, _, hpath, _⟩ := hP
-  exact ((mem_tail_iff_of_pathFrom hpath).mp hz).1
-
 /-- The `A`-half of a rung misses `Bᵢ` altogether. -/
 private theorem rung_dropLast_notMem_B (hH : IsHyperprism G A B C)
     (hP : IsRungFrom G A B C i P x y) {z : V} (hz : z ∈ P.dropLast) : z ∉ B i := by
   have ⟨_, _, hpath, _⟩ := hP
   intro hzB
   exact ((mem_dropLast_iff_of_pathFrom hpath).mp hz).2
-    (rung_eq_B hH hP (rung_mem_of_mem_dropLast hP hz) hzB)
+    (rung_eq_B hH hP (List.mem_of_mem_dropLast hz) hzB)
 
 /-- The `B`-half of a rung misses `Aᵢ` altogether. -/
 private theorem rung_tail_notMem_A (hH : IsHyperprism G A B C)
@@ -140,7 +107,7 @@ private theorem rung_tail_notMem_A (hH : IsHyperprism G A B C)
   have ⟨_, _, hpath, _⟩ := hP
   intro hzA
   exact ((mem_tail_iff_of_pathFrom hpath).mp hz).2
-    (rung_eq_A hH hP (rung_mem_of_mem_tail hP hz) hzA)
+    (rung_eq_A hH hP (List.mem_of_mem_tail hz) hzA)
 
 /-- The `A`-end of a rung is not its last vertex. -/
 theorem mem_dropLast_A_end (hH : IsHyperprism G A B C)
@@ -190,16 +157,16 @@ theorem exists_rung_join (hH : IsHyperprism G A B C) {i : Fin 3} {P Q : List V}
     · exact Or.inl ⟨v, hv1, hv2⟩
     · exact Or.inr ⟨s, hs, t, ht, hadj⟩
   · rintro u (hu | hu)
-    · exact rung_mem_S hP u (rung_mem_of_mem_dropLast hP hu)
-    · exact rung_mem_S hQ u (rung_mem_of_mem_tail hQ hu)
+    · exact rung_mem_S hP u (List.mem_of_mem_dropLast hu)
+    · exact rung_mem_S hQ u (List.mem_of_mem_tail hu)
   · exact Or.inl (mem_dropLast_A_end hH hP)
   · exact Or.inr (mem_tail_B_end hH hQ)
   · rintro u (hu | hu) huA
-    · exact rung_eq_A hH hP (rung_mem_of_mem_dropLast hP hu) huA
+    · exact rung_eq_A hH hP (List.mem_of_mem_dropLast hu) huA
     · exact absurd huA (rung_tail_notMem_A hH hQ hu)
   · rintro u (hu | hu) huB
     · exact absurd huB (rung_dropLast_notMem_B hH hP hu)
-    · exact rung_eq_B hH hQ (rung_mem_of_mem_tail hQ hu) huB
+    · exact rung_eq_B hH hQ (List.mem_of_mem_tail hu) huB
 
 /-- If two `i`-rungs share an interior vertex, then there is an `i`-rung from the `A`-end of the
 first to the `B`-end of the second. -/

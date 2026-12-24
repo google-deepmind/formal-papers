@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.BranchOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.OneVertexCase.FirstSubcase
@@ -152,7 +153,7 @@ theorem exists_attachments_iff_mem_N_of_first_subcase [Finite U] [Finite W]
     branch_ends_dictionary
       G J hJ S N hSN H Rchoice hForms phi Nc hNc iota E hrange hincident hEphi
       b1 b2 q Rline r1 r2 hb1 hb2 hq hqfrom hRimage hr1 hr2
-  have hbne : b1 ≠ b2 := branch_ends_ne G J hJ S N H Rchoice hForms b1 b2 q hq hqfrom
+  have hbne : b1 ≠ b2 := branch_ends_ne hJ hForms.2.isBipartiteSubdivision.1 hq hqfrom
   have ha1ne2 : a1 ≠ a2 := fun h => hbne (by rw [← ha1, ← ha2, h])
   have hr1S : r1 ∈ S a1 a2 := hRlineS r1 (hr1.symm.subset rfl).2
   have hp1P : p1 ∈ P := List.mem_of_mem_head? hP.head?_eq

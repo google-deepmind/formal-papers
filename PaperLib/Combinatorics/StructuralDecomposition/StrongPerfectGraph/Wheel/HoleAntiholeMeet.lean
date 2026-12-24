@@ -46,40 +46,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-! ### Cyclic index arithmetic -/
-
-/-- Compute `(i + 1) % n` by case split on whether `i + 1 = n`. -/
-private theorem succ_mod_eq_ite {n i : ℕ} (hi : i < n) :
-    (i + 1) % n = if i + 1 = n then 0 else i + 1 := by
-  by_cases h : i + 1 = n
-  · simp [h]
-  · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-
-/-- A cycle of length at least four has no triangle: three indices below `n` cannot be pairwise
-cyclically consecutive. -/
-private theorem no_triangle_index_arith {n i j k : ℕ} (h4 : 4 ≤ n) (hi : i < n) (hj : j < n)
-    (hk : k < n)
-    (e1 : j = (i + 1) % n ∨ i = (j + 1) % n)
-    (e2 : k = (j + 1) % n ∨ j = (k + 1) % n)
-    (e3 : k = (i + 1) % n ∨ i = (k + 1) % n) : False := by
-  rw [succ_mod_eq_ite hi, succ_mod_eq_ite hj] at e1
-  rw [succ_mod_eq_ite hj, succ_mod_eq_ite hk] at e2
-  rw [succ_mod_eq_ite hi, succ_mod_eq_ite hk] at e3
-  split_ifs at e1 e2 e3 <;> omega
-
-/-- Three vertices of a hole are never pairwise adjacent. -/
-private theorem hole_no_triangle {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
-    {x y z : V} (hx : x ∈ C) (hy : y ∈ C) (hz : z ∈ C)
-    (hxy : G.Adj x y) (hyz : G.Adj y z) (hxz : G.Adj x z) : False := by
-  obtain ⟨i, hi, hix⟩ := List.getElem_of_mem hx
-  obtain ⟨j, hj, hjy⟩ := List.getElem_of_mem hy
-  obtain ⟨k, hk, hkz⟩ := List.getElem_of_mem hz
-  subst hix; subst hjy; subst hkz
-  exact no_triangle_index_arith hC.1 hi hj hk
-    ((hC.adj_iff hi hj).mp hxy)
-    ((hC.adj_iff hj hk).mp hyz)
-    ((hC.adj_iff hi hk).mp hxz)
-
 /-! ### Rotating an adjacent pair to the front -/
 
 /-- Two adjacent vertices of a hole can be rotated to positions `0` and `1` (in one of

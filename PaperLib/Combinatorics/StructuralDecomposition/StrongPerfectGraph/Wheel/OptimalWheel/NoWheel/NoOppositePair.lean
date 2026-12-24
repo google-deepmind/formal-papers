@@ -46,7 +46,7 @@ open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 
 /-- Every vertex of a consecutive triple on a rotation of `C` belongs to `C`. -/
-private theorem mem_rim_of_block {C : List V} {a b c : V}
+theorem mem_rim_of_block {C : List V} {a b c : V}
     (hblock : ∃ k : ℕ, [a, b, c] <+: C.rotate k ∨ [c, b, a] <+: C.rotate k) :
     a ∈ C ∧ b ∈ C ∧ c ∈ C := by
   obtain ⟨k, h | h⟩ := hblock

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -40,12 +41,6 @@ variable {V : Type*} {G : SimpleGraph V} {C : List V} {Y : Set V}
 
 /-! ### Edges versus positions -/
 
-/-- Two cyclically consecutive positions of a hole carry adjacent vertices. -/
-theorem adj_of_succ_pos (hC : IsHoleList G C) (hn : 0 < C.length) (m : ℕ) :
-    G.Adj (C[m % C.length]'(Nat.mod_lt _ hn)) (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
-  refine (hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)).mpr (Or.inl ?_)
-  rw [Nat.mod_add_mod]
-
 /-- The `m`-th cyclic edge of a hole is `Y`-complete exactly when the positions `m` and `m + 1` are
 both `Y`-complete. -/
 theorem cycEdge_iff (hC : IsHoleList G C) {m : ℕ} :
@@ -66,12 +61,16 @@ theorem cycEdge_iff (hC : IsHoleList G C) {m : ℕ} :
     exact adj_of_succ_pos hC hn m
 
 /-- A `Y`-complete edge gives a `Y`-complete vertex at its first end. -/
-theorem cycVert_of_cycEdge (hC : IsHoleList G C) {m : ℕ} (h : CycEdge G Y C m) :
-    CycVert G Y C m := ((cycEdge_iff hC).mp h).1
+theorem cycVert_of_cycEdge {m : ℕ} (h : CycEdge G Y C m) :
+    CycVert G Y C m := by
+  obtain ⟨u, v, hu, -, -, huY, -⟩ := h
+  exact ⟨u, hu, huY⟩
 
 /-- A `Y`-complete edge gives a `Y`-complete vertex at its second end. -/
-theorem cycVert_succ_of_cycEdge (hC : IsHoleList G C) {m : ℕ} (h : CycEdge G Y C m) :
-    CycVert G Y C (m + 1) := ((cycEdge_iff hC).mp h).2
+theorem cycVert_succ_of_cycEdge {m : ℕ} (h : CycEdge G Y C m) :
+    CycVert G Y C (m + 1) := by
+  obtain ⟨u, v, -, hv, -, -, hvY⟩ := h
+  exact ⟨v, hv, hvY⟩
 
 /-! ### The parity of a maximal run -/
 
@@ -128,8 +127,8 @@ theorem cycEdge_of_run (hC : IsHoleList G C) {k L : ℕ}
 
 /-- Conversely, the position just past the end of a maximal run carries no `Y`-complete
 edge, and neither does the position just before its start. -/
-theorem not_cycEdge_at_run_end (hC : IsHoleList G C) {k L : ℕ}
+theorem not_cycEdge_at_run_end {k L : ℕ}
     (hnext : ¬ CycVert G Y C (k + L)) : ¬ CycEdge G Y C (k + L) :=
-  fun h => hnext (cycVert_of_cycEdge hC h)
+  fun h => hnext (cycVert_of_cycEdge h)
 
 end PaperLib.PerfectGraph

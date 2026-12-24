@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.OptimalCounterexample
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteComponents
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -28,7 +29,6 @@ vertices of `X` force `X ∩ Y = ∅` and a unique vertex of `X` with a nonneigh
 
 ## Main definitions
 
-* `completePathEdges`: the complete edges on a path
 * `TwoDeletableOutcome`: the conclusion for two deletable vertices
 * `AntipathBlocks`: the antipath through `X` and then `Y`
 * `FirstMissContext`: the first vertex of `Y` missed by `p₁`
@@ -58,11 +58,6 @@ variable {V : Type*}
 /-- A vertex has a nonneighbour in a set. -/
 private def HasNonneighborIn (G : SimpleGraph V) (v : V) (Y : Set V) : Prop :=
   ∃ y ∈ Y, ¬ G.Adj v y
-
-/-- The set of complete edges counted on a path list. -/
-@[expose] def completePathEdges (G : SimpleGraph V) (X : Set V) (p : List V) : Set (Sym2 V) :=
-  {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p,
-    e = s(u, v) ∧ EdgeComplete G X u v}
 
 /-- For any two distinct `x₁, x₂ ∈ X` such that `X \ {xᵢ}` is anticonnected for both, `X` and `Y`
 are disjoint and one of `x₁, x₂` is the only vertex of `X` with a nonneighbour in `Y`. -/
@@ -179,10 +174,10 @@ private theorem odd_edges_after_delete [Finite V]
     (hopt : IsOptimalCounterexample c) (x : V) (hxX : x ∈ c.X)
     (hdel : AnticonnectedSet G (c.X \ {x}))
     (hunion : AnticonnectedSet G ((c.X \ {x}) ∪ c.Y)) :
-    Odd (completePathEdges G (c.X \ {x}) c.core.p).ncard := by
+    Odd (listCompleteEdges G (c.X \ {x}) c.core.p).ncard := by
   classical
   by_contra hnotOdd
-  have heven : Even (completePathEdges G (c.X \ {x}) c.core.p).ncard :=
+  have heven : Even (listCompleteEdges G (c.X \ {x}) c.core.p).ncard :=
     Nat.not_odd_iff_even.mp hnotOdd
   let dcore : EvenEdgePathConfig G (c.X \ {x}) c.Y z :=
     { p := c.core.p
@@ -197,7 +192,7 @@ private theorem odd_edges_after_delete [Finite V]
       vertexComplete_Y_iff := c.core.vertexComplete_Y_iff
       z_notMem := c.core.z_notMem
       vertexAnticomplete_z := c.core.vertexAnticomplete_z
-      even_ncard := by simpa [completePathEdges] using heven }
+      even_ncard := by simpa [listCompleteEdges] using heven }
   let d : EvenEdgeCounterexample G z :=
     { X := c.X \ {x}
       Y := c.Y
@@ -245,8 +240,8 @@ private theorem disjoint_and_unique_nonneighbor_of_two_deletable [Finite V]
     (hdel₂ : AnticonnectedSet G (c.X \ {x₂}))
     (hunion₁ : AnticonnectedSet G ((c.X \ {x₁}) ∪ c.Y))
     (hunion₂ : AnticonnectedSet G ((c.X \ {x₂}) ∪ c.Y))
-    (hodd₁ : Odd (completePathEdges G (c.X \ {x₁}) c.core.p).ncard)
-    (hodd₂ : Odd (completePathEdges G (c.X \ {x₂}) c.core.p).ncard) :
+    (hodd₁ : Odd (listCompleteEdges G (c.X \ {x₁}) c.core.p).ncard)
+    (hodd₂ : Odd (listCompleteEdges G (c.X \ {x₂}) c.core.p).ncard) :
     Disjoint c.X c.Y ∧
       ((∀ x ∈ c.X, (HasNonneighborIn G x c.Y ↔ x = x₁)) ∨
        (∀ x ∈ c.X, (HasNonneighborIn G x c.Y ↔ x = x₂))) := by
@@ -402,7 +397,7 @@ to `d` has an even number of `W`-complete edges. -/
   ∀ a d (had : a < d) (hd : d < c.core.p.length),
     G.Adj b.x₁ (c.core.p[a]'(lt_trans had hd)) →
     G.Adj b.x₁ (c.core.p[d]'hd) →
-    Even (completePathEdges G (firstMissSet b t)
+    Even (listCompleteEdges G (firstMissSet b t)
       ((c.core.p.drop a).take (d - a + 1))).ncard
 
 /-- Let `G` be in `F₇`, and let `c` be an optimal counterexample to the odd edge count theorem, with

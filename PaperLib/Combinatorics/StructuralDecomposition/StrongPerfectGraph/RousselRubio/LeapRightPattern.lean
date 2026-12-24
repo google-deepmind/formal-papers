@@ -38,12 +38,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Equal list indices give equal elements. -/
-private theorem getElem_eq_of_eq {W : Type*} {l : List W} {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) (hij : i = j) : l[i]'hi = l[j]'hj := by
-  subst j
-  rfl
-
 /-- A vertex in the five-vertex window of `p` around `s` lies in the mirrored window of
 `p.reverse`. -/
 private theorem mem_reverse_window {p : List V} {s : ℕ}
@@ -58,7 +52,7 @@ private theorem mem_reverse_window {p : List V} {s : ℕ}
   have hkr : p.length - 1 - k < p.reverse.length := by omega
   have hprkr : p.reverse[p.length - 1 - k]'hkr = z := by
     simp only [List.getElem_reverse]
-    exact (getElem_eq_of_eq _ _ (by omega)).trans hkz
+    exact (getElem_eq_of_index_eq _ (by omega) _ _).trans hkz
   have hzrevSlice :
       z ∈ (p.reverse.drop (p.length - s - 3)).take (p.length - s + 1 - (p.length - s - 3) + 1) :=
     (mem_slice_iff p.reverse (by omega) (by omega)).2
@@ -93,9 +87,11 @@ theorem leap_right_nonedges [Finite V]
   have ht2 : 2 ≤ t := by dsimp only [t]; omega
   have htle : t ≤ m - 2 := by dsimp only [t]; omega
   have hpr_tm1 : pr[t - 1]'(by omega) = p[s]'(by omega) := by
-    simp only [pr, List.getElem_reverse]; exact getElem_eq_of_eq _ _ (by dsimp only [t]; omega)
+    simp only [pr, List.getElem_reverse]
+    exact getElem_eq_of_index_eq _ (by dsimp only [t]; omega) _ _
   have hpr_t : pr[t]'(by omega) = p[s - 1]'(by omega) := by
-    simp only [pr, List.getElem_reverse]; exact getElem_eq_of_eq _ _ (by dsimp only [t]; omega)
+    simp only [pr, List.getElem_reverse]
+    exact getElem_eq_of_index_eq _ (by dsimp only [t]; omega) _ _
   have htake : pr.take (t - 1) = (p.drop (s + 1)).reverse := by
     simp only [pr, List.take_reverse]; congr 2; dsimp only [t]; omega
   have hdrop : pr.drop (t + 1) = (p.take (s - 1)).reverse := by
@@ -124,11 +120,12 @@ theorem leap_right_nonedges [Finite V]
     ht2 htle hqrlen hn2 hnodd hQ' hqleft' hqright' x hx' w hw' (fun hadj => hwx hadj.symm) hW'
   have hsright : s ≤ m - 3 := by dsimp only [t] at ht3; omega
   have hpr_tm2 : pr[t - 2]'(by omega) = p[s + 1]'(by omega) := by
-    simp only [pr, List.getElem_reverse]; exact getElem_eq_of_eq _ _ (by dsimp only [t]; omega)
+    simp only [pr, List.getElem_reverse]
+    exact getElem_eq_of_index_eq _ (by dsimp only [t]; omega) _ _
   have hqr_last : qr[n - 1]'(by omega) = q[0]'(by omega) := by
-    simp only [qr, List.getElem_reverse]; exact getElem_eq_of_eq _ _ (by omega)
+    simp only [qr, List.getElem_reverse]; exact getElem_eq_of_index_eq _ (by omega) _ _
   have hqr_zero : qr[0]'(by omega) = q[n - 1]'(by omega) := by
-    simp only [qr, List.getElem_reverse]; exact getElem_eq_of_eq _ _ (by omega)
+    simp only [qr, List.getElem_reverse]; exact getElem_eq_of_index_eq _ (by omega) _ _
   refine ⟨hsright, fun z hz y hy => ?_⟩
   have hzrev : z ∈ (pr.drop (t - 3)).take 5 := by
     have hwin := mem_reverse_window hs1 (by omega) hz

@@ -78,15 +78,6 @@ private theorem exists_minimal_nonlocal [Finite V] (G : SimpleGraph V) (a b : Fi
   exact ⟨F₀, hF₀.1, hF₀.2.1, hF₀.2.2, fun F₁ h1 h2 h3 =>
     Set.eq_of_subset_of_ncard_le h1 (hmin F₁ ⟨h1.trans hF₀.1, h2, h3⟩) (Set.toFinite _)⟩
 
-private theorem concl_swap_rev (G : SimpleGraph V) (a b : Fin 3 → V) (R : Fin 3 → List V)
-    (K : Set V) (f : List V) (f₁ fn : V)
-    (h : PrismPathOutcome G b a (fun i => (R i).reverse) K f f₁ fn) :
-    PrismPathOutcome G a b R K f f₁ fn := by
-  obtain ⟨a', b', R', σ, hR', hab, hcase⟩ := h
-  subst hR'
-  exact ⟨a', b', fun i => R (σ i), σ, rfl, hab.symm, by
-    simpa only [List.mem_reverse] using hcase⟩
-
 /-! ### Relabelled attachment cases -/
 
 private theorem case_two_fwd (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
@@ -119,7 +110,7 @@ private theorem case_two_swap (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 
     (hX2 : attachments G (F \ {fn}) K ⊆ {v : V | v ∈ R (σ 0)}) :
     PrismPathOutcome G a b R K f.reverse fn f₁ := by
   classical
-  refine concl_swap_rev G a b R K f.reverse fn f₁ ?_
+  refine PrismPathOutcome.of_swap_reverse G a b R K f.reverse fn f₁ ?_
   refine case_two_fwd G hG b a (fun i => (R i).reverse) K F f f₁ fn σ
     (formPrism_swap hprism) ?_ hFK hf hfF hn
     (fun w hw h => hFmaj w hw (majorForPrism_swap.mp h))
@@ -128,21 +119,6 @@ private theorem case_two_swap (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 
   · intro z hz
     have h := hX2 hz
     simpa only [Set.mem_ofPred_eq, List.mem_reverse] using h
-
-private theorem case_three_fwd (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
-    (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V)
-    (hprism : FormPrism G a b (R 0) (R 1) (R 2))
-    (hK : K = {v : V | v ∈ R 0} ∪ {v : V | v ∈ R 1} ∪ {v : V | v ∈ R 2})
-    (hFK : F ⊆ Kᶜ) (hf : IsPathFrom G f f₁ fn) (hfF : F = {x : V | x ∈ f})
-    (hn : 2 ≤ f.length)
-    (hFloc : ¬ LocalForPrism a b (R 0) (R 1) (R 2) (attachments G F K))
-    (hX1 : attachments G (F \ {f₁}) K ⊆ ({a 0, a 1, a 2} : Set V))
-    (hX2 : attachments G (F \ {fn}) K ⊆ ({b 0, b 1, b 2} : Set V)) :
-    PrismPathOutcome G a b R K f f₁ fn ∨
-      PrismPathOutcome G a b R K f.reverse fn f₁ :=
-  open scoped Classical in
-  prismPathOutcome_or_reverse_of_two_triangles G hG a b R K F f f₁ fn hprism hK hFK hf hfF hn
-      hFloc hX1 hX2
 
 private theorem case_three_swap (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V)
@@ -159,11 +135,11 @@ private theorem case_three_swap (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 
   have hKr : K = {v : V | v ∈ (R 0).reverse} ∪ {v : V | v ∈ (R 1).reverse} ∪
       {v : V | v ∈ (R 2).reverse} := by
     rw [hK]; exact (prismVertices_reverse (R 0) (R 1) (R 2)).symm
-  rcases case_three_fwd G hG b a (fun i => (R i).reverse) K F f f₁ fn
+  rcases prismPathOutcome_or_reverse_of_two_triangles G hG b a (fun i => (R i).reverse) K F f f₁ fn
     (formPrism_swap hprism) hKr hFK hf hfF hn
     (fun h => hFloc (localForPrism_swap.mp h)) hX1 hX2 with h | h
-  · exact Or.inl (concl_swap_rev G a b R K f f₁ fn h)
-  · exact Or.inr (concl_swap_rev G a b R K f.reverse fn f₁ h)
+  · exact Or.inl (PrismPathOutcome.of_swap_reverse G a b R K f f₁ fn h)
+  · exact Or.inr (PrismPathOutcome.of_swap_reverse G a b R K f.reverse fn f₁ h)
 
 private theorem case_endgame (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
     (R : Fin 3 → List V) (K F : Set V) (f : List V) (f₁ fn : V) (σ : Equiv.Perm (Fin 3))
@@ -275,7 +251,8 @@ private theorem step (G : SimpleGraph V) (hG : IsBerge G) (a b : Fin 3 → V)
         hfF hn hFmaj hFloc q1 ?_)
       · rw [show (Equiv.swap (0 : Fin 3) 2) 0 = 2 from by decide]; exact q2
     · exact (contra _ q1 q2 (Or.inr (Or.inr (Or.inr (Or.inl subset_rfl))))).elim
-    · exact case_three_fwd G hG a b R K F f f₁ fn hprism hK hFK hf hfF hn hFloc q1 q2
+    · exact prismPathOutcome_or_reverse_of_two_triangles G hG a b R K F f f₁ fn hprism hK hFK hf
+        hfF hn hFloc q1 q2
   · -- X₁ ⊆ B
     rcases h2 with q2 | q2 | q2 | q2 | q2
     · exact Or.inr (case_two_swap G hG a b R K F f f₁ fn (Equiv.refl (Fin 3)) hprism hK hFK hf

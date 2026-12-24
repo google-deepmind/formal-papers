@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -44,16 +45,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-private theorem path_length_two_of_ne {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (hab : a ≠ b) : 2 ≤ P.length := by
-  have hpos : 0 < P.length := path_length_pos hP.1
-  by_contra h
-  have hone : P.length = 1 := by omega
-  obtain ⟨z, rfl⟩ := List.length_eq_one_iff.mp hone
-  have hza : z = a := Option.some.inj hP.2.1
-  have hzb : z = b := Option.some.inj hP.2.2
-  exact hab (hza.symm.trans hzb)
 
 /-- Appending `v` to `P` gives an induced path from `a` to `v` whose interior lies in `P.tail`. -/
 private theorem extended_banister_path
@@ -247,7 +238,7 @@ private theorem eq_left_end_of_adj_on_banister
     intro q hq
     have hqi := (mem_interior_iff_of_pathFrom hQ.isPathFrom).1 (hMintQ q hq)
     exact (mem_dropLast_iff_of_pathFrom hQ.isPathFrom).2 ⟨hqi.1, hqi.2.2⟩
-  have hMlen2 : 2 ≤ M.length := path_length_two_of_ne hM hab
+  have hMlen2 : 2 ≤ M.length := two_le_length_of_ends_ne hM hab
   have hMlen3 : 3 ≤ M.length := by
     by_contra hlt
     have htwo : M.length = 2 := by omega
@@ -262,7 +253,7 @@ private theorem eq_left_end_of_adj_on_banister
   obtain ⟨c, U, d, hU, ha₁U⟩ := hS.exists_rung a₁ (Or.inl (Or.inl ha₁))
   have hc : c = a₁ := (hU.eq_left a₁ ha₁U ha₁).symm
   subst c
-  have hUlen : 2 ≤ U.length := path_length_two_of_ne hU.isPathFrom (fun ha₁d =>
+  have hUlen : 2 ≤ U.length := two_le_length_of_ends_ne hU.isPathFrom (fun ha₁d =>
     Set.disjoint_left.mp hS.disjoint.1 ha₁ (ha₁d ▸ hU.right_mem))
   obtain ⟨hP₃, hP₃int⟩ := path_via_rung hP hQ hU hav hab
   have hP₃len : 3 ≤ (a :: (U ++ [v])).length := by
@@ -308,9 +299,9 @@ theorem left_end_sees_exactly_left_end
   obtain ⟨a₁, ha₁⟩ := hS.nonempty.1
   have hab : a ≠ v := fun hav' =>
     hQ.isRightStar.anticomplete a₁ (Or.inl ha₁) (hav' ▸ hP.isLeftStar.complete a₁ ha₁)
-  have hPlen : 2 ≤ P.length := path_length_two_of_ne hP.isPathFrom (fun hab' =>
+  have hPlen : 2 ≤ P.length := two_le_length_of_ends_ne hP.isPathFrom (fun hab' =>
     hP.isRightStar.anticomplete a₁ (Or.inl ha₁) (hab' ▸ hP.isLeftStar.complete a₁ ha₁))
-  have hQlen : 2 ≤ Q.length := path_length_two_of_ne hQ.isPathFrom (fun hrv =>
+  have hQlen : 2 ≤ Q.length := two_le_length_of_ends_ne hQ.isPathFrom (fun hrv =>
     hQ.isRightStar.anticomplete a₁ (Or.inl ha₁) (hrv ▸ hQ.isLeftStar.complete a₁ ha₁))
   obtain ⟨hP₁, hP₁int⟩ := extended_banister_path hP hQ hvonly hdisj
   have hsome : ∃ z ∈ Q, G.Adj a z :=

@@ -12,6 +12,8 @@ public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -21,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantOutsideLineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.EndCliquesNearlyComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.PrismThroughBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -59,21 +60,6 @@ private theorem all_other_mem_of_subsingleton_diff {V : Type*} {N X : Set V} {a 
   by_contra hxX
   have hxa : x = a := hsub ⟨hx.1, hxX⟩ ⟨haN, haX⟩
   exact hx.2 (by simpa using hxa)
-
-/-- A set of cardinality at least three contains an element distinct from two given elements. -/
-private theorem exists_mem_ne_two {V : Type*} [Finite V] (N : Set V)
-    (hcard : 3 ≤ N.ncard) (a b : V) : ∃ x ∈ N, x ≠ a ∧ x ≠ b := by
-  classical
-  by_contra hno
-  push Not at hno
-  have hsub : N ⊆ ({a, b} : Set V) := by
-    intro x hx
-    by_cases hxa : x = a
-    · exact Or.inl hxa
-    · exact Or.inr (hno x hx hxa)
-  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
-  have hp : ({a, b} : Set V).ncard ≤ 2 := (Set.ncard_insert_le a {b}).trans (by simp)
-  omega
 
 /-- No `Y`-complete vertex can miss the interior of an odd path between `Y`-complete ends whose
 interior has no `Y`-complete vertex. -/
@@ -414,7 +400,7 @@ private theorem nset_diff_subset_of_separation_left {V U W : Type*} [Finite V]
       all_other_mem_of_subsingleton_diff hmiss₁ hn₁.1 hn₁X
   have hr₁X : r₁ ∈ X := hrest₁ ⟨hs₁N, by simpa using hn₁r₁.symm⟩
   obtain ⟨n₁', hn₁'N, hn₁'r₁, hn₁'n₁⟩ :=
-    exists_mem_ne_two (vertexStar G H K φ d₁) (three_le_nset_ncard G H K φ d₁ hd₁b) r₁ n₁
+    exists_mem_ne_pair (three_le_nset_ncard G H K φ d₁ hd₁b) r₁ n₁
   have hn₁'X : n₁' ∈ X := hrest₁ ⟨hn₁'N, by simpa using hn₁'n₁⟩
   obtain ⟨b₁, _, _, _, R, hb₁N, -, hform, -, -, hReven, -, -, hRlen, -, -, hRK⟩ :=
     hprisms n₁ n₁' hn₁.1 hn₁'N hn₁r₁ hn₁'r₁ hn₁'n₁.symm
@@ -429,7 +415,7 @@ private theorem nset_diff_subset_of_separation_left {V U W : Type*} [Finite V]
       exact ⟨n₂, hn₂N, fun h => hn₂X (h ▸ hr₂X),
         all_other_mem_of_subsingleton_diff hmiss₂ hn₂N hn₂X⟩
   obtain ⟨n₂', hn₂'N, hn₂'r₂, hn₂'n₂⟩ :=
-    exists_mem_ne_two (vertexStar G H K φ d₂) (three_le_nset_ncard G H K φ d₂ hd₂b) r₂ n₂
+    exists_mem_ne_pair (three_le_nset_ncard G H K φ d₂ hd₂b) r₂ n₂
   have hn₂'X : n₂' ∈ X := hrest₂ ⟨hn₂'N, by simpa using hn₂'n₂⟩
   obtain ⟨p, hp', hpe, hplen, hpK, hpint, hpstart, hpend⟩ :=
     even_rung_path_between_non_rung_ends G J hJ H K φ happ.isBipartiteSubdivision.1 col D d₁ d₂
@@ -437,21 +423,6 @@ private theorem nset_diff_subset_of_separation_left {V U W : Type*} [Finite V]
       hn₂'r₂
   exact alternate_rung_contradiction G hG H K φ Y X hYanti hYK hX hX₂ hn₁X hn₂'X hr₁X hr₂X hp'
     hpe hplen hpK hpint hpstart hpend
-
-/-- Reversing a branch produces a branch. -/
-private theorem isBranch_reverse {W : Type*} {H : SimpleGraph W} {q : List W}
-    (hq : IsBranch H q) : IsBranch H q.reverse := by
-  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
-  · intro v hv
-    exact hq.2.1 v (mem_interior_reverse.mp hv)
-  · intro q' hq' hq'int hsub hverts
-    have hsub' : trackEdges q ⊆ trackEdges q' := by
-      simpa [trackEdges_reverse] using hsub
-    have hverts' : ∀ v ∈ q, v ∈ q' := by
-      intro v hv
-      exact hverts v (by simpa using hv)
-    have heq := hq.2.2 q' hq' hq'int hsub' hverts'
-    simpa [trackEdges_reverse] using heq
 
 /-- Both end cliques minus their rung ends lie in `X₁` when `X` meets `K` only inside the two end
 cliques. -/
@@ -478,7 +449,7 @@ private theorem nset_diff_subset_of_separation {V U W : Type*} [Finite V]
   classical
   refine ⟨nset_diff_subset_of_separation_left G hG J hJ H K φ happ B c₁ c₂ hbranch hfrom hodd hlen
     Y hYanti hYdom X X₁ Rset r₁ r₂ hX hRset hX₁ hr₁ hr₂ hX₂, ?_⟩
-  have hbranchRev : IsBranch H B.reverse := isBranch_reverse hbranch
+  have hbranchRev : IsBranch H B.reverse := IsBranch.reverse hbranch
   have hfromRev : IsTrackFrom H B.reverse c₂ c₁ :=
     isTrackFrom_reverse hfrom
   have hoddRev : Odd (pathLength B.reverse) := by

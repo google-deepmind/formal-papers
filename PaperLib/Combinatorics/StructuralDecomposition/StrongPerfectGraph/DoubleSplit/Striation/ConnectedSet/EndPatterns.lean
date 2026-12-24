@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import Mathlib.Tactic.TypeStar
@@ -41,18 +42,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- If `l'` is `l` or its reverse, then a vertex lies on `l'` exactly when it lies on `l`. -/
-theorem mem_iff_mem_of_eq_or_reverse {l l' : List V} (h : l' = l ∨ l' = l.reverse) (v : V) :
-    v ∈ l' ↔ v ∈ l := by
-  rcases h with rfl | rfl
-  · exact Iff.rfl
-  · exact List.mem_reverse
-
-/-- The two ends of a path are determined by the list. -/
-theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : V}
-    (h : IsPathFrom G p a b) (h' : IsPathFrom G p c d) : a = c ∧ b = d :=
-  ⟨Option.some.inj (h.2.1.symm.trans h'.2.1), Option.some.inj (h.2.2.symm.trans h'.2.2)⟩
 
 /-- Suppose the only edges between the path `P` and the vertices `c ≠ c'` are `ac` and `a'c'`. Then
 no vertex of `P` other than `a` is adjacent to `c`. -/

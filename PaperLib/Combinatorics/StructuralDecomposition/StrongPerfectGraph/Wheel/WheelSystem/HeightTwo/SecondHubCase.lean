@@ -106,7 +106,8 @@ theorem third_term_complete_or_rim_path [Finite V] (G : SimpleGraph V) (hG : InF
       · exact hcon0.1 w ⟨hwY, by simpa using hwy⟩
     refine ⟨hzY, ?_⟩
     have hlocal := exists_local_wheel_of_induction
-      G hG z A₀ hframe x hws Y hHyp ih y hyY hY0anti A hA hx2c
+      G hG z A₀ hframe x hws Y hHyp ih.2 y A hA (Y \ {y}) Set.sdiff_subset hY0anti
+      hx2c hcard
     exact exists_rim_path_of_inductive_wheel
       G hBerge z A₀ x hws Y y A hA
       (fun w hw => hYx0 w hw.1)

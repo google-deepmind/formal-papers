@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -38,10 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- The union `A ∪ B ∪ C` does not depend on the order of `A` and `B`. -/
-theorem union3_comm (A B C : Set V) : A ∪ B ∪ C = B ∪ A ∪ C := by
-  rw [Set.union_comm A B]
 
 /-- A rung read backwards is a rung of the reversed strip. -/
 theorem isRungOfStrip_swap {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}

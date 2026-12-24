@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MajorNeighbourhood
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.OneSideNeighbours
@@ -47,23 +48,6 @@ variable {V : Type*}
 /-- `V(K)` written in the order the complementary cube `(D, C, A, B)` uses. -/
 private theorem union4_DCAB (A B C D : Set V) : D ∪ C ∪ A ∪ B = A ∪ B ∪ C ∪ D := by
   ext u; simp only [Set.mem_union]; tauto
-
-/-- `V(K)` written in the order the swapped cube `(B, A, D, C)` uses. -/
-private theorem union4_BADC (A B C D : Set V) : B ∪ A ∪ D ∪ C = A ∪ B ∪ C ∪ D := by
-  ext u; simp only [Set.mem_union]; tauto
-
-/-- `V(K)` written in the order the swapped complementary cube `(C, D, B, A)` uses. -/
-private theorem union4_CDBA (A B C D : Set V) : C ∪ D ∪ B ∪ A = D ∪ C ∪ A ∪ B := by
-  ext u; simp only [Set.mem_union]; tauto
-
-/-- Swapping the two pairs of a maximal cube yields a maximal cube. -/
-private theorem maximalCube_swap' {G : SimpleGraph V} {A B C D : Set V}
-    (h : MaximalCube G A B C D) : MaximalCube G B A D C := by
-  refine ⟨isCube_swap h.1, ?_⟩
-  intro A' B' C' D' hcube hBA' hAB' hDC' hCD'
-  obtain ⟨e1, e2, e3, e4⟩ := h.2 B' A' D' C'
-    (isCube_swap hcube) hAB' hBA' hCD' hDC'
-  exact ⟨e2, e1, e4, e3⟩
 
 /-- If `X` contains one of the four major two-side unions of a cube in a Berge graph, then
 `(A ∪ D) \ X` is anticomplete to `(B ∪ C) \ X`. -/
@@ -166,16 +150,17 @@ private theorem false_of_neither_side_condition {G : SimpleGraph V} (hBerge : Is
   have sB : B ⊆ A ∪ B ∪ C ∪ D := fun _ hu => Or.inl (Or.inl (Or.inr hu))
   have sC : C ⊆ A ∪ B ∪ C ∪ D := fun _ hu => Or.inl (Or.inr hu)
   have sD : D ⊆ A ∪ B ∪ C ∪ D := fun _ hu => Or.inr hu
-  have hKeq2 : B ∪ A ∪ D ∪ C = A ∪ B ∪ C ∪ D := union4_BADC A B C D
-  have hKeq3 : C ∪ D ∪ B ∪ A = D ∪ C ∪ A ∪ B := union4_CDBA A B C D
+  have hKeq2 : B ∪ A ∪ D ∪ C = A ∪ B ∪ C ∪ D := union4_swap A B C D
+  have hKeq3 : C ∪ D ∪ B ∪ A = D ∪ C ∪ A ∪ B := union4_swap D C A B
   rcases hsplit1 with ⟨hα, hδ⟩ | ⟨hβ, hγ⟩
   · rcases hsplit2 with ⟨hA2, hC2⟩ | ⟨hB2, hD2⟩
-    · exact false_of_major_neighbourhood hBerge.compl (maximalCube_swap' (maximalCube_compl hcube))
+    · exact false_of_major_neighbourhood hBerge.compl (maximalCube_swap_pairs (maximalCube_compl
+        hcube))
         (by rw [hKeq3, hKeq]; exact hv) (X := X') (by rw [hKeq3]; exact hX'def)
         (hmeetX' C sC hC2) (hmeetX' A sA hA2) (hnotsubX' D hδ) (hnotsubX' A hα)
     · exact false_of_major_neighbourhood hBerge hcube hv hX hα hδ hB2 hD2
   · rcases hsplit2 with ⟨hA2, hC2⟩ | ⟨hB2, hD2⟩
-    · exact false_of_major_neighbourhood hBerge (maximalCube_swap' hcube)
+    · exact false_of_major_neighbourhood hBerge (maximalCube_swap_pairs hcube)
         (by rw [hKeq2]; exact hv) (by rw [hKeq2]; exact hX) hβ hγ hA2 hC2
     · exact false_of_major_neighbourhood hBerge.compl (maximalCube_compl hcube) hv'
         (X := X') hX'def (hmeetX' D sD hD2) (hmeetX' B sB hB2)

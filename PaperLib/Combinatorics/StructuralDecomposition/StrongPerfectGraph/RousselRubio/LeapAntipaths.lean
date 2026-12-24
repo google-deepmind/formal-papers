@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -41,30 +42,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- An element of `p.take k` occurs at some index `< k` in `p`. -/
-private theorem mem_take_index {p : List V} {k : ℕ} {z : V} (hz : z ∈ p.take k) :
-    ∃ i : ℕ, ∃ hi : i < p.length, i < k ∧ p[i]'hi = z := by
-  obtain ⟨i, hi, hieq⟩ := List.mem_iff_getElem.mp hz
-  have hip : i < p.length := lt_of_lt_of_le hi (by
-    simp only [List.length_take]
-    exact Nat.min_le_right _ _)
-  have hik : i < k := by
-    have : i < (p.take k).length := hi
-    rw [List.length_take] at this
-    omega
-  refine ⟨i, hip, hik, ?_⟩
-  rw [← hieq]
-  exact (List.getElem_take ..).symm
-
-/-- An element of `p.drop k` occurs at some index `≥ k` in `p`. -/
-private theorem mem_drop_index {p : List V} {k : ℕ} {z : V} (hz : z ∈ p.drop k) :
-    ∃ i : ℕ, ∃ hi : i < p.length, k ≤ i ∧ p[i]'hi = z := by
-  obtain ⟨j, hj, hjeq⟩ := List.mem_iff_getElem.mp hz
-  have hjlen : j < p.length - k := by simpa only [List.length_drop] using hj
-  refine ⟨k + j, by omega, by omega, ?_⟩
-  rw [← hjeq]
-  simp only [List.getElem_drop]
 
 /-- The prefix before `p[s - 1]` and suffix after `p[s]` are disjoint, anticonnected in `Gᶜ`,
 and anticomplete in `G` (hence complete in `Gᶜ`). -/

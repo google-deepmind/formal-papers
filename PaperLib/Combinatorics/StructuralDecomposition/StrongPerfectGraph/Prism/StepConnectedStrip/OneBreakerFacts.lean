@@ -11,13 +11,13 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -98,208 +98,6 @@ theorem oneBreaker_swap {G : SimpleGraph V} {A C B F Q : Set V}
 
 /-! ### Connectivity bookkeeping -/
 
-/-- An anticonnected subset of `N` is contained in an anticomponent of `N`. -/
-theorem exists_anticomponent_superset [Finite V] {G : SimpleGraph V} {N Q : Set V}
-    (hQN : Q ⊆ N) (hQ : AnticonnectedSet G Q) {q : V} (hq : q ∈ Q) :
-    ∃ N₁ : Set V, IsComponent Gᶜ N N₁ ∧ Q ⊆ N₁ ∧ q ∈ N₁ := by
-  obtain ⟨N₁, hN₁, hqN₁⟩ := exists_isComponent_mem Gᶜ N (hQN hq)
-  have hconn : ConnectedSet Gᶜ (Q ∪ N₁) :=
-    connectedSet_union hQ hN₁.2.1 (Or.inl ⟨q, hq, hqN₁⟩)
-  have heq : Q ∪ N₁ = N₁ :=
-    hN₁.2.2 (Q ∪ N₁) Set.subset_union_right (Set.union_subset hQN hN₁.1) hconn
-  exact ⟨N₁, hN₁, fun x hx => heq ▸ Or.inl hx, hqN₁⟩
-
-/-- Interior membership, indexed. -/
-private theorem mem_interior_iff_index' {G : SimpleGraph V} {p : List V} {u w : V}
-    (hp : IsPathFrom G p u w) {x : V} :
-    x ∈ interior p ↔ ∃ (k : ℕ) (hk : k < p.length), 1 ≤ k ∧ k + 2 ≤ p.length ∧
-      (p[k]'hk) = x := by
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have h0 : p[0]'hpos = u := getElem_zero_of_head? hp.2.1 hpos
-  have hl : p[p.length - 1]'(by omega) = w := getElem_last_of_getLast? hp.2.2 hpos
-  constructor
-  · intro hx
-    rw [mem_interior_iff_of_pathFrom hp] at hx
-    obtain ⟨hxm, hxu, hxw⟩ := hx
-    obtain ⟨k, hk, hkx⟩ := List.getElem_of_mem hxm
-    refine ⟨k, hk, ?_, ?_, hkx⟩
-    · by_contra hc
-      refine hxu ?_
-      rw [← hkx, ← h0]
-      exact getElem_eq_of_index_eq p (by omega) hk hpos
-    · by_contra hc
-      refine hxw ?_
-      rw [← hkx, ← hl]
-      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
-  · rintro ⟨k, hk, h1, h2, rfl⟩
-    exact getElem_mem_interior hp.1 hk h1 h2
-
-/-- In an induced path `u-P-w` with at least three vertices, `u` is adjacent to exactly one interior
-vertex, the first one, and `w` to exactly one, the last one. -/
-theorem adj_interior_ends_of_isPathFrom {G : SimpleGraph V} {p : List V} {u w a b : V}
-    (hp : IsPathFrom G p u w) (h3 : 3 ≤ p.length)
-    (hint : IsPathFrom G (interior p) a b) :
-    G.Adj u a ∧ G.Adj w b ∧ (∀ z ∈ interior p, G.Adj u z → z = a) ∧
-      (∀ z ∈ interior p, G.Adj w z → z = b) := by
-  have hpos : 0 < p.length := by omega
-  have hstd := isPathFrom_interior hp.1 h3
-  have ha : a = p[1]'(by omega) := Option.some_injective _ (hint.2.1.symm.trans hstd.2.1)
-  have hb : b = p[p.length - 2]'(by omega) :=
-    Option.some_injective _ (hint.2.2.symm.trans hstd.2.2)
-  have h0 : p[0]'hpos = u := getElem_zero_of_head? hp.2.1 hpos
-  have hl : p[p.length - 1]'(by omega) = w := getElem_last_of_getLast? hp.2.2 hpos
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [ha, ← h0]
-    exact path_adj_succ hp.1 (show 0 + 1 < p.length by omega)
-  · have hadj := path_adj_succ hp.1 (show p.length - 2 + 1 < p.length by omega)
-    have he : p[p.length - 2 + 1]'(show p.length - 2 + 1 < p.length by omega)
-        = p[p.length - 1]'(by omega) := getElem_eq_of_index_eq p (by omega) _ _
-    rw [hb, ← hl, ← he]
-    exact hadj.symm
-  · intro z hz hadj
-    rw [mem_interior_iff_index' hp] at hz
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
-    rw [← h0] at hadj
-    rcases (hp.1.adj_iff hpos hk).mp hadj with h | h
-    · rw [ha]
-      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
-    · exact absurd h (by omega)
-  · intro z hz hadj
-    rw [mem_interior_iff_index' hp] at hz
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
-    rw [← hl] at hadj
-    rcases (hp.1.adj_iff (show p.length - 1 < p.length by omega) hk).mp hadj
-      with h | h
-    · exact absurd h (by omega)
-    · rw [hb]
-      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
-
-/-- The routine avoidance bookkeeping for a path built through `F`: its ends lie outside
-`V(S)` and differ from the excluded star `z`, and its interior lies in `F`. -/
-private theorem path_avoid {G : SimpleGraph V} {A C B F : Set V} {x y z : V} {P : List V}
-    (hFout : ∀ w ∈ F, w ∉ A ∪ B ∪ C) (hP : IsPathFrom G P x y)
-    (hPint : ∀ w ∈ interior P, w ∈ F)
-    (hxS : x ∉ A ∪ B ∪ C) (hyS : y ∉ A ∪ B ∪ C)
-    (hxz : x ≠ z) (hyz : y ≠ z) (hzF : z ∉ F) :
-    ∀ w ∈ P, w ∉ (A ∪ B ∪ C) ∪ ({z} : Set V) := by
-  intro w hw hcon
-  by_cases hwx : w = x
-  · rcases hcon with hc | hc
-    · exact hxS (hwx ▸ hc)
-    · exact hxz (hwx ▸ (Set.mem_singleton_iff.mp hc))
-  by_cases hwy : w = y
-  · rcases hcon with hc | hc
-    · exact hyS (hwy ▸ hc)
-    · exact hyz (hwy ▸ (Set.mem_singleton_iff.mp hc))
-  · have hwF : w ∈ F :=
-      hPint w ((mem_interior_iff_of_pathFrom hP).mpr ⟨hw, hwx, hwy⟩)
-    rcases hcon with hc | hc
-    · exact hFout w hwF hc
-    · exact hzF ((Set.mem_singleton_iff.mp hc) ▸ hwF)
-
-/-- A rung with its `A`-end removed: a path inside `B ∪ C` containing the `B`-end. -/
-private theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
-    (hdAB : Disjoint A B) (h : IsRungOfStrip G A C B a p b) :
-    ∃ t : List V, p = a :: t ∧ IsPathList G t ∧ (∀ w ∈ t, w ∈ B ∪ C) ∧ b ∈ t := by
-  have hne : a ≠ b := fun hc => Set.disjoint_left.mp hdAB h.left_mem (hc ▸ h.right_mem)
-  have hlen : 2 ≤ p.length := two_le_length_of_ends_ne h.isPathFrom hne
-  obtain ⟨c, t, hct⟩ : ∃ c t, p = c :: t := by
-    cases p with
-    | nil => simp at hlen
-    | cons c t => exact ⟨c, t, rfl⟩
-  have hca : c = a := by rw [hct] at h; simpa using h.isPathFrom.2.1
-  subst hca
-  refine ⟨t, hct, ?_, ?_, ?_⟩
-  · have := isPathList_drop h.isPathFrom.1 (k := 1) (by omega)
-    rwa [hct, List.drop_one, List.tail_cons] at this
-  · intro w hw
-    have hwp : w ∈ p := by rw [hct]; exact List.mem_cons_of_mem _ hw
-    have hnodup : (c :: t).Nodup := by rw [← hct]; exact h.isPathFrom.1.nodup
-    have hwc : w ≠ c := by
-      rintro rfl
-      exact (List.nodup_cons.mp hnodup).1 hw
-    rcases IsRungOfStrip.mem_strip h w hwp with (hA | hB) | hC
-    · exact absurd (h.eq_left w hwp hA) hwc
-    · exact Or.inl hB
-    · exact Or.inr hC
-  · have hbp : b ∈ p := (isPathFrom_ends_mem h.isPathFrom).2
-    rw [hct] at hbp
-    rcases List.mem_cons.mp hbp with hb | hb
-    · exact absurd hb.symm hne
-    · exact hb
-
-/-- In a step-connected strip, `B ∪ C` is connected.
-
-The component of `B ∪ C` containing a fixed vertex of `B` contains all of `B`, because every
-partition of `B` is crossed by a step. It then contains all of `C`, because each vertex of `C` lies
-on a rung, and the rung without its end in `A` is a connected subset of `B ∪ C` meeting `B`. -/
-private theorem bc_connected [Finite V] {G : SimpleGraph V} {A C B : Set V}
-    (hS : StepConnected G A C B) : ConnectedSet G (B ∪ C) := by
-  obtain ⟨⟨hdAB, hdAC, hdBC⟩, ⟨hAne, hBne⟩, hrung, -, hpart⟩ := hS
-  obtain ⟨bstar, hbstar⟩ := hBne
-  obtain ⟨K, hK, hbK⟩ :=
-    exists_isComponent_mem G (B ∪ C) (Or.inl hbstar : bstar ∈ B ∪ C)
-  -- absorbing a vertex of `B ∪ C` with a neighbour in `K`
-  have absorb : ∀ x ∈ B ∪ C, (∃ y ∈ K, G.Adj x y) → x ∈ K := by
-    intro x hx hxy
-    have hcon : ConnectedSet G (K ∪ {x}) :=
-      connectedSet_union_singleton hK.2.1 hxy
-    have := hK.2.2 (K ∪ {x}) Set.subset_union_left
-      (Set.union_subset hK.1 (Set.singleton_subset_iff.mpr hx)) hcon
-    exact this ▸ (Or.inr rfl : x ∈ K ∪ {x})
-  -- absorbing a connected subset of `B ∪ C` meeting `K`
-  have absorbSet : ∀ S : Set V, S ⊆ B ∪ C → ConnectedSet G S → (S ∩ K).Nonempty → S ⊆ K := by
-    intro S hSsub hScon hmeet
-    have hcon : ConnectedSet G (K ∪ S) :=
-      connectedSet_union hK.2.1 hScon
-        (Or.inl (by obtain ⟨z, hzS, hzK⟩ := hmeet; exact ⟨z, hzK, hzS⟩))
-    have := hK.2.2 (K ∪ S) Set.subset_union_left (Set.union_subset hK.1 hSsub) hcon
-    exact fun z hz => this ▸ (Or.inr hz : z ∈ K ∪ S)
-  -- (i) `B ⊆ K`
-  have hBK : B ⊆ K := by
-    by_contra hcon
-    obtain ⟨t, htB, htK⟩ := Set.not_subset.mp hcon
-    obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, h1, h2⟩ :=
-      hpart (B ∩ K) (B \ K) (Or.inr (by
-          ext x
-          simp only [Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]
-          constructor
-          · rintro (⟨hx, -⟩ | ⟨hx, -⟩) <;> exact hx
-          · intro hx; by_cases h : x ∈ K
-            · exact Or.inl ⟨hx, h⟩
-            · exact Or.inr ⟨hx, h⟩))
-        (Set.disjoint_left.mpr (fun x hx hx' => hx'.2 hx.2))
-        ⟨bstar, hbstar, hbK⟩ ⟨t, htB, htK⟩
-    obtain ⟨hr₁, hr₂, -, hcross⟩ := hstep
-    have hAB : ∀ x ∈ A, x ∉ B := fun x hx => Set.disjoint_left.mp hdAB hx
-    have hb₁ : b₁ ∈ B ∩ K := by
-      rcases h1 with h1 | h1
-      · exact absurd h1.1 (hAB a₁ hr₁.left_mem)
-      · exact h1
-    have hb₂ : b₂ ∈ B \ K := by
-      rcases h2 with h2 | h2
-      · exact absurd h2.1 (hAB a₂ hr₂.left_mem)
-      · exact h2
-    refine hb₂.2 (absorb b₂ (Or.inl hb₂.1) ⟨b₁, hb₁.2, ?_⟩)
-    exact ((hcross b₁ (isPathFrom_ends_mem hr₁.isPathFrom).2 b₂
-      (isPathFrom_ends_mem hr₂.isPathFrom).2).mpr (Or.inr ⟨rfl, rfl⟩)).symm
-  -- (ii) `C ⊆ K`
-  have hCK : C ⊆ K := by
-    intro v hv
-    obtain ⟨a, p, b, hr, hvp⟩ := hrung v (Or.inr hv)
-    obtain ⟨t, hpt, htpath, htBC, hbt⟩ := rung_tail hdAB hr
-    have hvt : v ∈ t := by
-      rw [hpt] at hvp
-      rcases List.mem_cons.mp hvp with h | h
-      · exact absurd (h ▸ hr.left_mem) (Set.disjoint_right.mp hdAC hv)
-      · exact h
-    refine absorbSet {w : V | w ∈ t} htBC
-      (connectedSet_setOf_mem_of_isPathList htpath)
-      ⟨b, hbt, hBK hr.right_mem⟩ hvt
-  have hKeq : K = B ∪ C := Set.Subset.antisymm hK.1 (Set.union_subset hBK hCK)
-  rw [← hKeq]
-  exact hK.2.1
-
 section CoreHelpers
 
 variable {V : Type*}
@@ -337,7 +135,7 @@ private theorem exists_adj_B_of_no_leftStar [Finite V] {G : SimpleGraph V} (hG :
     exists_path_interior_in hFconn hxN.2 hw₀F
   refine hnoLS₁ x hx (isLeftStar_of_path_to_right_end G hG hK4nd A C B hSC u₀ w₀ R₀ hban x hxS ?_
       hcb P hP
-    (path_avoid hFout hP hPint hxS hw₀RS.notMem hxu₀ hu₀nw₀.symm hu₀nF) ?_)
+    (path_not_mem_strip_union_singleton hFout hP hPint hxS hw₀RS.notMem hxu₀ hu₀nw₀.symm hu₀nF) ?_)
   · obtain ⟨y, hy, hadj⟩ := hNseesS x hxN
     rcases hy with (hyA | hyB) | hyC
     · exact ⟨y, Or.inl hyA, hadj⟩
@@ -428,7 +226,7 @@ theorem exists_star_mem_anticomponent [Finite V] {G : SimpleGraph V} (hG : IsBer
   have hbalF : Balanced G F N₁ := by
     refine (balanced_transfer G hG (B ∪ C) N₁ hbalBC F
         ?_).1
-      (bc_connected hSC) ?_ ?_
+      (StepConnected.connectedSet_union_right_middle hSC) ?_ ?_
     · intro f hf hcon
       rcases hcon with hc | hc
       · exact hFout f hf (hBCsub hc)
@@ -537,8 +335,10 @@ theorem vertexComplete_B_of_not_star [Finite V] {G : SimpleGraph V} (hG : IsBerg
     exists_path_interior_in hFconn hvFnbr hu₀F
   obtain ⟨PB, hPB, hPBint⟩ :=
     exists_path_interior_in hFconn hvFnbr hw₀F
-  have hPAavoid := path_avoid hFout hPA hPAint hvS hu₀LS.notMem hvnew₀ hu₀nw₀ hw₀nF
-  have hPBavoid := path_avoid hFout hPB hPBint hvS hw₀RS.notMem hvneu₀ hu₀nw₀.symm hu₀nF
+  have hPAavoid := path_not_mem_strip_union_singleton hFout hPA hPAint hvS hu₀LS.notMem hvnew₀
+      hu₀nw₀ hw₀nF
+  have hPBavoid := path_not_mem_strip_union_singleton hFout hPB hPBint hvS hw₀RS.notMem hvneu₀
+      hu₀nw₀.symm hu₀nF
   have hPQint : G.IsAntiCompleteBetween
       ({w : V | w ∈ interior PA} ∪ {w : V | w ∈ interior PB}) (A ∪ B ∪ C) := by
     intro x hx y hy
@@ -705,22 +505,14 @@ theorem exists_adj_mem_B_of_not_leftStar [Finite V] {G : SimpleGraph V} (hG : Is
   have hcon' : VertexAnticomplete G qk B := fun b hb hadj => hcon ⟨b, hb, hadj⟩
   refine hqknoLS (isLeftStar_of_path_to_right_end G hG hK4nd A C B hSC u₀ w₀ R₀ hban qk hqkS
       ?_ hcon'
-    PQB hPQB (path_avoid hFout hPQB hPQBint hqkS hw₀RS.notMem hqkneu₀ hu₀nw₀.symm hu₀nF) ?_)
+    PQB hPQB (path_not_mem_strip_union_singleton hFout hPQB hPQBint hqkS hw₀RS.notMem hqkneu₀
+        hu₀nw₀.symm hu₀nF) ?_)
   · obtain ⟨y, hy, hadjy⟩ := hqkSnbr
     rcases hy with (hyA | hyB) | hyC
     · exact ⟨y, Or.inl hyA, hadjy⟩
     · exact absurd hadjy (hcon' y hyB)
     · exact ⟨y, Or.inr hyC, hadjy⟩
   · exact fun x hx y hy => hFanti (hPQBint x hx) hy
-
-/-- Every vertex of a path from `u` to `w` is `u`, `w` or an interior vertex. -/
-private theorem eq_or_eq_or_mem_interior {G : SimpleGraph V} {P : List V} {u w x : V}
-    (hP : IsPathFrom G P u w) (hx : x ∈ P) : x = u ∨ x = w ∨ x ∈ interior P := by
-  by_cases h1 : x = u
-  · exact Or.inl h1
-  by_cases h2 : x = w
-  · exact Or.inr (Or.inl h2)
-  · exact Or.inr (Or.inr ((mem_interior_iff_of_pathFrom hP).mpr ⟨hx, h1, h2⟩))
 
 /-- Let `u₀` be a left-star and `w₀` a right-star of a strip, and let `v` be a vertex outside the
 strip, complete to `A ∪ B` and adjacent to neither `u₀` nor `w₀`. If `a₁ ∈ A` is not adjacent to

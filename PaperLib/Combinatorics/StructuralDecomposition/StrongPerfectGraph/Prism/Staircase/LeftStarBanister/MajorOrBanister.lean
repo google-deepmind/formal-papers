@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.LeftStarBanister.BanisterInPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import Mathlib.Tactic.TypeStar
@@ -42,24 +41,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Transport a banister obtained after exchanging the two ends of the staircase back to the
-original orientation. -/
-private theorem banister_of_swapped {G : SimpleGraph V} {A C B : Set V} {u v : V}
-    {R : List V} (h : IsBanister G B C A u R v) :
-    IsBanister G A C B v R.reverse u := by
-  obtain ⟨hpath, hout, hleft, hright, hanti⟩ := h
-  refine ⟨isPathFrom_reverse hpath, ?_, ?_, ?_, ?_⟩
-  · intro w hw
-    have hwR : w ∈ R := List.mem_reverse.mp hw
-    simpa [Set.union_comm A B] using hout w hwR
-  · exact
-      isRightStar_swap.mp hright
-  · exact
-      isLeftStar_swap.mp hleft
-  · intro w hw
-    have hwR := mem_interior_reverse.mp hw
-    simpa [Set.union_comm A B] using hanti hwR
 
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism and no 1-breaker. Let the
 staircase be maximal, and let `F` be a connected set outside `A ∪ B ∪ C` that contains a left star
@@ -118,6 +99,6 @@ theorem major_or_banister_of_leftStar_attachment [Finite V] (G : SimpleGraph V) 
       exists_banister_of_minimalLeftStarPath G hG hK4 hprism hbreaker B C A b₀ a₀
         R₀.reverse hKswap F' f f₁ fk hS
     exact ⟨v, u, R.reverse, fun w hw => hsub (hRF' w (List.mem_reverse.mp hw)),
-      banister_of_swapped hban⟩
+      isBanister_swap hban⟩
 
 end PaperLib.PerfectGraph

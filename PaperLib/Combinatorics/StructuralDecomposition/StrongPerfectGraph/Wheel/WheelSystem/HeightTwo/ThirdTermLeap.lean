@@ -9,6 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.AdjacentCase.ThirdTermHole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
@@ -43,111 +46,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Extracts the two hole neighbours `s` (adjacent to `v`) and `t` (adjacent to `u`) of a leap
-`(a, b)` for a hole `C` across the edge `uv`. -/
-private theorem leap_pair {G : SimpleGraph V} {C : List V} {u v a b : V}
-    (hleap : IsLeapForHole G C u v a b) (ha : a ∉ C) (hb : b ∉ C) :
-    ∃ s t : V,
-      s ∈ C ∧ G.Adj v s ∧ s ≠ u ∧ s ≠ v ∧
-      t ∈ C ∧ G.Adj u t ∧ t ≠ u ∧ t ≠ v ∧
-      (∀ w ∈ C, G.Adj a w → w = u ∨ w = v ∨ w = s) ∧
-      (∀ w ∈ C, G.Adj b w → w = u ∨ w = v ∨ w = t) ∧
-      a ≠ b ∧ ¬ G.Adj a b := by
-  obtain ⟨hC, i, hhd, hlst, hlp⟩ := hleap
-  obtain ⟨hpath, hlen2, hab, hnadj, hA, hB⟩ := hlp
-  have hrlen : (C.rotate i).length = C.length := List.length_rotate ..
-  have hn4 : 4 ≤ (C.rotate i).length := by rw [hrlen]; exact hC.1
-  have hpos : 0 < (C.rotate i).length := by omega
-  have hr0 : (C.rotate i)[0]'(by omega) = v :=
-    getElem_zero_of_head? hhd hpos
-  have hrn : (C.rotate i)[(C.rotate i).length - 1]'(by omega) = u :=
-    getElem_last_of_getLast? hlst hpos
-  have hmemr : ∀ w : V, w ∈ C.rotate i ↔ w ∈ C := fun w => List.mem_rotate
-  have huC : u ∈ C := (hmemr u).mp (by rw [← hrn]; exact List.getElem_mem _)
-  have hvC : v ∈ C := (hmemr v).mp (by rw [← hr0]; exact List.getElem_mem _)
-  have hau : a ≠ u := fun h => ha (h ▸ huC)
-  have hav : a ≠ v := fun h => ha (h ▸ hvC)
-  have hbu : b ≠ u := fun h => hb (h ▸ huC)
-  have hbv : b ≠ v := fun h => hb (h ▸ hvC)
-  have hdelA : ∀ w : V, ((G.deleteEdges {s(u, v)}).Adj a w ↔ G.Adj a w) := by
-    intro w
-    rw [SimpleGraph.deleteEdges_adj]
-    constructor
-    · exact fun h => h.1
-    · refine fun h => ⟨h, ?_⟩
-      simp only [Set.mem_singleton_iff, Sym2.eq_iff]
-      rintro (⟨h1, -⟩ | ⟨h1, -⟩)
-      · exact hau h1
-      · exact hav h1
-  have hdelB : ∀ w : V, ((G.deleteEdges {s(u, v)}).Adj b w ↔ G.Adj b w) := by
-    intro w
-    rw [SimpleGraph.deleteEdges_adj]
-    constructor
-    · exact fun h => h.1
-    · refine fun h => ⟨h, ?_⟩
-      simp only [Set.mem_singleton_iff, Sym2.eq_iff]
-      rintro (⟨h1, -⟩ | ⟨h1, -⟩)
-      · exact hbu h1
-      · exact hbv h1
-  refine ⟨(C.rotate i)[1]'(by omega), (C.rotate i)[(C.rotate i).length - 2]'(by omega),
-    (hmemr _).mp (List.getElem_mem _), ?_, ?_, ?_,
-    (hmemr _).mp (List.getElem_mem _), ?_, ?_, ?_, ?_, ?_, hab, ?_⟩
-  · have h := path_adj_succ hpath (i := 0) (by omega)
-    have h' := (SimpleGraph.deleteEdges_adj.mp h).1
-    rw [← hr0]
-    exact h'
-  · intro hcon
-    rw [← hrn] at hcon
-    exact path_ne_of_ne_index hpath (by omega) (by omega) (by omega) hcon
-  · intro hcon
-    rw [← hr0] at hcon
-    exact path_ne_of_ne_index hpath (by omega) (by omega) (by omega) hcon
-  · have h := path_adj_succ hpath (i := (C.rotate i).length - 2) (by omega)
-    have h' := (SimpleGraph.deleteEdges_adj.mp h).1
-    have hidx : (C.rotate i)[(C.rotate i).length - 2 + 1]'(by omega)
-        = (C.rotate i)[(C.rotate i).length - 1]'(by omega) :=
-      getElem_eq_of_index_eq _ (by omega) _ _
-    rw [hidx, hrn] at h'
-    exact h'.symm
-  · intro hcon
-    rw [← hrn] at hcon
-    exact path_ne_of_ne_index hpath (by omega) (by omega) (by omega) hcon
-  · intro hcon
-    rw [← hr0] at hcon
-    exact path_ne_of_ne_index hpath (by omega) (by omega) (by omega) hcon
-  · intro w hw hadj
-    obtain ⟨j, hj, hjw⟩ := List.getElem_of_mem ((hmemr w).mpr hw)
-    have hiff := hA j hj
-    rw [hjw] at hiff
-    have := hiff.mp ((hdelA w).mpr hadj)
-    rcases this with h | h | h
-    · subst h
-      refine Or.inr (Or.inl ?_)
-      rw [← hjw, ← hr0]
-    · subst h
-      refine Or.inr (Or.inr ?_)
-      rw [← hjw]
-    · subst h
-      refine Or.inl ?_
-      rw [← hjw, ← hrn]
-  · intro w hw hadj
-    obtain ⟨j, hj, hjw⟩ := List.getElem_of_mem ((hmemr w).mpr hw)
-    have hiff := hB j hj
-    rw [hjw] at hiff
-    have := hiff.mp ((hdelB w).mpr hadj)
-    rcases this with h | h | h
-    · subst h
-      refine Or.inr (Or.inl ?_)
-      rw [← hjw, ← hr0]
-    · subst h
-      refine Or.inr (Or.inr ?_)
-      rw [← hjw]
-    · subst h
-      refine Or.inl ?_
-      rw [← hjw, ← hrn]
-  · intro hcon
-    exact hnadj ((hdelA b).mpr hcon)
 
 /-- Builds a path `Q` from `x 2` to `x 1` whose interior equals `A`, with `Q[1] = f` and whose
 penultimate vertex `qk` is the unique neighbour of `x 1` in `A` and is not `Y`-complete. -/
@@ -194,7 +92,8 @@ private theorem exists_spanning_path_noncomplete_last [Finite V] {G : SimpleGrap
     exact h.symm
   have hAeq : {w : V | w ∈ interior Q} = A :=
     eq_of_connected_subset_with_three_neighbours G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A
-      hA hAmin hcex {w : V | w ∈ interior Q} (fun w hw => hQint w hw) (connectedSet_interior hQ)
+      hA hAmin hcex {w : V | w ∈ interior Q} (fun w hw => hQint w hw) (connectedSet_interior
+          hQ.isPathList)
       ⟨f, by rw [Set.mem_ofPred_eq, ← hq1f]; exact hq1int, h0f⟩
       ⟨_, hqkint, hqkadj⟩
       ⟨f, by rw [Set.mem_ofPred_eq, ← hq1f]; exact hq1int, hfadj⟩
@@ -226,26 +125,6 @@ private theorem exists_spanning_path_noncomplete_last [Finite V] {G : SimpleGrap
     exact hYx1
   exact ⟨Q, hQ, hQlen, hAeq, hq1f, hqkuniq, hqkNotY⟩
 
-/-- The wheel center `z` does not belong to any subset of `A₁`. -/
-private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
-    z ∉ A := fun hz => wheelSystemA_no_complete (hAsub hz) <| by
-  rw [wheelSystemX_one]
-  rintro w (rfl | rfl)
-  · exact hws.adj 0 (by omega)
-  · exact hws.adj 1 (by omega)
-
-/-- No vertex of the hub `Y` belongs to any subset of `A₁`. -/
-private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
-    w ∉ A := fun hmem => wheelSystemA_no_complete (hAsub hmem) <| by
-  rw [wheelSystemX_one]
-  rintro v (rfl | rfl)
-  · exact (hHyp.complete_x0 w hw).symm
-  · exact (hHyp.complete_x1 w hw).symm
-
 /-- Basic path, length, and membership properties of the prefix `S` of `Q` ending at
 `Q[Q.length - 2]`. -/
 private theorem prefix_of_spanning_path {G : SimpleGraph V} {z : V} {A₀ : Set V}
@@ -270,7 +149,7 @@ private theorem prefix_of_spanning_path {G : SimpleGraph V} {z : V} {A₀ : Set 
     · exact (hws.notMem_and_ne 2 (by omega)).2 h2.symm
     by_cases h1 : z = x 1
     · exact (hws.notMem_and_ne 1 (by omega)).2 h1.symm
-    exact z_notMem_of_subset_A1 hws hAsub
+    exact z_not_mem_of_subset_wheelSystemA hws hAsub
       (hQint z ((mem_interior_iff_of_pathFrom hQ).mpr ⟨hz, h2, h1⟩))
   set S : List V := (Q.drop 0).take (Q.length - 2 - 0 + 1) with hSdef
   have hSpath : IsPathFrom G S (x 2) (Q[Q.length - 2]'(by omega)) := by
@@ -374,7 +253,7 @@ private theorem isHoleList_third_term_rim {G : SimpleGraph V} (hBerge : IsBerge 
     · exact hw1 h
     · exact hwz h
     · exact hw2 h
-    · exact hub_notMem_of_subset_A1 hHyp hAsub hwY h
+    · exact hub_notMem_of_subset_wheelSystemA hHyp hAsub hwY h
   exact ⟨hSpath, hD, hD6, hx2S, hAsubS, hDmem, hDY⟩
 
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
@@ -418,7 +297,7 @@ theorem false_of_third_term_adj_first_and_y [Finite V] (G : SimpleGraph V) (hG :
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
   have hzAdjA : ∀ w ∈ A, ¬ G.Adj z w := fun w hw => wheelSystemA_no_nbr (hAsub hw)
   have hxjA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzAdjA _ hm (hzx j hj)
-  have hzAmem : z ∉ A := z_notMem_of_subset_A1 hws hAsub
+  have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
   have hx2nex1 : x 2 ≠ x 1 := fun h => by have := hws.inj 2 (by omega) 1 (by omega) h; omega
   have hx2nez : x 2 ≠ z := (hws.notMem_and_ne 2 (by omega)).2
   have hzY : VertexComplete G z Y :=
@@ -481,9 +360,11 @@ theorem false_of_third_term_adj_first_and_y [Finite V] (G : SimpleGraph V) (hG :
   · have haD : a ∉ (x 1 :: z :: S) := fun hc => hDY a hc haY
     have hbD : b ∉ (x 1 :: z :: S) := fun hc => hDY b hc hbY
     rcases hleap with hl | hl
-    · obtain ⟨s₀, t₀, -, -, -, -, -, -, -, -, hAn, hBn, hab, -⟩ := leap_pair hl haD hbD
+    · obtain ⟨s₀, t₀, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hAn, hBn, hab, -⟩ :=
+        exists_leap_neighbours hl haD hbD
       exact hab ((key a haY s₀ hAn).trans (key b hbY t₀ hBn).symm)
-    · obtain ⟨s₀, t₀, -, -, -, -, -, -, -, -, hAn, hBn, hab, -⟩ := leap_pair hl haD hbD
+    · obtain ⟨s₀, t₀, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hAn, hBn, hab, -⟩ :=
+        exists_leap_neighbours hl haD hbD
       exact hab ((key a haY s₀ fun w hw h => by
           rcases hAn w hw h with rfl | rfl | rfl <;> tauto).trans
         (key b hbY t₀ fun w hw h => by

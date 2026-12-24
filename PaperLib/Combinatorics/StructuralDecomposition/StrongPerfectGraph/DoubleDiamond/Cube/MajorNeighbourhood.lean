@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SquareConnectedAdjoin
@@ -65,11 +66,6 @@ theorem square_adj {S T : Set V} {a₁ b₁ b₂ a₂ : V} (h : IsSquare G S T a
   · simpa using hole_ne_of_ne_index hh (i := 1) (j := 2) (by simp) (by simp) (by omega)
   · simpa using hole_ne_of_ne_index hh (i := 1) (j := 3) (by simp) (by simp) (by omega)
   · simpa using hole_ne_of_ne_index hh (i := 2) (j := 3) (by simp) (by simp) (by omega)
-
-/-- A non-edge of `Gᶜ` between distinct vertices is an edge of `G`. -/
-theorem adj_of_not_compl_adj {u w : V} (hne : u ≠ w) (h : ¬ Gᶜ.Adj u w) : G.Adj u w := by
-  by_contra hcon
-  exact h ⟨hne, hcon⟩
 
 /-! ### The statement -/
 

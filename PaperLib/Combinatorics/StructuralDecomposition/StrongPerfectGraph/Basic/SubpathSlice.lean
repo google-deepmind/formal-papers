@@ -37,12 +37,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Rewriting the index of a `getElem`.  **Use this instead of `rw`**: rewriting an index
-equation inside `l[i]'h` gives "motive is not type correct". -/
-private theorem getElem_congr_idx {α : Type*} (l : List α) {a b : ℕ} (ha : a < l.length)
-    (hb : b < l.length) (h : a = b) : (l[a]'ha) = (l[b]'hb) := by
-  subst h; rfl
-
 /-! ## The direction of a unit-step injection is constant -/
 
 /-- **A unit-step injection `[0,n) → ℕ` is monotone or antitone.**  If `f` is injective on
@@ -132,7 +126,7 @@ private theorem exists_slice_of_subpath {G : SimpleGraph V} {p I : List V}
     have hgt : ((p.drop (f 0)).take I.length)[t]'h2 = (p[f 0 + t]'(by omega)) := by
       simp only [List.getElem_take, List.getElem_drop]
     rw [hgt, ← hf2 t h1 (hf1 t h1)]
-    exact getElem_congr_idx p _ _ (hdir t h1)
+    exact getElem_eq_of_index_eq p (hdir t h1) _ _
   · -- `f` decreases: the slice starts at `f (|I| - 1)`
     have hlast := hf1 (I.length - 1) (by omega)
     have hfirst := hf1 0 hIpos
@@ -152,7 +146,7 @@ private theorem exists_slice_of_subpath {G : SimpleGraph V} {p I : List V}
     have hdt := hdir (I.length - 1 - t) hidx
     simp only [List.getElem_reverse]
     rw [hgt, ← hf2 (I.length - 1 - t) hidx (hf1 _ hidx)]
-    exact getElem_congr_idx p _ _ (by omega)
+    exact getElem_eq_of_index_eq p (by omega) _ _
 
 /-! ## Index transfer -/
 
@@ -182,7 +176,7 @@ theorem exists_index_of_subpath {G : SimpleGraph V} {p I : List V}
       refine List.mem_iff_getElem.mpr ⟨k - r, ?_, ?_⟩
       · simp only [List.length_take, List.length_drop]; omega
       · simp only [List.getElem_take, List.getElem_drop]
-        exact getElem_congr_idx p _ _ (by omega)
+        exact getElem_eq_of_index_eq p (by omega) _ _
   rcases hor with he | he
   · have hmem : x ∈ I ↔ x ∈ (p.drop r).take I.length := by rw [← he]
     exact hmem.trans hmemslice

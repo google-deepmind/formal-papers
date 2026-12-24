@@ -8,7 +8,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
 
@@ -51,7 +51,7 @@ consecutive `Y`-complete pairs. Two vertices of an induced path are adjacent exa
 positions differ by one. -/
 theorem ncard_yEdges_eq_ncard_completeEdgeIndices {G : SimpleGraph V} {Y : Set V} {p : List V}
     (hp : IsPathList G p) :
-    (yEdges G Y p).ncard = (completeEdgeIndices G Y p).ncard := by
+    (listCompleteEdges G Y p).ncard = (completeEdgeIndices G Y p).ncard := by
   classical
   obtain ⟨hne, hnd, hadj⟩ := hp
   have hpos : 0 < p.length := List.length_pos_of_ne_nil hne
@@ -60,7 +60,7 @@ theorem ncard_yEdges_eq_ncard_completeEdgeIndices {G : SimpleGraph V} {Y : Set V
   have hgetD : ∀ (k : ℕ) (hk : k < p.length), p.getD k d = p[k]'hk :=
     fun k hk => List.getD_eq_getElem p d hk
   -- `f` sends the index set onto the edge set.
-  have himg : yEdges G Y p = f '' completeEdgeIndices G Y p := by
+  have himg : listCompleteEdges G Y p = f '' completeEdgeIndices G Y p := by
     ext e
     constructor
     · rintro ⟨u, hu, v, hv, rfl, hadjuv, huY, hvY⟩

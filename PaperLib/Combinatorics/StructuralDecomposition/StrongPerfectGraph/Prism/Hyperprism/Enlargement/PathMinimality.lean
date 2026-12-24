@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.MinimalNonlocalSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -72,7 +73,7 @@ theorem exists_ends_of_attachment_path
   exact (hright fn hfnmem).mpr hfpath.2.2
 
 /-- Any subset of a local set is local for the hyperprism. -/
-private theorem local_mono
+theorem local_mono
     {V : Type*} {A B C : Fin 3 → Set V} {X Y : Set V}
     (hXY : X ⊆ Y) (hY : LocalForHyperprism A B C Y) : LocalForHyperprism A B C X := by
   rcases hY with h | h | h | h | h

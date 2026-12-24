@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.MaximalEnlargement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.DifferentTraversals
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -66,17 +66,6 @@ private theorem mem_strip_of_mem (hE : Enlarges J S₀ N₀ S N) {u v : U} (huv 
     (hxV : x ∈ stripSystemVertices J S₀) (hx : x ∈ S u v) : x ∈ S₀ u v := by
   rw [← hE.2.1 u v huv]
   exact ⟨hx, hxV⟩
-
-/-! ## `J` is 3-connected, so every vertex has a second neighbour -/
-
-/-- In a 3-connected graph, every vertex has a neighbour different from any prescribed vertex.
-(Used to produce the edge `uw` with `w ≠ v` in the proof below.) -/
-private theorem exists_adj_ne [Finite U] (hJ : IsKConnected J 3) (u v : U) :
-    ∃ w : U, J.Adj u w ∧ w ≠ v := by
-  have h3 : 3 ≤ (J.neighborSet u).ncard :=
-    three_le_degree_of_three_connected J hJ u
-  obtain ⟨w, hw, hwv⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet u) (by omega) v
-  exact ⟨w, hw, hwv⟩
 
 /-! ## The transport lemma -/
 

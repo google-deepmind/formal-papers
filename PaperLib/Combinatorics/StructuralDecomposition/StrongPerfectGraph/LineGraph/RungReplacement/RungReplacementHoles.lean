@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.RungReplacementLinkage
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.TypeStar
 
@@ -49,7 +49,7 @@ theorem top_adj_rung {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List
   classical
   obtain ⟨hA, hB, hAB, hp, hc⟩ := formPrism_family.mp h
   have hai : a i ∈ R i := List.mem_of_mem_head? (hp i).2.1
-  refine ⟨fun hx => FormPrism.paths_disjoint h hij hai hx, ?_⟩
+  refine ⟨fun hx => formPrism_disjoint h hij _ hai hx, ?_⟩
   intro x hx
   rw [hc i j hij _ hai x hx]
   simp [hAB i i]

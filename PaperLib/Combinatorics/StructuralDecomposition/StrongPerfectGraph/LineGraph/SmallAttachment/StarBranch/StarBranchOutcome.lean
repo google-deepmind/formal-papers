@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchBetweenStars
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.ForbiddenConfigurations
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.RungCliqueFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
@@ -49,15 +50,6 @@ variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
   {N : Fin n → Set V} {F : Set V} {P : List V} {p₁ p₂ : V}
   {c : Fin n} {q : List (Fin n)}
 
-private theorem no_bad_link (hG : IsBerge G) {v a b d : V}
-    (hl : VertexCanBeLinkedOntoTriangle G v a b d)
-    (hna : ¬ G.Adj v a) (hnb : ¬ G.Adj v b) : False := by
-  classical
-  rcases adj_two_of_linked_onto_triangle G hG v a b d hl with hh | hh | hh
-  · exact hna hh.1
-  · exact hna hh.1
-  · exact hnb hh.1
-
 variable (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
 
 include h
@@ -74,7 +66,8 @@ theorem pathAttachmentOutcome_of_branch_vertex_on_branch (hcq : c ∈ q) :
     rw [← hQeq] at he
     obtain ⟨i, hi, _⟩ := he
     omega
-  obtain ⟨R, r, s, hR, hRset, hinter, hlastinter⟩ := rung_intersections h hfrom hQ2
+  obtain ⟨R, r, s, hR, hRset, hinter, hlastinter⟩ :=
+    exists_rung_meeting_stars_once (StarBranchContext.star_eq h) hfrom hQ2
   have hRq : {x : V | x ∈ R} = edgeImage φ (trackEdges q) := by
     rw [hRset, hQeq]
   have hrmem : r ∈ N c ∩ edgeImage φ (trackEdges q) := by
@@ -113,7 +106,7 @@ private theorem two_adjacent_neighbors (hcq : c ∉ q) :
     by_contra hn
     obtain ⟨a, b, d, hl, hna, hnb⟩ :=
       exists_link_of_last_end_nonadjacent_neighbours h hcq r s hr hs hrs hn hpr hps
-    exact no_bad_link h.ready.1 hl hna hnb
+    exact no_link_with_two_nonneighbors h.ready.1 hl hna hnb
   obtain ⟨r, hr, hpr⟩ := last_outside_star h
   obtain ⟨s, hs, hps, hsr⟩ :
       ∃ s ∈ edgeImage φ (trackEdges q), G.Adj p₂ s ∧ s ≠ r := by
@@ -124,7 +117,7 @@ private theorem two_adjacent_neighbors (hcq : c ∉ q) :
       exact hn ⟨x, hx, hp, hxr⟩
     obtain ⟨a, b, d, hl, hna, hnb⟩ := exists_link_of_last_end_unique_neighbour h hcq r hr.1
         hpr huniq
-    exact no_bad_link h.ready.1 hl hna hnb
+    exact no_link_with_two_nonneighbors h.ready.1 hl hna hnb
   have hrs := hadj r hr.1 s hs hsr.symm hpr hps
   refine ⟨r, s, hr.1, hs, hrs, ?_⟩
   intro x hxK

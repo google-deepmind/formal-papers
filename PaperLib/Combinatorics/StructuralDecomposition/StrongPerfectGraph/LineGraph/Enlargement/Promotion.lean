@@ -8,9 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.TrackCutting
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.TrackCutting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchFreeSide
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -41,34 +40,6 @@ cut at these vertices, which gives a new skeleton subdivided by the same `H`.
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- Data for the old skeleton with the two attachment vertices retained.
-Its other vertices are branch vertices. The map `ι` identifies the two marked
-vertices with the prescribed attachment vertices of `H`. -/
-@[expose] def Promotion {U W : Type*} (J : SimpleGraph U) (H : SimpleGraph W) (c₁ c₂ : W) : Prop :=
-  ∃ (m : ℕ) (B : SimpleGraph (Fin m)) (a b : Fin m)
-    (ι : Fin m → W) (T : Fin m → Fin m → List W),
-    IsSubdivision J B ∧ IsSubdivisionWith B H ι T ∧ ι a = c₁ ∧ ι b = c₂ ∧
-    (∀ v, v ∈ branchVertices B ∨ v = a ∨ v = b) ∧
-    (¬ ∃ q, IsBranch B q ∧ a ∈ q ∧ b ∈ q)
-
-/-- **Split the one or two old tracks containing internal attachment vertices.**
-
-This is only the subdivision bookkeeping in that assertion. Starting from the
-tracks for `IsSubdivision J H`, split a track at each marked internal vertex; the
-construction is carried out in `EnlargementFromNonlocalSplitCore` and assembled in
-`EnlargementFromNonlocalSplitAssembly`.
-The marks lie on distinct branches when both are internal, by `hnb`. The graph
-`B` retains the old skeleton vertices and these marks. No added edge, new host
-`D`, connectivity conclusion, or parity claim is part of this lemma. -/
-private theorem split_internal_tracks_gap {U W : Type*} [Finite U] [Finite W]
-    (J : SimpleGraph U) (hJ : IsKConnected J 3) (H : SimpleGraph W)
-    (hsub : IsSubdivision J H) (c₁ c₂ : W)
-    (hnb : ¬ ∃ q, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
-    (hint : c₁ ∉ branchVertices H ∨ c₂ ∉ branchVertices H) :
-    Promotion J H c₁ c₂ :=
-  promotionData_of_no_common_branch
-    J hJ H hsub c₁ c₂ hnb hint
 
 private theorem adjacent_of_common_branch {X : Type*} [Finite X]
     {B : SimpleGraph X} (hB : IsKConnected B 3) {a b : X} (hab : a ≠ b)
@@ -123,7 +94,7 @@ theorem promotion_of_no_common_branch {U W : Type*} [Finite U] [Finite W]
       exact hnb ⟨T a b, isBranch_of_isSubdivisionWith hB hs hAdj,
         ha ▸ List.mem_of_head? (hs.track a b hAdj).2.1,
         hb ▸ List.mem_of_getLast? (hs.track a b hAdj).2.2⟩
-  · apply split_internal_tracks_gap J hJ H hsub c₁ c₂ hnb
+  · apply promotionData_of_no_common_branch J hJ H hsub c₁ c₂ hnb
     tauto
 
 end PaperLib.PerfectGraph

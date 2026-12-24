@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.AttachingPath
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.WheelPathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -239,18 +241,6 @@ theorem extended_index_odd {G : SimpleGraph V} {Y : Set V} {z : V} {A₀ : Set V
   rw [hlen] at heven
   obtain ⟨d, hd⟩ := heven
   exact ⟨d - 2, by omega⟩
-
-/-- Deleting an edge `{u, v}` does not change adjacency from any vertex `c` distinct from `u` and
-`v`. -/
-private theorem deleteEdges_adj_iff_of_ne {G : SimpleGraph V} {u v c w : V}
-    (hcu : c ≠ u) (hcv : c ≠ v) :
-    (G.deleteEdges {s(u, v)}).Adj c w ↔ G.Adj c w := by
-  rw [SimpleGraph.deleteEdges_adj]
-  refine ⟨fun hq => hq.1, fun hq => ⟨hq, ?_⟩⟩
-  simp only [Set.mem_singleton_iff, Sym2.eq_iff]
-  rintro (⟨h1, -⟩ | ⟨h1, -⟩)
-  · exact hcu h1
-  · exact hcv h1
 
 /-- Every element of `z :: x (t + 1) :: p.take J` is `z`, `x (t + 1)`, or `p[l]` with `l < J`. -/
 private theorem mem_prefix_list {z : V} {x : ℕ → V} {t J : ℕ} {p : List V} {v : V}
@@ -832,7 +822,7 @@ private theorem exists_avoiding_x_of_nonadj_hub [Finite V] {G : SimpleGraph V} {
   refine ⟨hJ1p, j, hj, fun w hw => hjbad w (List.mem_cons_of_mem _ hw)
     (fun he => hznot (he ▸ hw)), ?_⟩
   rcases hjmore with hfull | hlp
-  · refine Or.inl ⟨{v : V | v ∈ interior W}, connectedSet_interior hW, hBAt, ?_, ?_, ?_⟩
+  · refine Or.inl ⟨{v : V | v ∈ interior W}, connectedSet_interior hW.isPathList, hBAt, ?_, ?_, ?_⟩
     · refine ⟨W[1]'(by omega), ?_, ?_⟩
       · simp only [Set.mem_ofPred_eq]
         rw [mem_interior_iff_of_pathFrom hW]

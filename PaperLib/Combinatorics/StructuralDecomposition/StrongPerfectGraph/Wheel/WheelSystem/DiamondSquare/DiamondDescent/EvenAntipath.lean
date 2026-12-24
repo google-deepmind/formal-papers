@@ -10,12 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.CommonNeighbour
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTruncation
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.TypeStar
@@ -173,7 +173,7 @@ private theorem square_from_all_odd [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   refine ⟨Y ∪ {x t}, ?_, Set.subset_union_left, x,
     isYSquare_union_of_isYDiamond hd ht hadj12 hno1
       ⟨w, hwA2, hw1.symm, hwnbr⟩⟩
-  exact anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC
+  exact anticonnectedSet_union_singleton hYanti hnVC
 
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥
 4`. Suppose `x_{t−1}` has no neighbour in `A_{t−3}`, and no anticonnected `Y' ⊇ Y` has a `Y'`-square

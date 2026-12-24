@@ -49,20 +49,6 @@ theorem wheelSystem_truncate {G : SimpleGraph V} {z : V} {A₀ : Set V}
     fun i hi hit => h3 i hi (by omega),
     fun j hj => h4 j (by omega)⟩
 
-/-- If `Y` is anticonnected, `w ∉ Y`, and `w` is not `Y`-complete, then `Y ∪ {w}` is anticonnected.
--/
-theorem anticonnectedSet_union_singleton_of_not_complete {G : SimpleGraph V} {Y : Set V} {w : V}
-    (hY : AnticonnectedSet G Y) (hw : w ∉ Y) (hnc : ¬ VertexComplete G w Y) :
-    AnticonnectedSet G (Y ∪ {w}) := by
-  obtain ⟨y, hyY, hnadj⟩ : ∃ y ∈ Y, ¬ G.Adj w y := by
-    by_contra hcon
-    push Not at hcon
-    exact hnc (fun y hy => hcon y hy)
-  refine connectedSet_union_singleton (G := Gᶜ) hY ?_
-  refine ⟨y, hyY, ?_⟩
-  rw [SimpleGraph.compl_adj]
-  exact ⟨fun h => hw (h ▸ hyY), hnadj⟩
-
 /-- In a `Y`-diamond `x₀,…,x_t`, the vertex `x_t` is not adjacent to `x_{t−1}`.
 
 `x_t` is `X_{t−2}`-complete by definition, and clause 3 of the wheel-system
@@ -100,7 +86,7 @@ theorem ydiamond_truncate_union {G : SimpleGraph V} {z : V} {A₀ : Set V}
   refine ⟨wheelSystem_truncate hws (by omega) (by omega), ?_, ?_, ⟨?_, ?_⟩, ?_, ?_,
     by omega, ?_, ?_⟩
   · exact hYne.mono Set.subset_union_left
-  · refine anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC
+  · refine anticonnectedSet_union_singleton hYanti hnVC
   · rintro (hz | hz)
     · exact hzY hz
     · rw [Set.mem_singleton_iff] at hz

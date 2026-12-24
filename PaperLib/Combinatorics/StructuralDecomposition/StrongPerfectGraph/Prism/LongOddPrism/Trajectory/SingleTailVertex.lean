@@ -96,7 +96,7 @@ private theorem path_through_rung_to_stars
   exact ⟨hL₂, hL₂int, hL₂len⟩
 
 /-- A birth in a prefix `x.take i` of a duplicate-free list `x` is also a birth in `x`. -/
-private theorem isBirth_of_take
+theorem isBirth_of_take
     {G : SimpleGraph V} {A C B : Set V} {x : List V} (hxnodup : x.Nodup)
     {i ell : ℕ} (hi : i < x.length) (hell : ell < (x.take i).length)
     {r : V} (hbirth : IsBirth G A C B (x.take i) r (x.take i)[ell]) :

@@ -40,7 +40,7 @@ namespace PaperLib.PerfectGraph
 variable {U : Type*}
 
 /-- A neighbour of `b₁` different from two prescribed vertices. -/
-private theorem exists_third_neighbor [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
+theorem exists_adj_ne_two [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
     (b₁ x y : U) : ∃ a, J.Adj b₁ a ∧ a ≠ x ∧ a ≠ y := by
   classical
   have hdeg := three_le_degree_of_three_connected J hJ b₁
@@ -149,7 +149,7 @@ theorem exists_avoiding_track [Finite U] {J : SimpleGraph U} (hJ : IsKConnected 
     ∃ t : List U, IsTrackFrom J t b₁ b₂ ∧ u ∉ t ∧ s(b₁, b₂) ∉ trackEdges t ∧
       3 ≤ t.length := by
   classical
-  obtain ⟨a, hba, hab₂, hau⟩ := exists_third_neighbor hJ b₁ b₂ u
+  obtain ⟨a, hba, hab₂, hau⟩ := exists_adj_ne_two hJ b₁ b₂ u
   obtain ⟨t, h1, h2, h3, h4, -⟩ := exists_avoiding_track_first hJ hb hba hab₂ hau hu₁ hu₂
   exact ⟨t, h1, h2, h3, h4⟩
 

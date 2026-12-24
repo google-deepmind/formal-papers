@@ -11,6 +11,9 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.Vertex.SingleVertexKnot
@@ -47,28 +50,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Membership in a list is unchanged when the list is reversed. -/
-private theorem mem_iff_of_rev {l l' : List V} (h : l' = l ∨ l' = l.reverse) (v : V) :
-    v ∈ l' ↔ v ∈ l := by
-  rcases h with rfl | rfl
-  · exact Iff.rfl
-  · exact List.mem_reverse
-
-/-- Every strip contains at least one rung. -/
-private theorem exists_rung {G : SimpleGraph V} {R : Set V × Set V × Set V}
-    (h : IsStrip G R) : ∃ p : List V, IsSRung G R p := by
-  obtain ⟨A, C, B⟩ := R
-  obtain ⟨-, -, -, ⟨a, ha⟩, -, hcov⟩ := h
-  obtain ⟨p, hp, -⟩ := hcov a (Set.mem_union_left _ (Set.mem_union_left _ ha))
-  exact ⟨p, hp⟩
-
-/-- Two `IsPathFrom` witnesses for the same list have the same endpoints. -/
-private theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : V}
-    (h : IsPathFrom G p a b) (h' : IsPathFrom G p c d) : a = c ∧ b = d := by
-  constructor
-  · exact Option.some.inj (h.2.1.symm.trans h'.2.1)
-  · exact Option.some.inj (h.2.2.symm.trans h'.2.2)
-
 /-- Propagate an end-copying relation from one antirung to any antirung of another antistrip. -/
 private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -101,7 +82,7 @@ private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m
     ∀ z ∈ Qt, G.Adj f z ↔ G.Adj side z := by
   classical
   obtain ⟨it, hiit, htwi⟩ := exists_twist_with_fixed_strip hL i hbt
-  obtain ⟨Pt, hPt⟩ := exists_rung (hL.1 it)
+  obtain ⟨Pt, hPt⟩ := IsStrip.exists_sRung (hL.1 it)
   obtain ⟨P1, P2, Q1, Q2, rP1, rP2, rQ1, rQ2, hkn⟩ :=
     exists_knot_of_twist hL hiit hbt htwi hP hPt hQb hQt
   obtain ⟨c, d, c2, d2, x, y, x2, y2, hp1', hp2', hq1', hq2',
@@ -119,20 +100,20 @@ private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m
       · exact Or.inr he.2.symm
       · exact Or.inl he.1.symm
   obtain ⟨p, hpP, hfp⟩ := hnear
-  have hpP1 : p ∈ P1 := (mem_iff_of_rev rP1 p).mpr hpP.1
+  have hpP1 : p ∈ P1 := (mem_iff_mem_of_eq_or_reverse rP1 p).mpr hpP.1
   have hxQ1 : x ∈ Q1 := (isPathFrom_ends_mem hq1').1
   have hyQ1 : y ∈ Q1 := (isPathFrom_ends_mem hq1').2
   have hbad1 : ∃ p ∈ P1, ∃ q ∈ Q1, G.Adj f p ∧ G.Adj f q ∧ ¬ G.Adj p q := by
     rcases hsidecd with hs | hs
     · refine ⟨p, hpP1, x, hxQ1, hfp, ?_, ?_⟩
-      · exact (hmatchb x ((mem_iff_of_rev rQ1 x).mp hxQ1)).2
+      · exact (hmatchb x ((mem_iff_mem_of_eq_or_reverse rQ1 x).mp hxQ1)).2
           (hs ▸ (EE c (isPathFrom_ends_mem hp1').1 x (by simp)).2 (Or.inl ⟨rfl, rfl⟩))
       · intro hadj
         rcases (EE p hpP1 x (by simp)).1 hadj with ⟨hpc, -⟩ | ⟨hpd, hxy'⟩
         · exact hpP.2 (hpc.trans hs.symm)
         · exact hxy hxy'
     · refine ⟨p, hpP1, y, hyQ1, hfp, ?_, ?_⟩
-      · exact (hmatchb y ((mem_iff_of_rev rQ1 y).mp hyQ1)).2
+      · exact (hmatchb y ((mem_iff_mem_of_eq_or_reverse rQ1 y).mp hyQ1)).2
           (hs ▸ (EE d (isPathFrom_ends_mem hp1').2 y (by simp)).2 (Or.inr ⟨rfl, rfl⟩))
       · intro hadj
         rcases (EE p hpP1 y (by simp)).1 hadj with ⟨hpc, hyx⟩ | ⟨hpd, -⟩
@@ -144,11 +125,11 @@ private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m
     (no_second hiit hPt rP2) (normalized_nonneighbor hQb rQ1)
     (normalized_nonneighbor hQt rQ2)
   intro z hz
-  have hzQ2 : z ∈ Q2 := (mem_iff_of_rev rQ2 z).mpr hz
+  have hzQ2 : z ∈ Q2 := (mem_iff_mem_of_eq_or_reverse rQ2 z).mpr hz
   rcases hsidecd with hs | hs
   · rcases hres with ⟨-, hm⟩ | ⟨-, hm⟩
     · simpa only [hs] using hm z (Or.inr hzQ2)
-    · have hfx : G.Adj f x := (hmatchb x ((mem_iff_of_rev rQ1 x).mp hxQ1)).2
+    · have hfx : G.Adj f x := (hmatchb x ((mem_iff_mem_of_eq_or_reverse rQ1 x).mp hxQ1)).2
           (hs ▸ (EE c (isPathFrom_ends_mem hp1').1 x (by simp)).2 (Or.inl ⟨rfl, rfl⟩))
       have hdx : ¬ G.Adj d x := by
         intro hdx
@@ -158,7 +139,7 @@ private theorem propagate_end_copy_to_antirung [Finite V] {G : SimpleGraph V} {m
         · exact hxy hxy'
       exact (hdx ((hm x (Or.inl hxQ1)).1 hfx)).elim
   · rcases hres with ⟨-, hm⟩ | ⟨-, hm⟩
-    · have hfy : G.Adj f y := (hmatchb y ((mem_iff_of_rev rQ1 y).mp hyQ1)).2
+    · have hfy : G.Adj f y := (hmatchb y ((mem_iff_mem_of_eq_or_reverse rQ1 y).mp hyQ1)).2
           (hs ▸ (EE d (isPathFrom_ends_mem hp1').2 y (by simp)).2 (Or.inr ⟨rfl, rfl⟩))
       have hcy : ¬ G.Adj c y := by
         intro hcy
@@ -184,13 +165,13 @@ private theorem notMem_knot_of_notMem_striation {G : SimpleGraph V} {m n : ℕ}
   apply hfL
   rcases hmem with ((hp | hp) | hq) | hq
   · exact Set.mem_union_left _ (Set.mem_iUnion.mpr ⟨i,
-      mem_stripVertices_of_isSRung hP ((mem_iff_of_rev rP₁ f).mp hp)⟩)
+      mem_stripVertices_of_isSRung hP ((mem_iff_mem_of_eq_or_reverse rP₁ f).mp hp)⟩)
   · exact Set.mem_union_left _ (Set.mem_iUnion.mpr ⟨i',
-      mem_stripVertices_of_isSRung hP₂ ((mem_iff_of_rev rP₂ f).mp hp)⟩)
+      mem_stripVertices_of_isSRung hP₂ ((mem_iff_mem_of_eq_or_reverse rP₂ f).mp hp)⟩)
   · exact Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨j₁,
-      mem_stripVertices_of_isSRung hQ₁ ((mem_iff_of_rev rQ₁ f).mp hq)⟩)
+      mem_stripVertices_of_isSRung hQ₁ ((mem_iff_mem_of_eq_or_reverse rQ₁ f).mp hq)⟩)
   · exact Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨j₂,
-      mem_stripVertices_of_isSRung hQ₂ ((mem_iff_of_rev rQ₂ f).mp hq)⟩)
+      mem_stripVertices_of_isSRung hQ₂ ((mem_iff_mem_of_eq_or_reverse rQ₂ f).mp hq)⟩)
 
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either. Let `f` be off the striation `(S, T)`, suppose no
@@ -232,7 +213,7 @@ theorem copy_one_end_on_all_antistrips [Finite V] {G : SimpleGraph V} {m n : ℕ
       IsSRung G (S i') R → (R' = R ∨ R' = R.reverse) → ∀ z ∈ R', ¬ G.Adj f z := by
     intro i' hii' R R' hR hrev z hz hadj
     have hzS : z ∈ stripVertices (S i') :=
-      mem_stripVertices_of_isSRung hR ((mem_iff_of_rev hrev z).mp hz)
+      mem_stripVertices_of_isSRung hR ((mem_iff_mem_of_eq_or_reverse hrev z).mp hz)
     exact hii' (hone i i' hXi
       ⟨z, ⟨hadj, Set.mem_union_left _ (Set.mem_iUnion.mpr ⟨i', hzS⟩)⟩, hzS⟩)
   have outside_knot := fun {i' j₁ j₂ P₂ Q₁ Q₂ P₁' P₂' Q₁' Q₂'} hP₂ hQ₁ hQ₂ rP₁ rP₂ rQ₁ rQ₂ =>
@@ -243,7 +224,7 @@ theorem copy_one_end_on_all_antistrips [Finite V] {G : SimpleGraph V} {m n : ℕ
       IsSRung Gᶜ (T k) R → (R' = R ∨ R' = R.reverse) → ∃ z ∈ R', ¬ G.Adj f z := by
     intro k R R' hR hrev
     obtain ⟨z, hzR, hznot⟩ := hanti k R hR
-    exact ⟨z, (mem_iff_of_rev hrev z).mpr hzR, fun hadj =>
+    exact ⟨z, (mem_iff_mem_of_eq_or_reverse hrev z).mpr hzR, fun hadj =>
       hznot ⟨hadj, Set.mem_union_right _
         (Set.mem_iUnion.mpr ⟨k, mem_stripVertices_of_isSRung hR hzR⟩)⟩⟩
   obtain ⟨hstrips, hantis, -, -, -, -, -, -, hn2, -⟩ := id hL
@@ -251,9 +232,9 @@ theorem copy_one_end_on_all_antistrips [Finite V] {G : SimpleGraph V} {m n : ℕ
     by_cases hj : (j : ℕ) = 0
     · exact ⟨⟨1, by omega⟩, fun h => by have : (j : ℕ) = 1 := congrArg Fin.val h; omega⟩
     · exact ⟨⟨0, by omega⟩, fun h => hj (congrArg Fin.val h)⟩
-  obtain ⟨Q', hQ'⟩ := exists_rung (hantis j' : IsStrip Gᶜ (T j'))
+  obtain ⟨Q', hQ'⟩ := IsStrip.exists_sRung (hantis j' : IsStrip Gᶜ (T j'))
   obtain ⟨i', hii', htw⟩ := exists_twist_with_fixed_strip hL i hjj'
-  obtain ⟨P₂, hP₂⟩ := exists_rung (hstrips i')
+  obtain ⟨P₂, hP₂⟩ := IsStrip.exists_sRung (hstrips i')
   obtain ⟨P₁n, P₂n, Q₁n, Q₂n, rP₁, rP₂, rQ₁, rQ₂, hknot⟩ :=
     exists_knot_of_twist hL hii' hjj' htw hP hP₂ hQ hQ'
   obtain ⟨a₁, b₁, a₂, b₂, x₁, y₁, x₂, y₂, hp₁, hp₂, hq₁, hq₂, -⟩ := id hknot
@@ -264,20 +245,21 @@ theorem copy_one_end_on_all_antistrips [Finite V] {G : SimpleGraph V} {m n : ℕ
   have hcopy0 := singleton_forces_end_copy hG P₁n P₂n Q₁n Q₂n
     a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ f hknot hp₁ hp₂ hq₁ hq₂ hnoenl hnoover hnoovercompl
     (outside_knot hP₂ hQ hQ' rP₁ rP₂ rQ₁ rQ₂)
-    ⟨u, (mem_iff_of_rev rP₁ u).mpr huP, w, (mem_iff_of_rev rQ₁ w).mpr hwQ, hfu, hfw, huw⟩
+    ⟨u, (mem_iff_mem_of_eq_or_reverse rP₁ u).mpr huP, w, (mem_iff_mem_of_eq_or_reverse rQ₁ w).mpr
+        hwQ, hfu, hfw, huw⟩
     (no_second hii' hP₂ rP₂) (normalized_nonneighbor hQ rQ₁) (normalized_nonneighbor hQ' rQ₂)
   obtain ⟨side, hnear, hmatchQ, hmatchQ', hsideab⟩ : ∃ side : V,
       (∃ p ∈ ({v : V | v ∈ P} \ {side} : Set V), G.Adj f p) ∧
       (∀ z ∈ Q, G.Adj f z ↔ G.Adj side z) ∧ (∀ z ∈ Q', G.Adj f z ↔ G.Adj side z) ∧
       (side = a ∨ side = b) := by
     rcases hcopy0 with ⟨⟨p, hp, hadj⟩, hmatch⟩ | ⟨⟨p, hp, hadj⟩, hmatch⟩
-    · exact ⟨a₁, ⟨p, ⟨(mem_iff_of_rev rP₁ p).mp hp.1, hp.2⟩, hadj⟩,
-        fun z hz => hmatch z (Or.inl ((mem_iff_of_rev rQ₁ z).mpr hz)),
-        fun z hz => hmatch z (Or.inr ((mem_iff_of_rev rQ₂ z).mpr hz)),
+    · exact ⟨a₁, ⟨p, ⟨(mem_iff_mem_of_eq_or_reverse rP₁ p).mp hp.1, hp.2⟩, hadj⟩,
+        fun z hz => hmatch z (Or.inl ((mem_iff_mem_of_eq_or_reverse rQ₁ z).mpr hz)),
+        fun z hz => hmatch z (Or.inr ((mem_iff_mem_of_eq_or_reverse rQ₂ z).mpr hz)),
         hfirst.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)⟩
-    · exact ⟨b₁, ⟨p, ⟨(mem_iff_of_rev rP₁ p).mp hp.1, hp.2⟩, hadj⟩,
-        fun z hz => hmatch z (Or.inl ((mem_iff_of_rev rQ₁ z).mpr hz)),
-        fun z hz => hmatch z (Or.inr ((mem_iff_of_rev rQ₂ z).mpr hz)),
+    · exact ⟨b₁, ⟨p, ⟨(mem_iff_mem_of_eq_or_reverse rP₁ p).mp hp.1, hp.2⟩, hadj⟩,
+        fun z hz => hmatch z (Or.inl ((mem_iff_mem_of_eq_or_reverse rQ₁ z).mpr hz)),
+        fun z hz => hmatch z (Or.inr ((mem_iff_mem_of_eq_or_reverse rQ₂ z).mpr hz)),
         hfirst.elim (fun h => Or.inr h.2) (fun h => Or.inl h.2)⟩
   have hall : ∀ k : Fin n, ∀ z ∈ stripVertices (T k), G.Adj f z ↔ G.Adj side z := by
     intro k z hz

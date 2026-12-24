@@ -9,6 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SwapFirstTwo
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.Symmetry
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.NonCutVertices
@@ -24,7 +27,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NoSharedNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.AdjacentCase.ThirdTermHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.NonadjacentCase
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -34,8 +36,14 @@ The case where `x₂` sees `y` uses the argument of the height-two theorem at a 
 the hub, one that misses `x₂`. This file runs the argument at such a vertex up to the hole through
 the third term. The one conclusion needed is that `z` is not complete to the rest of the hub.
 
+The first steps of that argument do not depend on the vertex of the hub. They are stated here for
+any vertex, and the proof of the height-two theorem uses them again.
+
 ## Main results
 
+* `exists_unique_neighbours_of_minimal_isGoodSet`: `x₂` and one of `x₀` and `x₁` have only one
+  neighbour in a minimum good set
+* `exists_hole_through_third_term`: the hole through the third term
 * `not_vertexComplete_z_of_not_adj_third_term`: `z` is not `Y₀`-complete
 
 ## References
@@ -54,33 +62,14 @@ variable {V : Type*}
 
 /-! ### Bookkeeping about the frame and `A₁` -/
 
-private theorem adj_z_x {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : G.Adj z (x j) :=
-  hws.adj j hj
-
-private theorem x_ne_z {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : x j ≠ z :=
-  (hws.notMem_and_ne j hj).2
-
-private theorem x_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
+theorem IsWheelSystem.notMem_wheelSystemA_one {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+    {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) :
     x j ∉ wheelSystemA G z A₀ x 1 :=
   open scoped Classical in
-  fun h => wheelSystemA_no_nbr h (adj_z_x hws hj)
+  fun h => wheelSystemA_no_nbr h (IsWheelSystem.adj hws _ hj)
 
-private theorem z_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) : z ∉ wheelSystemA G z A₀ x 1 := by
-  classical
-  intro h
-  refine wheelSystemA_no_complete h ?_
-  rw [wheelSystemX_one]
-  intro w hw
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-  rcases hw with rfl | rfl
-  · exact adj_z_x hws (Nat.zero_le t)
-  · exact adj_z_x hws hws.one_le
-
-private theorem Y_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem notMem_wheelSystemA_one_of_mem {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {Y : Set V}
     (hx0 : VertexComplete G (x 0) Y) (hx1 : VertexComplete G (x 1) Y) {w : V} (hw : w ∈ Y) :
     w ∉ wheelSystemA G z A₀ x 1 := by
@@ -94,44 +83,17 @@ private theorem Y_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ 
   · exact (hx0 w hw).symm
   · exact (hx1 w hw).symm
 
-/-- The three vertices of the wheel system, and `z`, all lie outside `A₁`, hence outside
-any `A ⊆ A₁`. -/
-private theorem z_notMem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
-    {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
-    (hPint : ∀ w ∈ interior P, w ∈ A) : z ∉ P := by
-  classical
-  intro hz
-  by_cases h0 : z = x 0
-  · exact x_ne_z hws (Nat.zero_le 2) h0.symm
-  by_cases h1 : z = x 1
-  · exact x_ne_z hws (by omega) h1.symm
-  · exact z_notMem_A1 hws
-      (hAsub (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hz, h0, h1⟩)))
-
-/-- Adding `z` to a path `P` from `x 0` to `x 1` with interior in `A ⊆ A₁` forms a hole. -/
-private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) {A : Set V} (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
-    {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
-    (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) :
-    IsHoleList G (z :: P) := by
-  classical
-  refine isHoleList_of_path_add_vertex hP ?_ (adj_z_x hws (Nat.zero_le 2))
-    (adj_z_x hws (by omega)) (z_notMem_path hws hAsub hP hPint) ?_
-  · have := pathLength.eq_1 P; omega
-  · intro w hw
-    exact wheelSystemA_no_nbr (hAsub (hPint w hw))
-
 /-- The hole `z-x₀-p₁-⋯-pₙ-x₁-z` has at least six vertices: `n = 1` would make `p₁`
 an `{x₀,x₁}`-complete vertex of `A₁`, and `n = 2` would make the hole odd. -/
-private theorem P_len_ge_five {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
+theorem five_le_length_of_interior_subset_wheelSystemA {G : SimpleGraph V} (hG : InF7 G) {z : V}
+    {A₀ : Set V}
     {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) : 5 ≤ P.length := by
   classical
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hhole := hole_zP hws hAsub hP hPint hPlen
+  have hhole := isHoleList_cons_of_interior_subset_wheelSystemA hws hAsub hP hPint hPlen
   have heven : Even ((z :: P).length) := hBerge.even_of_isHoleList hhole
   have hlen : (z :: P).length = P.length + 1 := by simp only [List.length_cons]
   rw [hlen] at heven
@@ -168,15 +130,16 @@ private theorem P_len_ge_five {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : 
 
 /-- There is a path from `x 0` to `x 1` with interior in `A`, since `A` is connected and both `x 0`
 and `x 1` have neighbours in `A`. -/
-private theorem exists_pathA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem IsGoodSet.exists_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {Y : Set V} {y : V} {A : Set V}
     (hA : IsGoodSet G z A₀ x Y y A) :
     ∃ P : List V, IsPathFrom G P (x 0) (x 1) ∧ 3 ≤ P.length ∧
       (∀ w ∈ interior P, w ∈ A) := by
   classical
   obtain ⟨hAsub, hAconn, hA0, hA1, hA2, hAY, hAy⟩ := hA
-  have hx0A : x 0 ∉ A := fun h => x_notMem_A1 hws (Nat.zero_le 2) (hAsub h)
-  have hx1A : x 1 ∉ A := fun h => x_notMem_A1 hws (by omega) (hAsub h)
+  have hx0A : x 0 ∉ A := fun h =>
+      IsWheelSystem.notMem_wheelSystemA_one hws (Nat.zero_le 2) (hAsub h)
+  have hx1A : x 1 ∉ A := fun h => IsWheelSystem.notMem_wheelSystemA_one hws (by omega) (hAsub h)
   have hne : x 0 ≠ x 1 := fun h => by
     have := hws.inj 0 (by omega) 1 (by omega) h; omega
   have hnadj : ¬ G.Adj (x 0) (x 1) := x0_not_adj_x1 hws
@@ -184,24 +147,10 @@ private theorem exists_pathA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ
     exists_path_interior_attached hAconn hne hnadj hA0 hA1
   exact ⟨P, hP, hPlen, hPint⟩
 
-/-- Transport of `IsWheel` along a re-listing of the rim with the same vertices and the
-same length (used for the `x₀ ↔ x₁` symmetry, where the rim `z-x₀-P-x₁-z` is read backwards
-as `z-x₁-P̄-x₀-z`). -/
-private theorem isWheel_congr' {G : SimpleGraph V} {W : Set V} {C D : List V}
-    (hD : IsHoleList G D) (hlen : C.length = D.length) (hmem : ∀ v : V, v ∈ D ↔ v ∈ C)
-    (h : IsWheel G C W) : IsWheel G D W := by
-  obtain ⟨-, hC6, hWne, hWanti, hWdisj, a, b, c, d, ha, hb, hc, hd, hab, hcd,
-    hac, had, hbc, hbd⟩ := h
-  refine ⟨hD, ?_, hWne, hWanti, ?_, a, b, c, d, (hmem a).mpr ha, (hmem b).mpr hb,
-    (hmem c).mpr hc, (hmem d).mpr hd, hab, hcd, hac, had, hbc, hbd⟩
-  · simpa [← hlen] using hC6
-  · intro v hv
-    exact hWdisj v ((hmem v).mp hv)
-
 /-- There is a path `P` from `x 0` to `x 1` with interior in `A` such that either `x 2` is
 `Y \ {y}`-complete, or `(z :: P, Y \ {y})` is a wheel with two distinct `Y \ {y}`-complete vertices
 in `interior P`. -/
-private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
+theorem exists_path_or_smaller_hub [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
@@ -217,7 +166,7 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
           ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
             VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y}))) := by
   classical
-  obtain ⟨P₀, hP₀, hP₀len, hP₀int⟩ := exists_pathA hws hA
+  obtain ⟨P₀, hP₀, hP₀len, hP₀int⟩ := IsGoodSet.exists_path hws hA
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   have hne : x 0 ≠ x 1 := fun h => by
     have := hws.inj 0 (by omega) 1 (by omega) h; omega
@@ -238,9 +187,11 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
       VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y}) :=
     exists_two_complete_interior hws hAsub hP hPint hedges
   refine ⟨P, hP, hPint, hPlen, Or.inr ⟨?_, htwo⟩⟩
-  have hhole : IsHoleList G (z :: P) := hole_zP hws hAsub hP hPint hPlen
-  have hlen5 : 5 ≤ P.length := P_len_ge_five hG hws hAsub hP hPint hPlen
-  have hzP : z ∉ P := z_notMem_path hws hAsub hP hPint
+  have hhole : IsHoleList G (z :: P) := isHoleList_cons_of_interior_subset_wheelSystemA hws hAsub
+      hP hPint hPlen
+  have hlen5 : 5 ≤ P.length := five_le_length_of_interior_subset_wheelSystemA hG hws hAsub hP
+      hPint hPlen
+  have hzP : z ∉ P := z_notMem_of_interior_subset_wheelSystemA hws hAsub hP hPint
   have ⟨hYsub, _, hx0Y, hx1Y, _, _⟩ := hHyp
   -- the rim is disjoint from `Y₀`
   have hdisj : ∀ v ∈ z :: P, v ∉ Y \ {y} := by
@@ -252,7 +203,7 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
     · exact hv0 h0
     by_cases h1 : v = x 1
     · exact hv1 h1
-    · exact Y_notMem_A1 hx0Y hx1Y hvY0.1
+    · exact notMem_wheelSystemA_one_of_mem hx0Y hx1Y hvY0.1
         (hAsub (hPint v ((mem_interior_iff_of_pathFrom hP).mpr ⟨hvP, h0, h1⟩)))
   -- one `Y₀`-complete edge inside `P`
   have hSne : {e : Sym2 V | ∃ u ∈ P, ∃ v ∈ P, e = s(u, v) ∧
@@ -267,9 +218,9 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
   have hedgeZ : ∀ w : V, (w = x 0 ∨ w = x 1) → EdgeComplete G (Y \ {y}) z w := by
     intro w hw
     rcases hw with rfl | rfl
-    · exact ⟨adj_z_x hws (Nat.zero_le 2), fun q hq => hzY q hq.1,
+    · exact ⟨IsWheelSystem.adj hws _ (Nat.zero_le 2), fun q hq => hzY q hq.1,
         fun q hq => hx0Y q hq.1⟩
-    · exact ⟨adj_z_x hws (by omega), fun q hq => hzY q hq.1,
+    · exact ⟨IsWheelSystem.adj hws _ (by omega), fun q hq => hzY q hq.1,
         fun q hq => hx1Y q hq.1⟩
   have hlen6 : 6 ≤ (z :: P).length := by simp only [List.length_cons]; omega
   by_cases hc0 : x 0 = u ∨ x 0 = v
@@ -297,7 +248,7 @@ private theorem interludeChoice [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
 /-! ### The unique neighbour `f` of `x 2` in `A` -/
 
 /-- The two ends of the path `x₀-p₁-⋯-pₙ-x₁` are attached to its interior. -/
-private theorem path_ends_attached {G : SimpleGraph V} {P : List V} {u v : V}
+theorem exists_adj_interior_ends {G : SimpleGraph V} {P : List V} {u v : V}
     (hP : IsPathFrom G P u v) (hPlen : 3 ≤ P.length) :
     (∃ a ∈ interior P, G.Adj u a) ∧ (∃ a ∈ interior P, G.Adj v a) := by
   have hpos : 0 < P.length := by omega
@@ -314,41 +265,8 @@ private theorem path_ends_attached {G : SimpleGraph V} {P : List V} {u v : V}
     rw [he] at this
     exact this.symm
 
-/-- The vertex `x 2` has no neighbour in the interior of `P`. -/
-private theorem hx2_noP [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
-    {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
-    (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
-        G z A₀ x Y') ∧
-      HeightTwoInduction G Y.ncard)
-    {y : V} (hyY : y ∈ Y) (hyz : G.Adj y z)
-    (hY0 : Y \ {y} = ∅ ∨ AnticonnectedSet G (Y \ {y}))
-    {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
-    (hAmin : ∀ B : Set V, IsGoodSet G z A₀ x Y y B → A.ncard ≤ B.ncard)
-    (hcex : ¬ HeightTwoConclusion G z A₀ x Y)
-    {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
-    (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length)
-    (hchoice : VertexComplete G (x 2) (Y \ {y}) ∨
-      (IsWheel G (z :: P) (Y \ {y}) ∧
-        ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
-          VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y})))
-    (h2y : ¬ G.Adj (x 2) y) :
-    ∀ w ∈ interior P, ¬ G.Adj (x 2) w := by
-  classical
-  intro w hw hadj
-  obtain ⟨hnb0, hnb1⟩ := path_ends_attached hP hPlen
-  have hEq : {v : V | v ∈ interior P} = A :=
-    eq_of_connected_subset_of_not_adj_third_term G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA
-        hAmin hcex h2y
-      {v : V | v ∈ interior P} (fun v hv => hPint v hv)
-      (connectedSet_interior hP) hnb0 hnb1 ⟨w, hw, hadj⟩
-  have ⟨_, _, _, _, _, _, ⟨a, haA, hya⟩⟩ := hA
-  rw [← hEq] at haA
-  exact not_both_adj_path_interior G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA hAmin hcex
-    P hP hPint hPlen hchoice ⟨⟨w, hw, hadj⟩, ⟨a, haA, hya⟩⟩
-
 /-- Membership in `R.drop 1` for a path `R` starting at `u` excludes `u`. -/
-private theorem mem_drop_one_of_pathFrom {G : SimpleGraph V} {R : List V} {u v : V}
+theorem mem_drop_one_of_pathFrom {G : SimpleGraph V} {R : List V} {u v : V}
     (hR : IsPathFrom G R u v) (a : V) : a ∈ R.drop 1 ↔ a ∈ R ∧ a ≠ u := by
   have htake1 : R.take 1 = [u] := by
     rw [List.take_one, hR.2.1]; rfl
@@ -367,7 +285,7 @@ private theorem mem_drop_one_of_pathFrom {G : SimpleGraph V} {R : List V} {u v :
     · exact h
 
 /-- Membership in `R.drop 2` for a path `R` starting at `u` excludes `u` and `R[1]`. -/
-private theorem mem_drop_two_of_pathFrom {G : SimpleGraph V} {R : List V} {u v : V}
+theorem mem_drop_two_of_pathFrom {G : SimpleGraph V} {R : List V} {u v : V}
     (hR : IsPathFrom G R u v) (hRlen : 2 ≤ R.length) (a : V) :
     a ∈ R.drop 2 ↔ a ∈ R ∧ a ≠ u ∧ a ≠ R[1]'(by omega) := by
   have htake1 : R.take 1 = [u] := by
@@ -399,7 +317,7 @@ private theorem mem_drop_two_of_pathFrom {G : SimpleGraph V} {R : List V} {u v :
 /-- When `A = B ∪ (R.drop 1)` for a path `R` from `x 2` to `p ∈ B` and `x 2` has no neighbour in
 `B`, the vertex `f = R[1]` is the unique neighbour of `x 2` in `A`, misses `P`, and leaves
 `A \ {f}` connected. -/
-private theorem unique_nbr_and_connected_diff_of_eq {G : SimpleGraph V} {z : V}
+theorem unique_nbr_and_connected_diff_of_eq {G : SimpleGraph V} {z : V}
     {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {P R : List V} {p : V}
     (hP : IsPathFrom G P (x 0) (x 1)) (hR : IsPathFrom G R (x 2) p) (hRlen3 : 3 ≤ R.length)
@@ -451,13 +369,18 @@ private theorem unique_nbr_and_connected_diff_of_eq {G : SimpleGraph V} {z : V}
   · rw [hAf]
     exact connectedSet_union hBconn hR2conn (Or.inl ⟨p, hpB, hpdrop2⟩)
   · intro hfP
-    have hf0 : f ≠ x 0 := fun h => x_notMem_A1 hws (Nat.zero_le 2) (h ▸ hAsub hfA)
-    have hf1 : f ≠ x 1 := fun h => x_notMem_A1 hws (by omega) (h ▸ hAsub hfA)
+    have hf0 : f ≠ x 0 := fun h =>
+        IsWheelSystem.notMem_wheelSystemA_one hws (Nat.zero_le 2) (h ▸ hAsub hfA)
+    have hf1 : f ≠ x 1 := fun h =>
+        IsWheelSystem.notMem_wheelSystemA_one hws (by omega) (h ▸ hAsub hfA)
     exact hfB ((mem_interior_iff_of_pathFrom hP).mpr ⟨hfP, hf0, hf1⟩)
 
-/-- There is a vertex `f ∈ A` outside `P` such that `A \ {f}` is connected and `f` is the unique
-neighbour of `x 2` in `A`. -/
-private theorem interludeF [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
+/-! ### Main result for a hub vertex nonadjacent to `x 2` -/
+
+/-- Suppose no proper connected subset of the good set `A` has neighbours of all three of `x₀`, `x₁`
+and `x₂`. Then `x₂` has no neighbour in the interior of the chosen path `P`. -/
+private theorem third_term_not_adj_interior [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V}
+    {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
@@ -468,22 +391,49 @@ private theorem interludeF [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} 
     {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
     (hAmin : ∀ B : Set V, IsGoodSet G z A₀ x Y y B → A.ncard ≤ B.ncard)
     (hcex : ¬ HeightTwoConclusion G z A₀ x Y)
+    (hkey : ∀ F : Set V, F ⊆ A → ConnectedSet G F → (∃ a ∈ F, G.Adj (x 0) a) →
+      (∃ a ∈ F, G.Adj (x 1) a) → (∃ a ∈ F, G.Adj (x 2) a) → F = A)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length)
-    (hx2noP : ∀ w ∈ interior P, ¬ G.Adj (x 2) w)
-    (h2y : ¬ G.Adj (x 2) y) :
+    (hchoice : VertexComplete G (x 2) (Y \ {y}) ∨
+      (IsWheel G (z :: P) (Y \ {y}) ∧
+        ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
+          VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y}))) :
+    ∀ w ∈ interior P, ¬ G.Adj (x 2) w := by
+  classical
+  intro w hw hadj
+  obtain ⟨hnb0, hnb1⟩ := exists_adj_interior_ends hP hPlen
+  have hEq : {v : V | v ∈ interior P} = A :=
+    hkey {v : V | v ∈ interior P} (fun v hv => hPint v hv)
+      (connectedSet_interior hP.isPathList) hnb0 hnb1 ⟨w, hw, hadj⟩
+  have ⟨_, _, _, _, _, _, ⟨a, haA, hya⟩⟩ := hA
+  rw [← hEq] at haA
+  exact not_both_adj_path_interior G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA hAmin hcex
+    P hP hPint hPlen hchoice ⟨⟨w, hw, hadj⟩, ⟨a, haA, hya⟩⟩
+
+/-- Under the same assumption on `A`, there is a vertex `f ∈ A` outside `P` such that `A \ {f}` is
+connected and `f` is the only neighbour of `x₂` in `A`. -/
+private theorem exists_unique_third_term_neighbour {G : SimpleGraph V} {z : V} {A₀ : Set V}
+    {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {Y : Set V} {y : V}
+    {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
+    (hkey : ∀ F : Set V, F ⊆ A → ConnectedSet G F → (∃ a ∈ F, G.Adj (x 0) a) →
+      (∃ a ∈ F, G.Adj (x 1) a) → (∃ a ∈ F, G.Adj (x 2) a) → F = A)
+    {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
+    (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length)
+    (hx2noP : ∀ w ∈ interior P, ¬ G.Adj (x 2) w) :
     ∃ f : V, f ∈ A ∧ ConnectedSet G (A \ {f}) ∧ f ∉ P ∧ G.Adj (x 2) f ∧
       (∀ a ∈ A, G.Adj (x 2) a → a = f) := by
   classical
-  obtain ⟨hAsub, hAconn, hA0, hA1, hA2, hAY, hAy⟩ := hA
+  obtain ⟨hAsub, hAconn, -, -, hA2, -, -⟩ := hA
   set B : Set V := {v : V | v ∈ interior P} with hBdef
   have hBsub : B ⊆ A := fun v hv => hPint v hv
-  have hBconn : ConnectedSet G B := connectedSet_interior hP
-  obtain ⟨hnb0, hnb1⟩ := path_ends_attached hP hPlen
+  have hBconn : ConnectedSet G B := connectedSet_interior hP.isPathList
+  obtain ⟨hnb0, hnb1⟩ := exists_adj_interior_ends hP hPlen
   have hABne : (A ∩ B).Nonempty := by
     obtain ⟨a, haB, -⟩ := hnb0
     exact ⟨a, hBsub haB, haB⟩
-  have hx2B : x 2 ∉ B := fun h => x_notMem_A1 hws (by omega) (hAsub (hBsub h))
+  have hx2B : x 2 ∉ B := fun h =>
+      IsWheelSystem.notMem_wheelSystemA_one hws (by omega) (hAsub (hBsub h))
   obtain ⟨p, hpAB, R, hR, hRpos, hRmem, hRB⟩ :=
     exists_path_to_first_target G A B (x 2)
       hAconn hA2 hABne hx2B
@@ -524,9 +474,7 @@ private theorem interludeF [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} 
     · exact hBsub hv
     · exact hRmem v ((hmem1 v).mp hv).1 ((hmem1 v).mp hv).2
   have hFeq : B ∪ {v : V | v ∈ R.drop 1} = A := by
-    refine eq_of_connected_subset_of_not_adj_third_term G hG z A₀ hframe x hws Y hHyp ih y
-      hyY hyz hY0 A ⟨hAsub, hAconn, hA0, hA1, hA2, hAY, hAy⟩ hAmin hcex h2y _ hFsub hFconn
-      ?_ ?_ ?_
+    refine hkey _ hFsub hFconn ?_ ?_ ?_
     · obtain ⟨a, haB, hadj⟩ := hnb0
       exact ⟨a, Or.inl haB, hadj⟩
     · obtain ⟨a, haB, hadj⟩ := hnb1
@@ -536,27 +484,19 @@ private theorem interludeF [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} 
     hR0 hRmem hBsub hBconn hpB hpR hpne2 hfA hfB hfp hx2noP hFeq
   exact ⟨f, hfA, hAfconn, hfnotP, hfadj, huniq⟩
 
-/-! ### Unique neighbour of `x 0` or `x 1` in `A` -/
-
-private theorem interludeUnique [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
-    {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
-    (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
-        G z A₀ x Y') ∧
-      HeightTwoInduction G Y.ncard)
-    {y : V} (hyY : y ∈ Y) (hyz : G.Adj y z)
-    (hY0 : Y \ {y} = ∅ ∨ AnticonnectedSet G (Y \ {y}))
+/-- Under the same assumption on `A`, one of `x₀` and `x₁` has only one neighbour in `A`. -/
+private theorem exists_unique_neighbour_of_first_two [Finite V] {G : SimpleGraph V} {z : V}
+    {A₀ : Set V} {x : ℕ → V} {Y : Set V} {y : V}
     {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
-    (hAmin : ∀ B : Set V, IsGoodSet G z A₀ x Y y B → A.ncard ≤ B.ncard)
-    (hcex : ¬ HeightTwoConclusion G z A₀ x Y)
+    (hkey : ∀ F : Set V, F ⊆ A → ConnectedSet G F → (∃ a ∈ F, G.Adj (x 0) a) →
+      (∃ a ∈ F, G.Adj (x 1) a) → (∃ a ∈ F, G.Adj (x 2) a) → F = A)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length)
-    {f : V} (hfA : f ∈ A) (hfP : f ∉ P)
-    (h2y : ¬ G.Adj (x 2) y) :
+    {f : V} (hfA : f ∈ A) (hfP : f ∉ P) :
     (∃ f₁, f₁ ∈ A ∧ G.Adj (x 0) f₁ ∧ ∀ a ∈ A, G.Adj (x 0) a → a = f₁) ∨
     (∃ f₁, f₁ ∈ A ∧ G.Adj (x 1) f₁ ∧ ∀ a ∈ A, G.Adj (x 1) a → a = f₁) := by
   classical
-  obtain ⟨hnb0, hnb1⟩ := path_ends_attached hP hPlen
+  obtain ⟨hnb0, hnb1⟩ := exists_adj_interior_ends hP hPlen
   -- `A` has at least two vertices: `f ∉ P`, while `p₁ ∈ P`
   have hAns : ¬ A.Subsingleton := by
     obtain ⟨a, haInt, -⟩ := hnb0
@@ -574,9 +514,7 @@ private theorem interludeUnique [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
       · by_cases h2 : ∃ a ∈ A \ {v}, G.Adj (x 2) a
         · exfalso
           have heq : A \ {v} = A :=
-            eq_of_connected_subset_of_not_adj_third_term G hG z A₀ hframe x hws Y hHyp ih y hyY hyz
-                hY0 A hA hAmin hcex h2y
-              (A \ {v}) Set.sdiff_subset hconn h0 h1 h2
+            hkey (A \ {v}) Set.sdiff_subset hconn h0 h1 h2
           have hvv : v ∈ A \ {v} := by rw [heq]; exact hvA
           exact hvv.2 rfl
         · push Not at h2
@@ -609,9 +547,13 @@ private theorem interludeUnique [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z 
     · exact Or.inr ⟨b, hbA, hb⟩
     · exact absurd (ha.2 b hbA hb.1).symm hab
 
-/-! ### Non-completeness of `z` when `x 1` has a unique neighbour `f₁` in `A` -/
-
-private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
+/-- Let `A` be a good set of minimum size for a counterexample `Y`, and suppose no proper connected
+subset of `A` has neighbours of all three of `x₀`, `x₁` and `x₂`. After exchanging `x₀` and `x₁` if
+needed, there is a path `P` from `x₀` to `x₁` through `A` such that `x₂` has only one neighbour `f`
+in `A`, this `f` is not on `P`, and `x₁` has only one neighbour `f₁` in `A`. The sequence after the
+exchange is called `x'`, and it satisfies all the assumptions made on `x`. -/
+theorem exists_unique_neighbours_of_minimal_isGoodSet [Finite V] {G : SimpleGraph V} (hG : InF7 G)
+    {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
     {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
     (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
@@ -622,17 +564,108 @@ private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {
     {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
     (hAmin : ∀ B : Set V, IsGoodSet G z A₀ x Y y B → A.ncard ≤ B.ncard)
     (hcex : ¬ HeightTwoConclusion G z A₀ x Y)
+    (hkey : ∀ F : Set V, F ⊆ A → ConnectedSet G F → (∃ a ∈ F, G.Adj (x 0) a) →
+      (∃ a ∈ F, G.Adj (x 1) a) → (∃ a ∈ F, G.Adj (x 2) a) → F = A) :
+    ∃ (x' : ℕ → V) (P : List V) (f f₁ : V), x' 2 = x 2 ∧ IsWheelSystem G z A₀ x' 2 ∧
+      HeightTwoHypothesis G z A₀ x' Y ∧
+      ((∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x' Y' →
+          HeightTwoConclusion G z A₀ x' Y') ∧ HeightTwoInduction G Y.ncard) ∧
+      IsGoodSet G z A₀ x' Y y A ∧
+      (∀ B : Set V, IsGoodSet G z A₀ x' Y y B → A.ncard ≤ B.ncard) ∧
+      ¬ HeightTwoConclusion G z A₀ x' Y ∧
+      IsPathFrom G P (x' 0) (x' 1) ∧ (∀ w ∈ interior P, w ∈ A) ∧ 3 ≤ P.length ∧
+      (VertexComplete G (x' 2) (Y \ {y}) ∨
+        (IsWheel G (z :: P) (Y \ {y}) ∧
+          ∃ c ∈ interior P, ∃ d ∈ interior P, c ≠ d ∧
+            VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y}))) ∧
+      f ∈ A ∧ f ∉ P ∧ G.Adj (x' 2) f ∧ (∀ a ∈ A, G.Adj (x' 2) a → a = f) ∧
+      f₁ ∈ A ∧ G.Adj (x' 1) f₁ ∧ (∀ a ∈ A, G.Adj (x' 1) a → a = f₁) := by
+  classical
+  -- Choose a path `P` from `x 0` to `x 1` through `A` with either `x 2` complete to `Y \ {y}`
+  -- or `(z :: P, Y \ {y})` a wheel with two `Y \ {y}`-complete interior vertices.
+  obtain ⟨P, hP, hPint, hPlen, hchoice⟩ :=
+    exists_path_or_smaller_hub hG hframe hws hHyp ih hyY hyz hY0 hA
+  have hx2noP := third_term_not_adj_interior hG hframe hws hHyp ih hyY hyz hY0 hA hAmin hcex hkey
+    hP hPint hPlen hchoice
+  obtain ⟨f, hfA, -, hfP, hfadj, hfuniq⟩ :=
+    exists_unique_third_term_neighbour hws hA hkey hP hPint hPlen hx2noP
+  rcases exists_unique_neighbour_of_first_two hA hkey hP hPint hPlen hfA hfP with h0 | h1
+  · -- By symmetry between `x 0` and `x 1`, reduce to the case of `x 1`.
+    obtain ⟨f₁, hf₁A, hf₁adj, hf₁uniq⟩ := h0
+    have hwsS : IsWheelSystem G z A₀ (swapFirstTwo x) 2 := isWheelSystem_swapFirstTwo hws
+    have hHypS : HeightTwoHypothesis G z A₀ (swapFirstTwo x) Y :=
+        heightTwoHypothesis_swapFirstTwo hHyp
+    have ihS : (∀ Y' : Set V, Y'.ncard < Y.ncard →
+        HeightTwoHypothesis G z A₀ (swapFirstTwo x) Y' → HeightTwoConclusion G z A₀ (swapFirstTwo
+            x) Y') ∧
+        HeightTwoInduction G Y.ncard := by
+      refine ⟨?_, ih.2⟩
+      intro Y' hlt hH
+      have hH' : HeightTwoHypothesis G z A₀ x Y' := by
+        have hh := heightTwoHypothesis_swapFirstTwo hH
+        rwa [swapFirstTwo_swapFirstTwo] at hh
+      exact heightTwoConclusion_swapFirstTwo (ih.1 Y' hlt hH')
+    have hAS : IsGoodSet G z A₀ (swapFirstTwo x) Y y A := isGoodSet_swapFirstTwo hA
+    have hAminS : ∀ B : Set V, IsGoodSet G z A₀ (swapFirstTwo x) Y y B → A.ncard ≤ B.ncard := by
+      intro B hB
+      refine hAmin B ?_
+      have hh := isGoodSet_swapFirstTwo hB
+      rwa [swapFirstTwo_swapFirstTwo] at hh
+    have hcexS : ¬ HeightTwoConclusion G z A₀ (swapFirstTwo x) Y := by
+      intro hcon
+      have hh := heightTwoConclusion_swapFirstTwo hcon
+      rw [swapFirstTwo_swapFirstTwo] at hh
+      exact hcex hh
+    have hPS : IsPathFrom G P.reverse (swapFirstTwo x 0) (swapFirstTwo x 1) := by
+      rw [swapFirstTwo_zero, swapFirstTwo_one]; exact isPathFrom_reverse hP
+    have hPintS : ∀ w ∈ interior P.reverse, w ∈ A := fun w hw =>
+      hPint w (mem_interior_reverse.mp hw)
+    have hPlenS : 3 ≤ P.reverse.length := by simpa using hPlen
+    -- Reversing `P` permutes its interior, preserving the two `Y \ {y}`-complete vertices.
+    have hchoiceS : VertexComplete G (swapFirstTwo x 2) (Y \ {y}) ∨
+        (IsWheel G (z :: P.reverse) (Y \ {y}) ∧
+          ∃ c ∈ interior P.reverse, ∃ d ∈ interior P.reverse, c ≠ d ∧
+            VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y})) := by
+      rcases hchoice with h | ⟨h, c, hcI, d, hdI, hcd, hcY, hdY⟩
+      · exact Or.inl (by rw [swapFirstTwo_two]; exact h)
+      · exact Or.inr ⟨isWheel_congr (isHoleList_cons_of_interior_subset_wheelSystemA hwsS hAS.1 hPS
+          hPintS hPlenS)
+          (by simp only [List.length_cons, List.length_reverse])
+          (fun v => by simp only [List.mem_cons, List.mem_reverse]) h,
+          c, mem_interior_reverse.mpr hcI,
+          d, mem_interior_reverse.mpr hdI, hcd, hcY, hdY⟩
+    have hfCS : f ∉ P.reverse := by simpa using hfP
+    have hfadjS : G.Adj (swapFirstTwo x 2) f := by rw [swapFirstTwo_two]; exact hfadj
+    have hfuniqS : ∀ a ∈ A, G.Adj (swapFirstTwo x 2) a → a = f := by
+      intro a ha hadj; rw [swapFirstTwo_two] at hadj; exact hfuniq a ha hadj
+    have hf₁adjS : G.Adj (swapFirstTwo x 1) f₁ := by rw [swapFirstTwo_one]; exact hf₁adj
+    have hf₁uniqS : ∀ a ∈ A, G.Adj (swapFirstTwo x 1) a → a = f₁ := by
+      intro a ha hadj; rw [swapFirstTwo_one] at hadj; exact hf₁uniq a ha hadj
+    exact ⟨swapFirstTwo x, P.reverse, f, f₁, swapFirstTwo_two x, hwsS, hHypS, ihS, hAS, hAminS,
+      hcexS, hPS, hPintS, hPlenS, hchoiceS, hfA, hfCS, hfadjS, hfuniqS, hf₁A, hf₁adjS, hf₁uniqS⟩
+  · obtain ⟨f₁, hf₁A, hf₁adj, hf₁uniq⟩ := h1
+    exact ⟨x, P, f, f₁, rfl, hws, hHyp, ih, hA, hAmin, hcex, hP, hPint, hPlen, hchoice, hfA, hfP,
+      hfadj, hfuniq, hf₁A, hf₁adj, hf₁uniq⟩
+
+/-- Suppose `x₂` has only one neighbour `f` in the good set `A`, and `f` is not on `P`. Suppose `x₁`
+has only one neighbour `f₁` in `A`, and `x₁` and `x₂` are not adjacent. Then `f ≠ f₁`, and a path
+`Q` in `A` from `f` to `f₁` gives a hole through `z`, `x₂`, `Q` and `x₁`. -/
+theorem exists_hole_through_third_term {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+    (hws : IsWheelSystem G z A₀ x 2) {Y : Set V} {y : V}
+    {A : Set V} (hA : IsGoodSet G z A₀ x Y y A)
     {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length)
     {f : V} (hfA : f ∈ A) (hfC : f ∉ P)
     (hfadj : G.Adj (x 2) f) (hfuniq : ∀ a ∈ A, G.Adj (x 2) a → a = f)
     {f₁ : V} (hf₁A : f₁ ∈ A) (hf₁adj : G.Adj (x 1) f₁)
     (hf₁uniq : ∀ a ∈ A, G.Adj (x 1) a → a = f₁)
-    (h2y : ¬ G.Adj (x 2) y) : ¬ VertexComplete G z (Y \ {y}) := by
+    (hx2x1 : ¬ G.Adj (x 2) (x 1)) :
+    f ≠ f₁ ∧ ∃ Q : List V, IsPathFrom G Q f f₁ ∧ (∀ w ∈ Q, w ∈ A) ∧
+      IsHoleList G (z :: x 2 :: (Q ++ [x 1])) := by
   classical
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   -- In particular `f ≠ f₁`, since `f₁ ∈ P` while `f ∉ P`.
-  obtain ⟨-, hnb1⟩ := path_ends_attached hP hPlen
+  obtain ⟨-, hnb1⟩ := exists_adj_interior_ends hP hPlen
   obtain ⟨q, hqInt, hqadj⟩ := hnb1
   have hf₁P : f₁ ∈ P := by
     rw [← hf₁uniq q (hPint q hqInt) hqadj]
@@ -641,14 +674,12 @@ private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {
   -- Choose a path `Q` in `A` from `f` to `f₁`.
   obtain ⟨Q, hQ, hQA⟩ := exists_isPathFrom_of_connected hA.2.1 hfA hf₁A
   have hQlen : 0 < Q.length := path_length_pos hQ.1
-  have hx2x1 : ¬ G.Adj (x 2) (x 1) :=
-    (not_adj_first_two_of_not_adj_hub_vertex G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0 A hA
-        hAmin hcex
-      h2y).2
   have hx2ne1 : x 2 ≠ x 1 := by
     intro h; have := hws.inj 2 (by omega) 1 (by omega) h; omega
-  have hx2Q : x 2 ∉ Q := fun h => x_notMem_A1 hws (by omega) (hAsub (hQA _ h))
-  have hx1Q : x 1 ∉ Q := fun h => x_notMem_A1 hws (by omega) (hAsub (hQA _ h))
+  have hx2Q : x 2 ∉ Q := fun h =>
+      IsWheelSystem.notMem_wheelSystemA_one hws (by omega) (hAsub (hQA _ h))
+  have hx1Q : x 1 ∉ Q := fun h =>
+      IsWheelSystem.notMem_wheelSystemA_one hws (by omega) (hAsub (hQA _ h))
   have hpath : IsPathFrom G (x 2 :: (Q ++ [x 1])) (x 2) (x 1) :=
     isPathFrom_cons_concat hQ hfadj hf₁adj hx2x1 hx2ne1 hx2Q hx1Q
       (fun w hw hwf hadj => hwf (hfuniq w (hQA w hw) hadj))
@@ -657,138 +688,20 @@ private theorem endgameAt [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {
     simp only [interior, List.tail_cons, List.dropLast_concat]
   -- The cycle `z :: x 2 :: (Q ++ [x 1])` is a hole.
   have hC₁ : IsHoleList G (z :: x 2 :: (Q ++ [x 1])) := by
-    refine isHoleList_of_path_add_vertex hpath ?_ (adj_z_x hws (by omega))
-      (adj_z_x hws (by omega)) ?_ ?_
+    refine isHoleList_of_path_add_vertex hpath ?_ (IsWheelSystem.adj hws _ (by omega))
+      (IsWheelSystem.adj hws _ (by omega)) ?_ ?_
     · rw [pathLength_cons_append_singleton]; omega
     · intro hz
       simp only [List.mem_cons, List.mem_append, List.not_mem_nil,
         or_false] at hz
       rcases hz with h | h | h
-      · exact x_ne_z hws (show 2 ≤ 2 by omega) h.symm
-      · exact z_notMem_A1 hws (hAsub (hQA z h))
-      · exact x_ne_z hws (show 1 ≤ 2 by omega) h.symm
+      · exact IsWheelSystem.ne_z hws (show 2 ≤ 2 by omega) h.symm
+      · exact IsWheelSystem.z_notMem_wheelSystemA_one hws (hAsub (hQA z h))
+      · exact IsWheelSystem.ne_z hws (show 1 ≤ 2 by omega) h.symm
     · intro w hw
       rw [hint] at hw
       exact wheelSystemA_no_nbr (hAsub (hQA w hw))
-  exact (third_term_complete_of_hole_of_not_adj G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0
-    A hA hAmin hcex P hP hPint hPlen f hfA hfadj hfuniq f₁ hf₁A hf₁adj
-    hf₁uniq hff₁ Q hQ hQA hC₁ h2y).1
-
-private def sw (x : ℕ → V) : ℕ → V :=
-  fun n => if n = 0 then x 1 else if n = 1 then x 0 else x n
-
-private theorem sw_zero (x : ℕ → V) : sw x 0 = x 1 := by simp [sw]
-
-private theorem sw_one (x : ℕ → V) : sw x 1 = x 0 := by simp [sw]
-
-private theorem sw_two (x : ℕ → V) : sw x 2 = x 2 := by simp [sw]
-
-private theorem sw_apply (x : ℕ → V) (n : ℕ) :
-    sw x n = x (if n = 0 then 1 else if n = 1 then 0 else n) := by
-  simp only [sw]; split_ifs <;> rfl
-
-private theorem sw_sw (x : ℕ → V) : sw (sw x) = x := by
-  classical
-  funext n
-  by_cases h0 : n = 0
-  · subst h0; rw [sw_zero, sw_one]
-  by_cases h1 : n = 1
-  · subst h1; rw [sw_one, sw_zero]
-  · rw [sw_apply, sw_apply]
-    simp [h0, h1]
-
-private theorem sw_X1 (x : ℕ → V) : wheelSystemX (sw x) 1 = wheelSystemX x 1 := by
-  classical
-  rw [wheelSystemX_one, wheelSystemX_one, sw_zero, sw_one]
-  exact Set.pair_comm _ _
-
-private theorem sw_A1 (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) :
-    wheelSystemA G z A₀ (sw x) 1 = wheelSystemA G z A₀ x 1 := by
-  classical
-  simp only [wheelSystemA, sw_X1]
-
-private theorem sw_ws {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) : IsWheelSystem G z A₀ (sw x) 2 := by
-  classical
-  obtain ⟨h1, hinj, hout, ⟨he0, he1, hnc⟩, hcond2, hcond3, hz⟩ := hws
-  refine ⟨h1, ?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
-  · intro j hj k hk hjk
-    rw [sw_apply, sw_apply] at hjk
-    have := hinj _ (by split_ifs <;> omega) _ (by split_ifs <;> omega) hjk
-    split_ifs at this <;> omega
-  · intro j hj
-    rw [sw_apply]
-    exact hout _ (by split_ifs <;> omega)
-  · rw [sw_zero]; exact he1
-  · rw [sw_one]; exact he0
-  · intro a ha hcon
-    refine hnc a ha ?_
-    intro v hv
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
-    refine hcon v ?_
-    simp only [sw_zero, sw_one, Set.mem_insert_iff, Set.mem_singleton_iff]
-    tauto
-  · intro i hi2 hi2'
-    have hi : i = 2 := by omega
-    subst hi
-    obtain ⟨B, hB0, hBc, ⟨b, hbB, hadj⟩, hBz, hBX⟩ := hcond2 2 (by omega) (by omega)
-    exact ⟨B, hB0, hBc, ⟨b, hbB, by rw [sw_two]; exact hadj⟩, hBz,
-      by simp only [show (2 : ℕ) - 1 = 1 from rfl, sw_X1]; exact hBX⟩
-  · intro i hi1 hi2
-    interval_cases i
-    · intro hcon
-      refine hcond3 1 (by omega) (by omega) ?_
-      intro v hv
-      obtain ⟨j, hj, rfl⟩ := hv
-      have hj0 : j = 0 := by omega
-      subst hj0
-      have h := hcon (sw x 0) ⟨0, le_rfl, rfl⟩
-      rw [sw_zero, sw_one] at h
-      exact h.symm
-    · simp only [sw_two, show (2 : ℕ) - 1 = 1 from rfl, sw_X1]
-      exact hcond3 2 (by omega) (by omega)
-  · intro j hj
-    rw [sw_apply]
-    exact hz _ (by split_ifs <;> omega)
-
-private theorem sw_hyp {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
-    (h : HeightTwoHypothesis G z A₀ x Y) : HeightTwoHypothesis G z A₀ (sw x) Y := by
-  classical
-  obtain ⟨hsub, hanti, h0, h1, h2, hnb⟩ := h
-  refine ⟨?_, hanti, ?_, ?_, ?_, ?_⟩
-  · intro w hw
-    obtain ⟨ha, hb, hc, hd⟩ := hsub w hw
-    exact ⟨ha, by rw [sw_zero]; exact hc, by rw [sw_one]; exact hb, by rw [sw_two]; exact hd⟩
-  · rw [sw_zero]; exact h1
-  · rw [sw_one]; exact h0
-  · rw [sw_two]; exact h2
-  · intro w hw hnadj
-    rw [sw_two] at hnadj
-    rw [sw_A1]
-    exact hnb w hw hnadj
-
-private theorem sw_concl {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
-    (h : HeightTwoConclusion G z A₀ x Y) : HeightTwoConclusion G z A₀ (sw x) Y := by
-  classical
-  obtain ⟨hz, C, hW, h0, h1, hzC, hCsub⟩ := h
-  refine ⟨hz, C, hW, by rw [sw_zero]; exact h1, by rw [sw_one]; exact h0, hzC, ?_⟩
-  rw [sw_zero, sw_one, sw_A1]
-  intro v hv
-  rcases hCsub hv with hh | hh
-  · refine Or.inl ?_
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hh ⊢
-    tauto
-  · exact Or.inr hh
-
-private theorem sw_goodA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
-    {y : V} {A : Set V} (h : IsGoodSet G z A₀ x Y y A) : IsGoodSet G z A₀ (sw x) Y y A := by
-  classical
-  obtain ⟨hsub, hconn, h0, h1, h2, hY, hy⟩ := h
-  exact ⟨by rw [sw_A1]; exact hsub, hconn, by rw [sw_zero]; exact h1,
-    by rw [sw_one]; exact h0, by rw [sw_two]; exact h2,
-    by simpa only [sw_two] using hY, hy⟩
-
-/-! ### Main result for a hub vertex nonadjacent to `x 2` -/
+  exact ⟨hff₁, Q, hQ, hQA, hC₁⟩
 
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
@@ -809,72 +722,18 @@ theorem not_vertexComplete_z_of_not_adj_third_term [Finite V] {G : SimpleGraph V
     (hcex : ¬ HeightTwoConclusion G z A₀ x Y)
     (h2y : ¬ G.Adj (x 2) y) :
     ¬ VertexComplete G z (Y \ {y}) := by
-  classical
-  obtain ⟨P, hP, hPint, hPlen, hchoice⟩ :=
-    interludeChoice hG hframe hws hHyp ih hyY hyz hY0 hA
-  have hx2noP :=
-    hx2_noP hG hframe hws hHyp ih hyY hyz hY0 hA hAmin hcex hP hPint hPlen hchoice h2y
-  obtain ⟨f, hfA, hfconn, hfP, hfadj, hfuniq⟩ :=
-    interludeF hG hframe hws hHyp ih hyY hyz hY0 hA hAmin hcex hP hPint hPlen hx2noP h2y
-  rcases interludeUnique hG hframe hws hHyp ih hyY hyz hY0 hA hAmin hcex hP hPint hPlen
-    hfA hfP h2y with h0 | h1
-  · -- By symmetry between `x 0` and `x 1`, reduce to the case of `x 1`.
-    obtain ⟨f₁, hf₁A, hf₁adj, hf₁uniq⟩ := h0
-    have hwsS : IsWheelSystem G z A₀ (sw x) 2 := sw_ws hws
-    have hHypS : HeightTwoHypothesis G z A₀ (sw x) Y := sw_hyp hHyp
-    have ihS : (∀ Y' : Set V, Y'.ncard < Y.ncard →
-        HeightTwoHypothesis G z A₀ (sw x) Y' → HeightTwoConclusion G z A₀ (sw x) Y') ∧
-        HeightTwoInduction G Y.ncard := by
-      refine ⟨?_, ih.2⟩
-      intro Y' hlt hH
-      have hH' : HeightTwoHypothesis G z A₀ x Y' := by
-        have hh := sw_hyp hH
-        rwa [sw_sw] at hh
-      exact sw_concl (ih.1 Y' hlt hH')
-    have hAS : IsGoodSet G z A₀ (sw x) Y y A := sw_goodA hA
-    have hAminS : ∀ B : Set V, IsGoodSet G z A₀ (sw x) Y y B → A.ncard ≤ B.ncard := by
-      intro B hB
-      refine hAmin B ?_
-      have hh := sw_goodA hB
-      rwa [sw_sw] at hh
-    have hcexS : ¬ HeightTwoConclusion G z A₀ (sw x) Y := by
-      intro hcon
-      have hh := sw_concl hcon
-      rw [sw_sw] at hh
-      exact hcex hh
-    have hPS : IsPathFrom G P.reverse (sw x 0) (sw x 1) := by
-      rw [sw_zero, sw_one]; exact isPathFrom_reverse hP
-    have hPintS : ∀ w ∈ interior P.reverse, w ∈ A := fun w hw =>
-      hPint w (mem_interior_reverse.mp hw)
-    have hPlenS : 3 ≤ P.reverse.length := by simpa using hPlen
-    -- Reversing `P` permutes its interior, preserving the two `Y \ {y}`-complete vertices.
-    have hchoiceS : VertexComplete G (sw x 2) (Y \ {y}) ∨
-        (IsWheel G (z :: P.reverse) (Y \ {y}) ∧
-          ∃ c ∈ interior P.reverse, ∃ d ∈ interior P.reverse, c ≠ d ∧
-            VertexComplete G c (Y \ {y}) ∧ VertexComplete G d (Y \ {y})) := by
-      rcases hchoice with h | ⟨h, c, hcI, d, hdI, hcd, hcY, hdY⟩
-      · exact Or.inl (by rw [sw_two]; exact h)
-      · exact Or.inr ⟨isWheel_congr' (hole_zP hwsS hAS.1 hPS hPintS hPlenS)
-          (by simp only [List.length_cons, List.length_reverse])
-          (fun v => by simp only [List.mem_cons, List.mem_reverse]) h,
-          c, mem_interior_reverse.mpr hcI,
-          d, mem_interior_reverse.mpr hdI, hcd, hcY, hdY⟩
-    have hfCS : f ∉ P.reverse := by simpa using hfP
-    have hfadjS : G.Adj (sw x 2) f := by rw [sw_two]; exact hfadj
-    have hfuniqS : ∀ a ∈ A, G.Adj (sw x 2) a → a = f := by
-      intro a ha hadj; rw [sw_two] at hadj; exact hfuniq a ha hadj
-    have hx2noPS : ∀ w ∈ interior P.reverse, ¬ G.Adj (sw x 2) w := by
-      intro w hw
-      rw [sw_two]
-      exact hx2noP w (mem_interior_reverse.mp hw)
-    have hf₁adjS : G.Adj (sw x 1) f₁ := by rw [sw_one]; exact hf₁adj
-    have hf₁uniqS : ∀ a ∈ A, G.Adj (sw x 1) a → a = f₁ := by
-      intro a ha hadj; rw [sw_one] at hadj; exact hf₁uniq a ha hadj
-    exact endgameAt hG hframe hwsS hHypS ihS hyY hyz hY0 hAS hAminS hcexS hPS hPintS hPlenS
-      hfA hfCS hfadjS hfuniqS hf₁A hf₁adjS hf₁uniqS
-      (by rw [sw_two]; exact h2y)
-  · obtain ⟨f₁, hf₁A, hf₁adj, hf₁uniq⟩ := h1
-    exact endgameAt hG hframe hws hHyp ih hyY hyz hY0 hA hAmin hcex hP hPint hPlen
-      hfA hfP hfadj hfuniq hf₁A hf₁adj hf₁uniq h2y
+  obtain ⟨x', P, f, f₁, hx2, hws', hHyp', ih', hA', hAmin', hcex', hP, hPint, hPlen, -, hfA, hfP,
+      hfadj, hfuniq, hf₁A, hf₁adj, hf₁uniq⟩ :=
+    exists_unique_neighbours_of_minimal_isGoodSet hG hframe hws hHyp ih hyY hyz hY0 hA hAmin hcex
+      (eq_of_connected_subset_of_not_adj_third_term G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0
+        A hA hAmin hcex h2y)
+  rw [← hx2] at h2y
+  obtain ⟨hff₁, Q, hQ, hQA, hC₁⟩ :=
+    exists_hole_through_third_term hws' hA' hP hPint hPlen hfA hfP hfadj hfuniq hf₁A hf₁adj hf₁uniq
+      (not_adj_first_two_of_not_adj_hub_vertex G hG z A₀ hframe x' hws' Y hHyp' ih' y hyY hyz hY0
+        A hA' hAmin' hcex' h2y).2
+  exact (third_term_complete_of_hole_of_not_adj G hG z A₀ hframe x' hws' Y hHyp' ih' y hyY hyz hY0
+    A hA' hAmin' hcex' P hP hPint hPlen f hfA hfadj hfuniq f₁ hf₁A hf₁adj hf₁uniq hff₁ Q hQ hQA
+    hC₁ h2y).1
 
 end PaperLib.PerfectGraph

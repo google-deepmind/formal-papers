@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -62,26 +64,6 @@ abbrev VertexHasCoveringSubpath (G : SimpleGraph V) (X Y : Set V) (P : List V)
     (∀ w ∈ P, G.Adj v w → w ∈ q) ∧
     (∀ w ∈ interior q, ¬ VertexComplete G w Y) ∧
     (VertexComplete G v X → ({w : V | w ∈ q} = {p₁} ∨ pₙ ∈ q))
-
-/-- A path whose ends are adjacent has length one. -/
-theorem pathLength_one_of_ends_adj {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) (hadj : G.Adj a b) : pathLength p = 1 := by
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have h0 : p[0]'hpos = a := getElem_zero_of_head? hp.2.1 hpos
-  have hl : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hp.2.2 hpos
-  have hkey := (hp.1.adj_iff hpos (by omega : p.length - 1 < p.length)).mp
-    (by rw [h0, hl]; exact hadj)
-  rw [pathLength.eq_1]; omega
-
-/-- The ends of a path of length at least two are not adjacent. -/
-theorem not_adj_of_two_le_pathLength {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) (hlen : 2 ≤ pathLength p) : ¬ G.Adj a b := by
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have h0 : p[0]'hpos = a := getElem_zero_of_head? hp.2.1 hpos
-  have hl : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hp.2.2 hpos
-  rw [← h0, ← hl]
-  apply path_ends_not_adj hp.1
-  rw [pathLength.eq_1] at hlen; omega
 
 /-- Let `G` be in `F₇`, and let `(X, Y, P)` be an optimal pseudowheel, where `P` runs from `p₁` to
 `pₙ`. If every `Y`-complete vertex after `p₁` lies at a position from `i ≥ 1` to `j`, then `j - i ≥
@@ -265,7 +247,7 @@ private theorem crossing_hole_absurd [Finite V] (G : SimpleGraph V) (hG : InF7 G
     rcases List.mem_cons.mp hw with rfl | hw
     · exact hvnotY
     · exact fun hwY => houtU w (List.mem_of_mem_drop (List.mem_of_mem_take hw)) (Or.inr hwY)
-  have hyeq : yEdges G Y C = yEdges G Y P := by
+  have hyeq : listCompleteEdges G Y C = listCompleteEdges G Y P := by
     ext e
     constructor
     · rintro ⟨u, hu, w, hw, rfl, huw, huY, hwY⟩

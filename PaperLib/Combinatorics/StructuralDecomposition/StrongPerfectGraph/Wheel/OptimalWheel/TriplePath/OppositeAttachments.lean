@@ -11,7 +11,10 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.FirstRimPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.CompletePairOutside
@@ -47,20 +50,13 @@ variable {V : Type*}
 
 /-! ### Auxiliary lemmas -/
 
-/-- A singleton vertex set is connected. -/
-private theorem singleton_connected (H : SimpleGraph V) (v : V) :
-    ConnectedSet H ({v} : Set V) := by
-  intro p q
-  have hpq : p = q := Subtype.ext (p.property.trans q.property.symm)
-  rw [hpq]
-
 /-- Every vertex lies in a maximal anticonnected set of `G`. -/
 private theorem exists_anticomponent [Finite V] (G : SimpleGraph V) (v : V) :
     ∃ B : Set V, IsAnticomponent G Set.univ B ∧ v ∈ B := by
   classical
   obtain ⟨B, hB⟩ := Set.Finite.exists_maximal
     (s := {B : Set V | AnticonnectedSet G B ∧ v ∈ B}) (Set.toFinite _)
-    ⟨({v} : Set V), singleton_connected Gᶜ v, rfl⟩
+    ⟨({v} : Set V), connectedSet_singleton Gᶜ v, rfl⟩
   refine ⟨B, ⟨Set.subset_univ _, hB.1.1, ?_⟩, hB.1.2⟩
   intro D hBD _ hD
   have hvD : v ∈ D := hBD hB.1.2
@@ -85,37 +81,6 @@ private theorem no_four_cycle {G : SimpleGraph V} {C : List V} (hC : IsHoleList 
     rcases e2 with h2 | h2 | ⟨h2, h2'⟩ | ⟨h2, h2'⟩ <;>
       rcases e3 with h3 | h3 | ⟨h3, h3'⟩ | ⟨h3, h3'⟩ <;>
         rcases e4 with h4 | h4 | ⟨h4, h4'⟩ | ⟨h4, h4'⟩ <;> omega
-
-/-- Two vertices with neighbours in a connected set `N` are joined by an induced path with interior
-in `N`. -/
-private theorem exists_path_interior_in' {G : SimpleGraph V} {N : Set V}
-    (hN : ConnectedSet G N) {u w : V}
-    (hu : ∃ t ∈ N, G.Adj u t) (hw : ∃ t ∈ N, G.Adj w t) :
-    ∃ q : List V, IsPathFrom G q u w ∧ ∀ t ∈ interior q, t ∈ N := by
-  obtain ⟨c, hcN, huc⟩ := hu
-  obtain ⟨d, hdN, hwd⟩ := hw
-  have h1 : ConnectedSet G (N ∪ {u}) := connectedSet_union_singleton hN ⟨c, hcN, huc⟩
-  have h2 : ConnectedSet G ((N ∪ {u}) ∪ {w}) :=
-    connectedSet_union_singleton h1 ⟨d, Or.inl hdN, hwd⟩
-  obtain ⟨q, hq, hqmem⟩ :=
-    exists_isPathFrom_of_connected h2 (Or.inl (Or.inr rfl)) (Or.inr rfl)
-  refine ⟨q, hq, ?_⟩
-  intro z hz
-  obtain ⟨hzq, hzu, hzw⟩ := (mem_interior_iff_of_pathFrom hq).mp hz
-  rcases hqmem z hzq with (h | h) | h
-  · exact h
-  · exact absurd h hzu
-  · exact absurd h hzw
-
-/-- One end of a path with at least three vertices has a neighbour in the interior. -/
-private theorem end_adj_interior {G : SimpleGraph V} {Q : List V} {u w : V}
-    (hQ : IsPathFrom G Q u w) (hlen : 3 ≤ Q.length) :
-    ∃ f, f ∈ interior Q ∧ G.Adj u f := by
-  refine ⟨Q[1]'(by omega), getElem_mem_interior hQ.1 (by omega) le_rfl (by omega), ?_⟩
-  have h0 : Q[0]'(show 0 < Q.length by omega) = u := getElem_zero_of_head? hQ.2.1 (by omega)
-  have hadj := path_adj_succ hQ.1 (i := 0) (show 0 + 1 < Q.length by omega)
-  rw [h0] at hadj
-  exact hadj
 
 /-- Every wheel rim in a Berge graph has two nonadjacent `Y`-complete vertices of opposite wheel
 parity. -/
@@ -213,9 +178,9 @@ private theorem exists_set_of_clean_opposite_path {G : SimpleGraph V} {C P Q : L
       rw [interior_eq_drop_take]
       exact isPathList_take (isPathList_drop hQ.1 (by omega)) (by omega)
     exact connectedSet_setOf_mem_of_isPathList hIntPath
-  · obtain ⟨f, hf, hadjf⟩ := end_adj_interior hQ hlen3
+  · obtain ⟨f, hf, hadjf⟩ := exists_interior_adj_head hQ hlen3
     exact ⟨huC, f, hf, hadjf⟩
-  · obtain ⟨f, hf, hadjf⟩ := end_adj_interior (isPathFrom_reverse hQ) (by simpa using hlen3)
+  · obtain ⟨f, hf, hadjf⟩ := exists_interior_adj_head (isPathFrom_reverse hQ) (by simpa using hlen3)
     exact ⟨hwC, f, mem_interior_reverse.mp hf, hadjf⟩
 
 /-- Descending along subpaths of `P` with ends in `C` of opposite wheel parity produces a connected
@@ -335,7 +300,7 @@ theorem exists_opposite_attachments_set [Finite V] (G : SimpleGraph V) (hG : InF
   have hXnt : ({v : V | VertexComplete G v Y}).Nontrivial := ⟨a, haY, b, hbY, hab⟩
   obtain ⟨za, hza, hadja⟩ := hXnbr hXnt a haY
   obtain ⟨zb, hzb, hadjb⟩ := hXnbr hXnt b hbY
-  obtain ⟨P, hP, hPint⟩ := exists_path_interior_in' hNconn ⟨za, hza, hadja⟩ ⟨zb, hzb, hadjb⟩
+  obtain ⟨P, hP, hPint⟩ := exists_path_interior_in hNconn ⟨za, hza, hadja⟩ ⟨zb, hzb, hadjb⟩
   have hPprop : ∀ t ∈ interior P, t ∉ Y ∧ ¬ VertexComplete G t Y := fun t ht =>
     ⟨fun hy => hPint t ht (Or.inr hy), fun hc => hPint t ht (Or.inl hc)⟩
   exact exists_set_of_opposite_path hCh heven hπ hnadjab hP hPprop P.length P a b le_rfl hP

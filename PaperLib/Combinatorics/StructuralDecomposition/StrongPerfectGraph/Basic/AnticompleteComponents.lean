@@ -10,8 +10,8 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Neighbourhood
 import Mathlib.Tactic.TypeStar
 
 /-!

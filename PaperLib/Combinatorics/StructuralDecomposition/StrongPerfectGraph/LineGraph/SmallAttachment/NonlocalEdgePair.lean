@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -35,20 +36,6 @@ that already form a set that is not local.
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- A bipartite graph has no triangle. -/
-private theorem no_triangle {W : Type*} {H : SimpleGraph W} (hbip : H.IsBipartite)
-    {a b c : W} (hab : H.Adj a b) (hbc : H.Adj b c) (hac : H.Adj a c) : False := by
-  obtain ⟨f⟩ := hbip
-  have h1 := f.valid hab
-  have h2 := f.valid hbc
-  have h3 := f.valid hac
-  revert h1 h2 h3
-  generalize f a = A
-  generalize f b = B
-  generalize f c = C
-  revert A B C
-  decide
 
 /-- When `x₁ = s(a, b)` is the sole edge of its branch and `{x₁, x'}` is local with `a ∉ x'`,
 the edge `x'` must contain the other endpoint `b`. -/
@@ -171,7 +158,7 @@ private theorem exists_nonlocal_pair_of_both_branch_ends {W : Type*} [Finite W] 
     have hcw' : c = w' := (Sym2.mem_iff.mp h2).elim (fun h => absurd h hcb₁) id
     have hadj3 : H.Adj b₁ c := by
       have hh := hXE hx₃X; rw [hw', ← hcw'] at hh; rwa [SimpleGraph.mem_edgeSet] at hh
-    exact no_triangle hbip hadj hadj2 hadj3
+    exact no_triangle_of_bipartite hbip hadj hadj2 hadj3
   · have h1 : x₂ ∈ trackEdges qq := hsub (Set.mem_insert _ _)
     have h2 : x₃ ∈ trackEdges qq := hsub (Set.mem_insert_of_mem _ (Set.mem_singleton _))
     have hq2 : 2 ≤ qq.length := by obtain ⟨k, hk, -⟩ := h1; omega

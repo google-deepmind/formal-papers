@@ -38,36 +38,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- The first vertex of a list, read off from `head?`. -/
-private theorem getElem_zero_of_head?' {V : Type*} {q : List V} {u : V} (h : q.head? = some u)
-    (hq : 0 < q.length) : q[0]'hq = u := by
-  cases q with
-  | nil => simp at hq
-  | cons a t => simpa using h
-
-/-- The last vertex of a list, read off from `getLast?`. -/
-private theorem getElem_last_of_getLast?' {V : Type*} {q : List V} {w : V}
-    (h : q.getLast? = some w) (hq : 0 < q.length) : q[q.length - 1]'(by omega) = w := by
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
-  simpa using h
-
-/-- A path between two **adjacent** (hence distinct) vertices has at least three vertices:
-a two-vertex path would make its ends adjacent, and a one-vertex path would identify them. -/
-private theorem three_le_length {V : Type*} {G : SimpleGraph V} {q : List V} {u w : V}
-    (hq : IsPathFrom G q u w) (hne : u ≠ w) (hnadj : ¬ G.Adj u w) : 3 ≤ q.length := by
-  obtain ⟨hp, hh, hl⟩ := hq
-  rcases q with _ | ⟨a, _ | ⟨b, _ | ⟨c, t⟩⟩⟩
-  · simp at hh
-  · simp only [List.head?_cons, Option.some.injEq] at hh
-    simp only [List.getLast?_singleton, Option.some.injEq] at hl
-    exact absurd (hh ▸ hl ▸ rfl) hne
-  · simp only [List.head?_cons, Option.some.injEq] at hh
-    simp only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq] at hl
-    subst hh; subst hl
-    exact absurd (by
-        simpa using (hp.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)) hnadj
-  · simp
-
 /-- Two distinct edges `e, f` incident to the same branch vertex that are not `Y`-complete yield an
 antipath of length at least `3` whose interior lies in `Y` and fails to saturate `L(H)`. -/
 private theorem exists_antipath_interior_notsat
@@ -105,10 +75,11 @@ private theorem exists_antipath_interior_notsat
     exact hc ⟨x, hx, (G.compl_adj w x).mpr ⟨by rintro rfl; exact hwY hx, hadj⟩⟩
   obtain ⟨q, hq, hqint⟩ := exists_path_interior_in (G := Gᶜ) hYanti hunc hwnc
   have hpos : 0 < q.length := List.length_pos_iff.mpr hq.ne_nil
-  have hu0 : q[0]'hpos = u := getElem_zero_of_head?' hq.head?_eq hpos
-  have hwl : q[q.length - 1]'(by omega) = w := getElem_last_of_getLast?' hq.getLast?_eq hpos
+  have hu0 : q[0]'hpos = u := getElem_zero_of_head? hq.head?_eq hpos
+  have hwl : q[q.length - 1]'(by omega) = w := getElem_last_of_getLast? hq.getLast?_eq hpos
   have h3 : 3 ≤ q.length :=
-    three_le_length (G := Gᶜ) hq hadjuw.ne (fun hcon => ((G.compl_adj u w).mp hcon).2 hadjuw)
+    three_le_length_of_not_adj (G := Gᶜ) hq hadjuw.ne (fun hcon =>
+        ((G.compl_adj u w).mp hcon).2 hadjuw)
   have hintpath := isPathFrom_interior (G := Gᶜ) hq.isPathList h3
   have hq1mem : (q[1]'(by omega)) ∈ ({x : V | x ∈ interior q} : Set V) :=
     List.mem_of_mem_head? hintpath.head?_eq

@@ -47,28 +47,9 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- A vertex anticomplete to a connected set of size at least two does not belong to it. -/
-private theorem notMem_of_connected_anticomplete_pair {G : SimpleGraph V}
-    {A : Set V} {a b v : V} (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
-    (hvanti : VertexAnticomplete G v A) : v ∉ A := by
-  intro hvA
-  obtain ⟨c, hc, hcv⟩ : ∃ c ∈ A, c ≠ v := by
-    by_cases hva : v = a
-    · exact ⟨b, hb, by simpa [hva] using hab.symm⟩
-    · exact ⟨a, ha, fun hav => hva hav.symm⟩
-  obtain ⟨L, hL, hLmem⟩ := exists_isPathFrom_of_connected hAconn hvA hc
-  have hLpos : 0 < L.length := path_length_pos hL.1
-  have hLtwo : 2 ≤ L.length := by
-    by_contra hlt
-    obtain ⟨d, rfl⟩ := List.length_eq_one_iff.mp (by omega : L.length = 1)
-    exact hcv ((Option.some_injective _ hL.2.2).symm.trans (Option.some_injective _ hL.2.1))
-  have hadj := path_adj_succ hL.1 (i := 0) (by omega)
-  rw [getElem_zero_of_head? hL.2.1 hLpos] at hadj
-  exact hvanti _ (hLmem _ (List.getElem_mem (show 1 < L.length by omega))) hadj
-
 /-- Splicing `z :: y :: u` with `P` at `un` yields an induced path `[z, y] ++ u ++ P.tail` from
 `z` to `p`. -/
-private theorem extended_tail_isPathFrom {V : Type*} {G : SimpleGraph V} {u P : List V}
+theorem extended_tail_isPathFrom {V : Type*} {G : SimpleGraph V} {u P : List V}
     {A : Set V} {z y un p a b : V} (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A)
     (hab : a ≠ b) (hzA : VertexAnticomplete G z A) (hyAanti : VertexAnticomplete G y A)
     (hpath : IsPathList G (z :: y :: u)) (huNonnil : u ≠ []) (hun : u.getLast? = some un)

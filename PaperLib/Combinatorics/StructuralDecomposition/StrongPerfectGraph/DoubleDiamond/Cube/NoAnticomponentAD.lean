@@ -10,6 +10,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteUnionAnticonnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SidePairAB
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -68,33 +72,6 @@ private theorem square_edges {G : SimpleGraph V} {S T : Set V} {a₁ b₁ b₂ a
     have h2 := (hadj 1 3 (by simp) (by simp)).mp hc
     simp at h2
 
-/-- Every vertex of `S` belongs to a square in `(S, T)` when `(S, T)` is square-connected. -/
-private theorem exists_square_left {G : SimpleGraph V} {S T : Set V}
-    (h : SquareConnected G S T) {a : V} (ha : a ∈ S) :
-    ∃ b₁ b₂ a₂, IsSquare G S T a b₁ b₂ a₂ := by
-  obtain ⟨htriv, hclause, -⟩ := h
-  obtain ⟨a', ha', hne⟩ := htriv.1.exists_ne a
-  obtain ⟨a₁, b₁, b₂, a₂, hsq, h1, -⟩ :=
-    hclause {a} (S \ {a}) (Set.union_sdiff_cancel (Set.singleton_subset_iff.mpr ha))
-      (Set.disjoint_left.mpr (fun _ hx1 hx2 => hx2.2 hx1)) ⟨a, rfl⟩ ⟨a', ha', hne⟩
-  have he : a₁ = a := h1
-  exact ⟨b₁, b₂, a₂, he ▸ hsq⟩
-
-/-- Every vertex of `S` has a neighbour in `T` when `(S,T)` is square-connected. -/
-private theorem exists_adj_left' {G : SimpleGraph V} {S T : Set V}
-    (h : SquareConnected G S T) {a : V} (ha : a ∈ S) : ∃ b ∈ T, G.Adj a b := by
-  obtain ⟨b₁, b₂, a₂, hsq⟩ := exists_square_left h ha
-  obtain ⟨-, -, -, hb₁, -⟩ := id hsq
-  exact ⟨b₁, hb₁, (square_edges hsq).1⟩
-
-/-- Every vertex of `S` has a non-neighbour in `T` when `(S,T)` is square-connected. -/
-private theorem exists_nonadj_left {G : SimpleGraph V} {S T : Set V}
-    (h : SquareConnected G S T) {a : V} (ha : a ∈ S) : ∃ b ∈ T, ¬ G.Adj a b := by
-  obtain ⟨b₁, b₂, a₂, hsq⟩ := exists_square_left h ha
-  obtain ⟨-, -, -, -, hb₂⟩ := id hsq
-  obtain ⟨-, -, hn02, -⟩ := square_edges hsq
-  exact ⟨b₂, hb₂, hn02⟩
-
 /-- Square-connectedness of `(S,T)` makes `T` connected: for any splitting of `T` into two
 nonempty pieces there is a square crossing it, and the middle edge `b₁b₂` of that square is an
 edge of `T` across the splitting. -/
@@ -115,137 +92,6 @@ private theorem connectedSet_right_of_squareConnected [Finite V] {G : SimpleGrap
   have hne : P ≠ Q' := fun he => h2.2 (he ▸ hb₂)
   exact anticomplete_of_isComponent G hP hQ' hne h1 hb₂
     (square_edges hsq).2.1
-
-/-! ## Anticonnected unions -/
-
-/-- If `S` is anticomplete to `T` and both are nonempty and disjoint, then `S ∪ T` is
-anticonnected: in `Gᶜ` every vertex of `S` is adjacent to every vertex of `T`. -/
-private theorem anticonnectedSet_union {G : SimpleGraph V} {S T : Set V}
-    (hdisj : Disjoint S T) (hanti : G.IsAntiCompleteBetween S T) (hS : S.Nonempty)
-    (hT : T.Nonempty) :
-    AnticonnectedSet G (S ∪ T) := by
-  obtain ⟨s₀, hs₀⟩ := hS
-  obtain ⟨t₀, ht₀⟩ := hT
-  have key : ∀ (s : V) (hs : s ∈ S) (t : V) (ht : t ∈ T),
-      (Gᶜ.induce (S ∪ T)).Adj ⟨s, Or.inl hs⟩ ⟨t, Or.inr ht⟩ := by
-    intro s hs t ht
-    have hne : s ≠ t := by
-      intro hst
-      have hsT : s ∈ T := by rw [hst]; exact ht
-      exact Set.disjoint_left.mp hdisj hs hsT
-    exact ⟨fun he => hne he, hanti hs ht⟩
-  have reach : ∀ x : ↥(S ∪ T), (Gᶜ.induce (S ∪ T)).Reachable x ⟨t₀, Or.inr ht₀⟩ := by
-    rintro ⟨x, hx | hx⟩
-    · exact (key x hx t₀ ht₀).reachable
-    · exact ((key s₀ hs₀ x hx).symm).reachable.trans (key s₀ hs₀ t₀ ht₀).reachable
-  intro x y
-  exact (reach x).trans (reach y).symm
-
-/-! ## No vertex is both minor and major -/
-
-/-- No vertex is both minor and major for the same cube. -/
-private theorem not_minor_major {G : SimpleGraph V} {A B C D : Set V} (hcube : IsCube G A B C D)
-    {v : V} (hmin : MinorForCube G A B C D v) (hmaj : MajorForCube G A B C D v) : False := by
-  obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, ⟨a₀, ha₀⟩, ⟨b₀, hb₀⟩, ⟨c₀, hc₀⟩, ⟨d₀, hd₀⟩⟩,
-    ⟨-, -, -, -⟩, hsqAB, hsqCD⟩ := hcube
-  obtain ⟨-, hminsub, hmincomp⟩ := hmin
-  obtain ⟨-, hmajsup, -⟩ := hmaj
-  -- the eight non-memberships used by the fourteen incomparable cases
-  have naCD : a₀ ∉ C ∪ D := fun h => h.elim (Set.disjoint_left.mp dAC ha₀)
-    (Set.disjoint_left.mp dAD ha₀)
-  have naBD : a₀ ∉ B ∪ D := fun h => h.elim (Set.disjoint_left.mp dAB ha₀)
-    (Set.disjoint_left.mp dAD ha₀)
-  have nbCD : b₀ ∉ C ∪ D := fun h => h.elim (Set.disjoint_left.mp dBC hb₀)
-    (Set.disjoint_left.mp dBD hb₀)
-  have nbAC : b₀ ∉ A ∪ C := fun h => h.elim (fun hh => Set.disjoint_left.mp dAB hh hb₀)
-    (Set.disjoint_left.mp dBC hb₀)
-  have ncAB : c₀ ∉ A ∪ B := fun h => h.elim (fun hh => Set.disjoint_left.mp dAC hh hc₀)
-    (fun hh => Set.disjoint_left.mp dBC hh hc₀)
-  have ncBD : c₀ ∉ B ∪ D := fun h => h.elim (fun hh => Set.disjoint_left.mp dBC hh hc₀)
-    (fun hh => Set.disjoint_left.mp dCD hc₀ hh)
-  have ndAB : d₀ ∉ A ∪ B := fun h => h.elim (fun hh => Set.disjoint_left.mp dAD hh hd₀)
-    (fun hh => Set.disjoint_left.mp dBD hh hd₀)
-  have ndAC : d₀ ∉ A ∪ C := fun h => h.elim (fun hh => Set.disjoint_left.mp dAD hh hd₀)
-    (fun hh => Set.disjoint_left.mp dCD hh hd₀)
-  -- the two "complete" cases
-  have hnotAB : ¬ G.IsCompleteBetween A B := by
-    obtain ⟨b, hb, hnadj⟩ := exists_nonadj_left hsqAB ha₀
-    exact fun hc => hnadj (hc ha₀ hb)
-  have hnotCD : ¬ G.IsCompleteBetween C D := by
-    obtain ⟨d, hd, hadj⟩ := exists_adj_left' hsqCD hc₀
-    exact fun hc => hadj.2 (hc hc₀ hd)
-  rcases hmajsup with hsup | hsup | hsup | hsup
-  · -- `A ∪ B ⊆ N`
-    rcases hminsub with hsub | hsub | hsub | hsub
-    · exact hnotAB fun x hx y hy =>
-        hmincomp ⟨hsup (Or.inl hx), Or.inl hx⟩ ⟨hsup (Or.inr hy), Or.inl hy⟩
-    · exact nbCD (hsub (hsup (Or.inr hb₀)))
-    · exact nbAC (hsub (hsup (Or.inr hb₀)))
-    · exact naBD (hsub (hsup (Or.inl ha₀)))
-  · -- `C ∪ D ⊆ N`
-    rcases hminsub with hsub | hsub | hsub | hsub
-    · exact ncAB (hsub (hsup (Or.inl hc₀)))
-    · exact hnotCD fun x hx y hy =>
-        hmincomp ⟨hsup (Or.inl hx), Or.inr hx⟩ ⟨hsup (Or.inr hy), Or.inr hy⟩
-    · exact ndAC (hsub (hsup (Or.inr hd₀)))
-    · exact ncBD (hsub (hsup (Or.inl hc₀)))
-  · -- `A ∪ D ⊆ N`
-    rcases hminsub with hsub | hsub | hsub | hsub
-    · exact ndAB (hsub (hsup (Or.inr hd₀)))
-    · exact naCD (hsub (hsup (Or.inl ha₀)))
-    · exact ndAC (hsub (hsup (Or.inr hd₀)))
-    · exact naBD (hsub (hsup (Or.inl ha₀)))
-  · -- `B ∪ C ⊆ N`
-    rcases hminsub with hsub | hsub | hsub | hsub
-    · exact ncAB (hsub (hsup (Or.inr hc₀)))
-    · exact nbCD (hsub (hsup (Or.inl hb₀)))
-    · exact nbAC (hsub (hsup (Or.inl hb₀)))
-    · exact ncBD (hsub (hsup (Or.inr hc₀)))
-
-/-! ## Which vertex of a path an end is adjacent to -/
-
-/-- On an induced path, the first vertex is adjacent to exactly one interior vertex, namely
-the second vertex of the path. -/
-private theorem adj_head_interior {H : SimpleGraph V} {r : List V} {a b x : V}
-    (hr : IsPathFrom H r a b) (h3 : 3 ≤ r.length) (hx : x ∈ interior r) :
-    (H.Adj a x ↔ x = r[1]'(by omega)) := by
-  have hnd : r.Nodup := hr.1.nodup
-  have hpos : 0 < r.length := by omega
-  have h0 : r[0]'hpos = a := getElem_zero_of_head? hr.2.1 hpos
-  obtain ⟨hxr, hxa, -⟩ := (mem_interior_iff_of_pathFrom hr).mp hx
-  obtain ⟨i, hi, hri⟩ := List.getElem_of_mem hxr
-  constructor
-  · intro hadj
-    have hadj' : H.Adj (r[0]'hpos) (r[i]'hi) := by rw [h0, hri]; exact hadj
-    have hd := (hr.1.adj_iff hpos hi).mp hadj'
-    have hi1 : i = 1 := by omega
-    rw [← hri]
-    exact hnd.getElem_inj_iff.mpr hi1
-  · intro hxe
-    rw [hxe, ← h0]
-    exact (hr.1.adj_iff hpos (by omega)).mpr (Or.inl rfl)
-
-/-- On an induced path, the last vertex is adjacent to exactly one interior vertex, namely the
-second-from-last vertex of the path. -/
-private theorem adj_last_interior {H : SimpleGraph V} {r : List V} {a b x : V}
-    (hr : IsPathFrom H r a b) (h3 : 3 ≤ r.length) (hx : x ∈ interior r) :
-    (H.Adj b x ↔ x = r[r.length - 2]'(by omega)) := by
-  have hnd : r.Nodup := hr.1.nodup
-  have hpos : 0 < r.length := by omega
-  have hlt : r.length - 1 < r.length := by omega
-  have h0 : r[r.length - 1]'hlt = b := getElem_last_of_getLast? hr.2.2 hpos
-  obtain ⟨hxr, -, hxb⟩ := (mem_interior_iff_of_pathFrom hr).mp hx
-  obtain ⟨i, hi, hri⟩ := List.getElem_of_mem hxr
-  constructor
-  · intro hadj
-    have hadj' : H.Adj (r[r.length - 1]'hlt) (r[i]'hi) := by rw [h0, hri]; exact hadj
-    have hd := (hr.1.adj_iff hlt hi).mp hadj'
-    have hi1 : i = r.length - 2 := by omega
-    rw [← hri]
-    exact hnd.getElem_inj_iff.mpr hi1
-  · intro hxe
-    rw [hxe, ← h0]
-    exact (hr.1.adj_iff hlt (by omega)).mpr (Or.inr (by omega))
 
 /-! ## No anticomponent of major vertices is complete to `A ∪ D` -/
 
@@ -403,7 +249,7 @@ private theorem no_odd_antipath_between_L {G : SimpleGraph V} (hBerge : IsBerge 
       rw [List.mem_reverse] at hyr
       have hyD : y ∈ D := hq₂int y hyr
       by_cases hxu : x = u
-      · have hhead := adj_head_interior hq₂ hq₂len hyr
+      · have hhead := adj_head_interior_iff hq₂ hq₂len hyr
         constructor
         · intro hadj
           exact Or.inr ⟨hxu, hhead.mp (hxu ▸ hadj)⟩
@@ -411,7 +257,7 @@ private theorem no_odd_antipath_between_L {G : SimpleGraph V} (hBerge : IsBerge 
           · exact absurd (hxu.symm.trans hxv) huv.ne
           · exact hxu ▸ hhead.mpr hy1
       by_cases hxv : x = v
-      · have hlast := adj_last_interior hq₂ hq₂len hyr
+      · have hlast := adj_last_interior_iff hq₂ hq₂len hyr
         constructor
         · intro hadj
           exact Or.inl ⟨hxv, hlast.mp (hxv ▸ hadj)⟩
@@ -575,9 +421,10 @@ theorem false_of_anticomponent_complete_ad [Finite V] {G : SimpleGraph V} {A B C
   have hY₁Y : Y₁ ⊆ Y := hY₁.1
   have hY₁ne : Y₁.Nonempty := nonempty_of_isComponent Gᶜ hYne hY₁
   have hDanti : AnticonnectedSet G D := connectedSet_right_of_squareConnected hsqCD ⟨d₀, hd₀⟩
-  have hADanti : AnticonnectedSet G (A ∪ D) := anticonnectedSet_union dAD aAD ⟨a₀, ha₀⟩ ⟨d₀, hd₀⟩
+  have hADanti : AnticonnectedSet G (A ∪ D) :=
+      anticonnectedSet_union_of_anticomplete G A D aAD ⟨a₀, ha₀⟩ ⟨d₀, hd₀⟩
   have hCnotD : ∀ c ∈ C, ∃ d ∈ D, ¬ G.Adj c d := fun c hc =>
-    let ⟨d, hd, hadj⟩ := exists_adj_left' hsqCD hc; ⟨d, hd, hadj.2⟩
+    let ⟨d, hd, hadj⟩ := exists_adj_right hsqCD hc; ⟨d, hd, hadj.2⟩
   have hY₁AD : ∀ y ∈ Y₁, y ∉ A ∪ D := fun y hy hmem => G.irrefl (hcomp hy hmem)
   let Fs : Set V := {v : V | MinorForCube G A B C D v}
   let L : Set V := C ∪ {v : V | ∃ P : Set V, IsComponent G Fs P ∧

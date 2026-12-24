@@ -10,13 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominanceViaTriangles
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantOutsideLineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.PrismThroughBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.MajorAnticonnectedSaturates
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
@@ -42,20 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-private theorem isBranch_reverse {W : Type*} {H : SimpleGraph W} {q : List W}
-    (hq : IsBranch H q) : IsBranch H q.reverse := by
-  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
-  · intro v hv
-    exact hq.2.1 v (mem_interior_reverse.mp hv)
-  · intro q' hq' hq'int hsub hverts
-    have hsub' : trackEdges q ⊆ trackEdges q' := by
-      simpa [trackEdges_reverse] using hsub
-    have hverts' : ∀ v ∈ q, v ∈ q' := by
-      intro v hv
-      exact hverts v (by simpa using hv)
-    have heq := hq.2.2 q' hq' hq'int hsub' hverts'
-    simpa [trackEdges_reverse] using heq
 
 private theorem two_missing_contradicts_saturation {V : Type*} [Finite V]
     {a b c x z : V} {X : Set V}
@@ -180,7 +164,7 @@ theorem endCliques_not_complete_subsingleton {V U W : Type*} [Finite V] [Finite 
       hP₁out hP₂out hRout (by omega) (by omega) (by omega) hmajor
     exact two_missing_contradicts_saturation hsat.1 hxtri hztri hxz hxX hzX
   refine ⟨side B c₁ c₂ hbranch hfrom hodd hlen hYdom, ?_⟩
-  have hbranchRev : IsBranch H B.reverse := isBranch_reverse hbranch
+  have hbranchRev : IsBranch H B.reverse := IsBranch.reverse hbranch
   have hfromRev : IsTrackFrom H B.reverse c₂ c₁ :=
     isTrackFrom_reverse hfrom
   have hoddRev : Odd (pathLength B.reverse) := by

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.SingleVertexBlock
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import Mathlib.Tactic.TypeStar
@@ -58,23 +59,6 @@ are not `G`-reachable. -/
 private def univHom (H : SimpleGraph W) : H →g H.induce (Set.univ : Set W) where
   toFun v := ⟨v, trivial⟩
   map_rel' := fun h => h
-
-private theorem eq_of_reachable_isolated {H : SimpleGraph W} {a b : W}
-    (hiso : ∀ z, ¬ H.Adj a z) (h : H.Reachable a b) : a = b := by
-  obtain ⟨wk⟩ := h
-  cases wk with
-  | nil => rfl
-  | cons hadj _ => exact absurd hadj (hiso _)
-
-/-- A set containing two distinct vertices one of which has no neighbour inside it is not
-connected. -/
-private theorem not_connectedSet_of_isolated {H : SimpleGraph W} {X : Set W} {a b : W}
-    (ha : a ∈ X) (hb : b ∈ X) (hab : a ≠ b) (hiso : ∀ z ∈ X, ¬ H.Adj a z) :
-    ¬ ConnectedSet H X := by
-  intro h
-  have h' : (⟨a, ha⟩ : ↥X) = ⟨b, hb⟩ :=
-    eq_of_reachable_isolated (fun z hz => hiso z.val z.property hz) (h ⟨a, ha⟩ ⟨b, hb⟩)
-  exact hab (congrArg Subtype.val h')
 
 /-- A list shorter than the vertex set misses a vertex. -/
 private theorem exists_avoiding {W : Type*} [Fintype W] (l : List W)

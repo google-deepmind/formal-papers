@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.EvenLength
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.EvenLine
@@ -40,30 +41,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-! ## Small list facts about stretches of a path -/
-
-/-- Every stretch of `p` is a contiguous block of `p`. -/
-private theorem slice_infix (p : List V) (i m : ℕ) : (p.drop i).take m <:+: p := by
-  refine ⟨p.take i, (p.drop i).drop m, ?_⟩
-  rw [List.append_assoc, List.take_append_drop, List.take_append_drop]
-
-/-- A contiguous block of `p` is a stretch of `p`. -/
-private theorem infix_eq_slice {p q : List V} (h : q <:+: p) :
-    ∃ i : ℕ, i + q.length ≤ p.length ∧ q = (p.drop i).take q.length := by
-  obtain ⟨s, t, hst⟩ := h
-  refine ⟨s.length, ?_, ?_⟩
-  · have : p.length = s.length + q.length + t.length := by
-      rw [← hst, List.length_append, List.length_append]
-    omega
-  · have hp : p = s ++ (q ++ t) := by rw [← hst, List.append_assoc]
-    rw [hp, List.drop_left, List.take_left]
-
-/-- Transport an index equality through `List.getElem`. -/
-private theorem getElem_congr_idx' {α : Type*} (l : List α) {a b : ℕ}
-    (ha : a < l.length) (hb : b < l.length) (h : a = b) : l[a]'ha = l[b]'hb := by
-  subst h
-  rfl
 
 /-! ## At least two `Y`-complete vertices -/
 
@@ -155,7 +132,7 @@ private theorem line_parity_right_incomplete [Finite V]
   have hLlt : p.length - 1 < p.length := by omega
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpL : p[p.length - 1]'hLlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hbn : p[j]'hj = pₙ := (getElem_congr_idx' p hj hLlt hjE).trans hpL
+  have hbn : p[j]'hj = pₙ := (getElem_eq_of_index_eq p hjE hj hLlt).trans hpL
   have hipos : 0 < i := by
     by_contra hi0
     refine not_unique_YComplete h2 (z := p₁) ?_
@@ -170,7 +147,7 @@ private theorem line_parity_right_incomplete [Finite V]
   have hodd := line_odd_of_last_end_not_YComplete G hG5 X Y hXY
     hXa hYa hcompl p p₁ pₙ hp hn hhead hlast hXuniq i hipos (by omega)
     (fun k hk h1 h2' => hIint k hk h1 (by omega)) hca
-    (by rw [← hpL, getElem_congr_idx' p hLlt hj hjE.symm]; exact hcb)
+    (by rw [← hpL, getElem_eq_of_index_eq p hjE.symm hLlt hj]; exact hcb)
     (by
       by_contra hcon; push Not at hcon
       refine not_unique_YComplete h2 (z := p[i]'hi) ?_
@@ -179,7 +156,7 @@ private theorem line_parity_right_incomplete [Finite V]
       rcases Nat.lt_or_ge k i with hlt | hge
       · exact absurd hwY (hcon k hk hlt)
       · rcases Nat.eq_or_lt_of_le hge with heq | hlt2
-        · exact getElem_congr_idx' p hk hi heq.symm
+        · exact getElem_eq_of_index_eq p heq.symm hk hi
         · rcases Nat.lt_or_ge k j with hlt3 | hge3
           · exact absurd hwY (hIint k hk hlt2 hlt3)
           · have hkj : k = j := by omega
@@ -217,7 +194,7 @@ private theorem line_parity_left_incomplete [Finite V]
   have hLlt : p.length - 1 < p.length := by omega
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpL : p[p.length - 1]'hLlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have han : p[i]'hi = p₁ := (getElem_congr_idx' p hi h0lt hiE).trans hp0
+  have han : p[i]'hi = p₁ := (getElem_eq_of_index_eq p hiE hi h0lt).trans hp0
   have hjlt : j + 1 < p.length := by
     by_contra hjn
     have hjE : j = p.length - 1 := by omega
@@ -228,11 +205,11 @@ private theorem line_parity_left_incomplete [Finite V]
     · rcases Nat.eq_zero_or_pos k with rfl | hkpos
       · exact absurd hwY (hiE ▸ hca)
       · exact absurd hwY (hIint k hk (by omega) hlt)
-    · exact (getElem_congr_idx' p hk hLlt (by omega)).trans hpL
+    · exact (getElem_eq_of_index_eq p (by omega) hk hLlt).trans hpL
   have hodd := line_odd_of_first_end_not_YComplete G hG5 X Y hXY
     hXa hYa hcompl p p₁ pₙ hp hpXY hn hhead hlast hXuniq j (by omega) hjlt
     (fun k hk h1 h2' => hIint k hk (by omega) h2') hcb
-    (by rw [← hp0, getElem_congr_idx' p h0lt hi hiE.symm]; exact hca)
+    (by rw [← hp0, getElem_eq_of_index_eq p hiE.symm h0lt hi]; exact hca)
     (by
       by_contra hcon; push Not at hcon
       refine not_unique_YComplete h2 (z := p[j]'hj) ?_
@@ -241,7 +218,7 @@ private theorem line_parity_left_incomplete [Finite V]
       rcases Nat.lt_or_ge j k with hlt | hge
       · exact absurd hwY (hcon k hk hlt)
       · rcases Nat.eq_or_lt_of_le hge with heq | hlt2
-        · exact getElem_congr_idx' p hk hj heq
+        · exact getElem_eq_of_index_eq p heq hk hj
         · rcases Nat.eq_zero_or_pos k with rfl | hkpos
           · exact absurd hwY (hiE ▸ hca)
           · exact absurd hwY (hIint k hk (by omega) hlt2))
@@ -281,7 +258,7 @@ private theorem line_parity [Finite V]
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hqlen : 2 ≤ pathLength q := hq2
   rw [pathLength.eq_1] at hqlen
-  obtain ⟨i, hile, hqs⟩ := infix_eq_slice hqp
+  obtain ⟨i, hile, hqs⟩ := infix_eq_slice _ _ hqp
   have hi : i < p.length := by omega
   set j : ℕ := i + q.length - 1 with hjdef
   have hij : i < j := by omega

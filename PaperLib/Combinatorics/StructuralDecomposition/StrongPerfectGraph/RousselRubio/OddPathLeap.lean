@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.ParityForm
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -41,22 +41,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- A list of four distinct vertices with the three consecutive edges present and the other three
-pairs not adjacent is a path. -/
-private theorem isPathList_four_of_adj (H : SimpleGraph V) (w x y z : V)
-    (h01 : H.Adj w x) (h12 : H.Adj x y) (h23 : H.Adj y z)
-    (h02 : ¬ H.Adj w y) (h03 : ¬ H.Adj w z) (h13 : ¬ H.Adj x z)
-    (hnd : ([w, x, y, z] : List V).Nodup) :
-    IsPathList H [w, x, y, z] := by
-  refine ⟨by simp, hnd, ?_⟩
-  intro i j hi hj
-  simp only [List.length_cons, List.length_nil] at hi hj
-  have h02' : ¬ H.Adj y w := fun h => h02 h.symm
-  have h03' : ¬ H.Adj z w := fun h => h03 h.symm
-  have h13' : ¬ H.Adj z x := fun h => h13 h.symm
-  interval_cases i <;> interval_cases j <;>
-    simp [h01, h01.symm, h12, h12.symm, h23, h23.symm, h02, h03, h13, h02', h03', h13']
 
 /-- A leap `a, b ∈ X` for a path `[x0, x1, x2, x3]` of length three yields the length-three antipath
 `[x1, b, a, x2]` whose interior lies in `X`. -/
@@ -92,7 +76,7 @@ private theorem short_antipath_of_length_three_leap {G : SimpleGraph V} {X : Set
   have n2 : ¬ Gᶜ.Adj x1 x2 := fun h => ((SimpleGraph.compl_adj ..).mp h).2 hx12
   have n3 : ¬ Gᶜ.Adj b x2 := fun h => ((SimpleGraph.compl_adj ..).mp h).2 hb2
   have hnd : ([x1, b, a, x2] : List V).Nodup := by simp [hx1b, hx1a, hx1x2, hba, hbx2, hax2]
-  refine ⟨⟨isPathList_four_of_adj Gᶜ x1 b a x2 e1 e2 e3 n1 n2 n3 hnd, rfl, rfl⟩, ⟨1, rfl⟩, ?_⟩
+  refine ⟨⟨isPathList_four hnd e1 e2 e3 n1 n2 n3, rfl, rfl⟩, ⟨1, rfl⟩, ?_⟩
   intro w hw
   simp only [interior, List.tail_cons, List.dropLast, List.mem_cons,
     List.not_mem_nil, or_false] at hw

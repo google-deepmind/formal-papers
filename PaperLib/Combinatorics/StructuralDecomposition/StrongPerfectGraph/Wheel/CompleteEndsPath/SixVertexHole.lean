@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -46,61 +47,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-private theorem eq_cons_interior_append_of_isPathFrom {G : SimpleGraph V} {P : List V}
-    {a b : V} (hP : IsPathFrom G P a b) (hab : a ≠ b) :
-    P = a :: (interior P ++ [b]) := by
-  rcases P with _ | ⟨x, l⟩
-  · simp [IsPathFrom, IsPathList] at hP
-  · have hxa : x = a := by simpa using hP.2.1
-    subst x
-    have hl : l ≠ [] := by
-      intro he
-      subst l
-      have : a = b := by simpa using hP.2.2
-      exact hab this
-    have hlast : l.getLast? = some b := by
-      have h := hP.2.2
-      rwa [List.getLast?_cons_of_ne_nil hl] at h
-    simp only [interior, List.tail_cons]
-    rw [List.dropLast_append_getLast? b hlast]
-
-private theorem adj_head_interior {H : SimpleGraph V} {P : List V} {a b x : V}
-    (hP : IsPathFrom H P a b) (h3 : 3 ≤ P.length) (hx : x ∈ interior P) :
-    (H.Adj a x ↔ x = P[1]'(by omega)) := by
-  have hpos : 0 < P.length := by omega
-  have ⟨hPpath, hPhead, _⟩ := hP
-  have ⟨_, hPnodup, _⟩ := hPpath
-  have h0 : P[0]'hpos = a := getElem_zero_of_head? hPhead hpos
-  obtain ⟨i, hi, hi1, hi2, rfl⟩ := exists_getElem_of_mem_interior hPpath hx
-  constructor
-  · intro hadj
-    rw [← h0] at hadj
-    exact hPnodup.getElem_inj_iff.mpr (by
-      rcases (hPpath.adj_iff hpos hi).mp hadj with h | h <;> omega)
-  · intro he
-    have hi' : i = 1 := hPnodup.getElem_inj_iff.mp he
-    rw [← h0]
-    exact (hPpath.adj_iff hpos hi).mpr (by omega)
-
-private theorem adj_last_interior {H : SimpleGraph V} {P : List V} {a b x : V}
-    (hP : IsPathFrom H P a b) (h3 : 3 ≤ P.length) (hx : x ∈ interior P) :
-    (H.Adj b x ↔ x = P[P.length - 2]'(by omega)) := by
-  have hpos : 0 < P.length := by omega
-  have ⟨hPpath, _, hPlast⟩ := hP
-  have ⟨_, hPnodup, _⟩ := hPpath
-  have hlast : P[P.length - 1]'(by omega) = b :=
-    getElem_last_of_getLast? hPlast hpos
-  obtain ⟨i, hi, hi1, hi2, rfl⟩ := exists_getElem_of_mem_interior hPpath hx
-  constructor
-  · intro hadj
-    rw [← hlast] at hadj
-    exact hPnodup.getElem_inj_iff.mpr (by
-      rcases (hPpath.adj_iff (by omega) hi).mp hadj with h | h <;> omega)
-  · intro he
-    have hi' : i = P.length - 2 := hPnodup.getElem_inj_iff.mp he
-    rw [← hlast]
-    exact (hPpath.adj_iff (by omega) hi).mpr (by omega)
 
 /-- Given a minimum-span pair `(i, j)` of attachments of `c₀` and `d₀` to a shortest interior `q`,
 the attachments must be the unique endpoints `q[0]` and `q[q.length - 1]`. -/
@@ -432,9 +378,9 @@ private theorem antipath_interior_ends {G : SimpleGraph V} {p₁ p₂ : V} {q : 
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hqpos]
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
   · intro z hz
-    rw [adj_head_interior hQe hQe3 (by rw [hQeint]; exact hz), hQefirst]
+    rw [adj_head_interior_iff hQe hQe3 (by rw [hQeint]; exact hz), hQefirst]
   · intro z hz
-    rw [adj_last_interior hQe hQe3 (by rw [hQeint]; exact hz), hQelast]
+    rw [adj_last_interior_iff hQe hQe3 (by rw [hQeint]; exact hz), hQelast]
 
 /-- When the shortest antipath has at least three interior vertices, the interior together with
 `[c, p 2]` and `[p 1, d]` forms a long prism in `Gᶜ`. -/

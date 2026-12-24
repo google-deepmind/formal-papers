@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -99,37 +100,6 @@ private theorem endpointCleanSlice_mem_iff {V : Type*} {P : List V} {i j : ℕ}
     congr 1
     omega
 
-/-- Any interval from `A` to `B` contains a subinterval avoiding `A` and `B` inside. -/
-private theorem endpointClean_indices {V : Type*} {P : List V} {A B : Set V} :
-    ∀ (d i₀ j₀ : ℕ) (_hd : j₀ - i₀ ≤ d) (hj₀ : j₀ < P.length) (hlt : i₀ < j₀)
-      (_hA : P[i₀]'(by omega) ∈ A) (_hB : P[j₀]'hj₀ ∈ B),
-      ∃ i j, i₀ ≤ i ∧ i < j ∧ j ≤ j₀ ∧ ∃ (hi : i < P.length) (hj : j < P.length),
-        P[i]'hi ∈ A ∧ P[j]'hj ∈ B ∧
-        ∀ (k : ℕ) (hk : k < P.length), i < k → k < j →
-          P[k]'hk ∉ A ∧ P[k]'hk ∉ B := by
-  classical
-  intro d
-  induction d with
-  | zero =>
-      intro i₀ j₀ hd hj₀ hlt _ _
-      exact absurd hlt (by omega)
-  | succ n ih =>
-      intro i₀ j₀ hd hj₀ hlt hA hB
-      by_cases hbad : ∃ (k : ℕ) (hk : k < P.length),
-          i₀ < k ∧ k < j₀ ∧ (P[k]'hk ∈ A ∨ P[k]'hk ∈ B)
-      · obtain ⟨k, hk, hik, hkj, hor⟩ := hbad
-        rcases hor with hkA | hkB
-        · obtain ⟨i, j, h1, h2, h3, hi, hj, h4, h5, h6⟩ :=
-            ih k j₀ (by omega) hj₀ (by omega) hkA hB
-          exact ⟨i, j, by omega, h2, h3, hi, hj, h4, h5, h6⟩
-        · obtain ⟨i, j, h1, h2, h3, hi, hj, h4, h5, h6⟩ :=
-            ih i₀ k (by omega) hk hik hA hkB
-          exact ⟨i, j, h1, h2, by omega, hi, hj, h4, h5, h6⟩
-      · refine ⟨i₀, j₀, le_rfl, hlt, le_rfl, by omega, hj₀, hA, hB, ?_⟩
-        intro k hk hik hkj
-        exact ⟨fun hc => hbad ⟨k, hk, hik, hkj, Or.inl hc⟩,
-          fun hc => hbad ⟨k, hk, hik, hkj, Or.inr hc⟩⟩
-
 /-- Let `S` be a connected set of `H`, and let `A, B ⊆ S` be nonempty. Then there are `a ∈ A`, `b ∈
 B` and a track from `a` to `b` inside `S` that meets `A` only at `a` and `B` only at `b`. -/
 theorem exists_track_meeting_sets_only_at_ends
@@ -200,7 +170,7 @@ theorem exists_track_meeting_sets_only_at_ends
       rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
       exact Option.some_inj.mp h
     obtain ⟨i, j, -, hij, -, hi, hj, hiA, hjB, hclean⟩ :=
-      endpointClean_indices (P := P₀) (A := A) (B := B) (P₀.length - 1)
+      exists_clean_indices (R := P₀) (A := A) (B := B) (P₀.length - 1)
         0 (P₀.length - 1) le_rfl (by omega) (by omega) (hfirst ▸ ha₀) (hlast ▸ hb₀)
     let a : V := P₀[i]'hi
     let b : V := P₀[j]'hj

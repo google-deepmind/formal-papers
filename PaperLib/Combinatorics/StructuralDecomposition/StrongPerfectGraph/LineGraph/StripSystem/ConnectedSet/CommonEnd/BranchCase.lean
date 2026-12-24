@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.BranchOutcome
@@ -293,7 +294,7 @@ theorem common_end_of_branch_outcome
     branch_ends_dictionary
       G J hJ S N hSN H Rchoice hForms phi Nc hNc iota E hrange hincident hEphi
       b1 b2 q Rline r1 r2 hb1 hb2 hq hqfrom hRimage hr1 hr2
-  have hbne : b1 ≠ b2 := branch_ends_ne G J hJ S N H Rchoice hForms b1 b2 q hq hqfrom
+  have hbne : b1 ≠ b2 := branch_ends_ne hJ hForms.2.isBipartiteSubdivision.1 hq hqfrom
   have ha1ne2 : a1 ≠ a2 := fun h => hbne (by rw [← ha1, ← ha2, h])
   have hr1S : r1 ∈ S a1 a2 := hRlineS r1 (hr1.symm.subset rfl).2
   have hr2S : r2 ∈ S a1 a2 := hRlineS r2 (hr2.symm.subset rfl).2

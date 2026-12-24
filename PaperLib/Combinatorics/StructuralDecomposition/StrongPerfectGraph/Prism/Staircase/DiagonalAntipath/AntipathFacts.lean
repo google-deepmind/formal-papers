@@ -151,7 +151,7 @@ private theorem designated_leftStar_of_no_oneBreaker
 
 /-- The interior of a banister of length at least three is connected, avoids and is anticomplete
 to the strip, and contains neighbours of both banister ends. -/
-private theorem banister_interior_data {G : SimpleGraph V} {A C B : Set V}
+theorem banister_interior_data {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ : V} {R₀ : List V} (hban : IsBanister G A C B a₀ R₀ b₀) (hR3 : 3 ≤ pathLength R₀) :
     let F : Set V := {z : V | z ∈ interior R₀}
     (∀ z ∈ F, z ∉ A ∪ B ∪ C) ∧ ConnectedSet G F ∧ G.IsAntiCompleteBetween F (A ∪ B ∪ C) ∧

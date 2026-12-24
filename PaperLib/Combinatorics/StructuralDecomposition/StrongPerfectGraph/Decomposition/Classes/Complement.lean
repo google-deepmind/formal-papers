@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -186,16 +187,6 @@ private theorem inF3_compl : InF3 Gᶜ ↔ InF3 G := by
   · rintro ⟨hb, h⟩
     exact ⟨hb, fun n H hs => ⟨(h n H hs).2, (h n H hs).1⟩⟩
 
-/-- A path between two different vertices has length at least one. -/
-private theorem one_le_pathLength_of_ne {p : List V} {u v : V} (hp : IsPathFrom G p u v)
-    (huv : u ≠ v) : 1 ≤ pathLength p := by
-  rcases p with _ | ⟨x, _ | ⟨y, q⟩⟩
-  · exact absurd rfl hp.1.1
-  · obtain ⟨-, hu, hv⟩ := hp
-    simp only [List.head?_cons, List.getLast?_singleton, Option.some.injEq] at hu hv
-    exact absurd (hu.symm.trans hv) huv
-  · simp [pathLength]
-
 /-- An even prism is long. Its first path joins `a 0` to `b 0`, which are different, so its
 length is at least one. The length is even, so it is at least two. -/
 theorem isLongPrism_of_isEvenPrism {a b : Fin 3 → V} {R₁ R₂ R₃ : List V}
@@ -247,21 +238,6 @@ theorem inF11_compl_iff :
 end Classes
 
 /-! ## Complementation of the balanced skew partition -/
-
-section Balanced
-
-variable {V : Type*} {G : SimpleGraph V} {p : List V} {u : V}
-
-/-- A path whose two ends coincide is a single vertex, so it has length `0`.  This is
-the degenerate case that the complementation of `Balanced` has to dispose of. -/
-private theorem not_odd_pathLength_of_ends_eq (h : IsPathFrom G p u u) :
-    ¬ Odd (pathLength p) := by
-  have h1 : ¬ (1 ≤ pathLength p) := fun hl => isPathFrom_ends_ne h hl rfl
-  have h0 : pathLength p = 0 := by omega
-  rw [h0]
-  simp
-
-end Balanced
 
 section Skew
 
@@ -318,5 +294,89 @@ theorem admitsBalancedSkewPartition_compl :
     exact ⟨Y, X, isBalancedSkewPartition_compl.mpr h⟩
 
 end Skew
+
+/-- A proper homogeneous pair in `K` is also a proper homogeneous pair in `Kᶜ`. -/
+theorem isProperHomogeneousPair_compl {W : Type*} {K : SimpleGraph W}
+    {A B : Set W} (h : IsProperHomogeneousPair K A B) :
+    IsProperHomogeneousPair Kᶜ A B := by
+  obtain ⟨hdisj, hAne, hBne, hUA, hUB, h11, h12, h21, h22⟩ := h
+  have hVC : ∀ (S : Set W) (v : W),
+      VertexComplete Kᶜ v S ↔ (v ∉ S ∧ VertexAnticomplete K v S) := by
+    intro S v
+    constructor
+    · intro hv
+      exact ⟨fun hvS => ((SimpleGraph.compl_adj K v v).mp (hv v hvS)).1 rfl,
+        fun x hx hadj => ((SimpleGraph.compl_adj K v x).mp (hv x hx)).2 hadj⟩
+    · rintro ⟨hvS, hv⟩ x hx
+      exact (SimpleGraph.compl_adj K v x).mpr ⟨by rintro rfl; exact hvS hx, hv x hx⟩
+  have hVA2 : ∀ (S : Set W) (v : W),
+      (v ∉ S ∧ VertexAnticomplete Kᶜ v S) ↔ VertexComplete K v S := by
+    intro S v
+    constructor
+    · rintro ⟨hvS, hv⟩ x hx
+      by_contra hadj
+      exact hv x hx ((SimpleGraph.compl_adj K v x).mpr
+        ⟨by rintro rfl; exact hvS hx, hadj⟩)
+    · intro hv
+      refine ⟨fun hvS => K.irrefl (hv v hvS), fun x hx hadj => ?_⟩
+      exact ((SimpleGraph.compl_adj K v x).mp hadj).2 (hv x hx)
+  have hVAc : ∀ (S : Set W) (v : W),
+      VertexComplete K v S → VertexAnticomplete Kᶜ v S :=
+    fun S v hv x hx hadj => ((SimpleGraph.compl_adj K v x).mp hadj).2 (hv x hx)
+  have houtA : ∀ v : W, VertexComplete K v A → v ∉ A ∪ B := by
+    intro v hv
+    have hmem : v ∈ ({w : W | VertexComplete K w A} ∪
+        {w : W | w ∉ A ∧ VertexAnticomplete K w A}) := Or.inl hv
+    rw [hUA] at hmem
+    exact hmem
+  have houtB : ∀ v : W, VertexComplete K v B → v ∉ A ∪ B := by
+    intro v hv
+    have hmem : v ∈ ({w : W | VertexComplete K w B} ∪
+        {w : W | w ∉ B ∧ VertexAnticomplete K w B}) := Or.inl hv
+    rw [hUB] at hmem
+    exact hmem
+  have hout : ∀ v : W, VertexAnticomplete K v A →
+      VertexAnticomplete K v B → v ∉ A ∪ B := by
+    intro v hvA hvB hmem
+    rcases hmem with hA | hB
+    · have h' : v ∈ ({w : W | VertexComplete K w B} ∪
+          {w : W | w ∉ B ∧ VertexAnticomplete K w B}) :=
+        Or.inr ⟨Set.disjoint_left.mp hdisj hA, hvB⟩
+      rw [hUB] at h'
+      exact h' (Or.inl hA)
+    · have h' : v ∈ ({w : W | VertexComplete K w A} ∪
+          {w : W | w ∉ A ∧ VertexAnticomplete K w A}) :=
+        Or.inr ⟨Set.disjoint_right.mp hdisj hB, hvA⟩
+      rw [hUA] at h'
+      exact h' (Or.inr hB)
+  refine ⟨hdisj, hAne, hBne, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have e1 : {v : W | VertexComplete Kᶜ v A}
+        = {v : W | v ∉ A ∧ VertexAnticomplete K v A} := by
+      ext v; simp only [Set.mem_ofPred_eq]; exact hVC A v
+    have e2 : {v : W | v ∉ A ∧ VertexAnticomplete Kᶜ v A}
+        = {v : W | VertexComplete K v A} := by
+      ext v; simp only [Set.mem_ofPred_eq]; exact hVA2 A v
+    rw [e1, e2, Set.union_comm]
+    exact hUA
+  · have e1 : {v : W | VertexComplete Kᶜ v B}
+        = {v : W | v ∉ B ∧ VertexAnticomplete K v B} := by
+      ext v; simp only [Set.mem_ofPred_eq]; exact hVC B v
+    have e2 : {v : W | v ∉ B ∧ VertexAnticomplete Kᶜ v B}
+        = {v : W | VertexComplete K v B} := by
+      ext v; simp only [Set.mem_ofPred_eq]; exact hVA2 B v
+    rw [e1, e2, Set.union_comm]
+    exact hUB
+  · obtain ⟨w, hwA, hwB⟩ := h22
+    have hw := hout w hwA hwB
+    exact ⟨w, (hVC A w).mpr ⟨fun hc => hw (Or.inl hc), hwA⟩,
+      (hVC B w).mpr ⟨fun hc => hw (Or.inr hc), hwB⟩⟩
+  · obtain ⟨w, hwA, hwB⟩ := h21
+    have hw := houtB w hwB
+    exact ⟨w, (hVC A w).mpr ⟨fun hc => hw (Or.inl hc), hwA⟩, hVAc B w hwB⟩
+  · obtain ⟨w, hwA, hwB⟩ := h12
+    have hw := houtA w hwA
+    exact ⟨w, hVAc A w hwA, (hVC B w).mpr ⟨fun hc => hw (Or.inr hc), hwB⟩⟩
+  · obtain ⟨w, hwA, hwB⟩ := h11
+    exact ⟨w, hVAc A w hwA, hVAc B w hwB⟩
 
 end PaperLib.PerfectGraph

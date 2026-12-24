@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -79,7 +81,7 @@ private theorem same_parity [Finite V] {G : SimpleGraph V} (hG : InF7 G)
   set Q : List V := P.drop i ++ [z]
   have hQfrom : IsPathFrom G Q (P[i]'(by omega)) z := by
     refine isPathFrom_concat
-      (isPathFrom_drop_getElem hPl hin) ?_ ?_ ?_
+      (isPathFrom_drop_getElem hPl (Nat.lt_of_succ_lt hin)) ?_ ?_ ?_
     · rw [hlastP]
       exact hws.adj 1 (by omega)
     · intro hmem

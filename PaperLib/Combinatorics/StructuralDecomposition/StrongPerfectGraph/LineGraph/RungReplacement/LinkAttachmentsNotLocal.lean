@@ -10,9 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.BigBranchVertexCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -35,24 +35,6 @@ applied to it.
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- An edge of a branch can contain a branch-vertex only at one of the named ends. -/
-private theorem branchVertex_on_branch_edge_is_end {W : Type*} {H : SimpleGraph W}
-    {B : List W} {c₁ c₂ v : W} {e : Sym2 W}
-    (hbranch : IsBranch H B) (hfrom : IsTrackFrom H B c₁ c₂)
-    (heB : e ∈ trackEdges B) (hve : v ∈ e) (hv : v ∈ branchVertices H) :
-    v = c₁ ∨ v = c₂ := by
-  have hvB : v ∈ B := by
-    obtain ⟨i, hi, hie⟩ := heB
-    rw [hie] at hve
-    rcases Sym2.mem_iff.mp hve with h₁ | h₁
-    · rw [h₁]
-      exact List.getElem_mem _
-    · rw [h₁]
-      exact List.getElem_mem _
-  have hvint : v ∉ interior B := fun hint => hbranch.2.1 v hint hv
-  exact mem_ends_of_mem
-    hfrom.head?_eq hfrom.getLast?_eq hvB hvint
 
 /-- The attachments of `F` in `L(H)` are not local, since they include a vertex of the rung of the
 branch and a vertex of the rest of the appearance outside the two end cliques. -/
@@ -110,7 +92,7 @@ theorem link_attachments_not_local {V U W : Type*} [Finite U]
   rcases hlocal with ⟨v, hv, hAv⟩ | ⟨q, hq, hAq⟩
   · have heₛv := hAv heₛA
     have heₜv := hAv heₜA
-    rcases branchVertex_on_branch_edge_is_end hbranch hfrom heₛB heₛv.2 hv with hv₁ | hv₂
+    rcases branch_vertex_on_edge_is_end hbranch hfrom hv heₛB heₛv.2 with hv₁ | hv₂
     · subst v
       have hsN : s ∈ vertexStar G H K φ c₁ := ⟨eₛ, heₛE, heₛv, hsφ⟩
       have htN : t ∈ vertexStar G H K φ c₁ := ⟨eₜ, eₜ.property, heₜv, heₜφ.symm⟩

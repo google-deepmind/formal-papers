@@ -38,10 +38,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Reading a list at two equal indices gives the same entry. -/
-private theorem idxeq (l : List V) (i j : ℕ) (hi : i < l.length) (hj : j < l.length) (h : i = j) :
-    l[i]'hi = l[j]'hj := by subst h; rfl
-
 /-- **Two induced paths joined at a single edge form an induced path.**
 
 `A` ends at `a`, `B` starts at `b`, the two are vertex-disjoint, and the only edge of `G`
@@ -204,8 +200,8 @@ private theorem rung_splice_of_last_neighbour {V : Type*} {G : SimpleGraph V} {K
     rw [List.getLast?_append_of_ne_nil P hdropne, List.getLast?_eq_getElem?,
       List.getElem?_eq_getElem (show (Q.drop k).length - 1 < (Q.drop k).length by omega)]
     have hval : (Q.drop k)[(Q.drop k).length - 1]'(by omega) = r₂ := by
-      rw [List.getElem_drop, idxeq Q (k + ((Q.drop k).length - 1)) (Q.length - 1)
-        (by omega) (by omega) (by omega)]
+      rw [List.getElem_drop, getElem_eq_of_index_eq Q (b :=
+          Q.length - 1) (by omega) (by omega) (by omega)]
       exact hQlast
     rw [hval]
   · intro x hx hxK

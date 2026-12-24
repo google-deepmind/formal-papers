@@ -35,11 +35,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
 /-- The vertex set of a list without repeats has as many elements as the list. -/
 private theorem ncard_setOf_mem {α : Type*} (l : List α) (h : l.Nodup) :
     {x : α | x ∈ l}.ncard = l.length := by

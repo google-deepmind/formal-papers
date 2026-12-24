@@ -8,9 +8,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.ReturnTrack
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.TrackRungSplit
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -47,31 +49,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {U W : Type*} {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
-
-/-- Every branch-vertex of a `J`-track survives in the expansion of that track. -/
-private theorem mem_expandTracks_of_mem (hS : SubdivWitness J H ι T) :
-    ∀ p : List U, List.IsChain J.Adj p → ∀ x ∈ p, ι x ∈ expandTracks ι T p := by
-  intro p
-  induction p with
-  | nil => intro _ x hx; simp at hx
-  | cons a l ih =>
-    cases l with
-    | nil =>
-      intro _ x hx
-      rw [List.mem_singleton] at hx
-      subst hx
-      simp
-    | cons b rest =>
-      intro hch x hx
-      have hab : J.Adj a b := hch.rel
-      rw [expandTracks_cons_cons, List.mem_append]
-      rcases List.mem_cons.mp hx with rfl | hx'
-      · left
-        have hA : ((T x b).dropLast).head? = some (ι x) := by
-          rw [List.head?_dropLast, ite_eq_left (by have := two_le_track_length hS hab; omega)]
-          exact hS.track_head? hab
-        exact List.mem_of_mem_head? hA
-      · exact Or.inr (ih hch.tail x hx')
 
 /-- A branch of a subdivision of a 3-connected graph equals some oriented subdivision track. -/
 private theorem branch_eq_oriented_track [Finite U] [Finite W]
@@ -221,58 +198,6 @@ private theorem exists_return_track' [Finite U] [Finite W]
     trackEdges_disjoint_of_meet_only_ends htf hLTfrom hL3 fun y hy hy' => ?_⟩
   simpa [hub, hvb] using hmeet y (by rw [hExpandBase]; exact hy) hy'
 
-/-- A vertex on the rung of a track lies in the first end clique precisely when it is the first
-vertex of the rung. -/
-private theorem mem_nset_left_iff_firstRungVertex {V : Type*} {G : SimpleGraph V}
-    {K : Set V} (φ : H.lineGraph ≃g G.induce K) {LT : List W} {b₁ b₂ : W}
-    (hLTfrom : IsTrackFrom H LT b₁ b₂) (hLT2 : 2 ≤ LT.length)
-    {w : V} (hw : w ∈ trackRung φ LT hLTfrom.isTrackList) :
-    w ∈ vertexStar G H K φ b₁ ↔ w = firstRungVertex φ LT hLTfrom.isTrackList hLT2 := by
-  obtain ⟨e, he, heLT, hwe⟩ := (mem_trackRung_iff φ hLTfrom.isTrackList).mp hw
-  constructor
-  · rintro ⟨g, hg, hgb, hwg⟩
-    have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
-    have hfe := edge_eq_firstTrackEdge hLTfrom hLT2 heLT (hef ▸ hgb.2)
-    rw [hwe]
-    simp only [firstRungVertex]
-    exact congrArg (fun y : H.edgeSet => (φ y : V)) (Subtype.ext hfe)
-  · rintro rfl
-    exact ⟨firstTrackEdge LT hLT2, firstTrackEdge_mem hLTfrom.isTrackList hLT2,
-      ⟨firstTrackEdge_mem hLTfrom.isTrackList hLT2, firstTrackEdge_contains hLTfrom hLT2⟩, rfl⟩
-
-/-- A vertex on the rung of a track lies in the second end clique precisely when it is the last
-vertex of the rung. -/
-private theorem mem_nset_right_iff_lastRungVertex {V : Type*} {G : SimpleGraph V}
-    {K : Set V} (φ : H.lineGraph ≃g G.induce K) {LT : List W} {b₁ b₂ : W}
-    (hLTfrom : IsTrackFrom H LT b₁ b₂) (hLT2 : 2 ≤ LT.length)
-    {w : V} (hw : w ∈ trackRung φ LT hLTfrom.isTrackList) :
-    w ∈ vertexStar G H K φ b₂ ↔ w = lastRungVertex φ LT hLTfrom.isTrackList hLT2 := by
-  obtain ⟨e, he, heLT, hwe⟩ := (mem_trackRung_iff φ hLTfrom.isTrackList).mp hw
-  constructor
-  · rintro ⟨g, hg, hgb, hwg⟩
-    have hef : e = g := phi_inj φ he hg (hwe ▸ hwg)
-    have hle := edge_eq_lastTrackEdge hLTfrom hLT2 heLT (hef ▸ hgb.2)
-    rw [hwe]
-    simp only [lastRungVertex]
-    exact congrArg (fun y : H.edgeSet => (φ y : V)) (Subtype.ext hle)
-  · rintro rfl
-    exact ⟨lastTrackEdge LT hLT2, lastTrackEdge_mem hLTfrom.isTrackList hLT2,
-      ⟨lastTrackEdge_mem hLTfrom.isTrackList hLT2, lastTrackEdge_contains hLTfrom hLT2⟩, rfl⟩
-
-/-- A path with distinct endpoints has at least two vertices. -/
-private theorem two_le_length_of_ne_ends {V : Type*} {G : SimpleGraph V}
-    {R' : List V} {r₁' r₂' : V} (hR' : IsPathFrom G R' r₁' r₂') (hne : r₁' ≠ r₂') :
-    2 ≤ R'.length := by
-  rcases Nat.lt_or_ge R'.length 2 with hlt | hge
-  · exfalso
-    have h1 : R'.length = 1 := by have := path_length_pos hR'.isPathList; omega
-    obtain ⟨w, hw⟩ := List.length_eq_one_iff.mp h1
-    rw [hw] at hR'
-    have e1 : w = r₁' := by simpa using hR'.head?_eq
-    have e2 : w = r₂' := by simpa using hR'.getLast?_eq
-    exact hne (e1.symm.trans e2)
-  · exact hge
-
 /-- A path that replaces the rung of a branch has the same parity as that rung. A return track gives
 a rung that, with the path, forms a hole, which is even in a Berge graph. -/
 theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
@@ -298,13 +223,13 @@ theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
   have hfirst : firstRungVertex φ t ht.1 h2 = r₁ := by
     have hmem : firstRungVertex φ t ht.1 h2 ∈
         vertexStar G H K φ b₁ ∩ {v : V | v ∈ trackRung φ t ht.1} :=
-      ⟨(mem_nset_left_iff_firstRungVertex φ htf h2 (firstRungVertex_mem φ ht.1 h2)).2 rfl,
+      ⟨(mem_nset_trackRung_iff φ htf h2 _ (firstRungVertex_mem φ ht.1 h2)).2 rfl,
         firstRungVertex_mem φ ht.1 h2⟩
     rwa [hr₁] at hmem
   have hlast : lastRungVertex φ t ht.1 h2 = r₂ := by
     have hmem : lastRungVertex φ t ht.1 h2 ∈
         vertexStar G H K φ b₂ ∩ {v : V | v ∈ trackRung φ t ht.1} :=
-      ⟨(mem_nset_right_iff_lastRungVertex φ htf h2 (lastRungVertex_mem φ ht.1 h2)).2 rfl,
+      ⟨(mem_nset_trackRung_iff_last φ htf h2 _ (lastRungVertex_mem φ ht.1 h2)).2 rfl,
         lastRungVertex_mem φ ht.1 h2⟩
     rwa [hr₂] at hmem
   have hLQQ : ∀ w ∈ trackRung φ LT hLTfrom.isTrackList, w ∉ trackRung φ t ht.1 := by
@@ -314,9 +239,9 @@ theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
     exact hLTdisj e heLT ((phi_inj φ he hf (hwe ▸ hwf)) ▸ hft)
   have hLQK := trackRung_subset_K φ LT hLTfrom.isTrackList
   have hℓ₁ := fun (w : V) (hw : w ∈ trackRung φ LT hLTfrom.isTrackList) =>
-    mem_nset_left_iff_firstRungVertex φ hLTfrom hLT2 hw
+    mem_nset_trackRung_iff φ hLTfrom hLT2 _ hw
   have hℓ₂ := fun (w : V) (hw : w ∈ trackRung φ LT hLTfrom.isTrackList) =>
-    mem_nset_right_iff_lastRungVertex φ hLTfrom hLT2 hw
+    mem_nset_trackRung_iff_last φ hLTfrom hLT2 _ hw
   have hLQfrom := trackRung_isPathFrom_ends φ hLTfrom hLT2
   have hℓ₁r : firstRungVertex φ LT hLTfrom.isTrackList hLT2 ≠ r₁ := by
     rw [← hfirst]
@@ -330,7 +255,7 @@ theorem parity_from_return_track {V : Type*} [Finite U] [Finite W]
     exact hLTdisj (lastTrackEdge LT hLT2) (lastTrackEdge_mem_trackEdges hLT2)
       ((phi_inj φ (lastTrackEdge_mem hLTfrom.isTrackList hLT2)
         (lastTrackEdge_mem ht.1 h2) hc) ▸ lastTrackEdge_mem_trackEdges h2)
-  have hR'2 : 2 ≤ R'.length := two_le_length_of_ne_ends hR' hne
+  have hR'2 : 2 ≤ R'.length := two_le_length_of_ends_ne hR' hne
   have hLQlen : (trackRung φ LT hLTfrom.isTrackList).length = pathLength LT :=
     trackRung_length φ LT hLTfrom.isTrackList
   have hhole : IsHoleList G (R' ++ (trackRung φ LT hLTfrom.isTrackList).reverse) := by

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -20,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.HatOrLeap
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTheorem
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
@@ -567,7 +567,7 @@ private theorem false_of_triangle_catch_odd_leap [Finite V] {G : SimpleGraph V} 
     have hxT : x (t + 1) ∈ ({a₁, a₂, a₃} : Set V) := by
       rw [← hTeq]; exact Set.mem_insert_of_mem _ (Set.mem_insert _ _)
     obtain ⟨bz, hbz, bx, hbx, hzbz, hxbx, hbzbx⟩ :=
-      reflection_pair href hzT hxT (hws.notMem_and_ne (t + 1) le_rfl).2.symm
+      IsReflectionOfTriangle.exists_adj_pair href hzT hxT (hws.notMem_and_ne (t + 1) le_rfl).2.symm
     have hbzj := hzUnique bz (hbF hbz) hzbz
     have hbxp := hxt₁Unique bx (hbF hbx) hxbx
     exact hp₁NonadjXj (by simpa [hbzj, hbxp] using hbzbx.symm)
@@ -934,20 +934,6 @@ theorem hubHasNeighbours_of_exceptional {G : SimpleGraph V} {Y : Set V} {z : V}
     simp only [VertexAnticomplete, not_forall, not_not, exists_prop] at hn
     obtain ⟨a, ha, hwa⟩ := hn
     exact ⟨a, ha.imp_right Or.inl, hwa⟩
-
-/-- A rotation of a list with no repeated entry is determined by its first entry. -/
-theorem rotate_eq_rotate_of_head {H : List V} (hnd : H.Nodup)
-    {i j : ℕ} (hj : j < H.length) {w : V}
-    (hhead : (H.rotate i).head? = some w) (hjw : H[j]'hj = w) :
-    H.rotate i = H.rotate j := by
-  have hpos : 0 < H.length := by omega
-  have hmod : i % H.length < H.length := Nat.mod_lt _ hpos
-  have hg : (H.rotate i).head? = H[(0 + i) % H.length]? := by
-    rw [List.head?_eq_getElem?, List.getElem?_rotate hpos]
-  rw [hg, Nat.zero_add, List.getElem?_eq_getElem hmod] at hhead
-  have heq : H[i % H.length]'hmod = w := Option.some.inj hhead
-  have hij : i % H.length = j := hnd.getElem_inj_iff.mp (heq.trans hjw.symm)
-  rw [← List.rotate_mod H i, hij]
 
 end PaperLib.PerfectGraph
 end

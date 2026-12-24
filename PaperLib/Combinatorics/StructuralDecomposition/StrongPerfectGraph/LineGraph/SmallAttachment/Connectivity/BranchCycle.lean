@@ -42,8 +42,6 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*} {H : SimpleGraph W}
 
-/-! ### The interior of a track, by index -/
-
 /-! ### The cycle -/
 
 /-- The cycle of `H` formed by a branch `q` and a return track `D` with the same ends. -/

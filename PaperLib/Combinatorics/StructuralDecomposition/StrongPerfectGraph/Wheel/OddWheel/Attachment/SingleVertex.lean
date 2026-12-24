@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.OppositeNeighbours
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -41,30 +41,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- A three-vertex induced path. -/
-theorem isPathList_three {G : SimpleGraph V} {x y z : V}
-    (hxy : G.Adj x y) (hyz : G.Adj y z) (hxz : ¬ G.Adj x z) (hxzne : x ≠ z) :
-    IsPathList G [x, y, z] := by
-  have hxy' : x ≠ y := hxy.ne
-  have hyz' : y ≠ z := hyz.ne
-  refine ⟨by simp, by simp [hxy', hyz', hxzne], ?_⟩
-  have key : ∀ i j : ℕ, i < 3 → j < 3 →
-      ∀ (hi : i < [x, y, z].length) (hj : j < [x, y, z].length),
-      (G.Adj ([x, y, z][i]'hi) ([x, y, z][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi3 hj3
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-      simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-      first
-        | exact iff_of_false (fun h => G.irrefl h) (by first | omega | tauto)
-        | exact iff_of_true hxy (by first | omega | tauto)
-        | exact iff_of_true hyz (by first | omega | tauto)
-        | exact iff_of_true hxy.symm (by first | omega | tauto)
-        | exact iff_of_true hyz.symm (by first | omega | tauto)
-        | exact iff_of_false hxz (by omega)
-        | exact iff_of_false (fun h => hxz h.symm) (by omega)
-  intro i j hi hj
-  exact key i j (by simpa using hi) (by simpa using hj) hi hj
 
 /-- Let `G` be in `F₆` and `(C, Y)` a wheel. Let `v` be off `C ∪ Y`, not `Y`-complete, with two
 neighbours of opposite wheel parity and two nonadjacent neighbours on `C`. Then for every `F`

@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
@@ -42,29 +44,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- An element of `p.take k` occurs at some index `< k` in `p`. -/
-private theorem mem_take_index {p : List V} {k : ℕ} {z : V} (hz : z ∈ p.take k) :
-    ∃ i : ℕ, ∃ hi : i < p.length, i < k ∧ p[i]'hi = z := by
-  obtain ⟨i, hi, hieq⟩ := List.mem_iff_getElem.mp hz
-  have hip : i < p.length := lt_of_lt_of_le hi (by
-    simp only [List.length_take]
-    exact Nat.min_le_right _ _)
-  have hik : i < k := by
-    rw [List.length_take] at hi
-    omega
-  refine ⟨i, hip, hik, ?_⟩
-  rw [← hieq]
-  exact (List.getElem_take ..).symm
-
-/-- An element of `p.drop k` occurs at some index `≥ k` in `p`. -/
-private theorem mem_drop_index {p : List V} {k : ℕ} {z : V} (hz : z ∈ p.drop k) :
-    ∃ i : ℕ, ∃ hi : i < p.length, k ≤ i ∧ p[i]'hi = z := by
-  obtain ⟨j, hj, hjeq⟩ := List.mem_iff_getElem.mp hz
-  have hjlen : j < p.length - k := by simpa only [List.length_drop] using hj
-  refine ⟨k + j, by omega, by omega, ?_⟩
-  rw [← hjeq]
-  simp only [List.getElem_drop]
-
 /-- The element at index `i ≥ k` belongs to `p.drop k`. -/
 private theorem mem_drop_of_index {p : List V} {k i : ℕ} (hi : i < p.length) (hki : k ≤ i) :
     p[i]'hi ∈ p.drop k := by
@@ -72,12 +51,6 @@ private theorem mem_drop_of_index {p : List V} {k i : ℕ} (hi : i < p.length) (
   rw [List.getElem_drop]
   have heq : k + (i - k) = i := by omega
   simp only [heq]
-
-/-- Two distinct vertices that are nonadjacent in `Gᶜ` are adjacent in `G`. -/
-private theorem adj_of_not_compl_adj {G : SimpleGraph V} {x y : V} (hne : x ≠ y)
-    (hc : ¬ Gᶜ.Adj x y) : G.Adj x y := by
-  by_contra hcon
-  exact hc ((G.compl_adj x y).2 ⟨hne, hcon⟩)
 
 /-- Entry `j + 2` of `u :: ((a :: q) ++ [v])` is `q[j]`. -/
 private theorem get_q_in_left_path (u a v : V) (q : List V) {j : ℕ} (hj : j < q.length) :

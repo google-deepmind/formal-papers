@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.CleanPaths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.Arcs
 import Mathlib.Tactic.TypeStar
 
@@ -45,59 +45,9 @@ open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 /-! ### Two routine facts -/
 
-/-- If the ends of a path of length at least two are `X`-complete and no interior
-vertex is `X`-complete, then no edge of the path is `X`-complete. -/
-private theorem no_complete_edge_of_no_complete_interior {G : SimpleGraph V} {X : Set V}
-    {P : List V} {u v : V} (hP : IsPathFrom G P u v) (hlen : 2 ≤ pathLength P)
-    (hint : ∀ w ∈ interior P, ¬ VertexComplete G w X) :
-    ¬ ∃ a ∈ P, ∃ b ∈ P, EdgeComplete G X a b := by
-  rintro ⟨a, ha, b, hb, hab, haX, hbX⟩
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
-  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hb
-  have hlenP : 3 ≤ P.length := by
-    rw [pathLength] at hlen
-    omega
-  rcases (hP.isPathList.adj_iff hi hj).mp hab with hij | hji
-  · by_cases hi0 : i = 0
-    · apply hint (P[j]'hj)
-        (getElem_mem_interior hP.isPathList hj (by omega) (by omega)) hbX
-    · apply hint (P[i]'hi)
-        (getElem_mem_interior hP.isPathList hi (by omega) (by omega)) haX
-  · by_cases hj0 : j = 0
-    · apply hint (P[i]'hi)
-        (getElem_mem_interior hP.isPathList hi (by omega) (by omega)) haX
-    · apply hint (P[j]'hj)
-        (getElem_mem_interior hP.isPathList hj (by omega) (by omega)) hbX
-
-/-- An induced path whose ends are complete to an anticonnected set, with no interior vertex
-complete to the set or adjacent to an outside complete vertex, has even length. -/
-private theorem even_path_of_complete_ends [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
-    {X : Set V}
-    (hX : AnticonnectedSet G X) {P : List V} {u v z : V}
-    (hP : IsPathFrom G P u v) (hPX : ∀ w ∈ P, w ∉ X)
-    (hlen : 2 ≤ pathLength P) (huX : VertexComplete G u X)
-    (hvX : VertexComplete G v X)
-    (hint : ∀ w ∈ interior P, ¬ VertexComplete G w X)
-    (hzX : VertexComplete G z X)
-    (hzint : ∀ w ∈ interior P, ¬ G.Adj z w) :
-    Even (pathLength P) := by
-  classical
-  rcases Nat.even_or_odd (pathLength P) with heven | hodd
-  · exact heven
-  · obtain ⟨w, hw, hzw⟩ := exists_interior_adj_of_vertexComplete
-      G hG X hX P u v hP hPX hodd huX hvX
-        (no_complete_edge_of_no_complete_interior hP hlen hint) z hzX
-    exact (hzint w hw hzw).elim
-
-/-- Two vertices adjacent in the complement graph are nonadjacent in `G`. -/
-private theorem not_adj_of_compl_adj {G : SimpleGraph V} {u v : V} (h : Gᶜ.Adj u v) :
-    ¬ G.Adj u v := by
-  rw [SimpleGraph.compl_adj] at h
-  exact h.2
-
 /-- An odd antipath with a vertex attached in the complement at both ends closes
 to an odd antihole. -/
-private theorem odd_antihole_absurd {G : SimpleGraph V} (hG : IsBerge G)
+theorem odd_antihole_absurd {G : SimpleGraph V} (hG : IsBerge G)
     {R : List V} {u v w : V} (hR : IsAntipathFrom G R u v)
     (hlen : 2 ≤ pathLength R) (hwune : w ≠ u) (hwu : ¬ G.Adj w u)
     (hwvne : w ≠ v) (hwv : ¬ G.Adj w v) (hwR : w ∉ R)
@@ -108,7 +58,7 @@ private theorem odd_antihole_absurd {G : SimpleGraph V} (hG : IsBerge G)
     isHoleList_of_path_add_vertex (G := Gᶜ) hR hlen
       (by rw [SimpleGraph.compl_adj]; exact ⟨hwune, hwu⟩)
       (by rw [SimpleGraph.compl_adj]; exact ⟨hwvne, hwv⟩) hwR
-      (fun y hy hc => not_adj_of_compl_adj hc (hwint y hy))
+      (fun y hy hc => not_adj_of_adj_compl hc (hwint y hy))
   have heven := hG.even_of_isHoleList_compl hhole
   rw [length_cons_eq_pathLength_add_two _ hR.ne_nil] at heven
   obtain ⟨k, hk⟩ := heven
@@ -117,7 +67,7 @@ private theorem odd_antihole_absurd {G : SimpleGraph V} (hG : IsBerge G)
 
 /-- An even antipath with one additional complement-edge at either end closes
 to an odd antihole. -/
-private theorem odd_antihole_absurd_two {G : SimpleGraph V} (hG : IsBerge G)
+theorem odd_antihole_absurd_two {G : SimpleGraph V} (hG : IsBerge G)
     {R : List V} {u v s t : V} (hR : IsAntipathFrom G R u v)
     (hlen : 1 ≤ pathLength R)
     (hsune : s ≠ u) (hsu : ¬ G.Adj s u)
@@ -134,10 +84,10 @@ private theorem odd_antihole_absurd_two {G : SimpleGraph V} (hG : IsBerge G)
       (by rw [SimpleGraph.compl_adj]; exact ⟨hsune, hsu⟩)
       (by rw [SimpleGraph.compl_adj]; exact ⟨htvne, htv⟩)
       (by rw [SimpleGraph.compl_adj]; exact ⟨hstne, hst⟩) hsR htR
-      (fun hc => not_adj_of_compl_adj hc hsv)
-      (fun hc => not_adj_of_compl_adj hc htu)
-      (fun y hy hc => not_adj_of_compl_adj hc (hsint y hy))
-      (fun y hy hc => not_adj_of_compl_adj hc (htint y hy))
+      (fun hc => not_adj_of_adj_compl hc hsv)
+      (fun hc => not_adj_of_adj_compl hc htu)
+      (fun y hy hc => not_adj_of_adj_compl hc (hsint y hy))
+      (fun y hy hc => not_adj_of_adj_compl hc (htint y hy))
   have heven := hG.even_of_isHoleList_compl hhole
   rw [length_cons_cons_eq_pathLength_add_three _ _ hR.ne_nil] at heven
   obtain ⟨k, hk⟩ := heven
@@ -268,7 +218,7 @@ private theorem AntipathOnHoleCtx.Q_adj (ctx : AntipathOnHoleCtx G C q Q m n D z
 private theorem AntipathOnHoleCtx.Q_not_adj (ctx : AntipathOnHoleCtx G C q Q m n D z)
     (i j : ℕ) (hi : i < Q.length) (hj : j < Q.length) (hc : i + 1 = j ∨ j + 1 = i) :
     ¬ G.Adj (Q[i]'hi) (Q[j]'hj) :=
-  not_adj_of_compl_adj ((ctx.hQp.adj_iff hi hj).mpr hc)
+  not_adj_of_adj_compl ((ctx.hQp.adj_iff hi hj).mpr hc)
 
 /-- The interior of `Q` is `q`. -/
 private theorem AntipathOnHoleCtx.interior_Q (ctx : AntipathOnHoleCtx G C q Q m n D z) :
@@ -561,7 +511,7 @@ private theorem AntipathOnHoleCtx.even_rimArc [Finite V]
     · by_contra hc; exact hwi.2.1 (by congr 1; omega)
     · by_contra hc; exact hwi.2.2 (by congr 1; omega)
   rw [← hplen]
-  refine even_path_of_complete_ends ctx.hG hZanti hP hPout (by omega) haZ hbZ ?_ hzZ ?_
+  refine even_of_clean_path ctx.hG hZanti hP (by omega) hPout haZ hbZ ?_ _ hzZ ?_
   · intro w hw; obtain ⟨s, hsa, hsb, rfl⟩ := hmem_int w hw; exact hint s hsa hsb
   · intro w hw; obtain ⟨s, hsa, hsb, rfl⟩ := hmem_int w hw; exact hzint s hsa hsb
 
@@ -767,8 +717,8 @@ private theorem AntipathOnHoleCtx.even_of_prefix_z_arc [Finite V]
     obtain ⟨s, hs1, hst, rfl⟩ :=
       (mem_rimArc_iff ctx.hmpos ctx.hD ctx.hCm (by omega : 1 ≤ tt) (by omega)).mp hwA
     exact ⟨s, hs1, by by_contra hc; exact hwi.2.2 (by congr 1; omega), rfl⟩
-  have heven := even_path_of_complete_ends (z := D s0) ctx.hG ctx.anticonnected_q hP hPout
-    (by rw [hPlen]; omega) ctx.z_vc_q httVC0 ?_ hs0VC0 ?_
+  have heven := even_of_clean_path ctx.hG ctx.anticonnected_q hP (by rw [hPlen]; omega) hPout
+      ctx.z_vc_q httVC0 ?_ (D s0) hs0VC0 ?_
   · rwa [hPlen] at heven
   · intro w hw hw0
     obtain ⟨s, hs1, hslt, rfl⟩ := hmem_int w hw
@@ -867,8 +817,8 @@ private theorem AntipathOnHoleCtx.even_of_suffix_z_arc [Finite V]
       (mem_rimArc_iff ctx.hmpos ctx.hD ctx.hCm (by omega : tt ≤ m) (by omega)).mp
         (List.mem_reverse.mp hwA)
     exact ⟨s, by by_contra hc; exact hwi.2.2 (by congr 1; omega), hsm, rfl⟩
-  have heven := even_path_of_complete_ends (z := D s0) ctx.hG ctx.anticonnected_q hP hPout
-    (by rw [hPlen]; omega) ctx.z_vc_q httVC0 ?_ hs0VC0 ?_
+  have heven := even_of_clean_path ctx.hG ctx.anticonnected_q hP (by rw [hPlen]; omega) hPout
+      ctx.z_vc_q httVC0 ?_ (D s0) hs0VC0 ?_
   · rwa [hPlen] at heven
   · intro w hw hw0
     obtain ⟨s, hts, hsm, rfl⟩ := hmem_int w hw

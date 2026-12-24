@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.CrossingPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -469,7 +470,7 @@ private theorem false_of_nonlocal_clean_path {V U : Type*} [Finite V] {G : Simpl
   let Y : Set V := {y : V | MajorForStripSystem G J S N y}
   let VSN : Set V := stripSystemVertices J S
   let F : Set V := {z : V | z ∈ interior P}
-  have hFconn : ConnectedSet G F := by simpa [F] using connectedSet_interior hP
+  have hFconn : ConnectedSet G F := by simpa [F] using connectedSet_interior hP.isPathList
   have hFsub : F ⊆ (VSN ∪ Y)ᶜ := by
     intro z hz
     have hzClean := hPclean z hz

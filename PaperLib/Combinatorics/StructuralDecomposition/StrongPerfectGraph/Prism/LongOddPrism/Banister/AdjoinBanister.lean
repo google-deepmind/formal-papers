@@ -9,9 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Rungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Banister.OptimalSeparation
 import Mathlib.Tactic.TypeStar
 
@@ -37,15 +38,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    IsStep G A C B a₂ R₂ b₂ a₁ R₁ b₁ := by
-  refine ⟨h.rung₂, h.rung₁, fun z hz₂ hz₁ => h.disjoint z hz₁ hz₂, ?_⟩
-  intro u hu v hv
-  rw [G.adj_comm, h.adj_iff v hv u hu]
-  tauto
 
 /-- An old rung remains a rung after adjoining a banister `r-Q-v` to the strip. -/
 private theorem rung_adjoin_banister {G : SimpleGraph V} {A C B : Set V}
@@ -233,7 +225,7 @@ private theorem stepConnected_adjoin_banister
             (Set.disjoint_of_subset_right Set.sdiff_subset hdXY) hXne hYd
         exact ⟨c₁, T₁, d₁, c₂, T₂, d₂, step_up hT, hm₁, hm₂.imp And.left And.left⟩
       · exact ⟨r, Q, v, a₁, R, b, hnewstep, Or.inl hrX, Or.inl (hAY ha₁)⟩
-      · exact ⟨a₁, R, b, r, Q, v, step_symm hnewstep, Or.inl (hAX ha₁), Or.inl hrY⟩
+      · exact ⟨a₁, R, b, r, Q, v, isStep_symm hnewstep, Or.inl (hAX ha₁), Or.inl hrY⟩
     · rcases partition_union_singleton_cases
           (fun hvB => hQ.notMem v hvQ (Or.inl (Or.inr hvB))) hXY hdXY with
         ⟨hOld, hXd⟩ | ⟨hOld, hYd⟩ | ⟨hvX, hBY⟩ | ⟨hBX, hvY⟩
@@ -246,7 +238,7 @@ private theorem stepConnected_adjoin_banister
             (Set.disjoint_of_subset_right Set.sdiff_subset hdXY) hXne hYd
         exact ⟨c₁, T₁, d₁, c₂, T₂, d₂, step_up hT, hm₁, hm₂.imp And.left And.left⟩
       · exact ⟨r, Q, v, a₁, R, b, hnewstep, Or.inr hvX, Or.inr (hBY hR.right_mem)⟩
-      · exact ⟨a₁, R, b, r, Q, v, step_symm hnewstep, Or.inr (hBX hR.right_mem), Or.inr hvY⟩
+      · exact ⟨a₁, R, b, r, Q, v, isStep_symm hnewstep, Or.inr (hBX hR.right_mem), Or.inr hvY⟩
 
 /-- If `a-P-b` and `r-Q-v` are separated banisters whose only end-attachments are `a-r` and `b-v`,
 then `a-P-b` remains a banister for the strip enlarged by `r-Q-v`. -/

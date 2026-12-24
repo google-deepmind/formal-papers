@@ -8,8 +8,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -47,19 +49,8 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Swapping the two rungs of a step gives a step. -/
-private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    IsStep G A C B a₂ R₂ b₂ a₁ R₁ b₁ := by
-  obtain ⟨h₁, h₂, hd, he⟩ := h
-  refine ⟨h₂, h₁, fun x hx hx' => hd x hx' hx, ?_⟩
-  intro x hx y hy
-  rw [SimpleGraph.adj_comm, he y hy x hx]
-  exact or_congr and_comm and_comm
-
 /-- A nonempty bounded predicate on `ℕ` has a least witness. -/
-private theorem exists_least_bounded {Q : ℕ → Prop} (n : ℕ)
+theorem exists_least_bounded {Q : ℕ → Prop} (n : ℕ)
     (h : ∃ k, k < n ∧ Q k) : ∃ k, k < n ∧ Q k ∧ ∀ m, m < k → ¬ Q m := by
   classical
   obtain ⟨k, hk, hQ⟩ := h
@@ -67,21 +58,9 @@ private theorem exists_least_bounded {Q : ℕ → Prop} (n : ℕ)
   exact ⟨Nat.find hex, lt_of_le_of_lt (Nat.find_min' hex hQ) hk, Nat.find_spec hex,
     fun m hm => Nat.find_min hex hm⟩
 
-/-- Membership in `p.take k` characterized by index. -/
-private theorem mem_take_iff (p : List V) (k : ℕ) (x : V) :
-    x ∈ p.take k ↔ ∃ (i : ℕ) (hi : i < p.length), i < k ∧ p[i]'hi = x := by
-  constructor
-  · intro hx
-    obtain ⟨i, hi, hix⟩ := List.mem_iff_getElem.mp hx
-    rw [List.length_take, lt_min_iff] at hi
-    exact ⟨i, hi.2, hi.1, by rw [← hix, List.getElem_take]⟩
-  · rintro ⟨i, hi, hik, rfl⟩
-    exact List.mem_iff_getElem.mpr ⟨i, by rw [List.length_take, lt_min_iff]; exact ⟨hik, hi⟩,
-      List.getElem_take⟩
-
 /-- If every neighbour of `w` in `{x, y, z}` equals `c`, then `w` has fewer than two neighbours in
 `{x, y, z}`. -/
-private theorem not_two_le_ncard {G : SimpleGraph V} {x y z c w : V}
+theorem not_two_le_ncard_inter_neighborSet {G : SimpleGraph V} {x y z c w : V}
     (hx : G.Adj w x → x = c) (hy : G.Adj w y → y = c) (hz : G.Adj w z → z = c) :
     ¬ (2 ≤ (({x, y, z} : Set V) ∩ G.neighborSet w).ncard) := by
   have hsub : ({x, y, z} : Set V) ∩ G.neighborSet w ⊆ ({c} : Set V) := by
@@ -97,7 +76,7 @@ private theorem not_two_le_ncard {G : SimpleGraph V} {x y z c w : V}
   omega
 
 /-- A banister and a step form a prism with the banister as the middle rung. -/
-private theorem formPrism_mid {G : SimpleGraph V} {A C B : Set V}
+theorem formPrism_banister_middle {G : SimpleGraph V} {A C B : Set V}
     {a₀ b₀ a₁ b₁ a₂ b₂ : V} {R₀ R₁ R₂ : List V}
     (hban : IsBanister G A C B a₀ R₀ b₀)
     (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
@@ -181,14 +160,14 @@ private theorem prefix_before_banister_data {G : SimpleGraph V}
   let K : Set V := {x : V | x ∈ R₁} ∪ {x : V | x ∈ R₀} ∪ {x : V | x ∈ R₂}
   have hFnotR₀ : ∀ x ∈ P.take (j + 1), x ∉ R₀ := by
     intro x hx hxR
-    obtain ⟨i, hi, hij, rfl⟩ := (mem_take_iff P (j + 1) x).mp hx
+    obtain ⟨i, hi, hij, rfl⟩ := (mem_take_iff_exists_getElem).mp hx
     exact hkmin i hij ⟨hi, hxR⟩
   have hFnotS : ∀ x ∈ P.take (j + 1), x ∉ A ∪ B ∪ C := fun x hx hxS =>
     hPavoid x (List.mem_of_mem_take hx) (Or.inl hxS)
-  have hvF : v ∈ F := (mem_take_iff P (j + 1) v).mpr ⟨0, hPlen, by omega, hPzero⟩
+  have hvF : v ∈ F := (mem_take_iff_exists_getElem).mpr ⟨0, hPlen, by omega, hPzero⟩
   have hFanti : ∀ x ∈ F, x ≠ v → VertexAnticomplete G x (A ∪ B ∪ C) := by
     intro x hx hxv
-    obtain ⟨i, hi, hij, hix⟩ := (mem_take_iff P (j + 1) x).mp hx
+    obtain ⟨i, hi, hij, hix⟩ := (mem_take_iff_exists_getElem).mp hx
     have hi0 : 1 ≤ i := by
       rcases Nat.eq_zero_or_pos i with rfl | hi0
       · exact (hxv (hix ▸ hPzero)).elim
@@ -206,7 +185,7 @@ private theorem prefix_before_banister_data {G : SimpleGraph V}
     connectedSet_setOf_mem_of_isPathList (isPathList_take hP.1 (by omega))
   have hzatt : P[j + 1]'hk' ∈ attachments G F K :=
     ⟨Or.inl (Or.inr hkR₀), P[j]'(by omega),
-      (mem_take_iff P (j + 1) _).mpr ⟨j, by omega, by omega, rfl⟩,
+      (mem_take_iff_exists_getElem).mpr ⟨j, by omega, by omega, rfl⟩,
       (path_adj_succ hP.1 (i := j) hk').symm⟩
   have hznea₀ : P[j + 1]'hk' ≠ a₀ := fun he =>
     hPavoid _ (List.getElem_mem hk') (Or.inr (Set.mem_singleton_iff.mpr he))
@@ -270,7 +249,8 @@ private theorem prefix_before_banister_nonlocal_nonmajor {G : SimpleGraph V}
     have htwo := hmaj.2
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.cons_val_two, Matrix.tail_cons] at htwo
-    apply not_two_le_ncard (x := b₁) (y := b₀) (z := b₂) (c := b₀) (w := y) _ _ _ htwo
+    apply not_two_le_ncard_inter_neighborSet (x := b₁) (y := b₀) (z := b₂) (c := b₀) (w :=
+        y) _ _ _ htwo
     · intro hyb
       by_cases hyv : y = v
       · exact (hvB b₁ hb₁B (hyv ▸ hyb)).elim
@@ -302,7 +282,8 @@ private theorem other_rung_neighbor [Finite V] (G : SimpleGraph V) (hG : IsBerge
   let K : Set V := {x : V | x ∈ R₁} ∪ {x : V | x ∈ R₀} ∪ {x : V | x ∈ R₂}
   obtain ⟨F, hFK, hFconn, hFanti, hFloc, hFmaj⟩ :=
     prefix_before_banister_nonlocal_nonmajor hS hban hvB hP hPavoid hPint hstep hn₁
-  have hform : FormPrism G ![a₁, a₀, a₂] ![b₁, b₀, b₂] R₁ R₀ R₂ := formPrism_mid hban hstep
+  have hform : FormPrism G ![a₁, a₀, a₂] ![b₁, b₀, b₂] R₁ R₀ R₂ :=
+      formPrism_banister_middle hban hstep
   by_contra hnone
   push Not at hnone
   have hR₃ : ∀ y ∈ attachments G F K, y ∉ R₂ := by
@@ -481,7 +462,7 @@ private theorem adj_left_ends_of_adj_first_rung [Finite V] (G : SimpleGraph V) (
     intro x hx hvx
     by_contra hxa
     exact extra_neighbor_contradiction G hG A C B a₀ b₀ R₀ hban v hvB P hP hPavoid
-      hPint a₂ R₂ b₂ a₁ R₁ b₁ (step_symm hstep) ⟨x, hx, hxa, hvx⟩ hn₁
+      hPint a₂ R₂ b₂ a₁ R₁ b₁ (isStep_symm hstep) ⟨x, hx, hxa, hvx⟩ hn₁
   obtain ⟨x₁, hx₁, hvx₁⟩ := hn₁
   obtain ⟨x₂, hx₂, hvx₂⟩ := hn₂
   refine ⟨honly₁ x₁ hx₁ hvx₁ ▸ hvx₁, honly₂ x₂ hx₂ hvx₂ ▸ hvx₂, ?_⟩
@@ -516,7 +497,7 @@ theorem adj_left_ends_of_adj_step [Finite V] (G : SimpleGraph V) (hG : IsBerge G
       hPint a₁ R₁ b₁ a₂ R₂ b₂ hstep ⟨x, hx, hvx⟩
   · obtain ⟨hva₂, hva₁, honly⟩ :=
       adj_left_ends_of_adj_first_rung G hG hK4 A C B hS a₀ b₀ R₀ hban v hvB P hP hPavoid hPint
-        a₂ R₂ b₂ a₁ R₁ b₁ (step_symm hstep) ⟨x, hx, hvx⟩
+        a₂ R₂ b₂ a₁ R₁ b₁ (isStep_symm hstep) ⟨x, hx, hvx⟩
     refine ⟨hva₁, hva₂, ?_⟩
     intro y hy hvy
     rcases honly y hy.symm hvy with h | h

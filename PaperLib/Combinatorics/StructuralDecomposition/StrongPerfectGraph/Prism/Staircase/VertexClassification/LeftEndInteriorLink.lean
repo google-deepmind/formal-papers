@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.CompleteOrLeftStar
@@ -37,30 +38,6 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- Two `getElem`s at provably equal indices agree.  Stated as a lemma to avoid the
-"motive is not type correct" failure of rewriting an index in place. -/
-private theorem getElem_eq_of_eq {V : Type*} {l : List V} {i j : ℕ} (hi : i < l.length)
-    (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
-private theorem exists_max_adj {V : Type*} (G : SimpleGraph V) (v : V) (l : List V)
-    (k0 : ℕ) (hk0 : k0 < l.length) (hk01 : 1 ≤ k0) (hk0adj : G.Adj v (l[k0]'hk0)) :
-    ∃ (i : ℕ) (hilt : i < l.length), 1 ≤ i ∧ G.Adj v (l[i]'hilt) ∧
-      ∀ (m : ℕ) (hm : m < l.length), i < m → ¬ G.Adj v (l[m]'hm) := by
-  classical
-  obtain ⟨T, hT⟩ : ∃ T : Finset ℕ, T = (Finset.range l.length).filter
-      (fun k => 1 ≤ k ∧ ∃ h : k < l.length, G.Adj v (l[k]'h)) := ⟨_, rfl⟩
-  have hmemT : ∀ k : ℕ,
-      k ∈ T ↔ (k < l.length ∧ 1 ≤ k ∧ ∃ h : k < l.length, G.Adj v (l[k]'h)) := by
-    intro k
-    rw [hT, Finset.mem_filter, Finset.mem_range]
-  have hne : T.Nonempty := ⟨k0, (hmemT k0).mpr ⟨hk0, hk01, hk0, hk0adj⟩⟩
-  obtain ⟨hlt, h1, _, hadj⟩ := (hmemT _).mp (Finset.max'_mem T hne)
-  refine ⟨T.max' hne, hlt, h1, hadj, ?_⟩
-  intro m hm hgt hadjm
-  have hle : m ≤ T.max' hne := Finset.le_max' T m ((hmemT m).mpr ⟨hm, by omega, hm, hadjm⟩)
-  omega
-
 /-- From a vertex `v` outside `R₀` that misses `b₀` and sees an interior vertex of `R₀`, build an
 induced path from `v` to `b₀` along the tail of `R₀` starting at its last neighbour of `v`. -/
 private theorem exists_tail_path_to_right {V : Type*} (G : SimpleGraph V)
@@ -81,12 +58,13 @@ private theorem exists_tail_path_to_right {V : Type*} (G : SimpleGraph V)
   obtain ⟨x, hxint, hvx⟩ := hint
   obtain ⟨k0, hk0, hk01, -, hk0x⟩ := exists_getElem_of_mem_interior hR0.isPathList hxint
   have hk0adj : G.Adj v (R₀[k0]'hk0) := by rw [hk0x]; exact hvx
-  obtain ⟨i, hilt, hi1, hiadj, hmax⟩ := exists_max_adj G v R₀ k0 hk0 hk01 hk0adj
+  obtain ⟨i, hilt, hki, hiadj, hmax⟩ := exists_max_adj_on_list G v R₀ k0 hk0 hk0adj
+  have hi1 : 1 ≤ i := hk01.trans hki
   have hi2 : i + 2 ≤ R₀.length := by
     by_contra hcon
     refine hb ?_
     have hii : (R₀[i]'hilt) = b₀ := by
-      rw [getElem_eq_of_eq hilt hjlt (by omega)]
+      rw [getElem_eq_of_index_eq _ (by omega) hilt hjlt]
       exact hb0
     rw [← hii]; exact hiadj
   have hij : i < R₀.length - 1 := by omega
@@ -101,7 +79,7 @@ private theorem exists_tail_path_to_right {V : Type*} (G : SimpleGraph V)
       have hkeq : k = i := by
         by_contra hnee
         exact hmax k hk (by omega) (by rw [hky]; exact hadj)
-      rw [← hky, getElem_eq_of_eq hk hilt hkeq]
+      rw [← hky, getElem_eq_of_index_eq _ hkeq hk hilt]
     · intro hyi
       rw [hyi]; exact hiadj
   have hQ : IsPathFrom G (v :: tail) v b₀ := by
@@ -131,7 +109,7 @@ private theorem exists_tail_path_to_right {V : Type*} (G : SimpleGraph V)
     obtain ⟨k, hk, hk1, hk2, hkw⟩ := (mem_slice_iff R₀ (le_of_lt hij) hjlt).mp hwQ
     have hkne : k ≠ R₀.length - 1 := by
       intro hcon
-      exact hwb (by rw [← hkw, getElem_eq_of_eq hk hjlt hcon]; exact hb0)
+      exact hwb (by rw [← hkw, getElem_eq_of_index_eq _ hcon hk hjlt]; exact hb0)
     have hwint : w ∈ interior R₀ := by
       rw [← hkw]
       exact getElem_mem_interior hR0.isPathList hk (by omega) (by omega)

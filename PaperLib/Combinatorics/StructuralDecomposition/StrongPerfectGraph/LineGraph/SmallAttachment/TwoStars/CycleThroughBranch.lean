@@ -115,42 +115,6 @@ theorem length_le_expandTracks (hS : SubdivWitness J H ι T) :
       simp only [List.length_cons] at this ⊢
       omega
 
-/-- A vertex of the expansion of a track of `J` is the image of a vertex of the track or an internal
-vertex of the subdividing track of an edge of the track. -/
-theorem mem_expandTracks_edge (hS : SubdivWitness J H ι T) :
-    ∀ p : List U, List.IsChain J.Adj p → ∀ w : W, w ∈ expandTracks ι T p →
-      (∃ x ∈ p, w = ι x) ∨
-      (∃ x y : U, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧ w ∈ interior (T x y)) := by
-  intro p
-  induction p with
-  | nil => intro _ w hw; simp at hw
-  | cons x tail ih =>
-    cases tail with
-    | nil =>
-      intro _ w hw
-      rw [expandTracks_singleton] at hw
-      exact Or.inl ⟨x, by simp, by simpa using hw⟩
-    | cons y rest =>
-      intro hch w hw
-      have hxy : J.Adj x y := hch.rel
-      have htail : List.IsChain J.Adj (y :: rest) := hch.tail
-      rw [expandTracks_cons_cons] at hw
-      rcases List.mem_append.mp hw with hw | hw
-      · have hwT : w ∈ T x y := List.dropLast_subset _ hw
-        by_cases hint : w ∈ interior (T x y)
-        · exact Or.inr ⟨x, y, ⟨0, by simp, rfl⟩, hxy, hint⟩
-        · rcases mem_ends_of_mem (hS.track_head? hxy) (hS.track_getLast? hxy) hwT hint with
-            h | h
-          · exact Or.inl ⟨x, by simp, h⟩
-          · exact Or.inl ⟨y, by simp, h⟩
-      · rcases ih htail w hw with ⟨z, hz, heq⟩ | ⟨z, z', he, hzz', hint⟩
-        · exact Or.inl ⟨z, by simp [hz], heq⟩
-        · refine Or.inr ⟨z, z', ?_, hzz', hint⟩
-          obtain ⟨i, hi, hEq⟩ := he
-          refine ⟨i + 1, by simp only [List.length_cons] at hi ⊢; omega, ?_⟩
-          simp only [List.getElem_cons_succ]
-          exact hEq
-
 /-! ## The track of `H` from `v₁` to `v₂` off the branch -/
 
 /-- Let `q` be a branch with at least two vertices between two branch-vertices `c₁` and `c₂` of a

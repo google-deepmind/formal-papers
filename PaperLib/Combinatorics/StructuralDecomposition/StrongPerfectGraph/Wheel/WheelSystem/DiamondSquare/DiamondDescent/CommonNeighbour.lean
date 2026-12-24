@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -46,25 +47,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- `Ḡ`-anticonnectedness is `G`-connectedness. -/
-private theorem anticonnected_compl {G : SimpleGraph V} {S : Set V} (h : ConnectedSet G S) :
-    AnticonnectedSet Gᶜ S := by
-  unfold AnticonnectedSet
-  rwa [compl_compl]
-
-/-- Being `Ḡ`-complete to `S` means being distinct from and nonadjacent to every vertex
-of `S`. -/
-private theorem vertexComplete_compl_iff {G : SimpleGraph V} {v : V} {S : Set V} :
-    VertexComplete Gᶜ v S ↔ ∀ s ∈ S, v ≠ s ∧ ¬ G.Adj v s := by
-  constructor
-  · intro h s hs
-    have h2 := h s hs
-    rw [SimpleGraph.compl_adj] at h2
-    exact h2
-  · intro h s hs
-    rw [SimpleGraph.compl_adj]
-    exact h s hs
 
 /-- Extending the antipath `Q` by `z` and `x_t` yields an antipath of length at least four whose
 ends are `Ḡ`-complete to `S`, so `Q` has even length. -/

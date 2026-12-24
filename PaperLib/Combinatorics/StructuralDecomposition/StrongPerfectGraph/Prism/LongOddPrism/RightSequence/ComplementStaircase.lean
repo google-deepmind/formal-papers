@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -35,18 +37,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    IsStep G A C B a₂ R₂ b₂ a₁ R₁ b₁ := by
-  classical
-  refine ⟨h.rung₂, h.rung₁, ?_, ?_⟩
-  · intro z hz₂ hz₁
-    exact h.disjoint z hz₁ hz₂
-  · intro u hu v hv
-    rw [G.adj_comm, h.adj_iff v hv u hu]
-    tauto
 
 private theorem rung_edge_of_empty
     {G : SimpleGraph V} {A B : Set V} {a b : V} {P : List V}
@@ -238,7 +228,7 @@ theorem stepConnected_compl_adjoin_pair
           Set.disjoint_left.mp hdis hxX (he ▸ hbY))
         obtain ⟨a, ha, hab⟩ := rung_for_B b hbB
         exact ⟨x, [x, a], a, b, [b, y], y,
-          step_symm (new_step a b ha hbB hab), Or.inl hxX, Or.inl hbY⟩
+          isStep_symm (new_step a b ha hbB hab), Or.inl hxX, Or.inl hbY⟩
       · have hxXY : x ∈ X ∪ Y := by rw [hL]; exact Or.inr rfl
         have hxY : x ∈ Y := hxXY.resolve_left hxX
         obtain ⟨b, hbX⟩ := hX
@@ -259,7 +249,7 @@ theorem stepConnected_compl_adjoin_pair
         have haR : a ∈ A ∪ {y} := by rw [← hR]; exact Or.inl haX
         have haA : a ∈ A := haR.resolve_right (fun he => hyX (he ▸ haX))
         obtain ⟨b, hb, hab⟩ := rung_for_A a haA
-        exact ⟨x, [x, a], a, b, [b, y], y, step_symm (new_step a b haA hb hab),
+        exact ⟨x, [x, a], a, b, [b, y], y, isStep_symm (new_step a b haA hb hab),
           Or.inr haX, Or.inr hyY⟩
 
 /-- Step-by-step alignment of an outer induced path `Q` with an inner induced path `T` starting at
@@ -458,23 +448,6 @@ private theorem inner_head_adj_outer_end
         (path_head_neighbor_unique hT hT2 hnextT hadjNext).symm
     exact absurd (hQnd.getElem_inj_iff.mp heq) (by omega)
 
-private theorem path_head_adjacent_members_eq
-    {H : SimpleGraph V} {Q : List V} {x y u v : V}
-    (hQ : IsPathFrom H Q x y) (hu : u ∈ Q) (hv : v ∈ Q)
-    (hxu : H.Adj x u) (hxv : H.Adj x v) : u = v := by
-  have ⟨⟨_, hQnd, _⟩, hQhead, _⟩ := hQ
-  have hpos : 0 < Q.length := path_length_pos hQ.1
-  have h0 : Q[0]'hpos = x := getElem_zero_of_head? hQhead hpos
-  obtain ⟨i, hi, hei⟩ := List.mem_iff_getElem.mp hu
-  obtain ⟨j, hj, hej⟩ := List.mem_iff_getElem.mp hv
-  have hi1 : i = 1 := by
-    have hadj : H.Adj (Q[0]'hpos) (Q[i]'hi) := by simpa only [h0, hei] using hxu
-    rcases (hQ.1.adj_iff hpos hi).mp hadj with h | h <;> omega
-  have hj1 : j = 1 := by
-    have hadj : H.Adj (Q[0]'hpos) (Q[j]'hj) := by simpa only [h0, hej] using hxv
-    rcases (hQ.1.adj_iff hpos hj).mp hadj with h | h <;> omega
-  exact hei.symm.trans ((hQnd.getElem_inj_iff.mpr (by omega)).trans hej)
-
 /-- Let `T` be a path from `r` to `s` and `Q` a path from `x` to `y` with `x, y` off `T` and
 interior inside `T`, passing through `r` and `s`. Then `Q` is `x`, then all of `T` in one of its two
 directions, then `y`. -/
@@ -502,9 +475,9 @@ theorem path_orientation_of_inner_subset
   have hrs : r ≠ s := isPathFrom_ends_ne hT (by rw [pathLength.eq_1]; omega)
   rcases hrend with hxr | hyr <;> rcases hsend with hys | hxs
   · exact Or.inl (path_eq_cons_append_of_inner_path hT hT2 hQ hxT hinner hrQ hsQ hxr hys)
-  · exact absurd (path_head_adjacent_members_eq hQ hrQ hsQ hxr hxs) hrs
-  · exact absurd (path_head_adjacent_members_eq (isPathFrom_reverse hQ)
-      (by simpa using hrQ) (by simpa using hsQ) hyr hys) hrs
+  · exact absurd (IsPathFrom.eq_of_adj_head hQ hrQ hxr hsQ hxs) hrs
+  · exact absurd (IsPathFrom.eq_of_adj_head (isPathFrom_reverse hQ) (by simpa using hrQ) hyr (by
+      simpa using hsQ) hys) hrs
   · exact Or.inr (path_eq_cons_append_of_inner_path hTrev (by simpa using hT2)
       hQ (by simpa using hxT) (fun z hz => by simpa using hinner z hz) hsQ hrQ hxs hyr)
 

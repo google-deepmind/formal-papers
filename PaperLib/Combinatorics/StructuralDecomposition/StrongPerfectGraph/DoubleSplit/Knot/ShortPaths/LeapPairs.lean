@@ -10,7 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.AdjacentPair
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.CleanPaths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -198,7 +198,6 @@ private theorem four_antipath_neighbors {G : SimpleGraph V} {x y f g : V}
   · rcases hw with rfl | rfl
     · exact iff_of_false hxf hxy_ne
     · simp [hfy]
-
 
 /-- On an odd path `b-Q-a` whose ends are complete to a nonadjacent pair `{f, g}` with no common
 neighbour on `Q`, `f` and `g` see the two ends of `Q` privately in some order. -/

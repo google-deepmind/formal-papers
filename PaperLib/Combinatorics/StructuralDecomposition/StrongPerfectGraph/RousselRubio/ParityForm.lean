@@ -183,37 +183,7 @@ private theorem ie_mod_two {ι : Type*} [DecidableEq ι] (Tf : Finset ι) (R : F
 
 variable {V : Type*}
 
-/-- Indices of consecutive edges of `P` that are `S`-complete. -/
-private def edgeCompleteIndices (G : SimpleGraph V) (S : Set V) (P : List V) : Set ℕ :=
-  {i | i + 1 < P.length ∧ ∃ a b : V, P[i]? = some a ∧ P[i + 1]? = some b ∧
-    EdgeComplete G S a b}
-
-/-- An index in `edgeCompleteIndices G S P` satisfies `i + 1 < P.length`. -/
-private theorem edgeCompleteIndices_lt {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
-    (h : i ∈ edgeCompleteIndices G S P) : i + 1 < P.length := h.1
-
-/-- On an induced path, `i ∈ edgeCompleteIndices G S P` iff both `P[i]` and `P[i + 1]` are
-`S`-complete. -/
-private theorem mem_edgeCompleteIndices_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
-    (hP : IsPathList G P) (hi : i + 1 < P.length) :
-    i ∈ edgeCompleteIndices G S P ↔
-      (VertexComplete G (P[i]'(by omega)) S ∧ VertexComplete G (P[i + 1]'hi) S) := by
-  constructor
-  · rintro ⟨-, a, b, ha, hb, hab⟩
-    rw [List.getElem?_eq_getElem (by omega)] at ha
-    rw [List.getElem?_eq_getElem hi] at hb
-    cases Option.some.inj ha
-    cases Option.some.inj hb
-    exact ⟨hab.2.1, hab.2.2⟩
-  · rintro ⟨h1, h2⟩
-    refine ⟨hi, _, _, List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hi,
-      path_adj_succ hP hi, h1, h2⟩
-
 /-! ### An odd marked interval has a common neighbour -/
-
-/-- Equal indices into a list give equal elements. -/
-private theorem gidx (P : List V) {n n' : ℕ} (hn : n < P.length) (hn' : n' < P.length)
-    (h : n = n') : (P[n]'hn) = (P[n']'hn') := by subst h; rfl
 
 /-- If `u` and `v` are nonadjacent vertices of `T` seeing only the ends `P[a]` and `P[c]` of an
 odd-length slice `sl`, then `a = 1` and `c = P.length - 2` by the Berge condition. -/
@@ -243,13 +213,15 @@ private theorem interval_ends_eq_one_and_penultimate {G : SimpleGraph V} (hG : I
     obtain ⟨k, hk, h1, h2, rfl⟩ := hslmem x hx
     rcases eq_or_lt_of_le h2 with rfl | hkc
     · exact huc hadj.symm
-    · have hka : a < k := (eq_or_lt_of_le h1).resolve_left fun h => hxa (gidx P hba hk h).symm
+    · have hka : a < k := (eq_or_lt_of_le h1).resolve_left fun h =>
+        hxa (getElem_eq_of_index_eq P h hba hk).symm
       exact hbetween k hk hka hkc u huT hadj.symm
   have hvother : ∀ x ∈ sl, x ≠ (P[c]'hc) → ¬ G.Adj v x := fun x hx hxc hadj => by
     obtain ⟨k, hk, h1, h2, rfl⟩ := hslmem x hx
     rcases eq_or_lt_of_le h1 with rfl | hak
     · exact hva hadj.symm
-    · have hkc : k < c := (eq_or_lt_of_le h2).resolve_left fun h => hxc (gidx P hk hc h)
+    · have hkc : k < c := (eq_or_lt_of_le h2).resolve_left fun h =>
+        hxc (getElem_eq_of_index_eq P h hk hc)
       exact hbetween k hk hak hkc v hvT hadj.symm
   have hpath1 : IsPathFrom G (u :: (sl ++ [v])) u v :=
     isPathFrom_cons_concat hsl hua.symm hvc.symm huvnadj huv
@@ -324,18 +296,18 @@ private theorem isLeapForPath_of_interval_ends {G : SimpleGraph V} {T : Set V}
       · exact huc hadj.symm
       · exact hbetween i hi (by omega) hic u huT hadj.symm
     · rintro (rfl | rfl | h)
-      · rw [gidx P hi (by omega) rfl, hr0]; exact (hr u huT).symm
-      · exact (gidx P hba hi (by omega) ▸ hua).symm
-      · rw [gidx P hi (by omega) h, hslast]; exact (hs u huT).symm
+      · rw [getElem_eq_of_index_eq P rfl hi (by omega), hr0]; exact (hr u huT).symm
+      · exact (getElem_eq_of_index_eq P (by omega) hba hi ▸ hua).symm
+      · rw [getElem_eq_of_index_eq P h hi (by omega), hslast]; exact (hs u huT).symm
   · intro i hi
     refine ⟨fun hadj => by_contra fun hcon => ?_, ?_⟩
     · rcases eq_or_lt_of_le (by omega : 1 ≤ i) with h | hai
-      · exact hva (by rw [gidx P hba hi (by omega)]; exact hadj.symm)
+      · exact hva (by rw [getElem_eq_of_index_eq P (by omega) hba hi]; exact hadj.symm)
       · exact hbetween i hi (by omega) (by omega) v hvT hadj.symm
     · rintro (rfl | rfl | h)
-      · rw [gidx P hi (by omega) rfl, hr0]; exact (hr v hvT).symm
-      · exact (gidx P hc hi (by omega) ▸ hvc).symm
-      · rw [gidx P hi (by omega) h, hslast]; exact (hs v hvT).symm
+      · rw [getElem_eq_of_index_eq P rfl hi (by omega), hr0]; exact (hr v hvT).symm
+      · exact (getElem_eq_of_index_eq P (by omega) hc hi ▸ hvc).symm
+      · rw [getElem_eq_of_index_eq P h hi (by omega), hslast]; exact (hs v hvT).symm
 
 /-- Two endpoints of an odd-length interval with no `T`-neighbours strictly between them must share
 a common neighbour in the stable set `T`, assuming no leap exists. -/
@@ -363,9 +335,10 @@ private theorem interval_core {G : SimpleGraph V} (hG : IsBerge G) {T : Set V}
   have hr0 : (P[0]'(by omega)) = r := getElem_zero_of_head? hP.head?_eq (by omega)
   have hslast : (P[P.length - 1]'(by omega)) = s :=
     getElem_last_of_getLast? hP.getLast?_eq (by omega)
-  have ha0 : a ≠ 0 := fun h => hva (by rw [gidx P hba (by omega) h, hr0]; exact hr v hvT)
+  have ha0 : a ≠ 0 := fun h =>
+      hva (by rw [getElem_eq_of_index_eq P h hba (by omega), hr0]; exact hr v hvT)
   have hcm1 : c ≠ P.length - 1 := fun h =>
-    huc (by rw [gidx P hc (by omega) h, hslast]; exact hs u huT)
+    huc (by rw [getElem_eq_of_index_eq P h hc (by omega), hslast]; exact hs u huT)
   obtain ⟨ha1, hcm⟩ := interval_ends_eq_one_and_penultimate hG hP hPT hr hs huT hvT huv huvnadj
     hac hc hodd ha0 hcm1 hua hvc huc hva hbetween
   exact hnoLeap ⟨Nat.odd_iff.mpr (by omega), by omega, u, huT, v, hvT,
@@ -405,7 +378,8 @@ private theorem marked_consecutive_parity_and_common {G : SimpleGraph V} (hG : I
     rw [List.getElem?_eq_none (by omega)] at hx; simp at hx
   have hMk0 : Mk 0 := (hMk_iff 0 (by omega)).mpr ⟨t₀, ht₀, by rw [hr0]; exact hr t₀ ht₀⟩
   have hMkm : Mk (pathLength P) := (hMk_iff (pathLength P) (by omega)).mpr ⟨t₀, ht₀, by
-    rw [gidx P (n' := P.length - 1) (by omega) (by omega) (by omega), hslast]; exact hs t₀ ht₀⟩
+    rw [getElem_eq_of_index_eq (b := P.length - 1) P (by omega) (by omega) (by omega), hslast];
+        exact hs t₀ ht₀⟩
   have good : ∀ a c : ℕ, a < c → Mk a → Mk c → (∀ i, a < i → i < c → ¬ Mk i) →
       (c - a) % 2 = 1 → c = a + 1 := by
     intro a c hac hMa hMc hbet hoddac

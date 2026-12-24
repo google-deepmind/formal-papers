@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.NoCompleteEdge
@@ -94,24 +95,6 @@ private theorem adj_left_end_of_complete_dropLast
   rw [Nat.even_iff] at hev
   omega
 
-/-- The starting vertex of an induced path has at most one neighbour on the path. -/
-private theorem eq_of_adj_start_on_path
-    {G : SimpleGraph V} {a b z z' : V} {R : List V}
-    (hR : IsPathFrom G R a b) (hz : z ∈ R) (haz : G.Adj a z)
-    (hz' : z' ∈ R) (haz' : G.Adj a z') : z = z' := by
-  have hRpos : 0 < R.length := path_length_pos hR.1
-  have hR0 : R[0]'hRpos = a := getElem_zero_of_head? hR.2.1 hRpos
-  have key : ∀ u ∈ R, G.Adj a u → ∃ h : 1 < R.length, u = R[1]'h := by
-    intro u hu hau
-    obtain ⟨k, hk, hku⟩ := List.mem_iff_getElem.mp hu
-    have h1 : G.Adj (R[0]'hRpos) (R[k]'hk) := by rw [hR0, hku]; exact hau
-    have hcase := (hR.1.adj_iff hRpos hk).1 h1
-    have hk1 : k = 1 := by omega
-    exact ⟨by omega, hku ▸ getElem_congr rfl hk1 hk⟩
-  obtain ⟨_, hz1⟩ := key z hz haz
-  obtain ⟨_, hz1'⟩ := key z' hz' haz'
-  rw [hz1, hz1']
-
 /-- In the setting of the trajectory theorem, if the last tail vertex is a right star and no vertex
 of `R` is complete to the tail, then the conclusion about trajectories holds. -/
 theorem trajectoryConclusion_of_no_complete_vertex [Finite V]
@@ -187,7 +170,7 @@ theorem trajectoryConclusion_of_no_complete_vertex [Finite V]
     have hvlast : ¬ G.Adj v last := hmissLast v hvR hvW
     have hva : G.Adj a v := hadjA v hvR hvW
     have huniq : ∀ u ∈ R, VertexComplete G u {z : V | z ∈ w.dropLast} → u = v :=
-      fun u huR huW => eq_of_adj_start_on_path hR.isPathFrom huR (hadjA u huR huW) hvR hva
+      fun u huR huW => IsPathFrom.eq_of_adj_head hR.isPathFrom huR (hadjA u huR huW) hvR hva
     by_cases hvb : v = b
     · subst hvb
       have hRone : pathLength R = 1 := by

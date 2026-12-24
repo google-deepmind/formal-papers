@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
 
@@ -99,9 +100,6 @@ theorem cycAt_congr {C : List V} {x₀ : V} {s t : ℕ} (h : s % C.length = t % 
     cycAt C x₀ s = cycAt C x₀ t := by
   rw [cycAt, cycAt, h]
 
-private theorem mod_cancel_left {a s t n : ℕ} (h : (a + s) % n = (a + t) % n) : s % n = t % n :=
-  Nat.ModEq.add_left_cancel' a h
-
 /-- For `x < 2n`, the residue `x % n` is `x` if `x < n` and `x - n` otherwise. -/
 theorem mod_two_cases {x n : ℕ} (h : x < 2 * n) :
     x % n = if x < n then x else x - n := by
@@ -129,7 +127,7 @@ theorem arc_isPathFrom {G : SimpleGraph V} {C : List V} {hh jj : ℕ}
   have hidx : ∀ t, t < L → ∀ u, u < L →
       ((a + t) % C.length = (a + u) % C.length → t = u) := by
     intro t ht u hu he
-    have h2 := mod_cancel_left he
+    have h2 := mod_add_left_cancel he
     rwa [Nat.mod_eq_of_lt (show t < C.length by omega),
       Nat.mod_eq_of_lt (show u < C.length by omega)] at h2
   have hkey : ∀ t, t < L → ∀ u, u < L →
@@ -143,12 +141,12 @@ theorem arc_isPathFrom {G : SimpleGraph V} {C : List V} {hh jj : ℕ}
       rcases hinduced _ _ hA hB hadj with hc | he
       · rcases hc with hc | hc
         · rw [Nat.mod_add_mod] at hc
-          have h2 := mod_cancel_left (a := a) (s := u) (t := t + 1) hc
+          have h2 := mod_add_left_cancel (a := a) (s := u) (t := t + 1) hc
           rw [Nat.mod_eq_of_lt (show u < C.length by omega),
             Nat.mod_eq_of_lt (show t + 1 < C.length by omega)] at h2
           omega
         · rw [Nat.mod_add_mod] at hc
-          have h2 := mod_cancel_left (a := a) (s := t) (t := u + 1) hc
+          have h2 := mod_add_left_cancel (a := a) (s := t) (t := u + 1) hc
           rw [Nat.mod_eq_of_lt (show t < C.length by omega),
             Nat.mod_eq_of_lt (show u + 1 < C.length by omega)] at h2
           omega

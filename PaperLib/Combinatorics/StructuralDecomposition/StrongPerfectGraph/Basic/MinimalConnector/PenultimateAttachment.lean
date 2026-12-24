@@ -36,37 +36,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h
-  rfl
-
-private theorem mem_take_iff {W : Type*} (l : List W) (m : ℕ) (z : W) :
-    z ∈ l.take m ↔ ∃ (c : ℕ) (hc : c < l.length), c < m ∧ l[c]'hc = z := by
-  constructor
-  · intro h
-    obtain ⟨c, hc, hcz⟩ := List.getElem_of_mem h
-    rw [List.length_take] at hc
-    exact ⟨c, by omega, by omega, by rw [← hcz]; simp⟩
-  · rintro ⟨c, hc, hcm, hcz⟩
-    refine List.mem_iff_getElem.mpr ⟨c, by rw [List.length_take]; omega, ?_⟩
-    rw [← hcz]
-    simp
-
-private theorem mem_drop_iff {W : Type*} (l : List W) (m : ℕ) (z : W) :
-    z ∈ l.drop m ↔ ∃ (c : ℕ) (hc : c < l.length), m ≤ c ∧ l[c]'hc = z := by
-  constructor
-  · intro h
-    obtain ⟨c, hc, hcz⟩ := List.getElem_of_mem h
-    rw [List.length_drop] at hc
-    refine ⟨m + c, by omega, by omega, ?_⟩
-    rw [← hcz]
-    simp
-  · rintro ⟨c, hc, hcm, hcz⟩
-    refine List.mem_iff_getElem.mpr ⟨c - m, by rw [List.length_drop]; omega, ?_⟩
-    rw [← hcz, List.getElem_drop]
-    exact gidx l (by omega) (by omega) hc
-
 /-- Let `R` be a path ending at `z` that meets the path `Q` only in `z`. The vertex `Q[p + 1]` is
 not in the start of `Q` up to `Q[p]`, not in `R` without `z`, and not in the end of `Q` from
 `Q[p + 2]`. -/
@@ -80,10 +49,10 @@ private theorem getElem_succ_notMem {V : Type*} {G : SimpleGraph V} {Q R : List 
   have hRpos : 0 < R.length := path_length_pos hR.1
   have hRlast : R[R.length - 1]'(by omega) = z := getElem_last_of_getLast? hR.2.2 hRpos
   rintro ((hxA | hxC) | hxB)
-  · obtain ⟨c, hc, hcp, hcx⟩ := (mem_take_iff Q (p + 1) _).mp hxA
+  · obtain ⟨c, hc, hcp, hcx⟩ := (mem_take_iff_exists_getElem).mp hxA
     have : c = p + 1 := hQnd.getElem_inj_iff.mp hcx
     omega
-  · obtain ⟨c, hc, hcR, hcx⟩ := (mem_take_iff R (R.length - 1) _).mp hxC
+  · obtain ⟨c, hc, hcR, hcx⟩ := (mem_take_iff_exists_getElem).mp hxC
     have hxint : Q[p + 1]'hp1 ∈ {w : V | w ∈ R} ∩ {w : V | w ∈ Q} :=
       ⟨hcx ▸ List.getElem_mem hc, List.getElem_mem hp1⟩
     rw [hinter] at hxint
@@ -92,7 +61,7 @@ private theorem getElem_succ_notMem {V : Type*} {G : SimpleGraph V} {Q R : List 
       rw [hcx, hxz, hRlast]
     have : c = R.length - 1 := hRnd.getElem_inj_iff.mp heq
     omega
-  · obtain ⟨c, hc, hpc, hcx⟩ := (mem_drop_iff Q (p + 2) _).mp hxB
+  · obtain ⟨c, hc, hpc, hcx⟩ := (mem_drop_iff_exists_le_getElem).mp hxB
     have : c = p + 1 := hQnd.getElem_inj_iff.mp hcx
     omega
 
@@ -145,12 +114,12 @@ private theorem penultimate_adj_close {V : Type*} [Finite V]
     exact connectedSet_setOf_mem_of_isPathList
       (isPathList_drop hQ.1 (by omega))
   have hQpA : Q[p]'hp ∈ A := by
-    exact (mem_take_iff Q (p + 1) _).mpr ⟨p, hp, by omega, rfl⟩
+    exact (mem_take_iff_exists_getElem).mpr ⟨p, hp, by omega, rfl⟩
   have hyC : y ∈ C := by
-    exact (mem_take_iff R (R.length - 1) _).mpr
+    exact (mem_take_iff_exists_getElem).mpr
       ⟨R.length - 2, by omega, by omega, rfl⟩
   have hQqB : Q[q]'hq ∈ B := by
-    exact (mem_drop_iff Q (p + 2) _).mpr ⟨q, hq, hp2q, rfl⟩
+    exact (mem_drop_iff_exists_le_getElem).mpr ⟨q, hq, hp2q, rfl⟩
   have hACconn : ConnectedSet G (A ∪ C) :=
     connectedSet_union hAconn hCconn
       (Or.inr ⟨Q[p]'hp, hQpA, y, hyC, hyp.symm⟩)
@@ -173,17 +142,17 @@ private theorem penultimate_adj_close {V : Type*} [Finite V]
     apply Or.inl
     apply Or.inl
     rw [← hQ0]
-    exact (mem_take_iff Q (p + 1) _).mpr ⟨0, hQpos, by omega, rfl⟩
+    exact (mem_take_iff_exists_getElem).mpr ⟨0, hQpos, by omega, rfl⟩
   have hv1S : v 1 ∈ S := by
     apply Or.inr
     rw [← hQlast]
-    exact (mem_drop_iff Q (p + 2) _).mpr
+    exact (mem_drop_iff_exists_le_getElem).mpr
       ⟨Q.length - 1, by omega, by omega, rfl⟩
   have hv2S : v 2 ∈ S := by
     apply Or.inl
     apply Or.inr
     rw [← hR0]
-    exact (mem_take_iff R (R.length - 1) _).mpr
+    exact (mem_take_iff_exists_getElem).mpr
       ⟨0, by omega, by omega, rfl⟩
   have hmeet : ∀ i : Fin 3, ∃ w ∈ S, w ∈ N i := by
     intro i

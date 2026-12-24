@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -48,14 +49,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-private theorem reachable_induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A ⊆ B)
-    {u v : V} (hu : u ∈ A) (hv : v ∈ A)
-    (hr : (G.induce A).Reachable ⟨u, hu⟩ ⟨v, hv⟩) :
-    (G.induce B).Reachable ⟨u, hAB hu⟩ ⟨v, hAB hv⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun w => ⟨w.val, hAB w.property⟩, fun {_ _} h => h⟩ : (G.induce A) →g (G.induce B)) p⟩
 
 /-- Let `F ⊆ A` be connected sets with `F` nonempty and `F ≠ A`. Then some `f ∈ A \ F` leaves `A \
 {f}` connected. -/
@@ -374,7 +367,7 @@ theorem false_of_oppositeWheelParity [Finite V] {G : SimpleGraph V} (hG : InF7 G
       have hstep : cycCount G W C (t₀ + 1) = cycCount G W C t₀ := by
         rw [cycCount_succ, ite_eq_right]
         · omega
-        · exact fun hce => ht₀nc (cycVert_of_cycEdge hC hce)
+        · exact fun hce => ht₀nc (cycVert_of_cycEdge hce)
       have hLpar : (L - 1) % 2 = 0 := by
         rcases Nat.eq_zero_or_pos L with h0 | hL1
         · rw [h0]

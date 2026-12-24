@@ -9,12 +9,15 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.ComponentSplit
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
@@ -23,9 +26,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.MissesFirstTwo
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SecondHubCase
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NoSharedNeighbours
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.RemovableVertexNonadjacent
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -53,95 +54,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- A five-element list with exactly its four consecutive edges is an induced path. -/
-private theorem isPathList_five {G : SimpleGraph V} {a b c d e : V}
-    (hnd : [a, b, c, d, e].Nodup)
-    (h1 : G.Adj a b) (h2 : G.Adj b c) (h3 : G.Adj c d) (h4 : G.Adj d e)
-    (n1 : ¬ G.Adj a c) (n2 : ¬ G.Adj a d) (n3 : ¬ G.Adj a e)
-    (n4 : ¬ G.Adj b d) (n5 : ¬ G.Adj b e) (n6 : ¬ G.Adj c e) :
-    IsPathList G [a, b, c, d, e] := by
-  have key : ∀ i j : ℕ, i < 5 → j < 5 →
-      ∀ (hi : i < [a, b, c, d, e].length) (hj : j < [a, b, c, d, e].length),
-        (G.Adj ([a, b, c, d, e][i]'hi) ([a, b, c, d, e][j]'hj) ↔
-          (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi5 hj5
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by decide)
-      | exact iff_of_true h1 (by decide)
-      | exact iff_of_true h2 (by decide)
-      | exact iff_of_true h3 (by decide)
-      | exact iff_of_true h4 (by decide)
-      | exact iff_of_true h1.symm (by decide)
-      | exact iff_of_true h2.symm (by decide)
-      | exact iff_of_true h3.symm (by decide)
-      | exact iff_of_true h4.symm (by decide)
-      | exact iff_of_false n1 (by decide)
-      | exact iff_of_false n2 (by decide)
-      | exact iff_of_false n3 (by decide)
-      | exact iff_of_false n4 (by decide)
-      | exact iff_of_false n5 (by decide)
-      | exact iff_of_false n6 (by decide)
-      | exact iff_of_false (fun h => n1 h.symm) (by decide)
-      | exact iff_of_false (fun h => n2 h.symm) (by decide)
-      | exact iff_of_false (fun h => n3 h.symm) (by decide)
-      | exact iff_of_false (fun h => n4 h.symm) (by decide)
-      | exact iff_of_false (fun h => n5 h.symm) (by decide)
-      | exact iff_of_false (fun h => n6 h.symm) (by decide)
-  exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
-
-/-- Three elements forming a set of cardinality three are pairwise distinct. -/
-private theorem triple_distinct {a b c : V} (h : ({a, b, c} : Set V).ncard = 3) :
-    a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-  have pair_le : ∀ p q : V, ({p, q} : Set V).ncard ≤ 2 := by
-    intro p q
-    have hh := Set.ncard_insert_le p ({q} : Set V)
-    simpa only [Set.ncard_singleton] using hh
-  refine ⟨?_, ?_, ?_⟩ <;> rintro rfl
-  · have he : ({a, a, c} : Set V) = {a, c} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [he] at h; have := pair_le a c; omega
-  · have he : ({a, b, a} : Set V) = {a, b} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [he] at h; have := pair_le a b; omega
-  · have he : ({a, b, b} : Set V) = {a, b} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [he] at h; have := pair_le a b; omega
-
-/-- Every vertex of the first triangle has its matched vertex in a reflection, and it has
-no other neighbour in the reflected triangle. -/
-private theorem reflection_partner {G : SimpleGraph V} {a₀ a₁ a₂ b₀ b₁ b₂ u : V}
-    (h : IsReflectionOfTriangle G a₀ a₁ a₂ b₀ b₁ b₂)
-    (hu : u ∈ ({a₀, a₁, a₂} : Set V)) :
-    ∃ v ∈ ({b₀, b₁, b₂} : Set V), G.Adj u v ∧
-      ∀ w ∈ ({a₀, a₁, a₂} : Set V), w ≠ u → ¬ G.Adj w v := by
-  classical
-  obtain ⟨_, ⟨hBcard, _⟩, _, hbij⟩ := h
-  obtain ⟨hb₀₁, hb₀₂, hb₁₂⟩ := triple_distinct hBcard
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
-  rcases hu with rfl | rfl | rfl
-  · refine ⟨b₀, by simp, (hbij _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩), ?_⟩
-    intro w hw hne hadj
-    rcases (hbij w hw b₀ (by simp)).mp hadj with hw | hw | hw
-    · exact hne hw.1
-    · exact hb₀₁ hw.2
-    · exact hb₀₂ hw.2
-  · refine ⟨b₁, by simp,
-      (hbij _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)), ?_⟩
-    intro w hw hne hadj
-    rcases (hbij w hw b₁ (by simp)).mp hadj with hw | hw | hw
-    · exact hb₀₁ hw.2.symm
-    · exact hne hw.1
-    · exact hb₁₂ hw.2
-  · refine ⟨b₂, by simp,
-      (hbij _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)), ?_⟩
-    intro w hw hne hadj
-    rcases (hbij w hw b₂ (by simp)).mp hadj with hw | hw | hw
-    · exact hb₀₂ hw.2.symm
-    · exact hb₁₂ hw.2.symm
-    · exact hne hw.1
 
 /-- The set `A ∪ {x₂}` catches the triangle `{z, y, a}` under the reflection hypotheses. -/
 private theorem catches_z_y_a_of_endpoint {G : SimpleGraph V}
@@ -251,9 +163,9 @@ private theorem endpoint_reflection [Finite V] (G : SimpleGraph V) (hG : InF7 G)
     have hzT : z ∈ ({a₀, a₁, a₂} : Set V) := by rw [← hTeq]; simp [T]
     have hyT : y ∈ ({a₀, a₁, a₂} : Set V) := by rw [← hTeq]; simp [T]
     have haT : a ∈ ({a₀, a₁, a₂} : Set V) := by rw [← hTeq]; simp [T]
-    obtain ⟨bz, hbzB, hzbz, _⟩ := reflection_partner hreff hzT
-    obtain ⟨byv, hbyB, hyby, _⟩ := reflection_partner hreff hyT
-    obtain ⟨g, hgB, hag, hgonly⟩ := reflection_partner hreff haT
+    obtain ⟨bz, hbzB, hzbz, _⟩ := IsReflectionOfTriangle.exists_partner hreff hzT
+    obtain ⟨byv, hbyB, hyby, _⟩ := IsReflectionOfTriangle.exists_partner hreff hyT
+    obtain ⟨g, hgB, hag, hgonly⟩ := IsReflectionOfTriangle.exists_partner hreff haT
     have hbz : bz = x₂ :=
       (hBsub hbzB).elim (fun h => absurd hzbz (hzA bz h)) Set.mem_singleton_iff.mp
     have hby : byv = f := (hBsub hbyB).elim (fun h => hyuniq byv h hyby)
@@ -338,7 +250,7 @@ private theorem adj_third_term_of_unique_hub_neighbour [Finite V] {G : SimpleGra
     exact ⟨fun ⟨h, hne⟩ => h.resolve_right hne,
       fun hvA => ⟨Or.inl hvA, fun h => hxiA 2 (by omega) (h.symm ▸ hvA)⟩⟩
   have hWanti : AnticonnectedSet G W :=
-    anticonnectedSet_pair (hxij 0 (by omega) 1 (by omega) (by omega)) (x0_not_adj_x1 hws)
+    anticonnectedSet_pair (x0_not_adj_x1 hws)
   have hzNotBW : z ∉ B ∪ W := by
     rintro ((h | h) | h)
     · exact hznotA h
@@ -624,7 +536,7 @@ theorem eq_of_connected_subset_of_not_adj_third_term [Finite V] (G : SimpleGraph
     · exact hf₁A
   have hBQeq : {w : V | w ∈ interior Q} = A :=
     eq_of_connected_subset_with_four_neighbours G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0
-      A hA hAmin {w : V | w ∈ interior Q} hQint (connectedSet_interior hQ)
+      A hA hAmin {w : V | w ∈ interior Q} hQint (connectedSet_interior hQ.isPathList)
       ⟨f₀, by simp [Q, interior], hx0f₀⟩ ⟨f₁, by simp [Q, interior], hx1f₁⟩
       ⟨f, by simp [Q, interior], hx2f⟩ ⟨f, by simp [Q, interior], hy₀f⟩
   have hchoice := wheel_alternative_of_five_path hG hframe hws hHyp ih hyY hyz hY0 hA

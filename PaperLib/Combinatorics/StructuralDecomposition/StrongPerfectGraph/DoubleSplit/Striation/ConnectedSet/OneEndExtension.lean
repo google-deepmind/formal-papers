@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -47,21 +48,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Deleting the first vertex of an induced path gives its tail. -/
-private theorem mem_tail {P : List V} {a b v : V} (hP : IsPathFrom G P a b) :
-    v ∈ P.tail ↔ v ∈ P ∧ v ≠ a := by
-  constructor
-  · intro hv
-    exact ⟨List.mem_of_mem_tail hv, ne_of_mem_tail_of_isPathFrom hP hv⟩
-  · rintro ⟨hv, hne⟩
-    cases P with
-    | nil => exact (hP.1.1 rfl).elim
-    | cons c t =>
-      have hca : c = a := Option.some.inj hP.2.1
-      rcases List.mem_cons.mp hv with heq | hv
-      · exact (hne (heq.trans hca)).elim
-      · exact hv
-
 /-- A path's first vertex sees only its second vertex in the tail. -/
 private theorem head_adj_tail {s x : V} {q : List V} (hQ : IsPathList G (s :: x :: q)) :
     ∀ w ∈ x :: q, G.Adj s w ↔ w = x := by
@@ -94,7 +80,7 @@ private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
   have hPtail : P.tail ≠ [] := by
     have hbP := List.mem_of_mem_getLast? hPend.2.2
     have hba : b ≠ a := fun h => Set.disjoint_left.mp hS.1 (h ▸ ha') hb'
-    have hbTail := (mem_tail hPend).mpr ⟨hbP, hba⟩
+    have hbTail := (mem_tail_iff_of_pathFrom hPend).mpr ⟨hbP, hba⟩
     intro hnil
     simp only [hnil, List.not_mem_nil] at hbTail
   have hlen : 1 < P.length := by
@@ -104,12 +90,12 @@ private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
   have hconn : ConnectedSet G {v | v ∈ P.tail} :=
     connectedSet_setOf_mem_of_isPathList
       (by simpa only [List.drop_one] using isPathList_drop hPend.1 hlen)
-  have hbTail : b ∈ P.tail := (mem_tail hPend).mpr
+  have hbTail : b ∈ P.tail := (mem_tail_iff_of_pathFrom hPend).mpr
     ⟨List.mem_of_mem_getLast? hPend.2.2, fun h => Set.disjoint_left.mp hS.1 (h ▸ ha') hb'⟩
   obtain ⟨t, ht, Q, hQ, hQpos, hQmem, hQB⟩ :=
     exists_path_to_first_target G
       {v | v ∈ P.tail} B s hconn
-      (by obtain ⟨w, hw, hadj⟩ := hattach; exact ⟨w, (mem_tail hPend).mpr hw, hadj⟩)
+      (by obtain ⟨w, hw, hadj⟩ := hattach; exact ⟨w, (mem_tail_iff_of_pathFrom hPend).mpr hw, hadj⟩)
       ⟨b, hbTail, hb'⟩ (fun h => hsout (Or.inl (Or.inr h)))
   obtain ⟨q, hsplit⟩ : ∃ q, Q = s :: q := by
     cases Q with
@@ -139,7 +125,7 @@ private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
     by_cases hvs : v = s
     · subst v
       simpa only [true_and] using head_adj_tail hQ.1 w hw
-    · exact iff_of_false (hanti ⟨hv, hvs⟩ ((mem_tail hPend).mp (htailmem w hw)))
+    · exact iff_of_false (hanti ⟨hv, hvs⟩ ((mem_tail_iff_of_pathFrom hPend).mp (htailmem w hw)))
         (fun h => hvs h.1)
   have hglue := glue_path hR htailQ hdisj hcross
   refine ⟨R ++ (x :: q), ⟨r, t, hglue, Or.inl rfl, ht.2, ?_, ?_, ?_⟩,
@@ -158,7 +144,7 @@ private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
     have hv' := (mem_interior_iff_of_pathFrom hglue).mp hv
     rcases List.mem_append.mp hv'.1 with hvR | hvQ
     · exact Or.inr ⟨hvR, hv'.2.1⟩
-    · have hvP := (mem_tail hPend).mp (htailmem v hvQ)
+    · have hvP := (mem_tail_iff_of_pathFrom hPend).mp (htailmem v hvQ)
       by_cases hvb : v = b
       · have hvB : v ∈ B := hvb ▸ hb'
         exact (hv'.2.2 ((hQB v (List.mem_cons_of_mem _ hvQ)).mp hvB)).elim

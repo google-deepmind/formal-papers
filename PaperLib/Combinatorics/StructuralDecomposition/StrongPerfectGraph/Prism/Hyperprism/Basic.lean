@@ -49,7 +49,7 @@ variable {V : Type*} {G : SimpleGraph V} {A B C : Fin 3 → Set V}
 
 /-! ### Small utilities -/
 
-private theorem dl {X Y : Set V} (h : Disjoint X Y) {x : V} (hx : x ∈ X) : x ∉ Y :=
+theorem dl {X Y : Set V} (h : Disjoint X Y) {x : V} (hx : x ∈ X) : x ∉ Y :=
   Set.disjoint_left.mp h hx
 
 /-! ### `V(H)` -/

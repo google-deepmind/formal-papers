@@ -41,11 +41,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Two entries of a list at equal indices are equal. -/
-private theorem getElem_eq_of_eq {l : List V} {i j : ℕ} (hi : i < l.length) (hj : j < l.length)
-    (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
 /-- Let `p` and `p'` be paths from `u` to `v`, each with at least three vertices, with disjoint and
 anticomplete interiors. Then `p` followed by the reversed interior of `p'` is a hole of length
 `pathLength p + pathLength p'`. -/

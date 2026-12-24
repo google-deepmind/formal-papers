@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Dictionary.KnotSide
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.CyclicHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Labels
@@ -42,14 +43,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- If `S \ N` is a subsingleton, then at least one of any two distinct vertices of `S` lies in
-`N`. -/
-private theorem mem_or_mem_of_subsingleton {N S : Set V} (h : (S \ N).Subsingleton) {p r : V}
-    (hp : p ∈ S) (hr : r ∈ S) (hpr : p ≠ r) : p ∈ N ∨ r ∈ N := by
-  by_contra hc
-  push Not at hc
-  exact hpr (h ⟨hp, hc.1⟩ ⟨hr, hc.2⟩)
 
 /-- Under triangle saturation, every edge between `P₁ ∪ P₂` and `Q₁ ∪ Q₂` meets `N(f) ∩ K`. -/
 private theorem saturating_covers_PQ_edges {G : SimpleGraph V}
@@ -85,7 +78,7 @@ private theorem saturating_covers_PQ_edges {G : SimpleGraph V}
   have hfin : ∀ {S : Set V}, (S \ G.neighborSet f).Subsingleton → ∀ {p r : V},
       p ∈ S → r ∈ S → p ≠ r → p ∈ K → r ∈ K →
       (p ∈ G.neighborSet f ∩ K ∨ r ∈ G.neighborSet f ∩ K) := fun {_} hS {_ _} hp hr hpr hpK hrK =>
-    (mem_or_mem_of_subsingleton hS hp hr hpr).elim (fun h => Or.inl ⟨h, hpK⟩)
+    (mem_or_mem_of_sdiff_subsingleton hS hp hr hpr).elim (fun h => Or.inl ⟨h, hpK⟩)
       (fun h => Or.inr ⟨h, hrK⟩)
   intro u hu w hw hadj
   simp only [Set.mem_union, Set.mem_ofPred_eq, hQ₁eq, hQ₂eq, List.mem_cons,
@@ -155,13 +148,13 @@ private theorem resolvesKnot_of_saturating
   have hy₂ : y₂ ∈ Q₂ := by rw [hQ₂eq]; simp
   have hmemK : ∀ v : V, (v ∈ P₁ ∨ v ∈ P₂ ∨ v ∈ Q₁ ∨ v ∈ Q₂) → v ∈ K := fun v hv => by
     rw [hK]; simp only [Set.mem_union, Set.mem_ofPred_eq]; tauto
-  have s₁ := mem_or_mem_of_subsingleton hT₁ (p := x₁) (r := x₂) (by simp) (by simp)
+  have s₁ := mem_or_mem_of_sdiff_subsingleton hT₁ (p := x₁) (q := x₂) (by simp) (by simp)
     (fun h => dq12 x₁ hx₁ (h ▸ hx₂))
-  have s₂ := mem_or_mem_of_subsingleton hT₂ (p := x₁) (r := y₂) (by simp) (by simp)
+  have s₂ := mem_or_mem_of_sdiff_subsingleton hT₂ (p := x₁) (q := y₂) (by simp) (by simp)
     (fun h => dq12 x₁ hx₁ (h ▸ hy₂))
-  have s₃ := mem_or_mem_of_subsingleton hT₃ (p := y₁) (r := y₂) (by simp) (by simp)
+  have s₃ := mem_or_mem_of_sdiff_subsingleton hT₃ (p := y₁) (q := y₂) (by simp) (by simp)
     (fun h => dq12 y₁ hy₁ (h ▸ hy₂))
-  have s₄ := mem_or_mem_of_subsingleton hT₄ (p := y₁) (r := x₂) (by simp) (by simp)
+  have s₄ := mem_or_mem_of_sdiff_subsingleton hT₄ (p := y₁) (q := x₂) (by simp) (by simp)
     (fun h => dq12 y₁ hy₁ (h ▸ hx₂))
   refine ⟨?_, ?_, ?_,
     saturating_covers_PQ_edges hknot hP₁ hP₂ hQ₁ hQ₂ hQ1len hQ2len hK hT₁ hT₂ hT₃ hT₄⟩
@@ -273,9 +266,9 @@ private theorem false_of_saturating_anticomplete_to_path
   have hnadj : ¬ G.Adj x₁ y₁ := ((SimpleGraph.compl_adj G x₁ y₁).mp hx₁y₁c).2
   -- Saturation forces `f` to be adjacent to both `x₁` and `y₁`.
   have hfx₁ : G.Adj f x₁ :=
-    (mem_or_mem_of_subsingleton hTa (by simp) (by simp) hax₁.symm).resolve_right (hfanti a ha)
+    (mem_or_mem_of_sdiff_subsingleton hTa (by simp) (by simp) hax₁.symm).resolve_right (hfanti a ha)
   have hfy₁ : G.Adj f y₁ :=
-    (mem_or_mem_of_subsingleton hTb (by simp) (by simp) hby₁.symm).resolve_right (hfanti b hb)
+    (mem_or_mem_of_sdiff_subsingleton hTb (by simp) (by simp) hby₁.symm).resolve_right (hfanti b hb)
   have hadjx₁ : ∀ u ∈ P, (G.Adj u x₁ ↔ u = a) := fun u hu => by
     rw [hE u hu x₁ (by simp)]
     exact ⟨fun h => h.elim (fun h => h.1) (fun h => absurd h.2 hx₁y₁), fun h => Or.inl ⟨h, rfl⟩⟩

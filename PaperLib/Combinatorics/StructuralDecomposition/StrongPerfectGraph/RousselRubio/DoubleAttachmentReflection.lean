@@ -10,6 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -36,111 +39,12 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private theorem getElem_congr_idx {V : Type*} {l : List V} {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h
-  rfl
-
-private theorem mem_take_iff {V : Type*} {l : List V} {k : ℕ} {x : V} :
-    x ∈ l.take k ↔ ∃ (m : ℕ) (h : m < l.length), m < k ∧ l[m]'h = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    rw [List.length_take] at hi
-    exact ⟨i, by omega, by omega, by simp⟩
-  · rintro ⟨m, hm, hmk, rfl⟩
-    exact ⟨m, by rw [List.length_take]; omega, by simp⟩
-
-private theorem mem_drop_iff {V : Type*} {l : List V} {k : ℕ} {x : V} :
-    x ∈ l.drop k ↔ ∃ (m : ℕ) (h : m < l.length), k ≤ m ∧ l[m]'h = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    rw [List.length_drop] at hi
-    exact ⟨k + i, by omega, by omega, by simp⟩
-  · rintro ⟨m, hm, hkm, rfl⟩
-    refine ⟨m - k, by rw [List.length_drop]; omega, ?_⟩
-    simp only [List.getElem_drop]
-    exact getElem_congr_idx _ _ (by omega)
-
-private theorem isPathFrom_take {V : Type*} {G : SimpleGraph V} {p : List V}
-    (hp : IsPathList G p) {k : ℕ} (hk : k < p.length) :
-    IsPathFrom G (p.take (k + 1)) (p[0]'(by omega)) (p[k]'hk) := by
-  refine ⟨isPathList_take hp (Nat.succ_pos k), ?_, ?_⟩
-  · rw [List.head?_take]
-    simp only [Nat.succ_ne_zero, ite_false]
-    rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-  · rw [List.getLast?_take]
-    simp only [Nat.succ_ne_zero, ite_false, Nat.add_sub_cancel]
-    rw [List.getElem?_eq_getElem hk]
-    rfl
-
-private theorem isPathFrom_drop {V : Type*} {G : SimpleGraph V} {p : List V}
-    (hp : IsPathList G p) {k : ℕ} (hk : k < p.length) :
-    IsPathFrom G (p.drop k) (p[k]'hk) (p[p.length - 1]'(by omega)) := by
-  refine ⟨isPathList_drop hp hk, ?_, ?_⟩
-  · rw [List.head?_drop, List.getElem?_eq_getElem hk]
-  · rw [List.getLast?_drop]
-    simp only [Nat.not_le.mpr hk, ite_false]
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-
-private theorem isPathFrom_congr {V : Type*} {G : SimpleGraph V} {l : List V}
-    {x y x' y' : V} (h : IsPathFrom G l x y) (hx : x = x') (hy : y = y') :
-    IsPathFrom G l x' y' :=
-  ⟨h.1, hx ▸ h.2.1, hy ▸ h.2.2⟩
-
 private def triple {α : Type*} (a b c : α) (i : Fin 3) : α :=
   if i = 0 then a else if i = 1 then b else c
 
 private theorem triple_zero {α : Type*} (a b c : α) : triple a b c 0 = a := rfl
 private theorem triple_one {α : Type*} (a b c : α) : triple a b c 1 = b := rfl
 private theorem triple_two {α : Type*} (a b c : α) : triple a b c 2 = c := rfl
-
-private theorem fin3_pairs {motive : Fin 3 → Fin 3 → Prop}
-    (hsymm : ∀ i j : Fin 3, motive i j → motive j i)
-    (h01 : motive 0 1) (h02 : motive 0 2) (h12 : motive 1 2) :
-    ∀ i j : Fin 3, i ≠ j → motive i j := by
-  intro i j hij
-  fin_cases i <;> fin_cases j <;>
-    first
-      | exact absurd rfl hij
-      | exact h01
-      | exact h02
-      | exact h12
-      | exact hsymm _ _ h01
-      | exact hsymm _ _ h02
-      | exact hsymm _ _ h12
-
-private theorem isPathFrom_cons {V : Type*} {G : SimpleGraph V} {p : List V}
-    {a b c : V} (hp : IsPathFrom G p b c) (ha : a ∉ p)
-    (hadj : ∀ x ∈ p, G.Adj a x ↔ x = b) : IsPathFrom G (a :: p) a c := by
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have hzero : p[0]'hpos = b := getElem_zero_of_head? hp.2.1 hpos
-  refine ⟨?_, rfl, ?_⟩
-  · refine ⟨by simp, List.nodup_cons.mpr ⟨ha, hp.1.nodup⟩, ?_⟩
-    intro i j hi hj
-    cases i with
-    | zero =>
-        cases j with
-        | zero => simp
-        | succ j =>
-            simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-            rw [hadj _ (List.getElem_mem _), ← hzero,
-              List.Nodup.getElem_inj_iff hp.1.nodup]
-            omega
-    | succ i =>
-        cases j with
-        | zero =>
-            simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-            rw [SimpleGraph.adj_comm, hadj _ (List.getElem_mem _), ← hzero,
-              List.Nodup.getElem_inj_iff hp.1.nodup]
-            omega
-        | succ j =>
-            simp only [List.getElem_cons_succ]
-            rw [hp.1.adj_iff]
-            omega
-  · rw [List.getLast?_cons_of_ne_nil hp.1.ne_nil]
-    exact hp.2.2
 
 private theorem cross_cons {V : Type*} {G : SimpleGraph V} {L M : List V}
     {a c b d : V}
@@ -180,7 +84,7 @@ private theorem ends_eq_of_length_one {V : Type*} {G : SimpleGraph V} {p : List 
   have hl : p[p.length - 1]'(by omega) = b :=
     getElem_last_of_getLast? hp.2.2 hpos
   rw [← h0, ← hl]
-  exact getElem_congr_idx _ _ (by omega)
+  exact getElem_eq_of_index_eq _ (by omega) _ _
 
 /-- Splits `P` at `(s, s + 1)` and trims `R` before `w` into three pairwise disjoint paths
 `L₁, L₂, L₃` from `b₁, b₂, b₃` to `y, z, x`, with cross-adjacencies only among `{y, z, x}`. -/
@@ -215,24 +119,24 @@ private theorem three_paths_of_double_attachment {V : Type*} {G : SimpleGraph V}
   have hR0 : R[0]'hRpos = b₃ := getElem_zero_of_head? hR.head?_eq hRpos
   have hRlast : R[R.length - 1]'(by omega) = w := getElem_last_of_getLast? hR.getLast?_eq hRpos
   have hL₁ : IsPathFrom G L₁ b₁ y :=
-    isPathFrom_congr (isPathFrom_take hPl (by omega)) hP0 hy.symm
+    IsPathFrom.congr_ends (isPathFrom_take_getElem hPl (by omega)) hP0 hy.symm
   have hL₂ : IsPathFrom G L₂ b₂ z :=
-    isPathFrom_congr (isPathFrom_reverse (isPathFrom_drop hPl hs)) hPlast hz.symm
+    IsPathFrom.congr_ends (isPathFrom_reverse (isPathFrom_drop_getElem hPl hs)) hPlast hz.symm
   have hL₃ : IsPathFrom G L₃ b₃ x := by
-    have h := isPathFrom_take hRl (k := R.length - 2) (by omega)
+    have h := isPathFrom_take_getElem hRl (k := R.length - 2) (by omega)
     rw [show R.length - 2 + 1 = R.length - 1 by omega] at h
-    exact isPathFrom_congr h hR0 rfl
+    exact IsPathFrom.congr_ends h hR0 rfl
   have hL₃notP : ∀ v ∈ L₃, v ∉ P := by
     intro v hvL hvP
     have hv : v ∈ ({q : V | q ∈ R} ∩ {q : V | q ∈ P}) := ⟨List.mem_of_mem_take hvL, hvP⟩
     rw [hinter] at hv
     have hvw : v = w := Set.mem_singleton_iff.mp hv
-    obtain ⟨m, hm, hmlt, rfl⟩ := mem_take_iff.mp hvL
+    obtain ⟨m, hm, hmlt, rfl⟩ := mem_take_iff_exists_getElem.mp hvL
     have := hRnd.getElem_inj_iff.mp (hvw.trans hRlast.symm); omega
   have hcrossPL₃ : ∀ (m : ℕ) (hm : m < P.length), ∀ v ∈ L₃,
       G.Adj (P[m]'hm) v ↔ (m = s ∨ m = s + 1) ∧ v = x := by
     intro m hm v hvL
-    obtain ⟨t, ht, htlt, rfl⟩ := mem_take_iff.mp hvL
+    obtain ⟨t, ht, htlt, rfl⟩ := mem_take_iff_exists_getElem.mp hvL
     refine ⟨fun hedge => ?_, fun ⟨hmidx, hvx⟩ => ?_⟩
     · by_cases htx : t = R.length - 2
       · subst t
@@ -246,31 +150,31 @@ private theorem three_paths_of_double_attachment {V : Type*} {G : SimpleGraph V}
         (hmidx.elim (fun h => Or.inl (h ▸ hy.symm)) (fun h => Or.inr (h ▸ hz.symm)))).symm
   refine ⟨hL₁, hL₂, hL₃, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro u hu v hv he
-    obtain ⟨m, hm, hmle, hmu⟩ := mem_take_iff.mp hu
-    obtain ⟨n, hn, hnge, hnv⟩ := mem_drop_iff.mp (List.mem_reverse.mp hv)
+    obtain ⟨m, hm, hmle, hmu⟩ := mem_take_iff_exists_getElem.mp hu
+    obtain ⟨n, hn, hnge, hnv⟩ := mem_drop_iff_exists_le_getElem.mp (List.mem_reverse.mp hv)
     have := hPnd.getElem_inj_iff.mp (hmu.trans (he.trans hnv.symm)); omega
   · intro u hu v hv he; exact hL₃notP v hv (he ▸ List.mem_of_mem_take hu)
   · intro u hu v hv he; exact hL₃notP v hv (he ▸ List.mem_of_mem_drop (List.mem_reverse.mp hu))
   · intro u hu v hv
-    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff.mp hu
-    obtain ⟨n, hn, hnge, rfl⟩ := mem_drop_iff.mp (List.mem_reverse.mp hv)
+    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff_exists_getElem.mp hu
+    obtain ⟨n, hn, hnge, rfl⟩ := mem_drop_iff_exists_le_getElem.mp (List.mem_reverse.mp hv)
     rw [hP.adj_iff hm hn]
-    refine ⟨fun hmn => ⟨hy.symm ▸ getElem_congr_idx _ _ (by omega),
-      hz.symm ▸ getElem_congr_idx _ _ (by omega)⟩, fun ⟨hmy, hnz⟩ => ?_⟩
+    refine ⟨fun hmn => ⟨hy.symm ▸ getElem_eq_of_index_eq _ (by omega) _ _,
+      hz.symm ▸ getElem_eq_of_index_eq _ (by omega) _ _⟩, fun ⟨hmy, hnz⟩ => ?_⟩
     have := hPnd.getElem_inj_iff.mp (hmy.trans hy)
     have := hPnd.getElem_inj_iff.mp (hnz.trans hz); omega
   · intro u hu v hv
-    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff.mp hu
+    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff_exists_getElem.mp hu
     rw [hcrossPL₃ m hm v hv]
     refine ⟨fun ⟨hmidx, hvx⟩ => ⟨hmidx.elim
-        (fun h => (getElem_congr_idx hm (by omega) h).trans hy.symm)
+        (fun h => (getElem_eq_of_index_eq _ h hm (by omega)).trans hy.symm)
         (fun h => by omega), hvx⟩,
       fun ⟨hmy, hvx⟩ => ⟨Or.inl (hPnd.getElem_inj_iff.mp (hmy.trans hy)), hvx⟩⟩
   · intro u hu v hv
-    obtain ⟨m, hm, hmge, rfl⟩ := mem_drop_iff.mp (List.mem_reverse.mp hu)
+    obtain ⟨m, hm, hmge, rfl⟩ := mem_drop_iff_exists_le_getElem.mp (List.mem_reverse.mp hu)
     rw [hcrossPL₃ m hm v hv]
     refine ⟨fun ⟨hmidx, hvx⟩ => ⟨hmidx.elim (fun h => by omega)
-        (fun h => (getElem_congr_idx hm hs h).trans hz.symm), hvx⟩,
+        (fun h => (getElem_eq_of_index_eq _ h hm hs).trans hz.symm), hvx⟩,
       fun ⟨hmz, hvx⟩ => ⟨Or.inr (hPnd.getElem_inj_iff.mp (hmz.trans hz)), hvx⟩⟩
 
 /-- Prepends `a₁, a₂, a₃` to three disjoint paths `L₁, L₂, L₃` in `F` to build a prism between
@@ -298,13 +202,13 @@ private theorem formPrism_of_three_paths {V : Type*} {G : SimpleGraph V}
   have hyF : y ∈ F := hL₁F y (List.mem_of_mem_getLast? hL₁.getLast?_eq)
   have hzF : z ∈ F := hL₂F z (List.mem_of_mem_getLast? hL₂.getLast?_eq)
   have hpath₁ : IsPathFrom G (a₁ :: L₁) a₁ y :=
-    isPathFrom_cons hL₁ (fun h => hnotAF a₁ ha₁A _ (hL₁F a₁ h) rfl)
+    isPathFrom_cons_of_unique_adj hL₁ (fun h => hnotAF a₁ ha₁A _ (hL₁F a₁ h) rfl)
       (fun v hv => (hadj v (hL₁F v hv)).1)
   have hpath₂ : IsPathFrom G (a₂ :: L₂) a₂ z :=
-    isPathFrom_cons hL₂ (fun h => hnotAF a₂ ha₂A _ (hL₂F a₂ h) rfl)
+    isPathFrom_cons_of_unique_adj hL₂ (fun h => hnotAF a₂ ha₂A _ (hL₂F a₂ h) rfl)
       (fun v hv => (hadj v (hL₂F v hv)).2.1)
   have hpath₃ : IsPathFrom G (a₃ :: L₃) a₃ x :=
-    isPathFrom_cons hL₃ (fun h => hnotAF a₃ ha₃A _ (hL₃F a₃ h) rfl)
+    isPathFrom_cons_of_unique_adj hL₃ (fun h => hnotAF a₃ ha₃A _ (hL₃F a₃ h) rfl)
       (fun v hv => (hadj v (hL₃F v hv)).2.2)
   have hAA : ∀ i j : Fin 3, i ≠ j → G.Adj (triple a₁ a₂ a₃ i) (triple a₁ a₂ a₃ j) :=
     fin3_pairs (fun _ _ h => h.symm)

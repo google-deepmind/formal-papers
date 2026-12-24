@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.WeakPerfect.Replication
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Order.CompletePartialOrder
@@ -38,29 +39,13 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- Any edge gives a clique of size two. -/
-private lemma edrp_two_le_cliqueNum {α : Type*} [Finite α]
-    (G : SimpleGraph α) {a b : α} (hab : G.Adj a b) : 2 ≤ G.cliqueNum := by
-  classical
-  have hclique : G.IsClique (↑({a, b} : Finset α) : Set α) := by
-    rw [Finset.coe_insert, Finset.coe_singleton]
-    intro x hx y hy hxy
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
-    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-    · exact absurd rfl hxy
-    · exact hab
-    · exact hab.symm
-    · exact absurd rfl hxy
-  have h := SimpleGraph.IsClique.card_le_cliqueNum (tc := hclique)
-  rwa [Finset.card_pair hab.ne] at h
-
 /-- A graph with clique number at most one is edgeless, hence 1-colourable. -/
 private lemma edrp_colorable_one {α : Type*} [Finite α]
     (G : SimpleGraph α) (h : G.cliqueNum ≤ 1) : G.Colorable 1 := by
   classical
   refine ⟨SimpleGraph.Coloring.mk (fun _ => (0 : Fin 1)) ?_⟩
   intro a b hab
-  exact absurd (edrp_two_le_cliqueNum G hab) (by omega)
+  exact absurd hab.two_le_cliqueNum (by omega)
 
 /-- Any clique of `(K.addTrueTwin v)|X` containing `u` and `v'` lies inside `{u, v, v'}` when
 `u` and `v` share no common neighbour in `K`. -/

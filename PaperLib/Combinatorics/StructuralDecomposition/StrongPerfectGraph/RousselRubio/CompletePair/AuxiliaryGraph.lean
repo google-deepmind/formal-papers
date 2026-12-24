@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AdjoinVertex
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.RestrictTo
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AdjoinVertexAnticonnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -62,7 +63,7 @@ section Aux
 variable {V : Type*}
 
 /-- The set `V(P) ∪ X` of vertices kept after deleting `Y`. -/
-def completePairKeptSet (p : List V) (X : Set V) : Set V := {w | w ∈ p} ∪ X
+@[expose] def completePairKeptSet (p : List V) (X : Set V) : Set V := {w | w ∈ p} ∪ X
 
 /-- The neighbour set `X ∪ {pₙ}` of the new vertex. -/
 @[expose] def completePairNewNeighbours (X : Set V) (pn : V) : Set V := X ∪ {pn}
@@ -214,21 +215,6 @@ end Closing
 section Len2
 
 variable {V : Type*}
-/-- An antipath between two adjacent vertices has length at least three. -/
-private theorem three_le_length_of_antipath_adj {G : SimpleGraph V} {Q : List V} {u v : V}
-    (hQ : IsAntipathFrom G Q u v) (huv : G.Adj u v) : 3 ≤ Q.length := by
-  have hQlen : Q.length = pathLength Q + 1 := length_eq_pathLength_add_one hQ.isPathList
-  have hQ2 : 2 ≤ Q.length := by
-    by_contra hcon
-    have hpos := path_length_pos hQ.isPathList
-    obtain ⟨z, rfl⟩ := List.length_eq_one_iff.mp (by omega : Q.length = 1)
-    have e1 : z = u := by simpa only [List.head?_cons, Option.some.injEq] using hQ.head?_eq
-    have e2 : z = v := by
-      simpa only [List.getLast?_singleton, Option.some.injEq] using hQ.getLast?_eq
-    exact huv.ne (e1.symm.trans e2)
-  by_contra hcon
-  exact (isPathFrom_ends_adj_of_length_one hQ (by omega)).2 huv
-
 /-- Characterizes complement edges between `Q` (from `b` to `pn`, interior in `X`) and
 `p₁ :: interior R` (where `R` goes from `p₁` to `b`, interior in `Y`), when `p = [p₁, b, pn]`. -/
 private theorem antipath_cross_adj_len_two {G : SimpleGraph V} {X Y : Set V}
@@ -338,8 +324,8 @@ theorem antipaths_of_length_two {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set 
   refine ⟨Q, R, ⟨hQ, hQint⟩, ⟨hR, hRint⟩, ?_⟩
   have hQlen := length_eq_pathLength_add_one hQ.isPathList
   have hRlen := length_eq_pathLength_add_one hR.isPathList
-  have hQ3 : 3 ≤ Q.length := three_le_length_of_antipath_adj hQ hadjbn
-  have hR3 : 3 ≤ R.length := three_le_length_of_antipath_adj hR hadj1b
+  have hQ3 : 3 ≤ Q.length := three_le_length_of_antipath hQ hadjbn
+  have hR3 : 3 ≤ R.length := three_le_length_of_antipath hR hadj1b
   have hR0 : R[0]'(by omega) = p₁ := getElem_zero_of_head? hR.head?_eq (by omega)
   have hR' : IsPathFrom Gᶜ (p₁ :: interior R) p₁ (R[R.length - 2]'(by omega)) := by
     refine isPathFrom_cons (isPathFrom_interior hR.isPathList hR3)

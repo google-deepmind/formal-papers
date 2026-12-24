@@ -41,7 +41,7 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 
 /-- An induced path contains no triangle. -/
-private theorem path_no_triangle {F : SimpleGraph V} {p : List V}
+theorem path_no_triangle {F : SimpleGraph V} {p : List V}
     (hp : IsPathList F p) {a b c : V} (ha : a ∈ p) (hb : b ∈ p) (hc : c ∈ p)
     (hab : F.Adj a b) (hbc : F.Adj b c) (hca : F.Adj c a) : False := by
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
@@ -114,7 +114,7 @@ private theorem flatAdj_of_mem_path {G : SimpleGraph V} {P P' : List V} {a b x�
   · exact huv.ne ((hpy _ hu _ (Or.inr rfl) hc1').trans (hpy _ hv _ (Or.inr rfl) hc2').symm)
 
 /-- Two ends of a length-one antipath are not adjacent in `G`. -/
-private theorem not_adj_of_antipath_eq_pair {G : SimpleGraph V} {Q : List V} {x y : V}
+theorem not_adj_of_antipath_eq_pair {G : SimpleGraph V} {Q : List V} {x y : V}
     (hQ : IsAntipathFrom G Q x y) (hQeq : Q = [x, y]) : ¬ G.Adj x y := by
   have hQ' : IsPathList Gᶜ [x, y] := hQeq ▸ hQ.1
   have hadj : Gᶜ.Adj x y :=

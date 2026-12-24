@@ -43,29 +43,10 @@ variable {V : Type*}
 
 /-! ### The `(A,B,C,D) ↦ (B,A,D,C)` symmetry -/
 
-/-- Reordering the union of the four cube sides preserves the set. -/
-private theorem union4_comm (A B C D : Set V) : B ∪ A ∪ D ∪ C = A ∪ B ∪ C ∪ D := by
-  ext x; simp only [Set.mem_union]; tauto
-
-/-- A minor vertex for `(A, B, C, D)` is minor for `(B, A, D, C)`. -/
-private theorem minorForCube_swap' {G : SimpleGraph V} {A B C D : Set V} {v : V}
-    (h : MinorForCube G A B C D v) : MinorForCube G B A D C v := by
-  have hKeq := union4_comm A B C D
-  obtain ⟨hv, hsub, hcomp⟩ := h
-  refine ⟨by rw [hKeq]; exact hv, ?_, ?_⟩
-  · rw [hKeq]
-    rcases hsub with h | h | h | h
-    · exact Or.inl (fun x hx => (h hx).symm)
-    · exact Or.inr (Or.inl (fun x hx => (h hx).symm))
-    · exact Or.inr (Or.inr (Or.inr (fun x hx => h hx)))
-    · exact Or.inr (Or.inr (Or.inl (fun x hx => h hx)))
-  · rw [hKeq]
-    exact hcomp.symm
-
 /-- A major vertex for `(A, B, C, D)` is major for `(B, A, D, C)`. -/
 theorem majorForCube_swap {G : SimpleGraph V} {A B C D : Set V} {v : V}
     (h : MajorForCube G A B C D v) : MajorForCube G B A D C v := by
-  have hKeq := union4_comm A B C D
+  have hKeq := union4_swap A B C D
   obtain ⟨hv, hsup, hanti⟩ := h
   refine ⟨by rw [hKeq]; exact hv, ?_, ?_⟩
   · rw [hKeq]
@@ -171,7 +152,7 @@ theorem minorForCube_of_compl {G : SimpleGraph V} {A B C D : Set V} (hcube : IsC
   have hcube' : IsCube Gᶜ D C A B := isCube_compl hcube
   have h1 : MinorForCube Gᶜᶜ B A D C v := minorForCube_compl hcube' h
   rw [compl_compl] at h1
-  exact minorForCube_swap' h1
+  exact minorForCube_swap h1
 
 /-! ### No component with attachments in `A ∪ C` or `B ∪ D` -/
 

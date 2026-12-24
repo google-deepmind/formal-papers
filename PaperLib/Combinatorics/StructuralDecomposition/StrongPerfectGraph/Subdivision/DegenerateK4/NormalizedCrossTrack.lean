@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
@@ -37,18 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-- A sub-track uses only edges of the original track. -/
-private theorem trackEdges_slice_subset (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) :
-    trackEdges ((R.drop i).take (j - i + 1)) ⊆ trackEdges R := by
-  rintro e ⟨k, hk, rfl⟩
-  have hlen := length_slice R hij hj
-  have hk' : k < ((R.drop i).take (j - i + 1)).length := by omega
-  refine ⟨i + k, by omega, ?_⟩
-  rw [getElem_slice R hk',
-    getElem_slice R hk,
-    getElem_eq_of_index_eq R (by omega : i + (k + 1) = i + k + 1)
-      (by omega : i + (k + 1) < R.length) (by omega : i + k + 1 < R.length)]
 
 /-- Let `R` be a track from a vertex of `P` to a vertex of `Q`, where `P` and `Q` are disjoint. Then
 there is a track with ends `P[i]` and `Q[j]`, with at least two vertices and interior disjoint from

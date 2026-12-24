@@ -75,10 +75,6 @@ structure EightVertexConfig (G : SimpleGraph V) (b₁ b₁' a₁ a₁' a₂ a₂
   na₁'a₂ : ¬ G.Adj a₁' a₂
   na₁'a₂' : ¬ G.Adj a₁' a₂'
 
-private theorem ne_of_adj_not_adj {G : SimpleGraph V} {x y z : V}
-    (hx : G.Adj x z) (hy : ¬ G.Adj y z) : x ≠ y := by
-  rintro rfl; exact hy hx
-
 /-- The eight vertices of an `EightVertexConfig` are pairwise distinct. This holds for both
 matchings. -/
 theorem eightVertexConfig_ne {G : SimpleGraph V} {b₁ b₁' a₁ a₁' a₂ a₂' b₂ b₂' : V}
@@ -93,30 +89,30 @@ theorem eightVertexConfig_ne {G : SimpleGraph V} {b₁ b₁' a₁ a₁' a₂ a�
   have e2 : b₁ ≠ a₁ := G.ne_of_adj h.b₁a₁
   have e3 : b₁ ≠ a₂ := G.ne_of_adj h.b₁a₂
   have e4 : b₁ ≠ b₂' := G.ne_of_adj h.b₁b₂'
-  have e5 : b₁ ≠ b₁' := ne_of_adj_not_adj h.b₁a₁ (fun hc => h.na₁b₁' hc.symm)
-  have e6 : b₁ ≠ a₁' := ne_of_adj_not_adj h.b₁b₂ (fun hc => h.nb₂a₁' hc.symm)
-  have e7 : b₁ ≠ a₂' := ne_of_adj_not_adj h.b₁a₁ (fun hc => h.na₁a₂' hc.symm)
+  have e5 : b₁ ≠ b₁' := G.ne_of_adj_of_not_adj h.b₁a₁ (fun hc => h.na₁b₁' hc.symm)
+  have e6 : b₁ ≠ a₁' := G.ne_of_adj_of_not_adj h.b₁b₂ (fun hc => h.nb₂a₁' hc.symm)
+  have e7 : b₁ ≠ a₂' := G.ne_of_adj_of_not_adj h.b₁a₁ (fun hc => h.na₁a₂' hc.symm)
   have e8 : b₂ ≠ a₁ := G.ne_of_adj h.b₂a₁
-  have e9 : b₂ ≠ a₂ := ne_of_adj_not_adj h.b₂a₁ (fun hc => h.na₁a₂ hc.symm)
-  have e10 : b₂ ≠ b₂' := ne_of_adj_not_adj h.b₂a₁ (fun hc => h.na₁b₂' hc.symm)
+  have e9 : b₂ ≠ a₂ := G.ne_of_adj_of_not_adj h.b₂a₁ (fun hc => h.na₁a₂ hc.symm)
+  have e10 : b₂ ≠ b₂' := G.ne_of_adj_of_not_adj h.b₂a₁ (fun hc => h.na₁b₂' hc.symm)
   have e11 : b₂ ≠ b₁' := (G.ne_of_adj h.b₁'b₂).symm
-  have e12 : b₂ ≠ a₁' := ne_of_adj_not_adj h.b₁b₂.symm (fun hc => h.nb₁a₁' hc.symm)
-  have e13 : b₂ ≠ a₂' := ne_of_adj_not_adj h.b₁b₂.symm (fun hc => h.nb₁a₂' hc.symm)
-  have e14 : a₁ ≠ a₂ := ne_of_adj_not_adj h.a₁a₁' (fun hc => h.na₁'a₂ hc.symm)
-  have e15 : a₁ ≠ b₂' := ne_of_adj_not_adj h.b₂a₁.symm (fun hc => h.nb₂b₂' hc.symm)
-  have e16 : a₁ ≠ b₁' := ne_of_adj_not_adj h.b₁a₁.symm (fun hc => h.nb₁b₁' hc.symm)
+  have e12 : b₂ ≠ a₁' := G.ne_of_adj_of_not_adj h.b₁b₂.symm (fun hc => h.nb₁a₁' hc.symm)
+  have e13 : b₂ ≠ a₂' := G.ne_of_adj_of_not_adj h.b₁b₂.symm (fun hc => h.nb₁a₂' hc.symm)
+  have e14 : a₁ ≠ a₂ := G.ne_of_adj_of_not_adj h.a₁a₁' (fun hc => h.na₁'a₂ hc.symm)
+  have e15 : a₁ ≠ b₂' := G.ne_of_adj_of_not_adj h.b₂a₁.symm (fun hc => h.nb₂b₂' hc.symm)
+  have e16 : a₁ ≠ b₁' := G.ne_of_adj_of_not_adj h.b₁a₁.symm (fun hc => h.nb₁b₁' hc.symm)
   have e17 : a₁ ≠ a₁' := G.ne_of_adj h.a₁a₁'
-  have e18 : a₁ ≠ a₂' := ne_of_adj_not_adj h.a₁a₁' (fun hc => h.na₁'a₂' hc.symm)
-  have e19 : a₂ ≠ b₂' := (ne_of_adj_not_adj h.b₁'b₂'.symm h.na₂b₁').symm
-  have e20 : a₂ ≠ b₁' := ne_of_adj_not_adj h.b₁a₂.symm (fun hc => h.nb₁b₁' hc.symm)
-  have e21 : a₂ ≠ a₁' := ne_of_adj_not_adj h.a₂a₂' (fun hc => h.na₁'a₂' hc)
+  have e18 : a₁ ≠ a₂' := G.ne_of_adj_of_not_adj h.a₁a₁' (fun hc => h.na₁'a₂' hc.symm)
+  have e19 : a₂ ≠ b₂' := (G.ne_of_adj_of_not_adj h.b₁'b₂'.symm h.na₂b₁').symm
+  have e20 : a₂ ≠ b₁' := G.ne_of_adj_of_not_adj h.b₁a₂.symm (fun hc => h.nb₁b₁' hc.symm)
+  have e21 : a₂ ≠ a₁' := G.ne_of_adj_of_not_adj h.a₂a₂' (fun hc => h.na₁'a₂' hc)
   have e22 : a₂ ≠ a₂' := G.ne_of_adj h.a₂a₂'
   have e23 : b₂' ≠ b₁' := (G.ne_of_adj h.b₁'b₂').symm
   have e24 : b₂' ≠ a₁' := (G.ne_of_adj h.a₁'b₂').symm
-  have e25 : b₂' ≠ a₂' := ne_of_adj_not_adj h.b₁b₂'.symm (fun hc => h.nb₁a₂' hc.symm)
+  have e25 : b₂' ≠ a₂' := G.ne_of_adj_of_not_adj h.b₁b₂'.symm (fun hc => h.nb₁a₂' hc.symm)
   have e26 : b₁' ≠ a₁' := (G.ne_of_adj h.a₁'b₁').symm
   have e27 : b₁' ≠ a₂' := (G.ne_of_adj h.a₂'b₁').symm
-  have e28 : a₁' ≠ a₂' := ne_of_adj_not_adj h.a₁a₁'.symm (fun hc => h.na₁a₂' hc.symm)
+  have e28 : a₁' ≠ a₂' := G.ne_of_adj_of_not_adj h.a₁a₁'.symm (fun hc => h.na₁a₂' hc.symm)
   exact ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17, e18,
     e19, e20, e21, e22, e23, e24, e25, e26, e27, e28⟩
 

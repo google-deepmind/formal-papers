@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePair.AuxiliaryGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleMinusVertex
@@ -44,44 +46,6 @@ section Helpers
 
 variable {V : Type*}
 
-/-- On an induced path the first end is adjacent to exactly one interior vertex, namely `r[1]`. -/
-private theorem adj_head_interior {H : SimpleGraph V} {r : List V} {a b : V}
-    (hr : IsPathFrom H r a b) (h3 : 3 ≤ r.length) {z : V} (hz : z ∈ interior r) :
-    (H.Adj a z ↔ z = (r[1]'(by omega))) := by
-  have hrl : IsPathList H r := hr.isPathList
-  have hpos : 0 < r.length := by omega
-  have h0 : (r[0]'hpos) = a := getElem_zero_of_head? hr.head?_eq hpos
-  obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hrl hz
-  constructor
-  · intro hadj
-    rw [← h0] at hadj
-    have hcc := (hr.adj_iff hpos hk).mp hadj
-    exact hr.nodup.getElem_inj_iff.mpr (by omega)
-  · intro heq
-    have hk' : k = 1 := hr.nodup.getElem_inj_iff.mp heq
-    rw [← h0]
-    exact (hr.adj_iff hpos hk).mpr (by omega)
-
-/-- On an induced path the last end is adjacent to exactly one interior vertex, namely
-`r[|r| - 2]`. -/
-private theorem adj_last_interior {H : SimpleGraph V} {r : List V} {a b : V}
-    (hr : IsPathFrom H r a b) (h3 : 3 ≤ r.length) {z : V} (hz : z ∈ interior r) :
-    (H.Adj b z ↔ z = (r[r.length - 2]'(by omega))) := by
-  have hrl : IsPathList H r := hr.isPathList
-  have hpos : 0 < r.length := by omega
-  have hlt : r.length - 1 < r.length := by omega
-  have hn : (r[r.length - 1]'hlt) = b := getElem_last_of_getLast? hr.getLast?_eq hpos
-  obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hrl hz
-  constructor
-  · intro hadj
-    rw [← hn] at hadj
-    have hcc := (hr.adj_iff hlt hk).mp hadj
-    exact hr.nodup.getElem_inj_iff.mpr (by omega)
-  · intro heq
-    have hk' : k = r.length - 2 := hr.nodup.getElem_inj_iff.mp heq
-    rw [← hn]
-    exact (hr.adj_iff hlt hk).mpr (by omega)
-
 /-- The hole is `Q ++ (R*)ᵣₑᵥ`, so its length is exactly `pathLength Q + pathLength R`; the only
 input beyond disjointness is that the two interiors are `G`-complete to each other (which in
 `Gᶜ` means anticomplete). -/
@@ -113,7 +77,7 @@ private theorem glue_antihole {G : SimpleGraph V} {Q R : List V} {u v : V}
     intro x hx z hz'
     have hz : z ∈ interior R := List.mem_reverse.mp hz'
     by_cases hxu : x = u
-    · rw [hxu, adj_head_interior hR' hR3 hz]
+    · rw [hxu, adj_head_interior_iff hR' hR3 hz]
       constructor
       · intro h
         exact Or.inr ⟨rfl, h⟩
@@ -121,7 +85,7 @@ private theorem glue_antihole {G : SimpleGraph V} {Q R : List V} {u v : V}
         · exact absurd hc hne
         · exact hc
     · by_cases hxv : x = v
-      · rw [hxv, adj_last_interior hR' hR3 hz]
+      · rw [hxv, adj_last_interior_iff hR' hR3 hz]
         constructor
         · intro h
           exact Or.inl ⟨rfl, h⟩
@@ -196,21 +160,6 @@ private theorem exists_inl {x : V ⊕ Unit} (h : x ≠ (Sum.inr () : V ⊕ Unit)
   rcases x with a | t
   · exact ⟨a, rfl⟩
   · cases t; exact absurd rfl h
-
-/-- An antipath between two adjacent vertices has at least three vertices. -/
-private theorem three_le_length_of_antipath_adj {G : SimpleGraph V} {R : List V} {u v : V}
-    (hR : IsAntipathFrom G R u v) (hadjuv : G.Adj u v) : 3 ≤ R.length := by
-  have hRpos : 0 < R.length := path_length_pos hR.isPathList
-  rcases (by omega : R.length = 1 ∨ R.length = 2 ∨ 3 ≤ R.length) with h1 | h2 | h3
-  · exfalso
-    obtain ⟨z, rfl⟩ := List.length_eq_one_iff.mp h1
-    have e1 : z = u := by simpa only [List.head?_cons, Option.some.injEq] using hR.head?_eq
-    have e2 : z = v := by
-      simpa only [List.getLast?_singleton, Option.some.injEq] using hR.getLast?_eq
-    exact hadjuv.ne (e1.symm.trans e2)
-  · exfalso
-    exact (isPathFrom_ends_adj_of_length_one hR (by rw [pathLength.eq_1]; omega)).2 hadjuv
-  · exact h3
 
 /-- From an odd antihole in the auxiliary graph `completePairAuxGraph G p X pn`, extracts two
 adjacent vertices `u, v ∈ p \ {pn}` outside `X` and an odd antipath `Q` in `G` between them with
@@ -376,7 +325,7 @@ theorem false_of_odd_antihole_auxGraph {V : Type*}
     by_contra hcon; push Not at hcon; exact hne ((hYuniq w hw).mp hcon)
   obtain ⟨R, hR, hRint⟩ := exists_antipath_interior_in hYa
     (hpY u hup) (hpY v hvp) (hnbrY u hup hupn) (hnbrY v hvp hvpn)
-  have hR3 : 3 ≤ R.length := three_le_length_of_antipath_adj hR hadjuv
+  have hR3 : 3 ≤ R.length := three_le_length_of_antipath hR hadjuv
   have hRodd : Odd (pathLength R) := by
     have hdisjQR : ∀ x ∈ Q, x ∉ interior R := fun x hx hc =>
       (hQmemW x hx).elim (fun h => hpY x h (hRint x hc)) (fun h => hXnY x h (hRint x hc))
@@ -403,7 +352,7 @@ theorem false_of_odd_antihole_auxGraph {V : Type*}
     by_contra hcon; push Not at hcon; exact hne ((hXuniq w hw).mp hcon)
   obtain ⟨S, hS, hSint⟩ := exists_antipath_interior_in hXa
     (hpX u hup) (hpX v hvp) (hnbrX u hup hup₁) (hnbrX v hvp hvp₁)
-  have hS3 : 3 ≤ S.length := three_le_length_of_antipath_adj hS hadjuv
+  have hS3 : 3 ≤ S.length := three_le_length_of_antipath hS hadjuv
   have hSodd : Odd (pathLength S) := by
     have hdisjSR : ∀ x ∈ S, x ∉ interior R := fun x hx hc => by
       by_cases h1 : x = u

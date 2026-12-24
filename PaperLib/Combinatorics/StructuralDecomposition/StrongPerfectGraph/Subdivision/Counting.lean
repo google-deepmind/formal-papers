@@ -102,6 +102,16 @@ theorem isTrackFrom_pair {W : Type*} {H : SimpleGraph W} {a b : W} (hab : H.Adj 
   obtain rfl : k = 0 := by omega
   exact hab
 
+/-- Two edges with a common vertex and distinct other ends form a track. -/
+theorem isTrackFrom_triple {A : Type*} {G : SimpleGraph A} {a b c : A} (h1 : G.Adj a b)
+    (h2 : G.Adj b c) (hac : a ≠ c) : IsTrackFrom G [a, b, c] a c := by
+  refine ⟨⟨by simp, by simp [h1.ne, h2.ne, hac], ?_⟩, by simp, by simp⟩
+  intro i hi
+  simp only [List.length_cons, List.length_nil] at hi
+  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+  · simpa using h1
+  · simpa using h2
+
 /-- If neither end of an edge of a track is an internal vertex of that track, then the track
 has exactly two vertices. -/
 theorem track_edge_len_two {W : Type*} (q : List W) (i : ℕ) (hi : i + 1 < q.length)
@@ -502,38 +512,6 @@ theorem branchVertices_subset_range {U W : Type*} {J : SimpleGraph U} {H : Simpl
   exact absurd (h3.trans hcard) (by norm_num)
 
 /-! ### Self-subdivisions and `k`-connectivity under isomorphism -/
-
-/-- Every graph is a subdivision of itself (no edge subdivided). -/
-theorem isSubdivision_self {U : Type*} (J : SimpleGraph U) : IsSubdivision J J := by
-  refine ⟨id, fun u v => [u, v], Function.injective_id, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro u v huv
-    refine ⟨⟨by simp, by simp [huv.ne], ?_⟩, by simp, by simp⟩
-    intro i hi
-    have hi2 : i + 1 < ([u, v] : List U).length := hi
-    simp only [List.length_cons, List.length_nil] at hi2
-    obtain rfl : i = 0 := by omega
-    simpa using huv
-  · intro u v _
-    simp [pathLength]
-  · intro u v _
-    simp
-  · intro u v u' v' _ _ _ w hw
-    simp [interior] at hw
-  · intro u v _ w hw
-    simp [interior] at hw
-  · intro w
-    exact Or.inl ⟨w, rfl⟩
-  · ext e
-    simp only [Set.mem_iUnion]
-    constructor
-    · intro he
-      induction e using Sym2.ind with
-      | _ a b => exact ⟨a, b, (SimpleGraph.mem_edgeSet _).mp he, 0, by simp, rfl⟩
-    · rintro ⟨a, b, hab, i, hi, rfl⟩
-      have hi2 : i + 1 < ([a, b] : List U).length := hi
-      simp only [List.length_cons, List.length_nil] at hi2
-      obtain rfl : i = 0 := by omega
-      exact (SimpleGraph.mem_edgeSet _).mpr hab
 
 /-- `k`-connectivity transports along an isomorphism. -/
 theorem isKConnected_of_iso {α β : Type*} {A : SimpleGraph α}

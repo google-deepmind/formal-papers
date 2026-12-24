@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.OptimalTrajectoryData
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightEndComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.StarEnds
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -41,30 +41,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-private theorem pathList_three {G : SimpleGraph V} {a b c : V}
-    (hab : G.Adj a b) (hbc : G.Adj b c) (hacne : a ≠ c)
-    (hac : ¬ G.Adj a c) :
-    IsPathList G [a, b, c] := by
-  have habne : a ≠ b := hab.ne
-  have hbcne : b ≠ c := hbc.ne
-  refine ⟨by simp, by simp [habne, hbcne, hacne], ?_⟩
-  have key : ∀ i j : ℕ, i < 3 → j < 3 →
-      ∀ (hi : i < [a, b, c].length) (hj : j < [a, b, c].length),
-      (G.Adj ([a, b, c][i]'hi) ([a, b, c][j]'hj) ↔
-        (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi3 hj3
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by decide)
-      | exact iff_of_true hab (by decide)
-      | exact iff_of_true hab.symm (by decide)
-      | exact iff_of_true hbc (by decide)
-      | exact iff_of_true hbc.symm (by decide)
-      | exact iff_of_false hac (by decide)
-      | exact iff_of_false (fun h => hac h.symm) (by decide)
-  exact fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj
 
 /-- The last vertex of the trajectory is a right star when `b₀` is complete to the tail. -/
 private theorem last_isRightStar_of_complete_tail [Finite V]
@@ -180,7 +156,7 @@ private theorem left_end_adj_of_last_rightStar
     (G.compl_adj b₀ a₀).mpr ⟨ha₀b₀_ne.symm, fun h => ha₀b₀_non h.symm⟩
   have ha_a₀c_non : ¬ Gᶜ.Adj a a₀ := fun hc => ((G.compl_adj a a₀).mp hc).2 ha₀a.symm
   have hsmall : IsPathFrom Gᶜ [a, b₀, a₀] a a₀ :=
-    ⟨pathList_three ha_b₀c hb₀_a₀c ha₀a.ne' ha_a₀c_non, rfl, rfl⟩
+    ⟨isPathList_three ha_b₀c hb₀_a₀c ha_a₀c_non ha₀a.ne', rfl, rfl⟩
   have hdisj : ∀ z ∈ d.r :: d.w, z ∉ [a, b₀, a₀] := by
     intro z hz
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]

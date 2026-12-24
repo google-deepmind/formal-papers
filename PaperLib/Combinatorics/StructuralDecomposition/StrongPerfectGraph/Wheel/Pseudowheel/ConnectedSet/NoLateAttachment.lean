@@ -10,10 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.MinimalCounterexample
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.FrameCases
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Construction
@@ -43,14 +44,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 
-/-- If `P` has at least two vertices and its tail begins with `q₂`, then `P[1] = q₂`. -/
-private theorem second_eq_of_tail_head? {W : Type*} {P : List W} {q₂ : W} (h1lt : 1 < P.length)
-    (hq₂h : P.tail.head? = some q₂) : P[1]'h1lt = q₂ := by
-  have h := hq₂h
-  rw [List.head?_eq_getElem?,
-    List.getElem?_eq_getElem (show 0 < P.tail.length by rw [List.length_tail]; omega)] at h
-  simpa using h
-
 /-- The tail of a path `Q` of length at least three is a path from `Q[1]` to `Q[Q.length - 1]`. -/
 private theorem tail_isPathFrom {G : SimpleGraph V} {Q : List V} (hQl : IsPathList G Q)
     (hQlen3 : 3 ≤ Q.length) :
@@ -59,20 +52,6 @@ private theorem tail_isPathFrom {G : SimpleGraph V} {Q : List V} (hQl : IsPathLi
     tail_head?_getElem (by omega), ?_⟩
   rw [List.getLast?_tail, ite_eq_right (by omega), List.getLast?_eq_getElem?,
     List.getElem?_eq_getElem (show Q.length - 1 < Q.length by omega)]
-
-/-- Membership in `Q.tail` corresponds to indices `m ≥ 1` of `Q`. -/
-private theorem mem_tail_iff {W : Type*} {Q : List W} (x : W) :
-    x ∈ Q.tail ↔ ∃ (m : ℕ) (hm : m < Q.length), 1 ≤ m ∧ Q[m]'hm = x := by
-  constructor
-  · intro hx
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
-    have hm : i + 1 < Q.length := by simp only [List.length_tail] at hi; omega
-    exact ⟨i + 1, hm, by omega, by simp⟩
-  · rintro ⟨m, hm, hm1, rfl⟩
-    have hi : m - 1 < Q.tail.length := by rw [List.length_tail]; omega
-    have he : Q.tail[m - 1]'hi = Q[m]'hm := by
-      simp only [List.getElem_tail]; exact getElem_eq_of_index_eq Q (by omega) (by omega) hm
-    rw [← he]; exact List.getElem_mem hi
 
 /-- When `Q.drop 2` has no attachments before `b`, the prefix `P[0..α]` glued to `Q.tail` is an
 induced path from `P[0]` to `Q[Q.length - 1]`. -/
@@ -99,7 +78,7 @@ private theorem left_tail_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F 
     exact hFP _ ((htailF _).mp hxt) (List.getElem_mem hi)
   · intro x hx y hy
     obtain ⟨i, hi, hiα, rfl⟩ := (hmemL x).mp hx
-    obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff y).mp hy
+    obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff_exists_getElem).mp hy
     constructor
     · intro hadj
       by_cases hmlast : m = Q.length - 1
@@ -284,7 +263,8 @@ private theorem last_nonempty_hole_absurd [Finite V] {G : SimpleGraph V} (hBerge
     (hγfk : G.Adj (P[γ]'hγlt) (Q[Q.length - 1]'(by omega)))
     (hYloc : ∀ (j : ℕ) (hj : j < P.length),
       VertexComplete G (P[j]'hj) Y → j = 0 ∨ (β ≤ j ∧ j ≤ γ))
-    (hoddP : Odd (yEdges G Y P).ncard) (h3P : 3 ≤ (yEdges G Y P).ncard) : False := by
+    (hoddP : Odd (listCompleteEdges G Y P).ncard) (h3P : 3 ≤ (listCompleteEdges G Y P).ncard) :
+        False := by
   have hnd : P.Nodup := hP.nodup
   have hf1F₁ : Q[1]'(by omega) ∈ {z : V | z ∈ interior Q} :=
     getElem_mem_interior hQl (by omega) (by omega) (by omega)
@@ -302,7 +282,7 @@ private theorem last_nonempty_hole_absurd [Finite V] {G : SimpleGraph V} (hBerge
       obtain ⟨j, hj, -, -, rfl⟩ := (hmemS x).mp hxs
       exact hFP _ ((htailF _).mp hx) (List.getElem_mem hj)
     · intro x hx y hy
-      obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff x).mp hx
+      obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff_exists_getElem).mp hx
       obtain ⟨j, hj, hβj, hjγ, rfl⟩ := (hmemS y).mp hy
       constructor
       · intro hadj
@@ -335,7 +315,7 @@ private theorem last_nonempty_hole_absurd [Finite V] {G : SimpleGraph V} (hBerge
     · exact fun h => hFXY _ ((htailF _).mp hw) (Set.mem_union_right _ h)
     · obtain ⟨j, hj, -, -, rfl⟩ := (hmemS w).mp hw
       exact hPY _ (List.getElem_mem hj)
-  have hyeq : yEdges G Y (Q.tail ++ S.reverse) = yEdges G Y P := by
+  have hyeq : listCompleteEdges G Y (Q.tail ++ S.reverse) = listCompleteEdges G Y P := by
     have hto : ∀ w ∈ Q.tail ++ S.reverse, VertexComplete G w Y → w ∈ P := fun w hw hwY => by
       rcases List.mem_append.mp hw with hw | hw
       · exact absurd hwY (hFY _ ((htailF _).mp hw))
@@ -378,7 +358,7 @@ private theorem last_nonempty_endpoints {G : SimpleGraph V} {Y F : Set V} {P Q :
       P[j]'hj ∉ attachments G {z : V | z ∈ Q.drop 2} {z : V | z ∈ P})
     (hYloc : ∀ (j : ℕ) (hj : j < P.length),
       VertexComplete G (P[j]'hj) Y → j = 0 ∨ (β ≤ j ∧ j ≤ γ))
-    (h3P : 3 ≤ (yEdges G Y P).ncard) :
+    (h3P : 3 ≤ (listCompleteEdges G Y P).ncard) :
     β < γ ∧ G.Adj (P[β]'hβlt) (Q[1]'(by omega)) ∧
       G.Adj (P[γ]'hγlt) (Q[Q.length - 1]'(by omega)) := by
   have hF₂sub : ∀ z : V, z ∈ Q.drop 2 → z ∈ F := fun z hz => by
@@ -390,7 +370,7 @@ private theorem last_nonempty_endpoints {G : SimpleGraph V} {Y F : Set V} {P Q :
   have hβγ : β < γ := by
     rcases eq_or_lt_of_le hβγle with heq | hlt
     · exfalso
-      have hempty : yEdges G Y P = ∅ := by
+      have hempty : listCompleteEdges G Y P = ∅ := by
         ext e; simp only [Set.mem_empty_iff_false, iff_false]
         rintro ⟨u, hu, v, hv, rfl, huv, huY, hvY⟩
         obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hu
@@ -484,8 +464,8 @@ private theorem last_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
         by_contra hn; exact hpₙY (hpn ▸ (getElem_eq_of_index_eq P (by omega) hj hnlt ▸ hjY))
       exact fr.not_vertexComplete_of_a₂_lt_of_lt_b₂ j hj (by omega) (by omega) hjY
   have hoddE := odd_completeEdges_of_pseudowheel G hG X Y P hopt.1
-  have hoddP : Odd (yEdges G Y P).ncard := hoddE.1.1
-  have h3P : 3 ≤ (yEdges G Y P).ncard := hoddE.1.2
+  have hoddP : Odd (listCompleteEdges G Y P).ncard := hoddE.1.1
+  have h3P : 3 ≤ (listCompleteEdges G Y P).ncard := hoddE.1.2
   obtain ⟨hβγ, hβf1, hγfk⟩ := last_nonempty_endpoints hP fr.isPathList fr.three_le_length
     fr.mem_tail_iff fr.mem_F_iff fr.β_lt_length hγlt (by have := fr.β_le_b; omega) h1lt
     (hp1 ▸ hq₂Y) fr.getElem_β_mem_attachments hγatt fr.α_le_and_le_β_of_mem_attachments hγmin
@@ -518,7 +498,7 @@ private theorem suffix_glued_path_isPathFrom {G : SimpleGraph V} {P Q : List V} 
     obtain ⟨j, hj, -, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hxp
     exact hFP _ ((htailF _).mp (List.mem_reverse.mp hx)) (List.getElem_mem hj)
   · intro x hx y hy
-    obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff x).mp (List.mem_reverse.mp hx)
+    obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff_exists_getElem).mp (List.mem_reverse.mp hx)
     obtain ⟨j, hj, hβj, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hy
     constructor
     · intro hadj
@@ -535,7 +515,7 @@ private theorem suffix_glued_path_isPathFrom {G : SimpleGraph V} {P Q : List V} 
       subst hmEq; subst hjEq; exact hβf1.symm
 
 /-- On `R = Q.tail.reverse ++ P.drop β`, vertices avoid `X ∪ Y`, only the ends are `X`-complete,
-and `yEdges G Y R = yEdges G Y (P.drop β)`. -/
+and `R` and `P.drop β` have the same `Y`-complete edges. -/
 private theorem suffix_glued_path_complete_props {G : SimpleGraph V} {X Y F : Set V}
     {P Q : List V} {p₁ pₙ : V} {β : ℕ}
     (hP : IsPathList G P) (hPXY : ∀ v ∈ P, v ∉ X ∧ v ∉ Y)
@@ -550,7 +530,7 @@ private theorem suffix_glued_path_complete_props {G : SimpleGraph V} {X Y F : Se
     let R : List V := Q.tail.reverse ++ P.drop β
     (∀ w ∈ R, w ∉ X ∪ Y) ∧
     (∀ w ∈ R, VertexComplete G w X ↔ (w = Q[Q.length - 1]'(by omega) ∨ w = pₙ)) ∧
-    yEdges G Y R = yEdges G Y (P.drop β) := by
+    listCompleteEdges G Y R = listCompleteEdges G Y (P.drop β) := by
   intro R
   have hnd : P.Nodup := hP.nodup
   have h0lt : 0 < P.length := by omega
@@ -601,7 +581,7 @@ private theorem suffix_path_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
     (fr : AttachmentFrame G X Y P F a b halen)
     (hNoF₂ : ∀ (j : ℕ) (hj : j < P.length), fr.β ≤ j →
       P[j]'hj ∉ attachments G {z : V | z ∈ fr.Q.drop 2} {z : V | z ∈ P})
-    (hoddSuffix : Odd (yEdges G Y (P.drop fr.β)).ncard) : False := by
+    (hoddSuffix : Odd (listCompleteEdges G Y (P.drop fr.β)).ncard) : False := by
   classical
   let Q : List V := fr.Q
   let β : ℕ := fr.β
@@ -617,7 +597,7 @@ private theorem suffix_path_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
   have hNoF₂' : ∀ (j : ℕ) (hj : j < P.length), β ≤ j →
       P[j]'hj ∉ attachments G {z : V | z ∈ Q.drop 2} {z : V | z ∈ P} := by
     simpa [Q, β] using hNoF₂
-  have hoddSuffix' : Odd (yEdges G Y (P.drop β)).ncard := by simpa [β] using hoddSuffix
+  have hoddSuffix' : Odd (listCompleteEdges G Y (P.drop β)).ncard := by simpa [β] using hoddSuffix
   have htailF : ∀ z : V, z ∈ Q.tail ↔ z ∈ F := by simpa [Q] using fr.mem_tail_iff
   have hFmem : ∀ z : V, z ∈ F ↔ ∃ (i : ℕ) (hi : i < Q.length), 1 ≤ i ∧ Q[i]'hi = z := by
     simpa [Q] using fr.mem_F_iff
@@ -650,8 +630,8 @@ private theorem suffix_path_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
     suffix_glued_path_isPathFrom hP hlast hQl hQlen3 htailF hFP hβlt hβf1 hW₁range hNoF₂'
   obtain ⟨hRXY, hRX, hyeq⟩ := suffix_glued_path_complete_props hP hPXY hhead hlast hXuniq
     hQlen3 htailF hFP hFXY hFY hfkF' fr.vertexComplete_last fr.eq_last_of_vertexComplete hβpos hβlt
-  have hoddR : Odd (yEdges G Y R).ncard := hyeq ▸ hoddSuffix'
-  have hne : (yEdges G Y (P.drop β)).Nonempty :=
+  have hoddR : Odd (listCompleteEdges G Y R).ncard := hyeq ▸ hoddSuffix'
+  have hne : (listCompleteEdges G Y (P.drop β)).Nonempty :=
     Set.nonempty_of_ncard_ne_zero (by rw [Nat.odd_iff] at hoddSuffix'; omega)
   obtain ⟨_, u, hu, v, hv, rfl, huv, huY, hvY⟩ := hne
   obtain ⟨i, hi, hβi, hiu⟩ := mem_drop_iff_exists_le_getElem.mp hu
@@ -675,7 +655,7 @@ private theorem suffix_path_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) 
     · exact hFY _ hfkF' hwY
     · exact hpₙY hwY
   rw [hendempty, Set.ncard_empty] at hpar
-  have hmod0 : (yEdges G Y R).ncard % 2 = 0 := hpar
+  have hmod0 : (listCompleteEdges G Y R).ncard % 2 = 0 := hpar
   rw [Nat.odd_iff] at hoddR; omega
 
 /-- When `Q.drop 2` attaches only at `P[0]` and `2 ≤ α`, gluing `P.take (α + 1)` to `Q.tail` yields
@@ -710,7 +690,7 @@ private theorem zero_nonempty_prefix_hole {G : SimpleGraph V} {X Y : Set V} {P Q
       exact hFP _ ((htailF _).mp hzQ) (List.getElem_mem hj)
     · intro z hzP w hzQ
       obtain ⟨j, hj, hjα, rfl⟩ := (hmemPrefix z).mp hzP
-      obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff w).mp hzQ
+      obtain ⟨m, hm, hm1, rfl⟩ := (mem_tail_iff_exists_getElem).mp hzQ
       constructor
       · intro hadj
         rcases eq_or_lt_of_le hm1 with rfl | hm2
@@ -764,7 +744,7 @@ private theorem zero_nonempty_left_even [Finite V] {G : SimpleGraph V} (hBerge :
     have hmemPrefix : ∀ z : V, z ∈ P.take (α + 1) ↔
         ∃ (j : ℕ) (hj : j < P.length), j ≤ α ∧ P[j]'hj = z := fun z => by
       simpa using mem_slice_iff P (i := 0) (j := α) (Nat.zero_le α) hαlt (x := z)
-    have hyeq : yEdges G Y C = yEdges G Y (P.take (α + 1)) := by
+    have hyeq : listCompleteEdges G Y C = listCompleteEdges G Y (P.take (α + 1)) := by
       ext e
       constructor
       · rintro ⟨u, hu, v, hv, rfl, huv, huY, hvY⟩
@@ -835,9 +815,9 @@ private theorem odd_yEdges_drop_of_gap {G : SimpleGraph V} {Y : Set V} {P : List
     (hP : IsPathList G P) (hαlt : α < P.length) (hβlt : β < P.length) (hαβ : α ≤ β)
     (hαβnoY : ∀ (j : ℕ) (hj : j < P.length), α < j → j < β → ¬ VertexComplete G (P[j]'hj) Y)
     (hnoEdge : ¬ (β = α + 1 ∧ VertexComplete G (P[α]'hαlt) Y ∧ VertexComplete G (P[β]'hβlt) Y))
-    (hoddP : Odd (yEdges G Y P).ncard)
+    (hoddP : Odd (listCompleteEdges G Y P).ncard)
     (hleftEven : Even {k | k ∈ completeEdgeIndices G Y P ∧ k < α}.ncard) :
-    Odd (yEdges G Y (P.drop β)).ncard := by
+    Odd (listCompleteEdges G Y (P.drop β)).ncard := by
   set E := completeEdgeIndices G Y P
   set Eleft : Set ℕ := {k | k ∈ E ∧ k < α}
   set Eright : Set ℕ := {k | k ∈ E ∧ β ≤ k}
@@ -930,7 +910,7 @@ private theorem zero_nonempty_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G
       VertexComplete G (P[fr.α]'fr.α_lt_length) Y ∧ VertexComplete G (P[fr.β]'fr.β_lt_length) Y
   · exact false_of_zero_exception G hG X Y P p₁ pₙ hopt hhead hlast F hmin a b halen hblen
       hbY fr hzero hW₂ex hException.2.1 hException.2.2 hException.1
-  have hoddSuffix : Odd (yEdges G Y (P.drop fr.β)).ncard :=
+  have hoddSuffix : Odd (listCompleteEdges G Y (P.drop fr.β)).ncard :=
     odd_yEdges_drop_of_gap hP fr.α_lt_length fr.β_lt_length (le_trans fr.α_le_a fr.a_le_β)
       fr.not_vertexComplete_of_α_lt_of_lt_β hException
       (odd_completeEdges_of_pseudowheel G hG X Y P hopt.1).1.1 hleftEven
@@ -976,7 +956,7 @@ private theorem empty_F₂_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
     rcases le_or_gt j α with hjα | hαj
     · exact hleftY' j hj (by omega) hjα hjY
     · exact hαβnoY j hj hαj (by omega) hjY
-  have hyeq : yEdges G Y P = yEdges G Y (P.drop β) := by
+  have hyeq : listCompleteEdges G Y P = listCompleteEdges G Y (P.drop β) := by
     have hinto : ∀ (i : ℕ) (hi : i < P.length), VertexComplete G (P[i]'hi) Y →
         ∀ (j : ℕ) (hj : j < P.length), G.Adj (P[i]'hi) (P[j]'hj) →
           VertexComplete G (P[j]'hj) Y → P[i]'hi ∈ P.drop β := by
@@ -996,7 +976,7 @@ private theorem empty_F₂_contra [Finite V] (G : SimpleGraph V) (hG : InF7 G) (
         rfl, huv, huY, hvY⟩
     · rintro ⟨u, hu, v, hv, rfl, huv, huY, hvY⟩
       exact ⟨u, List.mem_of_mem_drop hu, v, List.mem_of_mem_drop hv, rfl, huv, huY, hvY⟩
-  have hoddSuffix : Odd (yEdges G Y (P.drop β)).ncard :=
+  have hoddSuffix : Odd (listCompleteEdges G Y (P.drop β)).ncard :=
     hyeq ▸ (odd_completeEdges_of_pseudowheel G hG X Y P hopt.1).1.1
   exact suffix_path_contra G hG X Y P p₁ pₙ hopt hhead hlast F hmin a b halen ha0 fr
     (fun j hj _ hatt => hW₂none ⟨j, hj, hatt⟩) (by simpa [β] using hoddSuffix)

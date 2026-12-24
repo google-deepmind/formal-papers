@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -39,23 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {U W : Type*}
-
-/-- A vertex lying on two different edges of a track is an internal vertex of it. -/
-private theorem mem_interior_of_two_edges {t : List W} (hnd : t.Nodup) {e f : Sym2 W}
-    (he : e ∈ trackEdges t) (hf : f ∈ trackEdges t) (hef : e ≠ f) {w : W}
-    (hwe : w ∈ e) (hwf : w ∈ f) : w ∈ interior t := by
-  obtain ⟨i, hi, rfl⟩ := he
-  obtain ⟨j, hj, rfl⟩ := hf
-  have hij : i ≠ j := by rintro rfl; exact hef rfl
-  rw [mem_interior_iff_exists_getElem_succ]
-  rcases Sym2.mem_iff.mp hwe with h1 | h1 <;> rcases Sym2.mem_iff.mp hwf with h2 | h2
-  · exact absurd (hnd.getElem_inj_iff.mp (h1.symm.trans h2)) hij
-  · have hidx : i = j + 1 := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
-    exact ⟨j, by omega, h2.symm⟩
-  · have hidx : i + 1 = j := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
-    exact ⟨i, by omega, h1.symm⟩
-  · have hidx : i + 1 = j + 1 := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
-    exact absurd (by omega : i = j) hij
 
 /-- Two tracks with the same edges have the same internal vertices. -/
 private theorem interior_subset_of_trackEdges_eq {t t' : List W} (hnd : t.Nodup)

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
@@ -36,9 +37,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-- A two-vertex track has empty interior. -/
-private theorem interior_pair (a b : W) : interior [a, b] = [] := rfl
 
 /-- Let `P` and `Q` be disjoint tracks with at least three vertices, with edges from the first
 vertex of `P` to the last of `Q`, from the last of `P` to the first of `Q`, and between their last

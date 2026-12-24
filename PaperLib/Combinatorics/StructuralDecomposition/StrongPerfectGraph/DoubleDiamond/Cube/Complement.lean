@@ -58,7 +58,7 @@ private theorem isSquare_swap {A B : Set V} {a₁ b₁ b₂ a₂ : V} (h : IsSqu
   simpa using h2
 
 /-- Square-connectivity is symmetric in its two sides. -/
-private theorem squareConnected_symm {A B : Set V} (h : SquareConnected G A B) :
+theorem squareConnected_symm {A B : Set V} (h : SquareConnected G A B) :
     SquareConnected G B A := by
   obtain ⟨⟨hA, hB⟩, h1, h2⟩ := h
   refine ⟨⟨hB, hA⟩, ?_, ?_⟩

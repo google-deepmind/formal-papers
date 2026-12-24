@@ -11,9 +11,9 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteExtraEdges
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.LeapPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -250,44 +250,6 @@ theorem leap_hung_track_edges
       have hil := (track_edge_injective hB.nodup hi
         (show B.length - 2 + 1 < B.length by omega)).mp h
       exact Or.inr (Or.inl (by omega))
-
-/-- The path between the two vertices of a leap, with the old path's interior as its interior. -/
-private theorem leap_inner_path
-    {V : Type*} {G : SimpleGraph V} {T : Set V}
-    {P : List V} {p₀ pₙ u v : V}
-    (hP : IsPathFrom G P p₀ pₙ) (hP5 : 5 ≤ pathLength P)
-    (hPT : ∀ z ∈ P, z ∉ T) (huT : u ∈ T) (hvT : v ∈ T)
-    (hleap : IsLeapForPath G P u v) :
-    IsPathFrom G (u :: (interior P ++ [v])) u v ∧
-      pathLength (u :: (interior P ++ [v])) = pathLength P := by
-  obtain ⟨-, -, huv, hnuv, huadj, hvadj⟩ := hleap
-  have hP6 : 6 ≤ P.length := by rw [pathLength.eq_1] at hP5; omega
-  have hIP : IsPathFrom G (interior P) (P[1]'(by omega))
-      (P[P.length - 2]'(by omega)) := isPathFrom_interior hP.isPathList (by omega)
-  have huFirst : G.Adj u (P[1]'(by omega)) :=
-    (huadj 1 (by omega)).mpr (Or.inr (Or.inl rfl))
-  have hvLast : G.Adj v (P[P.length - 2]'(by omega)) :=
-    (hvadj (P.length - 2) (by omega)).mpr (Or.inr (Or.inl rfl))
-  have huNot : u ∉ interior P := fun hm => hPT u (interior_subset hm) huT
-  have hvNot : v ∉ interior P := fun hm => hPT v (interior_subset hm) hvT
-  have huOther : ∀ z ∈ interior P, z ≠ P[1]'(by omega) → ¬ G.Adj u z := by
-    intro z hz hzne hadj
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hP.isPathList hz
-    have hkne : k ≠ 1 := fun he => hzne (hP.nodup.getElem_inj_iff.mpr he)
-    rcases (huadj k hk).mp hadj with h | h | h <;> omega
-  have hvOther : ∀ z ∈ interior P, z ≠ P[P.length - 2]'(by omega) →
-      ¬ G.Adj v z := by
-    intro z hz hzne hadj
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hP.isPathList hz
-    have hkne : k ≠ P.length - 2 :=
-      fun he => hzne (hP.nodup.getElem_inj_iff.mpr he)
-    rcases (hvadj k hk).mp hadj with h | h | h <;> omega
-  have hQ := isPathFrom_cons_concat hIP huFirst hvLast hnuv huv
-    huNot hvNot huOther hvOther
-  refine ⟨hQ, ?_⟩
-  rw [pathLength_cons_append_singleton, length_interior,
-    pathLength.eq_1]
-  omega
 
 /-- An odd induced path cannot be closed through one further vertex in a Berge graph. -/
 private theorem no_common_closer
@@ -560,16 +522,6 @@ theorem second_hung_track_edges
     exact second_hung_track_edges_short phi hB hB2 T hTdef hT alpha beta hab haK hbK haLast
       hNoCommon hPL hInt hQ hodd hQint
 
-/-- Both ends of an edge of a track occur on the track's vertex list. -/
-private theorem vertices_mem_of_track_edge
-    {W : Type*} {B : List W} {e : Sym2 W} (he : e ∈ trackEdges B) :
-    ∀ z ∈ e, z ∈ B := by
-  obtain ⟨i, hi, rfl⟩ := he
-  intro z hz
-  rcases Sym2.mem_iff.mp hz with h | h
-  · exact h ▸ List.getElem_mem _
-  · exact h ▸ List.getElem_mem _
-
 /-- Vertex-disjoint tracks have distinct edges. -/
 private theorem disjoint_track_edge_ne
     {W : Type*} {B C : List W} (hdisj : ∀ z ∈ B, z ∉ C)
@@ -578,7 +530,7 @@ private theorem disjoint_track_edge_ne
   obtain ⟨i, hi, rfl⟩ := he
   have hzB : B[i]'(by omega) ∈ B := List.getElem_mem _
   have hze : B[i]'(by omega) ∈ s(B[i]'(by omega), B[i + 1]'hi) := by simp
-  exact hdisj _ hzB (vertices_mem_of_track_edge (hef ▸ hf) _ hze)
+  exact hdisj _ hzB (ends_mem_of_mem_trackEdges (hef ▸ hf) hze)
 
 /-- Images of edges on two vertex-disjoint tracks are nonadjacent in the appearing line graph. -/
 private theorem disjoint_track_images_nonadj
@@ -592,8 +544,8 @@ private theorem disjoint_track_images_nonadj
   have hline : H.lineGraph.Adj ⟨e, he⟩ ⟨f, hf⟩ := phi.map_rel_iff.mp hadj
   rw [SimpleGraph.lineGraph_adj_iff_exists] at hline
   obtain ⟨-, z, hze, hzf⟩ := hline
-  exact hdisj z (vertices_mem_of_track_edge heB z hze)
-    (vertices_mem_of_track_edge hfC z hzf)
+  exact hdisj z (ends_mem_of_mem_trackEdges heB hze)
+    (ends_mem_of_mem_trackEdges hfC hzf)
 
 /-- The odd path supplied by a leap cannot have a common neighbour on a vertex-disjoint
 track.  Otherwise that neighbour closes the path into an odd hole. -/
@@ -628,7 +580,7 @@ theorem no_common_neighbor_on_disjoint_track
     rcases hpair with h | h
     · exact haK (h ▸ hLK z hz)
     · exact hbK (h ▸ hLK z hz)
-  obtain ⟨hInner, hInnerLen⟩ := leap_inner_path hLfrom hP5 hLpair
+  obtain ⟨hInner, hInnerLen⟩ := leap_path hLfrom hP5 hLpair
     (by simp) (by simp) hleap
   let P := alpha :: (interior L ++ [beta])
   have hP3 : 3 ≤ P.length := by

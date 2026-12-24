@@ -48,13 +48,6 @@ theorem edge_eq_of_lineGraphIso_eq (phi : H.lineGraph ≃g D.induce K) {e e' : S
   have h2 : (⟨e, he⟩ : ↥H.edgeSet) = ⟨e', he'⟩ := phi.injective h1
   exact congrArg Subtype.val h2
 
-/-- Every vertex of `K` is the image of an edge of `H`. -/
-private theorem exists_preimage (phi : H.lineGraph ≃g D.induce K) {w : V} (hw : w ∈ K) :
-    ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), w = (↑(phi ⟨e, he⟩) : V) := by
-  refine ⟨(phi.symm ⟨w, hw⟩).val, (phi.symm ⟨w, hw⟩).property, ?_⟩
-  have : phi (phi.symm ⟨w, hw⟩) = ⟨w, hw⟩ := phi.apply_symm_apply _
-  rw [Subtype.coe_eta, this]
-
 /-- Images of edges lie in `K`. -/
 private theorem img_mem (phi : H.lineGraph ≃g D.induce K) {e : Sym2 (Fin n)} (he : e ∈ H.edgeSet) :
     (↑(phi ⟨e, he⟩) : V) ∈ K := (phi ⟨e, he⟩).property
@@ -191,7 +184,7 @@ theorem mem_image_of_adj (phi : H.lineGraph ≃g D.induce K) {f : V} {E : Set (S
     (hsub : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, D.Adj f (↑(phi ⟨e, he⟩) : V)} ⊆ E)
     {w : V} (hw : w ∈ K) (hadj : D.Adj f w) :
     ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet), e ∈ E ∧ w = (↑(phi ⟨e, he⟩) : V) := by
-  obtain ⟨e, he, rfl⟩ := exists_preimage phi hw
+  obtain ⟨e, he, rfl⟩ := exists_edge phi hw
   exact ⟨e, he, hsub ⟨he, hadj⟩, rfl⟩
 
 end PaperLib.PerfectGraph

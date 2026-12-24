@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Tactic.TypeStar
@@ -38,54 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- Prepending a vertex adjacent only to the head of a path yields a path. -/
-private theorem isPathList_cons {V : Type*} {G : SimpleGraph V} {r : List V} {v x : V}
-    (hr : IsPathList G r) (hhead : r.head? = some x) (hv : v ∉ r)
-    (hadj : ∀ y ∈ r, (G.Adj v y ↔ y = x)) :
-    IsPathList G (v :: r) := by
-  have hrlen : 0 < r.length := path_length_pos hr
-  have hr0 : r[0]'hrlen = x := getElem_zero_of_head? hhead hrlen
-  refine ⟨by simp, List.nodup_cons.mpr ⟨hv, hr.nodup⟩, ?_⟩
-  intro i j hi hj
-  rcases i with _ | s <;> rcases j with _ | t
-  · simp
-  · have ht : t < r.length := by simpa using hj
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-    rw [hadj (r[t]'ht) (List.getElem_mem ht), ← hr0, hr.nodup.getElem_inj_iff]
-    omega
-  · have hs : s < r.length := by simpa using hi
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ]
-    rw [SimpleGraph.adj_comm, hadj (r[s]'hs) (List.getElem_mem hs), ← hr0,
-      hr.nodup.getElem_inj_iff]
-    omega
-  · have hs : s < r.length := by simpa using hi
-    have ht : t < r.length := by simpa using hj
-    simp only [List.getElem_cons_succ]
-    rw [hr.adj_iff hs ht]
-    omega
-
-/-- An element of `l.take k` occurs in `l` at an index strictly less than `k`. -/
-private theorem mem_take_index {V : Type*} {l : List V} {k : ℕ} {x : V}
-    (hx : x ∈ l.take k) :
-    ∃ (i : ℕ) (hi : i < l.length), i < k ∧ l[i]'hi = x := by
-  obtain ⟨i, hi, hix⟩ := List.mem_iff_getElem.mp hx
-  simp only [List.length_take] at hi
-  refine ⟨i, by omega, by omega, by simpa only [List.getElem_take] using hix⟩
-
-/-- An element of `l.drop k` occurs in `l` at an index at least `k`. -/
-private theorem mem_drop_index {V : Type*} {l : List V} {k : ℕ} {x : V}
-    (hx : x ∈ l.drop k) :
-    ∃ (i : ℕ) (hi : i < l.length), k ≤ i ∧ l[i]'hi = x := by
-  obtain ⟨j, hj, hjx⟩ := List.mem_iff_getElem.mp hx
-  simp only [List.length_drop] at hj
-  refine ⟨k + j, by omega, by omega, by simpa only [List.getElem_drop] using hjx⟩
-
-/-- Equal indices yield equal list entries. -/
-private theorem getElem_congr_idx {V : Type*} {l : List V} {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst j
-  rfl
 
 /-- Two prepended lists `a :: L₁` and `b :: L₂` are disjoint when `a ≠ b`, `a, b ∉ F`, `L₁, L₂ ⊆ F`,
 and `L₁` is disjoint from `L₂`. -/
@@ -163,7 +117,7 @@ private theorem triangle_link_paths {V : Type*} {G : SimpleGraph V} {F : Set V}
       have hLhead : (P.take s).head? = some b₁ := by
         rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hLpos, List.getElem_take]
         exact congrArg some hP0
-      exact isPathList_cons (isPathList_take hP.isPathList (by omega)) hLhead
+      exact isPathList_cons_of_adj_head (isPathList_take hP.isPathList (by omega)) hLhead
         (fun ha => ha₁F (hLF a₁ ha)) (fun x hx => (hadj x (hLF x hx)).1)
   · by_cases hslast : s + 1 = P.length
     · have hQnil : (P.drop (s + 1)).reverse = [] := by simp [hslast]
@@ -172,13 +126,14 @@ private theorem triangle_link_paths {V : Type*} {G : SimpleGraph V} {F : Set V}
       have hQhead : (P.drop (s + 1)).reverse.head? = some b₂ := by
         simp only [List.head?_reverse, List.getLast?_drop, Nat.not_le.mpr hsnext, ite_false]
         exact hP.getLast?_eq
-      exact isPathList_cons (isPathList_reverse (isPathList_drop hP.isPathList hsnext)) hQhead
+      exact isPathList_cons_of_adj_head (isPathList_reverse (isPathList_drop hP.isPathList hsnext))
+          hQhead
         (fun ha => ha₂F (hQF a₂ ha)) (fun x hx => (hadj x (hQF x hx)).2.1)
   · have hTpos : 0 < (R.take (R.length - 1)).length := by rw [List.length_take]; omega
     have hThead : (R.take (R.length - 1)).head? = some b₃ := by
       rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hTpos, List.getElem_take]
       exact congrArg some hR0
-    exact isPathList_cons (isPathList_take hR.isPathList (by omega)) hThead
+    exact isPathList_cons_of_adj_head (isPathList_take hR.isPathList (by omega)) hThead
       (fun ha => ha₃F (hTF a₃ ha)) (fun x hx => (hadj x (hTF x hx)).2.2)
 
 /-- The vertex `y = P[s]` has a neighbour on each of the three paths `a₁ :: P.take s`,
@@ -199,16 +154,16 @@ private theorem triangle_link_y_nbrs {V : Type*} {G : SimpleGraph V} {F : Set V}
   have hPlast : P[P.length - 1]'(by omega) = b₂ := getElem_last_of_getLast? hP.getLast?_eq hPpos
   refine ⟨?_, ?_, ?_⟩
   · by_cases hs0 : s = 0
-    · have hyb : y = b₁ := hsy.symm.trans ((getElem_congr_idx hs hPpos hs0).trans hP0)
+    · have hyb : y = b₁ := hsy.symm.trans ((getElem_eq_of_index_eq _ hs0 hs hPpos).trans hP0)
       exact ⟨a₁, by simp, hyb ▸ ((hadj b₁ hbF.1).1.mpr rfl).symm⟩
     · have hxL : P[s - 1]'(by omega) ∈ P.take s :=
         List.mem_iff_getElem.mpr ⟨s - 1, by rw [List.length_take]; omega, List.getElem_take⟩
       have had := path_adj_succ hP.isPathList (i := s - 1) (by omega)
-      have helem : P[s - 1 + 1]'(by omega) = P[s]'hs := getElem_congr_idx _ _ (by omega)
+      have helem : P[s - 1 + 1]'(by omega) = P[s]'hs := getElem_eq_of_index_eq _ (by omega) _ _
       exact ⟨P[s - 1]'(by omega), by simp [hxL], hsy ▸ helem ▸ had.symm⟩
   · by_cases hslast : s + 1 = P.length
     · have hyb : y = b₂ :=
-        hsy.symm.trans ((getElem_congr_idx hs (by omega) (by omega)).trans hPlast)
+        hsy.symm.trans ((getElem_eq_of_index_eq _ (by omega) hs (by omega)).trans hPlast)
       exact ⟨a₂, by simp, hyb ▸ ((hadj b₂ hbF.2.1).2.1.mpr rfl).symm⟩
     · have hsnext : s + 1 < P.length := by omega
       have hxdrop : P[s + 1]'hsnext ∈ P.drop (s + 1) :=

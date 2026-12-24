@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -39,11 +38,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
 
 /-- If `F` is connected and `u, v` each have a neighbour in `F`, then there is a path from `u`
 to `v` with interior in `F`. -/
@@ -80,30 +74,16 @@ theorem three_le_length_of_not_adj {p : List V} {u v : V} (hp : IsPathFrom G p u
   rcases (show p.length = 1 ∨ p.length = 2 ∨ 3 ≤ p.length by omega) with h | h | h
   · refine absurd ?_ huv
     rw [← h0, ← hl]
-    exact gidx p (show (0 : ℕ) = p.length - 1 by omega) hpos (by omega)
+    exact getElem_eq_of_index_eq p (show (0 : ℕ) = p.length - 1 by omega) hpos (by omega)
   · refine absurd ?_ hnadj
     have hadj := path_adj_succ hp.1 (show 0 + 1 < p.length by omega)
     rw [h0] at hadj
     have he : p[0 + 1]'(show 0 + 1 < p.length by omega) = v := by
       rw [← hl]
-      exact gidx p (show 0 + 1 = p.length - 1 by omega) (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (show 0 + 1 = p.length - 1 by omega) (by omega) (by omega)
     rw [he] at hadj
     exact hadj
   · exact h
-
-/-- The vertex set of the interior of a path is connected (it is empty, or a path in its own
-right). -/
-theorem connectedSet_interior {p : List V} {u v : V} (hp : IsPathFrom G p u v) :
-    ConnectedSet G {z : V | z ∈ interior p} := by
-  by_cases h3 : 3 ≤ p.length
-  · exact connectedSet_setOf_mem_of_isPathList
-      (isPathFrom_interior hp.1 h3).1
-  · intro a b
-    exfalso
-    have hmem : (a : V) ∈ interior p := a.property
-    have h1 : 0 < (interior p).length := List.length_pos_of_mem hmem
-    have h2 : (interior p).length = p.length - 2 := length_interior p
-    omega
 
 /-- Let `F` be connected and let `u ≠ v` be nonadjacent vertices, each with a neighbour in `F`.
  Then there is a path from `u` to `v` with at least three vertices, whose interior lies in
@@ -122,7 +102,7 @@ theorem exists_path_interior_attached {F : Set V} (hF : ConnectedSet G F) {u v :
   have hl : p[p.length - 1]'(by omega) = v :=
     getElem_last_of_getLast? hp.2.2 hpos
   have hnd : p.Nodup := hp.1.nodup
-  refine ⟨p, hp, h3, hint, connectedSet_interior hp, ⟨p[1]'(by omega), ?_, ?_⟩,
+  refine ⟨p, hp, h3, hint, connectedSet_interior hp.isPathList, ⟨p[1]'(by omega), ?_, ?_⟩,
     ⟨p[p.length - 2]'(by omega), ?_, ?_⟩⟩
   · rw [mem_interior_iff_of_pathFrom hp]
     refine ⟨List.getElem_mem _, ?_, ?_⟩
@@ -143,7 +123,8 @@ theorem exists_path_interior_attached {F : Set V} (hF : ConnectedSet G F) {u v :
       (show (p.length - 2) + 1 < p.length by omega)
     have he : p[(p.length - 2) + 1]'(show (p.length - 2) + 1 < p.length by omega) = v := by
       rw [← hl]
-      exact gidx p (show (p.length - 2) + 1 = p.length - 1 by omega) (by omega) (by omega)
+      exact getElem_eq_of_index_eq p (show (p.length - 2) + 1 = p.length - 1 by omega) (by omega)
+          (by omega)
     rw [he] at hadj
     exact hadj.symm
 

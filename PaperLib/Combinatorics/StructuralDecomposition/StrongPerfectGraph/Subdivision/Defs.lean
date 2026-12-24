@@ -270,7 +270,7 @@ example : DifferentBiparity (⊤ : SimpleGraph (Fin 2)) 0 1 ∧
     | [a, b], hh, hl, hnd => simp_all
 
 /-- Every graph is a subdivision of itself: each edge `uv` is the track `u, v`. -/
-private theorem isSubdivision_self {U : Type*} (J : SimpleGraph U) : IsSubdivision J J := by
+theorem isSubdivision_self {U : Type*} (J : SimpleGraph U) : IsSubdivision J J := by
   refine ⟨id, fun u v => [u, v], Function.injective_id, fun u v h => ⟨⟨by simp, ?_, ?_⟩, rfl, rfl⟩,
     fun u v _ => by simp [pathLength], fun u v _ => rfl, fun u v u' v' _ _ _ w hw => by
       simp [interior] at hw,

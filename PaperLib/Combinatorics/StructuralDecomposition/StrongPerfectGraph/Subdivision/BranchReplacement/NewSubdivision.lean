@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ResidualAppearance
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchCriterion
@@ -523,7 +524,7 @@ private theorem branchVertex_map [Finite U] [Finite W] [Finite Z]
       exact (branchVertex_ends hJ hsub hq hqf hq2 hb₁ hw hext).2
     · have hwq : w ∉ q := by
         intro hcon
-        rcases mem_track_cases hqf hq2
+        rcases mem_track_cases hqf
             hcon with
           h | h | h
         · exact hw₁ h
@@ -628,7 +629,7 @@ theorem branch_survives [Finite U] [Finite W] [Finite Z]
     have hwb : w ∉ branchVertices H := hp.2.1 w hw
     have hwq : w ∉ q := by
       intro hcon
-      rcases mem_track_cases hqf hq2 hcon
+      rcases mem_track_cases hqf hcon
           with
         h | h | h
       · exact hwb (h ▸ hendsq.1)

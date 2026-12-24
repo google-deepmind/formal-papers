@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePair.AuxiliaryGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AdjoinVertexAnticonnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleMinusVertex
@@ -53,22 +55,13 @@ section Aux
 
 variable {V : Type*}
 
-private def auxW (p : List V) (X : Set V) : Set V := {w | w ∈ p} ∪ X
-
 /-- The neighbour set of the new vertex `y`: `X ∪ {p₁, pₙ}`. -/
 private def auxS (X : Set V) (p₁ pn : V) : Set V := X ∪ {p₁, pn}
-
-/-- `G \ Y`, realised by isolating rather than deleting. -/
-private def auxG (G : SimpleGraph V) (p : List V) (X : Set V) : SimpleGraph V :=
-  restrictTo G (auxW p X)
 
 /-- `G₀`: `G \ Y` with the new vertex `y` attached to `X ∪ {p₁, pₙ}`. -/
 private def auxG0 (G : SimpleGraph V) (p : List V) (X : Set V)
     (p₁ pn : V) : SimpleGraph (V ⊕ Unit) :=
-  adjoinVertex (auxG G p X) (auxS X p₁ pn)
-
-private theorem mem_auxW {p : List V} {X : Set V} {a : V} : a ∈ auxW p X ↔ (a ∈ p ∨ a ∈ X) :=
-    Iff.rfl
+  adjoinVertex (completePairRestrict G p X) (auxS X p₁ pn)
 
 private theorem mem_auxS {X : Set V} {p₁ pn a : V} : a ∈ auxS X p₁ pn ↔ (a ∈ X ∨ a = p₁ ∨ a = pn) :=
     by
@@ -98,20 +91,6 @@ section Branch1
 
 variable {V : Type*}
 
-/-- If rotating a nodup list puts `l[k]` at the head, then the rotation equals `l.rotate k`. -/
-private theorem rotate_head_eq {α : Type*} {l : List α} (hnd : l.Nodup) {i k : ℕ}
-    (hk : k < l.length) (h : (l.rotate i).head? = some (l[k]'hk)) :
-    l.rotate i = l.rotate k := by
-  have hpos : 0 < l.length := by omega
-  have hposr : 0 < (l.rotate i).length := by rw [List.length_rotate]; omega
-  have h0 : ((l.rotate i)[0]'hposr) = (l[k]'hk) := getElem_zero_of_head? h hposr
-  have hmodlt : i % l.length < l.length := Nat.mod_lt _ hpos
-  have hget : ((l.rotate i)[0]'hposr) = (l[i % l.length]'hmodlt) := by
-    simp only [List.getElem_rotate, Nat.zero_add]
-  rw [hget] at h0
-  have hik : i % l.length = k := hnd.getElem_inj_iff.mp h0
-  rw [← List.rotate_mod l i, hik]
-
 /-- A list whose `head?` is `some a` equals `a :: l.tail`. -/
 private theorem eq_cons_tail_of_head? {α : Type*} {l : List α} {a : α} (h : l.head? = some a) :
     l = a :: l.tail := by
@@ -139,7 +118,7 @@ private theorem auxG0_hole_hat_or_leap [Finite V] {G : SimpleGraph V} {X : Set V
   have hp₁mem : p₁ ∈ p := List.mem_of_mem_head? hhead
   have hPF : IsPathFrom G p p₁ pn := ⟨hp, hhead, hlast⟩
   have hpmap : IsPathFrom (auxG0 G p X p₁ pn) (p.map Sum.inl) (Sum.inl p₁) (Sum.inl pn) :=
-    (isPathFrom_map_inl (auxG G p X) (auxS X p₁ pn) p p₁ pn).mp
+    (isPathFrom_map_inl (completePairRestrict G p X) (auxS X p₁ pn) p p₁ pn).mp
       ((isPathFrom_iff_of_subset (fun z hz => Or.inl hz)).mpr hPF)
   have hylen : (p.map (Sum.inl : V → V ⊕ Unit)).length = p.length := List.length_map ..
   have hyp1 : (auxG0 G p X p₁ pn).Adj (Sum.inr ()) (Sum.inl p₁) :=
@@ -221,7 +200,7 @@ private theorem pathList_of_auxG0_leap {G : SimpleGraph V} {X : Set V}
   rcases hleap with ⟨-, i, hhd, hlst, hlp⟩ | ⟨-, i, hhd, hlst, hlp⟩
   · have hreq : (Sum.inr () :: p.map (Sum.inl : V → V ⊕ Unit)).rotate i =
         p.map Sum.inl ++ [Sum.inr ()] := by
-      rw [rotate_head_eq hCnd (k := 1) (by simp only [List.length_cons, List.length_map]; omega)
+      rw [rotate_index hCnd (k := 1) (by simp only [List.length_cons, List.length_map]; omega)
         (by rw [hC1]; exact hhd)]
       simp only [List.rotate_cons_succ, List.rotate_zero]
     rw [hreq] at hlp
@@ -270,7 +249,7 @@ private theorem pathList_of_auxG0_leap {G : SimpleGraph V} {X : Set V}
       (fun z hz hzne hadj => hzne ((hA z hz).mp hadj))
       (fun z hz hzne hadj => hzne ((hB z hz).mp hadj))).isPathList⟩
   · exfalso
-    rw [rotate_head_eq hCnd (k := 0) (by simp) hhd, List.rotate_zero, hClast] at hlst
+    rw [rotate_index hCnd (k := 0) (by simp) hhd, List.rotate_zero, hClast] at hlst
     exact hne1n (Sum.inl_injective (Option.some_injective _ hlst)).symm
 
 /-- If the auxiliary graph `auxG0` is Berge, then either some vertex of `X` is anticomplete to
@@ -307,10 +286,6 @@ section Branch3
 
 variable {V : Type*}
 
-/-- Equal list indices yield equal elements. -/
-private theorem getElem_congr_idx {α : Type*} (l : List α) {a b : ℕ} (ha : a < l.length)
-    (hb : b < l.length) (h : a = b) : (l[a]'ha) = (l[b]'hb) := by subst h; rfl
-
 /-- Rotates a hole `d` containing `Sum.inr ()` so that `Sum.inr ()` sits at index `0`. -/
 private theorem rotate_hole_to_inr {H : SimpleGraph (V ⊕ Unit)} {d : List (V ⊕ Unit)}
     (hd : IsHoleList H d) (hy : (Sum.inr () : V ⊕ Unit) ∈ d) :
@@ -321,7 +296,7 @@ private theorem rotate_hole_to_inr {H : SimpleGraph (V ⊕ Unit)} {d : List (V �
     fun _ => List.mem_rotate⟩
   have hjlt : (0 + j) % d.length < d.length := Nat.mod_lt _ (by omega)
   rw [List.getElem_rotate]
-  exact (getElem_congr_idx d hjlt hj (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj])).trans hjy
+  exact (getElem_eq_of_index_eq d (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj]) hjlt hj).trans hjy
 
 /-- Two antipaths `Q₀` and `R` between `u₀` and `v₀` with `G`-complete interiors glue to an
 antihole, so when `Q₀` is odd, `R` is odd as well. -/
@@ -488,8 +463,8 @@ private theorem branch_antihole {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set 
   by_cases hy : (Sum.inr () : V ⊕ Unit) ∈ d
   case neg =>
     obtain ⟨d₀, hd₀eq, hd₀len⟩ := exists_eq_map_inl (fun x hx heq => hy (heq ▸ hx))
-    have h1 : IsHoleList (auxG G p X)ᶜ d₀ :=
-      (isHoleList_compl_map_inl (auxG G p X) (auxS X p₁ pn) d₀).mpr (hd₀eq ▸ hd)
+    have h1 : IsHoleList (completePairRestrict G p X)ᶜ d₀ :=
+      (isHoleList_compl_map_inl (completePairRestrict G p X) (auxS X p₁ pn) d₀).mpr (hd₀eq ▸ hd)
     have h3 := hG.even_of_isHoleList_compl (isHoleList_compl_of_restrict h1)
     rw [Nat.even_iff] at h3; omega
   obtain ⟨e, hc, hclen, hc0, _⟩ := rotate_hole_to_inr hd hy
@@ -520,14 +495,15 @@ private theorem branch_antihole {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set 
     have h := isPathFrom_tail_of_isHoleList hc hc5; rwa [hu₀eq, hv₀eq] at h
   obtain ⟨Q₀, hQ₀eq, hQ₀len⟩ := exists_eq_map_inl fun z hz => by
     rw [hole_mem_tail_iff hc hc5] at hz; rw [← hcy]; exact hz.2
-  have hQ₀W : ∀ w ∈ Q₀, w ∈ auxW p X := fun w hw => by
+  have hQ₀W : ∀ w ∈ Q₀, w ∈ completePairKeptSet p X := fun w hw => by
     rcases hcvert _ (List.mem_of_mem_tail (hQ₀eq ▸ List.mem_map.mpr ⟨w, hw, rfl⟩)) with
       h | ⟨w', hw', hw'eq⟩
     · exact absurd h (by simp)
     · exact Sum.inl_injective hw'eq ▸ hw'
   have hQ₀ : IsPathFrom Gᶜ Q₀ u₀ v₀ :=
     (isAntipathFrom_iff_of_subset hQ₀W).mp
-      ((isPathFrom_compl_map_inl (auxG G p X) (auxS X p₁ pn) Q₀ u₀ v₀).mpr (hQ₀eq ▸ hQ))
+      ((isPathFrom_compl_map_inl (completePairRestrict G p X) (auxS X p₁ pn) Q₀ u₀ v₀).mpr (hQ₀eq
+          ▸ hQ))
   have hQ₀int : ∀ w ∈ interior Q₀, w ∈ X ∨ w = p₁ ∨ w = pn := by
     intro w hw
     have hmi : (Sum.inl w : V ⊕ Unit) ∈ interior e.tail := by
@@ -585,12 +561,12 @@ private theorem odd_path_of_auxG0_hole {G : SimpleGraph V} (hG : IsBerge G) {X :
     ∃ (Q₀ : List V) (qa qb : V),
       IsPathFrom G Q₀ qa qb ∧ pathLength Q₀ % 2 = 1 ∧ 5 ≤ pathLength Q₀ ∧
       (qa ∈ X ∨ qa = p₁ ∨ qa = pn) ∧ (qb ∈ X ∨ qb = p₁ ∨ qb = pn) ∧
-      (∀ w ∈ Q₀, w ∈ auxW p X) ∧ (∀ w ∈ interior Q₀, w ∈ p ∧ w ≠ p₁ ∧ w ≠ pn) := by
+      (∀ w ∈ Q₀, w ∈ completePairKeptSet p X) ∧ (∀ w ∈ interior Q₀, w ∈ p ∧ w ≠ p₁ ∧ w ≠ pn) := by
   have hy : (Sum.inr () : V ⊕ Unit) ∈ d := by
     by_contra hy
     obtain ⟨d₀, hd₀eq, hd₀len⟩ := exists_eq_map_inl fun x hx heq => hy (heq ▸ hx)
-    have h1 : IsHoleList (auxG G p X) d₀ :=
-      (isHoleList_map_inl (auxG G p X) (auxS X p₁ pn) d₀).mpr (hd₀eq ▸ hd)
+    have h1 : IsHoleList (completePairRestrict G p X) d₀ :=
+      (isHoleList_map_inl (completePairRestrict G p X) (auxS X p₁ pn) d₀).mpr (hd₀eq ▸ hd)
     have h3 := hG.even_of_isHoleList (isHoleList_of_restrict h1)
     rw [Nat.even_iff] at h3; omega
   obtain ⟨e, hc, hclen, hc0, _⟩ := rotate_hole_to_inr hd hy
@@ -609,14 +585,15 @@ private theorem odd_path_of_auxG0_hole {G : SimpleGraph V} (hG : IsBerge G) {X :
   have hQ := isPathFrom_tail_of_isHoleList hc hc5
   obtain ⟨Q₀, hQ₀eq, hQ₀len⟩ := exists_eq_map_inl fun z hz => by
     rw [hole_mem_tail_iff hc hc5] at hz; rw [← hcy]; exact hz.2
-  have hQ₀W : ∀ w ∈ Q₀, w ∈ auxW p X := fun w hw => by
+  have hQ₀W : ∀ w ∈ Q₀, w ∈ completePairKeptSet p X := fun w hw => by
     rcases hcvert _ (List.mem_of_mem_tail (hQ₀eq ▸ List.mem_map.mpr ⟨w, hw, rfl⟩)) with
       h | ⟨w', hw', hw'eq⟩
     · exact absurd h (by simp)
     · exact Sum.inl_injective hw'eq ▸ hw'
   have hQ₀l : IsPathList G Q₀ :=
     (isPathList_iff_of_subset hQ₀W).mp
-      ((isPathList_map_inl (auxG G p X) (auxS X p₁ pn) Q₀).mpr (hQ₀eq ▸ hQ.isPathList))
+      ((isPathList_map_inl (completePairRestrict G p X) (auxS X p₁ pn) Q₀).mpr (hQ₀eq ▸
+          hQ.isPathList))
   obtain ⟨qa, hqa, hqaeq⟩ := hnbr 1 (by omega) (Or.inl rfl)
   obtain ⟨qb, hqb, hqbeq⟩ := hnbr (e.length - 1) (by omega) (Or.inr rfl)
   have hQ₀head : Q₀.head? = some qa := by
@@ -739,13 +716,13 @@ private theorem false_of_leap_in_interior {G : SimpleGraph V} (hG : IsBerge G)
         have := (hp.adj_iff (i := p.length - 1)
             (j := k) (by omega) hk).mp (by rw [hplast, hkeq]; exact hadj)
         omega
-      exact hb2 (by rw [getElem_congr_idx p (by omega) hk (by omega), hkeq]; exact hz)
+      exact hb2 (by rw [getElem_eq_of_index_eq p (by omega) (by omega) hk, hkeq]; exact hz)
   · refine hfinish p₁ hp₁mem ((hYuniq p₁ hp₁mem).mpr (Or.inl rfl))
       (fun h => (hQ₀int p₁ h).2.1 rfl) fun z hz hadj => ?_
     obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem (hQ₀int z hz).1
     have hk1 : k = 1 := by
       have := (hp.adj_iff (i := 0) (j := k) (by omega) hk).mp (by rw [hp0, hkeq]; exact hadj); omega
-    exact hb1 (by rw [getElem_congr_idx p (by omega) hk (by omega), hkeq]; exact hz)
+    exact hb1 (by rw [getElem_eq_of_index_eq p (by omega) (by omega) hk, hkeq]; exact hz)
 
 /-- Every hole of `auxG0` has even length. -/
 private theorem branch_hole [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X Y : Set V}

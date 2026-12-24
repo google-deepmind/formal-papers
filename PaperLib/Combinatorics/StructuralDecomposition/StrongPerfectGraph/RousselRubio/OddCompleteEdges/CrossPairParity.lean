@@ -38,18 +38,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-/-- A vertex complete to `X \ {x}` but not to `X` is not adjacent to `x`. -/
-theorem not_adj_of_vertexComplete_diff (G : SimpleGraph V) (X : Set V) (u x : V)
-    (hc : VertexComplete G u (X \ {x})) (hn : ¬ VertexComplete G u X) :
-    ¬ G.Adj u x := by
-  classical
-  intro hux
-  apply hn
-  intro w hw
-  by_cases he : w = x
-  · simpa [he] using hux
-  · exact hc w ⟨hw, he⟩
-
 /-- Let `G` be Berge, and let `Q` be an antipath in `X` from `x₁` to `x₂`. Let `u` and `v` be
 distinct vertices outside `X`, with `u` complete to `X \ {x₁}` and missing `x₁`, and `v` complete to
 `X \ {x₂}` and missing `x₂`. Let `z` be complete to `X` and adjacent to neither `u` nor `v`. If `u`

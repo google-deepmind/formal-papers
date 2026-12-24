@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.AttachmentSides
@@ -42,12 +44,6 @@ variable {V : Type*}
 
 /-! ### Bookkeeping -/
 
-/-- A singleton is connected. -/
-private theorem connectedSet_singleton (G : SimpleGraph V) (v : V) :
-    ConnectedSet G ({v} : Set V) := by
-  intro a b
-  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
-
 /-- A nontrivial set `A` vacuously satisfies the singleton-path condition of a proper 2-join. -/
 private theorem pathCond_of_nontrivial (G : SimpleGraph V) (X A Bb : Set V) (h : A.Nontrivial) :
     ∀ a b : V, A = {a} → Bb = {b} → ∀ p : List V, IsPathFrom G p a b →
@@ -57,31 +53,6 @@ private theorem pathCond_of_nontrivial (G : SimpleGraph V) (X A Bb : Set V) (h :
   obtain ⟨x, hx, y, hy, hxy⟩ := h
   rw [hA] at hx hy
   exact hxy ((hx : x = a).trans (hy : y = a).symm)
-
-/-- **A component swallows any connected subset of the ambient set that meets it.**  So if every
-vertex of `X` lies in a connected subset of `X` meeting `A`, then every component of `X` meets
-`A`.  (`IsComponent` allows the empty set in general; here `A.Nonempty` rules it out.) -/
-private theorem meet_of_link {G : SimpleGraph V} {X A : Set V}
-    (hAX : A ⊆ X) (hAne : A.Nonempty)
-    (hlink : ∀ v ∈ X, ∃ S : Set V, S ⊆ X ∧ ConnectedSet G S ∧ v ∈ S ∧ (S ∩ A).Nonempty)
-    {Cc : Set V} (hC : IsComponent G X Cc) : (Cc ∩ A).Nonempty := by
-  obtain ⟨a₀, ha₀⟩ := hAne
-  have hCne : Cc.Nonempty := by
-    by_contra hne
-    rw [Set.not_nonempty_iff_eq_empty] at hne
-    subst hne
-    have hsing := hC.2.2 ({a₀} : Set V) (Set.empty_subset _)
-      (Set.singleton_subset_iff.mpr (hAX ha₀)) (connectedSet_singleton G a₀)
-    exact absurd (hsing ▸ (rfl : a₀ ∈ ({a₀} : Set V))) (Set.notMem_empty a₀)
-  obtain ⟨v, hv⟩ := hCne
-  obtain ⟨S, hSX, hScon, hvS, hSA⟩ := hlink v (hC.1 hv)
-  have hun : ConnectedSet G (Cc ∪ S) :=
-    connectedSet_union hC.2.1 hScon (Or.inl ⟨v, hv, hvS⟩)
-  have heq : Cc ∪ S = Cc :=
-    hC.2.2 (Cc ∪ S) Set.subset_union_left (Set.union_subset hC.1 hSX) hun
-  obtain ⟨x, hxS, hxA⟩ := hSA
-  have hxC : x ∈ Cc := by rw [← heq]; exact Or.inr hxS
-  exact ⟨x, hxC, hxA⟩
 
 /-! ### The general construction -/
 
@@ -105,19 +76,19 @@ private theorem admitsProper2Join_of_links {G : SimpleGraph V} {X₁ X₂ A₁ B
   have h3₁ : ∀ Cc : Set V, IsComponent G X₁ Cc → (Cc ∩ A₁).Nonempty ∧ (Cc ∩ B₁).Nonempty := by
     intro Cc hC
     constructor
-    · refine meet_of_link hA₁X hA₁ne (fun v hv => ?_) hC
+    · refine inter_nonempty_of_isComponent_of_link hA₁X hA₁ne (fun v hv => ?_) hC
       obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₁ v hv
       exact ⟨S, h1, h2, h3, h4⟩
-    · refine meet_of_link hB₁X hB₁ne (fun v hv => ?_) hC
+    · refine inter_nonempty_of_isComponent_of_link hB₁X hB₁ne (fun v hv => ?_) hC
       obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₁ v hv
       exact ⟨S, h1, h2, h3, h5⟩
   have h3₂ : ∀ Cc : Set V, IsComponent G X₂ Cc → (Cc ∩ A₂).Nonempty ∧ (Cc ∩ B₂).Nonempty := by
     intro Cc hC
     constructor
-    · refine meet_of_link hA₂X hA₂ne (fun v hv => ?_) hC
+    · refine inter_nonempty_of_isComponent_of_link hA₂X hA₂ne (fun v hv => ?_) hC
       obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₂ v hv
       exact ⟨S, h1, h2, h3, h4⟩
-    · refine meet_of_link hB₂X hB₂ne (fun v hv => ?_) hC
+    · refine inter_nonempty_of_isComponent_of_link hB₂X hB₂ne (fun v hv => ?_) hC
       obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₂ v hv
       exact ⟨S, h1, h2, h3, h5⟩
   exact ⟨X₁, X₂, hcover, hdisj, A₁, B₁, A₂, B₂, hA₁X, hB₁X, hA₂X, hB₂X,
@@ -130,30 +101,6 @@ private theorem square_diag {G : SimpleGraph V} {A B : Set V} {a₁ b₁ b₂ a�
     (h : IsSquare G A B a₁ b₁ b₂ a₂) : ¬ G.Adj b₁ a₂ := by
   obtain ⟨hhole, -, -, -, -⟩ := h
   simpa using hhole.adj_iff (i := 1) (j := 3) (by simp) (by simp)
-
-/-- Every vertex of `A` has a neighbour in `B` when `(A, B)` is square-connected. -/
-private theorem exists_adj_right' {G : SimpleGraph V} {A B : Set V} (h : SquareConnected G A B)
-    {a : V} (ha : a ∈ A) : ∃ b ∈ B, G.Adj a b := by
-  obtain ⟨⟨hAnt, -⟩, h1, -⟩ := h
-  obtain ⟨a', ha', hne⟩ := hAnt.exists_ne a
-  obtain ⟨a₁, b₁, b₂, a₂, hsq, hm1, -⟩ :=
-    h1 {a} (A \ {a}) (Set.union_sdiff_cancel (Set.singleton_subset_iff.mpr ha))
-      (Set.disjoint_left.mpr fun _ hx hy => hy.2 hx) ⟨a, rfl⟩ ⟨a', ha', hne⟩
-  obtain ⟨-, -, -, hb₁, -⟩ := id hsq
-  have hm : a₁ = a := hm1
-  exact ⟨b₁, hb₁, hm ▸ adj_of_isSquare hsq⟩
-
-/-- Every vertex of `B` has a neighbour in `A` when `(A, B)` is square-connected. -/
-private theorem exists_adj_left' {G : SimpleGraph V} {A B : Set V} (h : SquareConnected G A B)
-    {b : V} (hb : b ∈ B) : ∃ a ∈ A, G.Adj b a := by
-  obtain ⟨⟨-, hBnt⟩, -, h2⟩ := h
-  obtain ⟨b', hb', hne⟩ := hBnt.exists_ne b
-  obtain ⟨a₁, b₁, b₂, a₂, hsq, hm1, -⟩ :=
-    h2 {b} (B \ {b}) (Set.union_sdiff_cancel (Set.singleton_subset_iff.mpr hb))
-      (Set.disjoint_left.mpr fun _ hx hy => hy.2 hx) ⟨b, rfl⟩ ⟨b', hb', hne⟩
-  obtain ⟨-, ha₁, -, -, -⟩ := id hsq
-  have hm : b₁ = b := hm1
-  exact ⟨a₁, ha₁, hm ▸ (adj_of_isSquare hsq).symm⟩
 
 /-- Every vertex of `C` has a `G`-neighbour in `D` when `(C, D)` is antisquare-connected. -/
 private theorem exists_adj_right_of_antisquare {G : SimpleGraph V} {C D : Set V}
@@ -335,7 +282,7 @@ theorem cube_admitsProper2Join_of_no_major [Finite V] {G : SimpleGraph V}
       · by_contra hcon; push Not at hcon
         exact (hnot_one_side P hP ⟨v, hvP⟩).1 fun w hw =>
           (hsub hw).elim Or.inl (fun hB => absurd hB (hcon w ⟨Or.inr hB, hw.2⟩)))
-    (fun _ ha => exists_adj_right' hsqAB ha) (fun _ hb => exists_adj_left' hsqAB hb)
+    (fun _ ha => exists_adj_right hsqAB ha) (fun _ hb => exists_adj_left hsqAB hb)
   have hlink₂ := link_of_pair_and_components hCX₂ hDX₂ (fun v hv => by
     rcases hv with h | ⟨P, hP, hvP, hnsub⟩
     · exact Or.inl h

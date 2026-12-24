@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import Mathlib.Data.Fin.VecNotation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -60,43 +62,6 @@ private theorem length_eq_six {α : Type*} {l : List α} (h : l.length = 6) :
   match l, h with
   | [a, b, c, d, e, f], _ => exact ⟨a, b, c, d, e, f, rfl⟩
 
-/-! ### Constructing an `IsHoleList`
-
-`IsHoleList` states adjacency as an `↔` over *all* pairs of indices; since
-adjacency is symmetric it is enough to check the pairs with `i ≤ j`, which halves
-every case bash.  And `omega` cannot handle a `%` with a variable modulus, so the
-cyclic-successor test has to be turned into plain arithmetic first. -/
-
-/-- A list of at least four distinct vertices is a hole if, for `i ≤ j`, its `i`-th and `j`-th
-vertices are adjacent exactly when they are cyclically consecutive. -/
-theorem isHoleList_of_le {G : SimpleGraph V} {l : List V}
-    (h4 : 4 ≤ l.length) (hnd : l.Nodup)
-    (hadj : ∀ (i j : ℕ) (hi : i < l.length) (hj : j < l.length), i ≤ j →
-      (G.Adj (l[i]'hi) (l[j]'hj) ↔ (j = (i + 1) % l.length ∨ i = (j + 1) % l.length))) :
-    IsHoleList G l := by
-  refine ⟨h4, hnd, ?_⟩
-  intro i j hi hj
-  rcases le_total i j with h | h
-  · exact hadj i j hi hj h
-  · rw [SimpleGraph.adj_comm, hadj j i hj hi h]
-    tauto
-
-/-- On a cycle of length `n + 1`, for indices `i ≤ j ≤ n`, being cyclically
-consecutive means `j = i + 1` or (the wrap-around) `i = 0` and `j = n`.  This is
-what removes the variable-modulus `%` that `omega` cannot see through. -/
-private theorem cyc_rhs {n i j : ℕ} (hn : 1 ≤ n) (hi : i ≤ n) (hj : j ≤ n) (hij : i ≤ j) :
-    (j = (i + 1) % (n + 1) ∨ i = (j + 1) % (n + 1)) ↔ (j = i + 1 ∨ (i = 0 ∧ j = n)) := by
-  have h1 : (i + 1) % (n + 1) = if i = n then 0 else i + 1 := by
-    by_cases h : i = n
-    · simp [h]
-    · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-  have h2 : (j + 1) % (n + 1) = if j = n then 0 else j + 1 := by
-    by_cases h : j = n
-    · simp [h]
-    · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-  rw [h1, h2]
-  split_ifs <;> omega
-
 /-! ### Closing a path into a hole through one extra vertex -/
 
 /-- If `p` is a path from `u` to `v` of length at least two, and `w` is a vertex outside `p`
@@ -121,7 +86,7 @@ theorem isHoleList_of_path_add_vertex {G : SimpleGraph V} {p : List V} {u v w : 
   have hj' : j < p.length + 1 := by simpa using hj
   have key : (j = (i + 1) % (w :: p).length ∨ i = (j + 1) % (w :: p).length)
       ↔ (j = i + 1 ∨ (i = 0 ∧ j = p.length)) :=
-    cyc_rhs (n := p.length) (by omega) (by omega) (by omega) hij
+    succ_mod_adj_iff (n := p.length) (by omega) (by omega) (by omega) hij
   rw [key]
   by_cases hi0 : i = 0
   · subst hi0
@@ -252,7 +217,7 @@ theorem isHoleList_of_path_add_two_vertices {G : SimpleGraph V} {p : List V} {u 
   have hj' : j < p.length + 2 := hj
   have key : (j = (i + 1) % (t :: s :: p).length ∨ i = (j + 1) % (t :: s :: p).length)
       ↔ (j = i + 1 ∨ (i = 0 ∧ j = p.length + 1)) :=
-    cyc_rhs (n := p.length + 1) (by omega) (by omega) (by omega) hij
+    succ_mod_adj_iff (n := p.length + 1) (by omega) (by omega) (by omega) hij
   rw [key]
   by_cases hi0 : i = 0
   · subst hi0

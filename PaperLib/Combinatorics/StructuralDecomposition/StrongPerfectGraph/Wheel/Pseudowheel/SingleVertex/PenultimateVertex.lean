@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.PenultimateVertex.AntipathNeighbour
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.SingleVertex
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -40,13 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Equal indices select equal entries of a list. -/
-private theorem getElem_eq_of_index_eq' {W : Type*} (L : List W) {i j : ℕ}
-    (hij : i = j) (hi : i < L.length) (hj : j < L.length) :
-    L[i]'hi = L[j]'hj := by
-  subst j
-  rfl
 
 /-- Let `X ∪ Y` be anticonnected and `Y` nonempty. If `u` is outside `X ∪ Y`, complete to `Y` but
 not to `X`, then there is an antipath from `u` to a vertex of `Y` whose interior lies in `X`. -/
@@ -89,7 +82,7 @@ theorem exists_antipath_to_Y_with_interior_in_X
     have hk0 : k = 0 := by omega
     have hyval : y = r[0]'hposr := by
       dsimp [y]
-      exact getElem_eq_of_index_eq' r hk0 hk hposr
+      exact getElem_eq_of_index_eq r hk0 hk hposr
     have hy0 : r[0]'hposr ∈ Y := hyval ▸ hyY
     apply huXY
     apply Or.inr

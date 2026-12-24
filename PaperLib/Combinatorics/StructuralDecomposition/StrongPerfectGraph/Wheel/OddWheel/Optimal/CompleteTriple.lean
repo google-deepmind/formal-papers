@@ -10,8 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.CompletePairOutside
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
@@ -52,15 +52,6 @@ variable {V : Type*}
 
 /-! ### Connectivity helpers -/
 
-/-- A walk inside `D` starting in a subset `E` closed under adjacency inside `D` ends in `E`. -/
-private theorem walk_stays {G : SimpleGraph V} {D E : Set V}
-    (hclosed : ∀ a ∈ E, ∀ b ∈ D, G.Adj a b → b ∈ E)
-    {x y : ↥D} (p : (G.induce D).Walk x y) (hx : (x : V) ∈ E) : (y : V) ∈ E := by
-  revert hx
-  induction p with
-  | nil => exact fun h => h
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
-
 /-- In a connected set with two distinct vertices, every vertex has a neighbour. -/
 private theorem exists_adj_of_connected {G : SimpleGraph V} {S : Set V} (hS : ConnectedSet G S)
     {x y : V}
@@ -73,41 +64,7 @@ private theorem exists_adj_of_connected {G : SimpleGraph V} {S : Set V} (hS : Co
     have ha' : a = x := ha
     rw [ha'] at hab
     exact absurd hab (hcon b hb)
-  exact hxy (walk_stays hclosed p (rfl : x ∈ ({x} : Set V))).symm
-
-/-- Removing a vertex from a connected set yields a strictly smaller connected component adjacent
-to the removed vertex. -/
-private theorem shrink [Finite V] {G : SimpleGraph V} {F : Set V} {v w : V}
-    (hFconn : ConnectedSet G F) (hvF : v ∈ F) (hwF : w ∈ F) (hwv : w ≠ v) :
-    ∃ D : Set V, D ⊆ F ∧ v ∉ D ∧ w ∈ D ∧ ConnectedSet G D ∧
-      (∃ d ∈ D, G.Adj v d) ∧ D.ncard < F.ncard := by
-  classical
-  have hwmem : w ∈ F \ ({v} : Set V) := ⟨hwF, hwv⟩
-  obtain ⟨D, hD, hwD⟩ :=
-    exists_isComponent_mem G (F \ ({v} : Set V)) hwmem
-  have hDsub : D ⊆ F := fun z hz => (hD.1 hz).1
-  have hvD : v ∉ D := fun hz => (hD.1 hz).2 rfl
-  refine ⟨D, hDsub, hvD, hwD, hD.2.1, ?_, ?_⟩
-  · by_contra hcon
-    push Not at hcon
-    have hclosed : ∀ a ∈ D, ∀ b ∈ F, G.Adj a b → b ∈ D := by
-      intro a haD b hbF hab
-      have hbv : b ≠ v := fun hbe => hcon a haD (hbe ▸ hab.symm)
-      have hconn : ConnectedSet G (D ∪ ({b} : Set V)) :=
-        connectedSet_union_singleton hD.2.1 ⟨a, haD, hab.symm⟩
-      have hsub : D ∪ ({b} : Set V) ⊆ F \ ({v} : Set V) := by
-        rintro z (hz | hz)
-        · exact hD.1 hz
-        · have hzb : z = b := hz
-          rw [hzb]
-          exact ⟨hbF, hbv⟩
-      have heq := hD.2.2 (D ∪ ({b} : Set V)) Set.subset_union_left hsub hconn
-      have hbin : b ∈ D ∪ ({b} : Set V) := Set.mem_union_right _ rfl
-      rw [heq] at hbin
-      exact hbin
-    obtain ⟨walk⟩ := hFconn ⟨w, hwF⟩ ⟨v, hvF⟩
-    exact hvD (walk_stays hclosed walk hwD)
-  · exact Set.ncard_lt_ncard ⟨hDsub, fun hc => hvD (hc hvF)⟩ (Set.toFinite _)
+  exact hxy (mem_of_walk_of_closed hclosed p (rfl : x ∈ ({x} : Set V))).symm
 
 /-! ### The main statement -/
 
@@ -140,7 +97,8 @@ private theorem minimal_connecting_set_disjoint_rim [Finite V] {G : SimpleGraph 
       have hsame : SameWheelParity G C Y r z :=
         sameWheelParity_of_adj_of_not_complete hhole heven hrC hzC hadjrz hrnc
       exact hzr ((hπ r z hrC hzC hrzne).mp hsame).symm
-    obtain ⟨D, hDF, -, hfrD, hDconn, ⟨d, hdD, hdadj⟩, hDcard⟩ := shrink hFconn hzF hfrF hfrz
+    obtain ⟨D, hDF, -, hfrD, hDconn, ⟨d, hdD, hdadj⟩, hDcard⟩ :=
+        exists_connected_subset_avoiding hFconn hzF hfrF hfrz
     have := hFmin D ⟨hDF.trans hFsub, hDconn, z, hzC, r, hrC, hznc, hrnc, hzr,
       ⟨d, hdD, hdadj⟩, ⟨fr, hfrD, hadjr⟩⟩
     omega

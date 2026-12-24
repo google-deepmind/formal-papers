@@ -11,7 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortPaths.CommonNonneighbours
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.CleanPaths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Labels
@@ -80,7 +80,6 @@ private theorem mem_of_missed_triangle {X T : Set V} (h : (T \ X).Subsingleton)
     {x v : V} (hx : x ∈ T) (hxX : x ∉ X) (hv : v ∈ T) (hne : v ≠ x) : v ∈ X := by
   by_contra hvX
   exact hne (h ⟨hv, hvX⟩ ⟨hx, hxX⟩)
-
 
 /-- An extended odd antipath `b :: (Q ++ [a])` with ends in `nonAttachments G K F` and interior
 disjoint from it has odd length, avoids `F`, and has no edge complete to `F` in `Gᶜ`. -/

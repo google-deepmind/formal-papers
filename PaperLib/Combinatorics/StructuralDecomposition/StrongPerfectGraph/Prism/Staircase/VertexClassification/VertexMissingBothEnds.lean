@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
@@ -45,51 +46,6 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-! ### List/index bookkeeping -/
-
-/-- Two `getElem`s at provably equal indices agree. -/
-private theorem getElem_eq_of_eq {V : Type*} {l : List V} {i j : ℕ} (hi : i < l.length)
-    (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
-/-- The neighbour of `v` on `l` furthest along `l`. -/
-private theorem exists_max_adj {V : Type*} (G : SimpleGraph V) (v : V) (l : List V)
-    (k0 : ℕ) (hk0 : k0 < l.length) (hk0adj : G.Adj v (l[k0]'hk0)) :
-    ∃ (i : ℕ) (hilt : i < l.length), G.Adj v (l[i]'hilt) ∧
-      ∀ (m : ℕ) (hm : m < l.length), i < m → ¬ G.Adj v (l[m]'hm) := by
-  classical
-  obtain ⟨T, hT⟩ : ∃ T : Finset ℕ, T = (Finset.range l.length).filter
-      (fun k => ∃ h : k < l.length, G.Adj v (l[k]'h)) := ⟨_, rfl⟩
-  have hmemT : ∀ k : ℕ,
-      k ∈ T ↔ (k < l.length ∧ ∃ h : k < l.length, G.Adj v (l[k]'h)) := by
-    intro k
-    rw [hT, Finset.mem_filter, Finset.mem_range]
-  have hne : T.Nonempty := ⟨k0, (hmemT k0).mpr ⟨hk0, hk0, hk0adj⟩⟩
-  obtain ⟨hlt, _, hadj⟩ := (hmemT _).mp (Finset.max'_mem T hne)
-  refine ⟨T.max' hne, hlt, hadj, ?_⟩
-  intro m hm hgt hadjm
-  have hle : m ≤ T.max' hne := Finset.le_max' T m ((hmemT m).mpr ⟨hm, hm, hadjm⟩)
-  omega
-
-/-- The neighbour of `v` on `l` closest to the front of `l`. -/
-private theorem exists_min_adj {V : Type*} (G : SimpleGraph V) (v : V) (l : List V)
-    (k0 : ℕ) (hk0 : k0 < l.length) (hk0adj : G.Adj v (l[k0]'hk0)) :
-    ∃ (i : ℕ) (hilt : i < l.length), G.Adj v (l[i]'hilt) ∧
-      ∀ (m : ℕ) (hm : m < l.length), m < i → ¬ G.Adj v (l[m]'hm) := by
-  classical
-  obtain ⟨T, hT⟩ : ∃ T : Finset ℕ, T = (Finset.range l.length).filter
-      (fun k => ∃ h : k < l.length, G.Adj v (l[k]'h)) := ⟨_, rfl⟩
-  have hmemT : ∀ k : ℕ,
-      k ∈ T ↔ (k < l.length ∧ ∃ h : k < l.length, G.Adj v (l[k]'h)) := by
-    intro k
-    rw [hT, Finset.mem_filter, Finset.mem_range]
-  have hne : T.Nonempty := ⟨k0, (hmemT k0).mpr ⟨hk0, hk0, hk0adj⟩⟩
-  obtain ⟨hlt, _, hadj⟩ := (hmemT _).mp (Finset.min'_mem T hne)
-  refine ⟨T.min' hne, hlt, hadj, ?_⟩
-  intro m hm hgt hadjm
-  have hle : T.min' hne ≤ m := Finset.min'_le T m ((hmemT m).mpr ⟨hm, hm, hadjm⟩)
-  omega
-
 /-! ### Using statement 11.2 of Chudnovsky, Robertson, Seymour and Thomas (2006) in both directions
 
 If `v` is not a left star, then `v` is `B`-complete, and in the same way `v` is `A`-complete. Both
@@ -122,8 +78,8 @@ private theorem exists_banister_paths_from_vertex {V : Type*}
   have hvR0 : v ∉ R₀ := fun h => hv (Set.mem_union_left _ h)
   obtain ⟨x, hxint, hvx⟩ := hintN
   obtain ⟨k0, hk0, -, -, hk0x⟩ := exists_getElem_of_mem_interior hR0.isPathList hxint
-  obtain ⟨i, hilt, hiadj, hmax⟩ := exists_max_adj G v R₀ k0 hk0 (hk0x ▸ hvx)
-  obtain ⟨j, hjltn, hjadj, hmin⟩ := exists_min_adj G v R₀ k0 hk0 (hk0x ▸ hvx)
+  obtain ⟨i, hilt, -, hiadj, hmax⟩ := exists_max_adj_on_list G v R₀ k0 hk0 (hk0x ▸ hvx)
+  obtain ⟨j, hjltn, -, hjadj, hmin⟩ := exists_min_adj_on_list G v R₀ k0 hk0 (hk0x ▸ hvx)
   have hbounds : ∀ (m : ℕ) (hm : m < R₀.length),
       G.Adj v (R₀[m]'hm) → 1 ≤ m ∧ m + 2 ≤ R₀.length := by
     intro m hm hmadj
@@ -132,7 +88,7 @@ private theorem exists_banister_paths_from_vertex {V : Type*}
       · exact absurd (ha0 ▸ hmadj) ha
       · exact h
     · by_contra hcon
-      exact hb ((getElem_eq_of_eq hm hjlt (by omega)).trans hb0 ▸ hmadj)
+      exact hb ((getElem_eq_of_index_eq _ (by omega) hm hjlt).trans hb0 ▸ hmadj)
   have ⟨hi1, hi2⟩ := hbounds i hilt hiadj
   have ⟨hj1, hj2⟩ := hbounds j hjltn hjadj
   have hij : i < R₀.length - 1 := by omega
@@ -144,7 +100,7 @@ private theorem exists_banister_paths_from_vertex {V : Type*}
       (fun y hy => ⟨fun hadj => by
         obtain ⟨k, hk, hk1, -, hky⟩ := (mem_slice_iff R₀ (le_of_lt hij) hjlt).mp hy
         have hkeq : k = i := by_contra fun hne => hmax k hk (by omega) (hky ▸ hadj)
-        exact hky.symm.trans (getElem_eq_of_eq hk hilt hkeq), fun hyi => hyi ▸ hiadj⟩)
+        exact hky.symm.trans (getElem_eq_of_index_eq _ hkeq hk hilt), fun hyi => hyi ▸ hiadj⟩)
     rwa [hb0] at hcons
   have hP : IsPathFrom G (v :: pre) v a₀ := by
     have hcons := isPathFrom_cons_of_unique_adj
@@ -154,7 +110,7 @@ private theorem exists_banister_paths_from_vertex {V : Type*}
         obtain ⟨k, hk, -, hk2, hky⟩ :=
           (mem_slice_iff R₀ (Nat.zero_le j) hjltn).mp (List.mem_reverse.mp hy)
         have hkeq : k = j := by_contra fun hne => hmin k hk (by omega) (hky ▸ hadj)
-        exact hky.symm.trans (getElem_eq_of_eq hk hjltn hkeq), fun hyj => hyj ▸ hjadj⟩)
+        exact hky.symm.trans (getElem_eq_of_index_eq _ hkeq hk hjltn), fun hyj => hyj ▸ hjadj⟩)
     rwa [ha0] at hcons
   refine ⟨v :: pre, v :: suf, hP, ?_, hQ, ?_, ?_⟩
   · rintro w hw (h | h)
@@ -181,13 +137,13 @@ private theorem exists_banister_paths_from_vertex {V : Type*}
       obtain ⟨k, hk, -, hk2, hkw⟩ := (mem_slice_iff R₀ (Nat.zero_le j) hjltn).mp
         (List.mem_reverse.mp ((List.mem_cons.mp hwmem).resolve_left hwv))
       have hkne : k ≠ 0 := fun hcon =>
-        hwa (hkw.symm.trans ((getElem_eq_of_eq hk hzlt hcon).trans ha0))
+        hwa (hkw.symm.trans ((getElem_eq_of_index_eq _ hcon hk hzlt).trans ha0))
       exact hantiint (hkw ▸ getElem_mem_interior hR0.isPathList hk (by omega) (by omega))
     · obtain ⟨hwmem, hwv, hwb⟩ := (mem_interior_iff_of_pathFrom hQ).mp hw
       obtain ⟨k, hk, hk1, -, hkw⟩ := (mem_slice_iff R₀ (le_of_lt hij) hjlt).mp
         ((List.mem_cons.mp hwmem).resolve_left hwv)
       have hkne : k ≠ R₀.length - 1 := fun hcon =>
-        hwb (hkw.symm.trans ((getElem_eq_of_eq hk hjlt hcon).trans hb0))
+        hwb (hkw.symm.trans ((getElem_eq_of_index_eq _ hcon hk hjlt).trans hb0))
       exact hantiint (hkw ▸ getElem_mem_interior hR0.isPathList hk (by omega) (by omega))
 
 /-- A vertex outside a maximal staircase that sees the strip and the interior of `R₀`, and misses

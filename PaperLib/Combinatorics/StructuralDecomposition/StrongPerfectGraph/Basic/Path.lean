@@ -297,6 +297,11 @@ theorem mem_take_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
     rw [← he]
     exact List.getElem_mem _
 
+/-- A vertex lies in `p.take (k + 1)` exactly when it is `p[t]` for some `t ≤ k`. -/
+theorem mem_take_succ_iff_exists_getElem {p : List V} {k : ℕ} {y : V} :
+    y ∈ p.take (k + 1) ↔ ∃ (t : ℕ) (ht : t < p.length), t ≤ k ∧ p[t]'ht = y := by
+  simpa only [Nat.lt_add_one_iff] using mem_take_iff_exists_getElem (p := p) (k := k + 1) (y := y)
+
 /-- A vertex lies in `P.drop k` if and only if it is `P[i]` for some `i ≥ k`. -/
 theorem mem_drop_iff_exists_le_getElem {P : List V} {k : ℕ} {v : V} :
     v ∈ P.drop k ↔ ∃ i, ∃ hi : i < P.length, k ≤ i ∧ P[i]'hi = v := by
@@ -555,8 +560,6 @@ private theorem isAntipathList_reverse (h : IsAntipathList G p) : IsAntipathList
 theorem isAntipathFrom_reverse (h : IsAntipathFrom G p u v) : IsAntipathFrom G p.reverse v u :=
   isPathFrom_reverse h
 
-private theorem antipath_ne_nil (h : IsAntipathList G p) : p ≠ [] := h.ne_nil
-
 /-! ### Ends -/
 
 /-- Both ends of a path lie on it. -/
@@ -609,7 +612,5 @@ theorem mem_interior_slice_iff (p : List V) {i j : ℕ} (hij : i ≤ j) (hj : j 
     exact ⟨i + (m + 1), by omega, by omega, by omega, (getElem_slice p (by omega)).symm⟩
   · rintro ⟨k, hk, hik, hkj, rfl⟩
     exact ⟨k - i - 1, by omega, getElem_slice' p (by omega) hk (by omega)⟩
-
-/-! ### Interior -/
 
 end PaperLib.PerfectGraph

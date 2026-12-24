@@ -152,7 +152,6 @@ theorem rho_notMem_track
   · exact h₁ h
   · exact h₂ h
 
-
 /-- **A branch-vertex away from the deleted branch stays a branch-vertex.** -/
 theorem ncard_neighborSet_of_notMem
     (hext : IsBranchExtension (resGraph H q) ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ D rho q')

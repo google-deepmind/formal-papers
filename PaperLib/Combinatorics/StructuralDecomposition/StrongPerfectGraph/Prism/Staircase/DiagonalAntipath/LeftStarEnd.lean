@@ -13,7 +13,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.AnticonnectedAttachments
 import Mathlib.Tactic.TypeStar
@@ -42,33 +41,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-/-- The interior of a banister of length at least three is connected, avoids and is anticomplete
-to the strip, and contains neighbours of both banister ends. -/
-private theorem banister_interior_ends {G : SimpleGraph V} {A C B : Set V}
-    {a₀ b₀ : V} {R₀ : List V} (hban : IsBanister G A C B a₀ R₀ b₀) (hR3 : 3 ≤ pathLength R₀) :
-    let F : Set V := {z : V | z ∈ interior R₀}
-    F ⊆ (A ∪ B ∪ C)ᶜ ∧ ConnectedSet G F ∧ G.IsAntiCompleteBetween F (A ∪ B ∪ C) ∧
-      (∃ fL ∈ F, G.Adj a₀ fL) ∧ (∃ fR ∈ F, G.Adj b₀ fR) := by
-  have hR₀len : 4 ≤ R₀.length := by rw [pathLength.eq_1] at hR3; omega
-  refine ⟨fun z hz => hban.notMem z (interior_subset hz),
-    connectedSet_setOf_mem_of_isPathList (isPathFrom_interior hban.isPathFrom.isPathList
-      (by omega)).isPathList,
-    hban.interior_anticomplete, ?_, ?_⟩
-  · refine ⟨R₀[1]'(by omega),
-      getElem_mem_interior hban.isPathFrom.isPathList (k := 1) (by omega) (by omega) (by omega), ?_⟩
-    have h := path_adj_succ hban.isPathFrom.isPathList (i := 0) (by omega)
-    have h0 : R₀[0]'(by omega) = a₀ := getElem_zero_of_head? hban.isPathFrom.head?_eq (by omega)
-    rwa [h0] at h
-  · refine ⟨R₀[R₀.length - 2]'(by omega),
-      getElem_mem_interior hban.isPathFrom.isPathList (k := R₀.length - 2)
-        (by omega) (by omega) (by omega), ?_⟩
-    have h := path_adj_succ hban.isPathFrom.isPathList (i := R₀.length - 2) (by omega)
-    have hl : R₀[R₀.length - 1]'(by omega) = b₀ :=
-      getElem_last_of_getLast? hban.isPathFrom.getLast?_eq (by omega)
-    have he : R₀[R₀.length - 2 + 1]'(by omega) = b₀ := by
-      calc R₀[R₀.length - 2 + 1]'(by omega) = R₀[R₀.length - 1]'(by omega) := by congr 1; omega
-        _ = b₀ := hl
-    exact he ▸ h.symm
 
 /-- Suppose `G` is Berge with no appearance of `K₄` and no even prism. Let the
 staircase be strongly maximal, and let `q₁-⋯-q_k` be an antipath whose interior vertices are
@@ -100,7 +72,7 @@ theorem isLeftStar_first_of_complete_interior [Finite V]
   let F : Set V := {z : V | z ∈ interior R₀}
   let Q : Set V := {z : V | z ∈ q}
   obtain ⟨hFsub, hFconn, hFant, ⟨fL, hfLF, ha₀fL⟩, ⟨fR, hfRF, hb₀fR⟩⟩ :=
-    banister_interior_ends hban hstair.three_le_length
+    banister_interior_data hban hstair.three_le_length
   have hQanti : AnticonnectedSet G Q := anticonnectedSet_setOf_mem_of_isAntipathList hq.isPathList
   have hQsub : Q ⊆ ((A ∪ B ∪ C) ∪ F)ᶜ := by
     intro z hz hmem

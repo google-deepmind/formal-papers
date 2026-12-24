@@ -118,4 +118,9 @@ is a leap for that path. -/
     G.Adj h u ∧ G.Adj h v ∧
     (∀ x ∈ c, x ≠ u → x ≠ v → ¬ G.Adj h x)
 
+/-- The index `i` is in range for the path `p` and `p[i]` is complete to `X`. -/
+@[expose] def CompleteAtIndex {V : Type*} (G : SimpleGraph V) (X : Set V) (p : List V) (i : ℕ) :
+    Prop :=
+  ∃ hi : i < p.length, VertexComplete G (p[i]'hi) X
+
 end PaperLib.PerfectGraph

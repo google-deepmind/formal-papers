@@ -8,7 +8,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.TransitionArcs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
@@ -547,7 +547,7 @@ have no edges between their ends. -/
 theorem four_yEdges_give_anticomplete_pair
     {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C) (hp : 0 < C.length)
     (hn6 : 6 ≤ C.length) {Y : Set V}
-    (h4 : 4 ≤ (yEdges G Y C).ncard) :
+    (h4 : 4 ≤ (listCompleteEdges G Y C).ncard) :
     ∃ a b c d : V, a ∈ C ∧ b ∈ C ∧ c ∈ C ∧ d ∈ C ∧
       EdgeComplete G Y a b ∧ EdgeComplete G Y c d ∧
       (∀ x ∈ ([a, b] : List V), ∀ y ∈ ([c, d] : List V), ¬ G.Adj x y) := by

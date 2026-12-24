@@ -12,6 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.NoOppositePair
@@ -49,21 +50,14 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Formula for `(i + 1) % n` when `i < n`. -/
-private theorem succ_mod_eq' {n i : ℕ} (hi : i < n) :
-    (i + 1) % n = if i + 1 = n then 0 else i + 1 := by
-  by_cases h : i + 1 = n
-  · simp [h]
-  · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-
 /-- On a cycle of length at least four, stepping twice does not return to the starting position. -/
 private theorem succ_succ_ne_self {n i : ℕ} (hn : 4 ≤ n) (hi : i < n) :
     ((i + 1) % n + 1) % n ≠ i := by
-  rw [succ_mod_eq' hi]
+  rw [succ_mod_eq hi]
   by_cases h : i + 1 = n
   · rw [ite_eq_left h, Nat.mod_eq_of_lt (show 1 < n by omega)]
     omega
-  · rw [ite_eq_right h, succ_mod_eq' (show i + 1 < n by omega)]
+  · rw [ite_eq_right h, succ_mod_eq (show i + 1 < n by omega)]
     split_ifs <;> omega
 
 /-- A cyclic edge of a nodup list has a unique cyclic position, even though its ends are

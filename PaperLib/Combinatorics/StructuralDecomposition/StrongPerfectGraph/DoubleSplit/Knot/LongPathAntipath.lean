@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import Mathlib.Tactic.IntervalCases
@@ -78,7 +78,6 @@ theorem odd_of_two_attachments {G : SimpleGraph V} (hG : IsBerge G)
   rw [length_cons_cons_eq_pathLength_add_three s t hp.1.ne_nil] at heven
   obtain ⟨k, hk⟩ := heven
   exact ⟨k - 2, by omega⟩
-
 
 /-- If `c` is `Y`-complete with no neighbour inside an odd path `P` whose ends are `Y`-complete,
 then some internal vertex of `P` is `Y`-complete. -/
@@ -209,7 +208,7 @@ theorem no_long_path_and_antipath [Finite V] {G : SimpleGraph V} (hG : IsBerge G
   have hPY : ∀ w ∈ P, w ∉ ({z : V | z ∈ interior Q} : Set V) := fun w hw hwY =>
     hPQ w hw (interior_subset hwY)
   have hYconn : AnticonnectedSet G ({z : V | z ∈ interior Q} : Set V) :=
-    connectedSet_interior hQ
+    connectedSet_interior hQ.isPathList
   obtain ⟨v, hvint, hvY⟩ :=
     exists_interior_complete_of_odd_path hG hYconn hP hPodd hP3 hPY ha hb hc hcP
   exact false_of_four_vertex_path_complete hG hYconn ha hb hvY hxnc hync

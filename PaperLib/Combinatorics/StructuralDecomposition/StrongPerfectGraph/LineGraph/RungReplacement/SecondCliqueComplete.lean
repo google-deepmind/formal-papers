@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -47,20 +48,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- Every vertex of a path with at least two vertices has a neighbour on the path. -/
-private theorem exists_adj_mem_of_mem {V : Type*} {G : SimpleGraph V} {p : List V}
-    (h : IsPathList G p) (hlen : 2 ≤ p.length) {x : V} (hx : x ∈ p) :
-    ∃ y ∈ p, G.Adj x y := by
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
-  rcases lt_or_ge (i + 1) p.length with hlt | hge
-  · exact ⟨p[i + 1]'hlt, List.getElem_mem _, path_adj_succ h hlt⟩
-  · have hi1 : 0 < i := by omega
-    refine ⟨p[i - 1]'(by omega), List.getElem_mem _, ?_⟩
-    have hh := path_adj_succ h (by omega : (i - 1) + 1 < p.length)
-    have heq : p[(i - 1) + 1]'(by omega : (i - 1) + 1 < p.length) = p[i]'hi := by congr 1; omega
-    rw [heq] at hh
-    exact hh.symm
 
 /-- The case where the first vertex of `Pr₂` in `X` is its last vertex is impossible. -/
 private theorem false_of_first_hit_at_end {V : Type*} [Finite V] {G : SimpleGraph V}
@@ -403,7 +390,7 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
     intro u hu huN
     by_cases hcase : u = α₁
     · subst hcase
-      obtain ⟨y, hy, hadj⟩ := exists_adj_mem_of_mem hp1.isPathList hPr₁len hα₁mem
+      obtain ⟨y, hy, hadj⟩ := exists_adj_mem_of_isPathList hp1.isPathList hPr₁len hα₁mem
       rcases (E12 y hy u hu).mp hadj.symm with ⟨-, h⟩ | ⟨-, h⟩
       · exact absurd h.symm hn₂α₁
       · exact absurd h hα₁α₂
@@ -415,7 +402,7 @@ private theorem reversed_branch_prism_facts {V U W : Type*} [Finite V] [Finite U
     intro u hu huN
     by_cases hcase : u = β₁
     · subst hcase
-      obtain ⟨y, hy, hadj⟩ := exists_adj_mem_of_mem hp1.isPathList hPr₁len hβ₁mem
+      obtain ⟨y, hy, hadj⟩ := exists_adj_mem_of_isPathList hp1.isPathList hPr₁len hβ₁mem
       rcases (E12 y hy u hu).mp hadj.symm with ⟨-, h⟩ | ⟨-, h⟩
       · exact absurd h hβ₁n
       · exact absurd h hβ₁α₂

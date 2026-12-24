@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -66,25 +68,6 @@ end Counting
 section GeneralGraph
 
 variable {W : Type*} {H : SimpleGraph W}
-
-/-- Two distinct vertices lying on the same `Sym2` pin it down. -/
-theorem eq_sym2_of_mem_mem {a b : W} {e : Sym2 W} (hab : a ≠ b) (ha : a ∈ e) (hb : b ∈ e) :
-    e = s(a, b) := (Sym2.mem_and_mem_iff hab).mp ⟨ha, hb⟩
-
-/-- A bipartite graph has no triangle. -/
-theorem no_triangle_of_bipartite (hbip : H.IsBipartite) {a b c : W}
-    (hab : H.Adj a b) (hbc : H.Adj b c) (hac : H.Adj a c) : False := by
-  obtain ⟨col⟩ := hbip
-  have h1 : col a ≠ col b := col.valid hab
-  have h2 : col b ≠ col c := col.valid hbc
-  have h3 : col a ≠ col c := col.valid hac
-  have e1 : (col a : ℕ) ≠ (col b : ℕ) := fun h => h1 (Fin.ext h)
-  have e2 : (col b : ℕ) ≠ (col c : ℕ) := fun h => h2 (Fin.ext h)
-  have e3 : (col a : ℕ) ≠ (col c : ℕ) := fun h => h3 (Fin.ext h)
-  have l1 := (col a).isLt
-  have l2 := (col b).isLt
-  have l3 := (col c).isLt
-  omega
 
 /-- The two ends of an edge of `H` are distinct. -/
 private theorem ne_of_mem_edge {a b : W} {e : Sym2 W} (he : e ∈ H.edgeSet) (hab : e = s(a, b)) :

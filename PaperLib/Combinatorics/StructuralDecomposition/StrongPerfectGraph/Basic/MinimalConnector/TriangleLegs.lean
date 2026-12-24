@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.MinimalConnector.Shapes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -37,54 +39,6 @@ then has the shape of a triangle with three legs.
 public section
 
 namespace PaperLib.PerfectGraph
-
-private theorem getElem_congr_idx {V : Type*} {l : List V} {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h
-  rfl
-
-private theorem mem_take_iff {V : Type*} {l : List V} {k : ℕ} {x : V} :
-    x ∈ l.take k ↔ ∃ (m : ℕ) (h : m < l.length), m < k ∧ l[m]'h = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    rw [List.length_take] at hi
-    exact ⟨i, by omega, by omega, by simp⟩
-  · rintro ⟨m, hm, hmk, rfl⟩
-    exact ⟨m, by rw [List.length_take]; omega, by simp⟩
-
-private theorem mem_drop_iff {V : Type*} {l : List V} {k : ℕ} {x : V} :
-    x ∈ l.drop k ↔ ∃ (m : ℕ) (h : m < l.length), k ≤ m ∧ l[m]'h = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    rw [List.length_drop] at hi
-    exact ⟨k + i, by omega, by omega, by simp⟩
-  · rintro ⟨m, hm, hkm, rfl⟩
-    refine ⟨m - k, by rw [List.length_drop]; omega, ?_⟩
-    simp only [List.getElem_drop]
-    exact getElem_congr_idx _ _ (by omega)
-
-private theorem isPathFrom_take {V : Type*} {G : SimpleGraph V} {p : List V}
-    (hp : IsPathList G p) {k : ℕ} (hk : k < p.length) :
-    IsPathFrom G (p.take (k + 1)) (p[0]'(by omega)) (p[k]'hk) := by
-  refine ⟨isPathList_take hp (Nat.succ_pos k), ?_, ?_⟩
-  · rw [List.head?_take]
-    simp only [Nat.succ_ne_zero, ite_false]
-    rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-  · rw [List.getLast?_take]
-    simp only [Nat.succ_ne_zero, ite_false, Nat.add_sub_cancel]
-    rw [List.getElem?_eq_getElem hk]
-    rfl
-
-private theorem isPathFrom_drop {V : Type*} {G : SimpleGraph V} {p : List V}
-    (hp : IsPathList G p) {k : ℕ} (hk : k < p.length) :
-    IsPathFrom G (p.drop k) (p[k]'hk) (p[p.length - 1]'(by omega)) := by
-  refine ⟨isPathList_drop hp hk, ?_, ?_⟩
-  · rw [List.head?_drop, List.getElem?_eq_getElem hk]
-  · rw [List.getLast?_drop]
-    simp only [Nat.not_le.mpr hk, ite_false]
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
 
 private theorem connectedSet_take {V : Type*} {G : SimpleGraph V} {p : List V}
     (hp : IsPathList G p) {k : ℕ} (hk : 0 < k) :
@@ -121,21 +75,6 @@ private theorem fin3_cases {motive : Fin 3 → Prop} (h0 : motive 0) (h1 : motiv
   · exact h1
   · exact h2
 
-private theorem fin3_pairs {motive : Fin 3 → Fin 3 → Prop}
-    (hsymm : ∀ i j : Fin 3, motive i j → motive j i)
-    (h01 : motive 0 1) (h02 : motive 0 2) (h12 : motive 1 2) :
-    ∀ i j : Fin 3, i ≠ j → motive i j := by
-  intro i j hij
-  fin_cases i <;> fin_cases j <;>
-    first
-      | exact absurd rfl hij
-      | exact h01
-      | exact h02
-      | exact h12
-      | exact hsymm _ _ h01
-      | exact hsymm _ _ h02
-      | exact hsymm _ _ h12
-
 private theorem uniq_of_connected_diff {V : Type*} {G : SimpleGraph V} {F : Set V}
     {N : Fin 3 → Set V} {v : Fin 3 → V}
     (hvF : ∀ i, v i ∈ F) (hvN : ∀ i, v i ∈ N i)
@@ -158,11 +97,6 @@ private theorem uniq_of_connected_diff {V : Type*} {G : SimpleGraph V} {F : Set 
     exact hvF i
   exact hmem.2 rfl
 
-private theorem isPathFrom_congr {V : Type*} {G : SimpleGraph V} {l : List V}
-    {x y x' y' : V} (h : IsPathFrom G l x y) (hx : x = x') (hy : y = y') :
-    IsPathFrom G l x' y' :=
-  ⟨h.1, hx ▸ h.2.1, hy ▸ h.2.2⟩
-
 /-- If the last vertex of `R` lies on `Q`, then dropping it from `R` does not change the union of
 the vertex sets of `Q` and `R`. -/
 private theorem union_take_eq_of_last_mem {V : Type*} {Q R : List V} (hRpos : 0 < R.length)
@@ -179,10 +113,10 @@ private theorem union_take_eq_of_last_mem {V : Type*} {Q R : List V} (hRpos : 0 
     · obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp hwR
       by_cases hmlast : m = R.length - 1
       · left
-        rw [getElem_congr_idx hm (by omega) hmlast]
+        rw [getElem_eq_of_index_eq _ hmlast hm (by omega)]
         exact hlast
       · right
-        exact mem_take_iff.mpr ⟨m, hm, by omega, rfl⟩
+        exact mem_take_iff_exists_getElem.mpr ⟨m, hm, by omega, rfl⟩
 
 /-- Removing the first vertex of a path `Q` from the union of `Q` and a set `T` that misses `Q`
 leaves the rest of `Q` together with `T`. -/
@@ -195,14 +129,14 @@ private theorem union_sdiff_head_eq {V : Type*} {Q : List V} {T : Set V} (hQnd :
   · rintro ⟨hwQ | hwT, hwne⟩
     · refine Or.inl ?_
       obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp hwQ
-      refine mem_drop_iff.mpr ⟨m, hm, ?_, rfl⟩
+      refine mem_drop_iff_exists_le_getElem.mpr ⟨m, hm, ?_, rfl⟩
       rcases Nat.eq_zero_or_pos m with rfl | hpos
       · exact absurd rfl hwne
       · omega
     · exact Or.inr hwT
   · rintro (hwQ | hwT)
     · refine ⟨Or.inl (List.mem_of_mem_drop hwQ), ?_⟩
-      obtain ⟨m, hm, h1m, rfl⟩ := mem_drop_iff.mp hwQ
+      obtain ⟨m, hm, h1m, rfl⟩ := mem_drop_iff_exists_le_getElem.mp hwQ
       intro he
       have := (List.Nodup.getElem_inj_iff hQnd).mp he
       omega
@@ -220,14 +154,14 @@ private theorem union_sdiff_last_eq {V : Type*} {Q : List V} {T : Set V} (hQnd :
   · rintro ⟨hwQ | hwT, hwne⟩
     · refine Or.inl ?_
       obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.mp hwQ
-      refine mem_take_iff.mpr ⟨m, hm, ?_, rfl⟩
+      refine mem_take_iff_exists_getElem.mpr ⟨m, hm, ?_, rfl⟩
       rcases Nat.lt_or_ge m (Q.length - 1) with h | h
       · exact h
-      · exact absurd (getElem_congr_idx hm (by omega) (by omega)) hwne
+      · exact absurd (getElem_eq_of_index_eq _ (by omega) hm (by omega)) hwne
     · exact Or.inr hwT
   · rintro (hwQ | hwT)
     · refine ⟨Or.inl (List.mem_of_mem_take hwQ), ?_⟩
-      obtain ⟨m, hm, hmlt, rfl⟩ := mem_take_iff.mp hwQ
+      obtain ⟨m, hm, hmlt, rfl⟩ := mem_take_iff_exists_getElem.mp hwQ
       intro he
       have := (List.Nodup.getElem_inj_iff hQnd).mp he
       omega
@@ -249,8 +183,8 @@ private theorem triple_legs_disjoint {V : Type*} {Q T : List V} {s : ℕ} (hQnd 
   refine fin3_pairs (fun i j h a ha b hb => h b hb a ha |>.symm) ?_ ?_ ?_
   · rw [triple_zero, triple_one]
     intro a ha b hb
-    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff.mp ha
-    obtain ⟨m', hm', hm'ge, rfl⟩ := mem_drop_iff.mp (List.mem_reverse.mp hb)
+    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff_exists_getElem.mp ha
+    obtain ⟨m', hm', hm'ge, rfl⟩ := mem_drop_iff_exists_le_getElem.mp (List.mem_reverse.mp hb)
     intro he
     have := (List.Nodup.getElem_inj_iff hQnd).mp he
     omega
@@ -277,33 +211,33 @@ private theorem triple_legs_adj {V : Type*} {G : SimpleGraph V} {Q T : List V} {
     ?_ ?_ ?_
   · rw [triple_zero, triple_one, triple_zero, triple_one]
     intro a ha b hb
-    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff.mp ha
-    obtain ⟨m', hm', hm'ge, rfl⟩ := mem_drop_iff.mp (List.mem_reverse.mp hb)
+    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff_exists_getElem.mp ha
+    obtain ⟨m', hm', hm'ge, rfl⟩ := mem_drop_iff_exists_le_getElem.mp (List.mem_reverse.mp hb)
     rw [hQl.adj_iff hm hm']
     constructor
     · intro hmm
-      exact ⟨getElem_congr_idx _ _ (by omega), getElem_congr_idx _ _ (by omega)⟩
+      exact ⟨getElem_eq_of_index_eq _ (by omega) _ _, getElem_eq_of_index_eq _ (by omega) _ _⟩
     · rintro ⟨h1, h2⟩
       have e1 := (List.Nodup.getElem_inj_iff hQnd).mp h1
       have e2 := (List.Nodup.getElem_inj_iff hQnd).mp h2
       omega
   · rw [triple_zero, triple_two, triple_zero, triple_two]
     intro a ha b hb
-    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff.mp ha
+    obtain ⟨m, hm, hmle, rfl⟩ := mem_take_iff_exists_getElem.mp ha
     rw [hcrossQT m hm b hb]
     constructor
     · rintro ⟨hmidx, rfl⟩
-      exact ⟨getElem_congr_idx _ _ (by omega), rfl⟩
+      exact ⟨getElem_eq_of_index_eq _ (by omega) _ _, rfl⟩
     · rintro ⟨h1, rfl⟩
       have e1 := (List.Nodup.getElem_inj_iff hQnd).mp h1
       exact ⟨Or.inl e1, rfl⟩
   · rw [triple_one, triple_two, triple_one, triple_two]
     intro a ha b hb
-    obtain ⟨m, hm, hmge, rfl⟩ := mem_drop_iff.mp (List.mem_reverse.mp ha)
+    obtain ⟨m, hm, hmge, rfl⟩ := mem_drop_iff_exists_le_getElem.mp (List.mem_reverse.mp ha)
     rw [hcrossQT m hm b hb]
     constructor
     · rintro ⟨hmidx, rfl⟩
-      exact ⟨getElem_congr_idx _ _ (by omega), rfl⟩
+      exact ⟨getElem_eq_of_index_eq _ (by omega) _ _, rfl⟩
     · rintro ⟨h1, rfl⟩
       have e1 := (List.Nodup.getElem_inj_iff hQnd).mp h1
       exact ⟨Or.inr e1, rfl⟩
@@ -326,7 +260,7 @@ private theorem take_mem_and_notMem {V : Type*} {G : SimpleGraph V} {F : Set V} 
     have hw : w ∈ ({x : V | x ∈ R} ∩ {x : V | x ∈ Q}) := ⟨hwR, hwQ⟩
     rw [hinter] at hw
     simpa using hw
-  obtain ⟨m, hm, hmlt, rfl⟩ := mem_take_iff.mp hwT
+  obtain ⟨m, hm, hmlt, rfl⟩ := mem_take_iff_exists_getElem.mp hwT
   have heq : R[m]'hm = R[R.length - 1]'(by omega) := by
     rw [hRlast]
     exact hwz
@@ -346,7 +280,7 @@ private theorem adj_take_iff {V : Type*} {G : SimpleGraph V} {Q R : List V} {s :
     ∀ (m : ℕ) (hm : m < Q.length), ∀ w ∈ R.take (R.length - 1),
       (G.Adj (Q[m]'hm) w ↔ ((m = s ∨ m = s + 1) ∧ w = R[R.length - 2]'(by omega))) := by
   intro m hm w hwT
-  obtain ⟨t, ht, htlt, rfl⟩ := mem_take_iff.mp hwT
+  obtain ⟨t, ht, htlt, rfl⟩ := mem_take_iff_exists_getElem.mp hwT
   constructor
   · intro hadj
     by_cases hty : t = R.length - 2
@@ -409,10 +343,10 @@ theorem exists_triangleLegs_of_double_attachment
     simp only [T, List.getElem_take]
     exact hR0
   have hTfrom : IsPathFrom G T (v 2) y := by
-    have h := isPathFrom_take hRl (k := R.length - 2) (by omega)
+    have h := isPathFrom_take_getElem hRl (k := R.length - 2) (by omega)
     have heq : R.length - 2 + 1 = R.length - 1 := by omega
     rw [heq] at h
-    exact isPathFrom_congr h hR0 rfl
+    exact IsPathFrom.congr_ends h hR0 rfl
   have hTlast : T[T.length - 1]'(by omega) = y :=
     getElem_last_of_getLast? hTfrom.2.2 hTpos
   have hTconn : ConnectedSet G {w : V | w ∈ T} :=
@@ -434,12 +368,12 @@ theorem exists_triangleLegs_of_double_attachment
   have hdiff0 : ConnectedSet G (F \ {v 0}) := by
     rw [← hFeq, ← hQ0, union_sdiff_head_eq hQnd hTQ]
     exact connectedSet_union (connectedSet_drop hQl (by omega)) hTconn
-      (Or.inr ⟨Q[s + 1]'hs, mem_drop_iff.mpr ⟨s + 1, hs, by omega, rfl⟩,
+      (Or.inr ⟨Q[s + 1]'hs, mem_drop_iff_exists_le_getElem.mpr ⟨s + 1, hs, by omega, rfl⟩,
         y, hyT, hysucc.symm⟩)
   have hdiff1 : ConnectedSet G (F \ {v 1}) := by
     rw [← hFeq, ← hQlast, union_sdiff_last_eq hQnd hTQ hQpos]
     exact connectedSet_union (connectedSet_take hQl (by omega)) hTconn
-      (Or.inr ⟨Q[s]'(by omega), mem_take_iff.mpr ⟨s, by omega, by omega, rfl⟩,
+      (Or.inr ⟨Q[s]'(by omega), mem_take_iff_exists_getElem.mpr ⟨s, by omega, by omega, rfl⟩,
         y, hyT, hys.symm⟩)
   have hdiff2 : ConnectedSet G (F \ {v 2}) := by
     rw [← hFeq, Set.union_comm, ← hT0,
@@ -447,7 +381,7 @@ theorem exists_triangleLegs_of_double_attachment
     refine connectedSet_union' hQconn (connectedSet_drop' hTl 1) ?_
     rcases Nat.lt_or_ge 1 T.length with h | h
     · refine Or.inr ⟨Q[s]'(by omega), List.getElem_mem (by omega), y, ?_, hys.symm⟩
-      exact mem_drop_iff.mpr ⟨T.length - 1, by omega, by omega, hTlast⟩
+      exact mem_drop_iff_exists_le_getElem.mpr ⟨T.length - 1, by omega, by omega, hTlast⟩
     · refine Or.inl ?_
       have hnil : T.drop 1 = [] := List.drop_eq_nil_of_le h
       ext w
@@ -460,9 +394,9 @@ theorem exists_triangleLegs_of_double_attachment
     · exact uniq_of_connected_diff (fun i => (hv i).1) (fun i => (hv i).2) hpair hminEq 2 hdiff2
   · refine fin3_cases ?_ ?_ ?_
     · rw [triple_zero, triple_zero]
-      exact isPathFrom_congr (isPathFrom_take hQl (by omega)) hQ0 rfl
+      exact IsPathFrom.congr_ends (isPathFrom_take_getElem hQl (by omega)) hQ0 rfl
     · rw [triple_one, triple_one]
-      exact isPathFrom_congr (isPathFrom_reverse (isPathFrom_drop hQl hs)) hQlast rfl
+      exact IsPathFrom.congr_ends (isPathFrom_reverse (isPathFrom_drop_getElem hQl hs)) hQlast rfl
     · rw [triple_two, triple_two]
       exact hTfrom
   · refine fin3_cases ?_ ?_ ?_

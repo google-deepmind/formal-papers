@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.NonCutVertices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -71,12 +73,6 @@ private def Concl (G : SimpleGraph V) (X₁ X₂ X₃ F : Set V) : Prop :=
 
 /-! ### The symmetry of `Hyp` and `Concl` in the three indices -/
 
-private theorem union3_swap12 (A B C : Set V) : B ∪ A ∪ C = A ∪ B ∪ C := by
-  ext z; simp only [Set.mem_union]; tauto
-
-private theorem union3_swap23 (A B C : Set V) : A ∪ C ∪ B = A ∪ B ∪ C := by
-  ext z; simp only [Set.mem_union]; tauto
-
 private theorem union4_swap12 (A B C D : Set V) : B ∪ A ∪ C ∪ D = A ∪ B ∪ C ∪ D := by
   ext z; simp only [Set.mem_union]; tauto
 
@@ -87,7 +83,7 @@ private theorem hyp_swap12 {G : SimpleGraph V} {A B C D : Set V} (h : Hyp G A B 
     Hyp G B A C D := by
   obtain ⟨d12, d13, d23, n1, n2, n3, a1, a2, a3, c12, c13, c23, hsub, hconn, htwo⟩ := h
   refine ⟨d12.symm, d23, d13, n2, n1, n3, a2, a1, a3, c12.symm, c23, c13, ?_, hconn, ?_⟩
-  · rw [union3_swap12]; exact hsub
+  · rw [union3_comm]; exact hsub
   · rcases htwo with ⟨h1, h2⟩ | ⟨h1, h3⟩ | ⟨h2, h3⟩
     · exact Or.inl ⟨h2, h1⟩
     · exact Or.inr (Or.inr ⟨h1, h3⟩)
@@ -97,7 +93,7 @@ private theorem hyp_swap23 {G : SimpleGraph V} {A B C D : Set V} (h : Hyp G A B 
     Hyp G A C B D := by
   obtain ⟨d12, d13, d23, n1, n2, n3, a1, a2, a3, c12, c13, c23, hsub, hconn, htwo⟩ := h
   refine ⟨d13, d12, d23.symm, n1, n3, n2, a1, a3, a2, c13, c12, c23.symm, ?_, hconn, ?_⟩
-  · rw [union3_swap23]; exact hsub
+  · rw [Set.union_right_comm]; exact hsub
   · rcases htwo with ⟨h1, h2⟩ | ⟨h1, h3⟩ | ⟨h2, h3⟩
     · exact Or.inr (Or.inl ⟨h1, h2⟩)
     · exact Or.inl ⟨h1, h3⟩
@@ -114,25 +110,6 @@ private theorem concl_swap23 {G : SimpleGraph V} {A B C D : Set V} (h : Concl G 
   exact ⟨f, hf, by tauto⟩
 
 /-! ### Small list / antipath utilities -/
-
-private theorem mem_tail_iff {l : List V} (hnd : l.Nodup) {x : V} (hx : l.head? = some x)
-    {z : V} : z ∈ l.tail ↔ (z ∈ l ∧ z ≠ x) := by
-  cases l with
-  | nil => simp at hx
-  | cons y t =>
-      have hyx : y = x := by simpa using hx
-      subst hyx
-      have hnd' := List.nodup_cons.mp hnd
-      simp only [List.tail_cons]
-      constructor
-      · intro h
-        refine ⟨List.mem_cons_of_mem _ h, ?_⟩
-        rintro rfl
-        exact hnd'.1 h
-      · rintro ⟨h, hne⟩
-        rcases List.mem_cons.mp h with h | h
-        · exact absurd h hne
-        · exact h
 
 private theorem exists_antipath_length_four {G : SimpleGraph V} {R : List V}
     (hR : IsAntipathList G R) (hlen : 5 ≤ R.length) :
@@ -160,7 +137,7 @@ private theorem front_end [Finite V] {G : SimpleGraph V} {A B C D : Set V}
   push Not at hcon
   obtain ⟨d12, d13, d23, n1, n2, n3, ac1, ac2, ac3, c12, c13, c23, hDsub, hDconn, htwo⟩ := hH
   have hnd : q.Nodup := hq.1.nodup
-  have hmemtail : ∀ z : V, z ∈ q.tail ↔ (z ∈ q ∧ z ≠ a) := fun z => mem_tail_iff hnd hq.2.1
+  have hmemtail : ∀ z : V, z ∈ q.tail ↔ (z ∈ q ∧ z ≠ a) := fun z => mem_tail_iff_of_nodup hnd hq.2.1
   have hD'D : {z : V | z ∈ q.tail} ⊆ D := by
     intro z hz
     rw [hDeq]
@@ -218,7 +195,7 @@ private theorem tail_data {G : SimpleGraph V} {q : List V} {u v : V} (hq : IsPat
     IsPathList G q.tail ∧ (∀ z : V, z ∈ q.tail ↔ (z ∈ q ∧ z ≠ u)) := by
   have hnd : q.Nodup := hq.1.nodup
   have hqlen : 2 ≤ q.length := two_le_length_of_ends_ne hq huv
-  refine ⟨?_, fun z => mem_tail_iff hnd hq.2.1⟩
+  refine ⟨?_, fun z => mem_tail_iff_of_nodup hnd hq.2.1⟩
   have h := isPathList_drop hq.1 (k := 1) (by omega)
   rwa [List.drop_one] at h
 

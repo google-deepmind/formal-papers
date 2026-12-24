@@ -13,6 +13,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import Mathlib.Data.Fin.VecNotation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.AppearanceCliqueFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.PrismThroughBranch
@@ -93,20 +94,6 @@ private theorem path_avoid_of_head_avoid {P : List V}
   intro v hv
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hv
   exact key i hi
-
-/-- Swapping the two arguments in a prism cross-adjacency equivalence. -/
-private theorem swap_cross_adj {G : SimpleGraph V} {P Q : List V} {u₀ u₁ v₀ v₁ : V}
-    (hE : ∀ u ∈ P, ∀ v ∈ Q, G.Adj u v ↔ (u = u₀ ∧ v = v₀) ∨ (u = u₁ ∧ v = v₁)) :
-    ∀ u ∈ Q, ∀ v ∈ P, G.Adj u v ↔ (u = v₀ ∧ v = u₀) ∨ (u = v₁ ∧ v = u₁) := by
-  intro u hu v hv
-  rw [SimpleGraph.adj_comm, hE v hv u hu]
-  constructor
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h2, h1⟩
-    · exact Or.inr ⟨h2, h1⟩
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h2, h1⟩
-    · exact Or.inr ⟨h2, h1⟩
 
 /-- A side path `P` of the old prism avoids the rung of `B`, meets each end clique only at its
 own endpoint, and therefore meets the replacement path `R'` only at the two matching end pairs. -/
@@ -267,7 +254,7 @@ theorem swap_prism_pair {U W : Type*} [Finite U] [Finite W]
     by simpa using bβ₂r.symm.ne, by simpa using bβ.ne,
     formPrism_of_data axr.symm azr.symm axz bβ₁r.symm bβ₂r.symm bβ
       nr₁r₂ nr₁β₁ nr₁β₂ nxr₂ nxβ₁ nxβ₂ nzr₂ nzβ₁ nzβ₂ hp3 hp1 hp2
-      (swap_cross_adj E13) (swap_cross_adj E23) E12,
+      (cross_adj_swap _ E13) (cross_adj_swap _ E23) E12,
     hev3, hev1, hev2, hl3, hl1, hl2, hp3,
     formPrism_of_data hp₁x hp₁z axz bβ₁r.symm bβ₂r.symm bβ
       (hp₁ne r₂ (nset_subset_K G H K φ c₂ hr₂N))

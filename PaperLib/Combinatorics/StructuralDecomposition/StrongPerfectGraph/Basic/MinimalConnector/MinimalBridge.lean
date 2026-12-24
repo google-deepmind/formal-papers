@@ -37,11 +37,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
 /-- **At most one vertex of a minimal bridge has a neighbour in `T`.**
 
 `F` is connected, avoids `Z`, has a neighbour in `S`, and is minimal among the subsets of `F`
@@ -89,7 +84,7 @@ theorem t_attachment_vertices_subsingleton_of_minimal_bridge
     · exact h
     · exfalso
       have hieq : i = p.length - 1 := by omega
-      have hstep := gidx p hieq hi (show p.length - 1 < p.length by omega)
+      have hstep := getElem_eq_of_index_eq p hieq hi (show p.length - 1 < p.length by omega)
       exact hne (((hpi.symm.trans hstep).trans hlast).symm)
   -- the initial segment of `p` ending at `f₂` is a strictly smaller admissible set
   set p' : List V := p.take (i + 1) with hp'

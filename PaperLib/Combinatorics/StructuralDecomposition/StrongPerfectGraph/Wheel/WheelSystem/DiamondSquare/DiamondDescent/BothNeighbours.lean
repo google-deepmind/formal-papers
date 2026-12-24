@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTruncation
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.TypeStar
@@ -152,7 +153,7 @@ theorem exists_yDiamond_of_both_adj {G : SimpleGraph V} {z : V} {A₀ : Set V}
   classical
   have ⟨_, _, hYanti, ⟨_, hxY⟩, _, hnVC, _, _, _⟩ := hd
   by_cases hcomp : VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3))
-  · exact ⟨Y ∪ {x t}, anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC,
+  · exact ⟨Y ∪ {x t}, anticonnectedSet_union_singleton hYanti hnVC,
       Set.subset_union_left, x, ydiamond_truncate_union hd ht hcomp hxt1⟩
   · exact ⟨Y, hYanti, subset_rfl, isYDiamond_drop_second_top hframe hd ht hcomp hxt hxt1⟩
 
@@ -174,7 +175,7 @@ theorem exists_yDiamond_or_polished {G : SimpleGraph V} {z : V} {A₀ : Set V}
   classical
   have ⟨_, _, hYanti, ⟨_, hxY⟩, _, hnVC, _, _, _⟩ := hd
   by_cases hcomp : VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3))
-  · exact ⟨Y ∪ {x t}, anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC,
+  · exact ⟨Y ∪ {x t}, anticonnectedSet_union_singleton hYanti hnVC,
       Set.subset_union_left, Or.inl ⟨x, ydiamond_truncate_union hd ht hcomp hnbr1⟩⟩
   · exact ⟨Y, hYanti, subset_rfl, Or.inr ⟨x, hd, ht, hcomp, hno, hnbr1, hq⟩⟩
 

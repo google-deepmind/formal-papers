@@ -46,90 +46,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- A proper homogeneous pair in `K` is also a proper homogeneous pair in `Kᶜ`. -/
-private theorem properHomogeneousPair_compl_aux {W : Type*} {K : SimpleGraph W}
-    {A B : Set W} (h : IsProperHomogeneousPair K A B) :
-    IsProperHomogeneousPair Kᶜ A B := by
-  obtain ⟨hdisj, hAne, hBne, hUA, hUB, h11, h12, h21, h22⟩ := h
-  have hVC : ∀ (S : Set W) (v : W),
-      VertexComplete Kᶜ v S ↔ (v ∉ S ∧ VertexAnticomplete K v S) := by
-    intro S v
-    constructor
-    · intro hv
-      exact ⟨fun hvS => ((SimpleGraph.compl_adj K v v).mp (hv v hvS)).1 rfl,
-        fun x hx hadj => ((SimpleGraph.compl_adj K v x).mp (hv x hx)).2 hadj⟩
-    · rintro ⟨hvS, hv⟩ x hx
-      exact (SimpleGraph.compl_adj K v x).mpr ⟨by rintro rfl; exact hvS hx, hv x hx⟩
-  have hVA2 : ∀ (S : Set W) (v : W),
-      (v ∉ S ∧ VertexAnticomplete Kᶜ v S) ↔ VertexComplete K v S := by
-    intro S v
-    constructor
-    · rintro ⟨hvS, hv⟩ x hx
-      by_contra hadj
-      exact hv x hx ((SimpleGraph.compl_adj K v x).mpr
-        ⟨by rintro rfl; exact hvS hx, hadj⟩)
-    · intro hv
-      refine ⟨fun hvS => K.irrefl (hv v hvS), fun x hx hadj => ?_⟩
-      exact ((SimpleGraph.compl_adj K v x).mp hadj).2 (hv x hx)
-  have hVAc : ∀ (S : Set W) (v : W),
-      VertexComplete K v S → VertexAnticomplete Kᶜ v S :=
-    fun S v hv x hx hadj => ((SimpleGraph.compl_adj K v x).mp hadj).2 (hv x hx)
-  have houtA : ∀ v : W, VertexComplete K v A → v ∉ A ∪ B := by
-    intro v hv
-    have hmem : v ∈ ({w : W | VertexComplete K w A} ∪
-        {w : W | w ∉ A ∧ VertexAnticomplete K w A}) := Or.inl hv
-    rw [hUA] at hmem
-    exact hmem
-  have houtB : ∀ v : W, VertexComplete K v B → v ∉ A ∪ B := by
-    intro v hv
-    have hmem : v ∈ ({w : W | VertexComplete K w B} ∪
-        {w : W | w ∉ B ∧ VertexAnticomplete K w B}) := Or.inl hv
-    rw [hUB] at hmem
-    exact hmem
-  have hout : ∀ v : W, VertexAnticomplete K v A →
-      VertexAnticomplete K v B → v ∉ A ∪ B := by
-    intro v hvA hvB hmem
-    rcases hmem with hA | hB
-    · have h' : v ∈ ({w : W | VertexComplete K w B} ∪
-          {w : W | w ∉ B ∧ VertexAnticomplete K w B}) :=
-        Or.inr ⟨Set.disjoint_left.mp hdisj hA, hvB⟩
-      rw [hUB] at h'
-      exact h' (Or.inl hA)
-    · have h' : v ∈ ({w : W | VertexComplete K w A} ∪
-          {w : W | w ∉ A ∧ VertexAnticomplete K w A}) :=
-        Or.inr ⟨Set.disjoint_right.mp hdisj hB, hvA⟩
-      rw [hUA] at h'
-      exact h' (Or.inr hB)
-  refine ⟨hdisj, hAne, hBne, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have e1 : {v : W | VertexComplete Kᶜ v A}
-        = {v : W | v ∉ A ∧ VertexAnticomplete K v A} := by
-      ext v; simp only [Set.mem_ofPred_eq]; exact hVC A v
-    have e2 : {v : W | v ∉ A ∧ VertexAnticomplete Kᶜ v A}
-        = {v : W | VertexComplete K v A} := by
-      ext v; simp only [Set.mem_ofPred_eq]; exact hVA2 A v
-    rw [e1, e2, Set.union_comm]
-    exact hUA
-  · have e1 : {v : W | VertexComplete Kᶜ v B}
-        = {v : W | v ∉ B ∧ VertexAnticomplete K v B} := by
-      ext v; simp only [Set.mem_ofPred_eq]; exact hVC B v
-    have e2 : {v : W | v ∉ B ∧ VertexAnticomplete Kᶜ v B}
-        = {v : W | VertexComplete K v B} := by
-      ext v; simp only [Set.mem_ofPred_eq]; exact hVA2 B v
-    rw [e1, e2, Set.union_comm]
-    exact hUB
-  · obtain ⟨w, hwA, hwB⟩ := h22
-    have hw := hout w hwA hwB
-    exact ⟨w, (hVC A w).mpr ⟨fun hc => hw (Or.inl hc), hwA⟩,
-      (hVC B w).mpr ⟨fun hc => hw (Or.inr hc), hwB⟩⟩
-  · obtain ⟨w, hwA, hwB⟩ := h21
-    have hw := houtB w hwB
-    exact ⟨w, (hVC A w).mpr ⟨fun hc => hw (Or.inl hc), hwA⟩, hVAc B w hwB⟩
-  · obtain ⟨w, hwA, hwB⟩ := h12
-    have hw := houtA w hwA
-    exact ⟨w, hVAc A w hwA, (hVC B w).mpr ⟨fun hc => hw (Or.inr hc), hwB⟩⟩
-  · obtain ⟨w, hwA, hwB⟩ := h11
-    exact ⟨w, hVAc A w hwA, hVAc B w hwB⟩
-
 /-- A strongly maximal staircase with odd banister cannot coexist with no `K₄`, no even prism, no
 1- or 3-breaker, no proper 2-join, no balanced skew partition, and no proper homogeneous pair. -/
 private theorem false_of_stronglyMaximalStaircase [Finite V]
@@ -212,7 +128,7 @@ theorem proper2Join_or_balancedSkewPartition_or_homogeneousPair_of_longOddPrism 
     hskew (admitsBalancedSkewPartition_compl.mp h)
   have hhomGc : ¬ AdmitsProperHomogeneousPair Gᶜ := by
     rintro ⟨A, B, hAB⟩
-    exact hhom ⟨A, B, by simpa using properHomogeneousPair_compl_aux (K := Gᶜ) hAB⟩
+    exact hhom ⟨A, B, by simpa using isProperHomogeneousPair_compl (K := Gᶜ) hAB⟩
   obtain ⟨H, A, C, B, a₀, b₀, R₀, hHG, hstairs, hodd, -⟩ :=
     exists_strong_staircase_of_long_odd_prism G hG hprism hevenG hevenGc
   rcases hHG with hHG | hHG

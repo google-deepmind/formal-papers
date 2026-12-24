@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -38,20 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-- A bipartite graph contains no triangle. -/
-private theorem no_triangle {H : SimpleGraph W} (hbip : H.IsBipartite) {a b c : W}
-    (hab : H.Adj a b) (hbc : H.Adj b c) (hac : H.Adj a c) : False := by
-  obtain ⟨f⟩ := hbip
-  have h1 := f.valid hab
-  have h2 := f.valid hbc
-  have h3 := f.valid hac
-  revert h1 h2 h3
-  generalize f a = A
-  generalize f b = B
-  generalize f c = C
-  revert A B C
-  decide
 
 /-- Two edges that are not disjoint have a common end. -/
 private theorem exists_mem_of_not_disjointEdges {e f : Sym2 W} (h : ¬ DisjointEdges e f) :
@@ -107,7 +94,7 @@ theorem exists_common_vertex {H : SimpleGraph W} (hbip : H.IsBipartite)
         have hab : H.Adj a b := by simpa using hXE he₀
         have hbc : H.Adj b c := by simpa using hXE hfX
         have hac' : H.Adj a c := by simpa [hg] using hXE hgX
-        exact no_triangle hbip hab hbc hac'
+        exact no_triangle_of_bipartite hbip hab hbc hac'
 
 /-- If a vertex is internal to one subdividing track, every edge at that vertex lies on that
 track. -/

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
@@ -37,57 +38,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-private theorem triple_distinct {a b c : V} (h : ({a, b, c} : Set V).ncard = 3) :
-    a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-  have pair_le : ∀ p q : V, ({p, q} : Set V).ncard ≤ 2 := by
-    intro p q
-    have hh := Set.ncard_insert_le p ({q} : Set V)
-    simpa using hh
-  refine ⟨?_, ?_, ?_⟩ <;> rintro rfl
-  · have he : ({a, a, c} : Set V) = {a, c} := by ext; simp
-    rw [he] at h
-    exact (by have := pair_le a c; omega)
-  · have he : ({a, b, a} : Set V) = {a, b} := by
-      ext; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [he] at h
-    exact (by have := pair_le a b; omega)
-  · have he : ({a, b, b} : Set V) = {a, b} := by ext; simp
-    rw [he] at h
-    exact (by have := pair_le a b; omega)
-
-/-- Every vertex of the first triangle of a reflection has a matched partner in the second,
-and no other vertex of the first triangle is adjacent to that partner. -/
-private theorem reflection_partner {G : SimpleGraph V} {a₀ a₁ a₂ b₀ b₁ b₂ u : V}
-    (h : IsReflectionOfTriangle G a₀ a₁ a₂ b₀ b₁ b₂)
-    (hu : u ∈ ({a₀, a₁, a₂} : Set V)) :
-    ∃ v ∈ ({b₀, b₁, b₂} : Set V), G.Adj u v ∧
-      ∀ w ∈ ({a₀, a₁, a₂} : Set V), w ≠ u → ¬ G.Adj w v := by
-  classical
-  obtain ⟨_, hB, _, hcross⟩ := h
-  obtain ⟨hb₀₁, hb₀₂, hb₁₂⟩ := triple_distinct hB.1
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
-  rcases hu with rfl | rfl | rfl
-  · refine ⟨b₀, by simp, (hcross _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩), ?_⟩
-    intro w hw hne hadj
-    rcases (hcross w hw b₀ (by simp)).mp hadj with hw | hw | hw
-    · exact hne hw.1
-    · exact hb₀₁ hw.2
-    · exact hb₀₂ hw.2
-  · refine ⟨b₁, by simp,
-      (hcross _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)), ?_⟩
-    intro w hw hne hadj
-    rcases (hcross w hw b₁ (by simp)).mp hadj with hw | hw | hw
-    · exact hb₀₁ hw.2.symm
-    · exact hne hw.1
-    · exact hb₁₂ hw.2
-  · refine ⟨b₂, by simp,
-      (hcross _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)), ?_⟩
-    intro w hw hne hadj
-    rcases (hcross w hw b₂ (by simp)).mp hadj with hw | hw | hw
-    · exact hb₀₂ hw.2.symm
-    · exact hb₁₂ hw.2.symm
-    · exact hne hw.1
 
 /-- A connected set `A` with an attached vertex `s` adjacent to `z` catches the triangle
 `{z, p, q}` when `p` and `q` each have a neighbour in `A`. -/
@@ -163,8 +113,8 @@ private theorem two_partners [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z p q
     obtain ⟨a₀, a₁, a₂, b₀, b₁, b₂, hTeq, hBsub, hreff⟩ := href
     have hzmem : z ∈ ({a₀, a₁, a₂} : Set V) := by rw [← hTeq]; simp [T]
     have hpmem : p ∈ ({a₀, a₁, a₂} : Set V) := by rw [← hTeq]; simp [T]
-    obtain ⟨v, hvB, hzv, -⟩ := reflection_partner hreff hzmem
-    obtain ⟨v', hv'B, hpv', hother'⟩ := reflection_partner hreff hpmem
+    obtain ⟨v, hvB, hzv, -⟩ := IsReflectionOfTriangle.exists_partner hreff hzmem
+    obtain ⟨v', hv'B, hpv', hother'⟩ := IsReflectionOfTriangle.exists_partner hreff hpmem
     have hvs : v = s := by
       rcases hBsub hvB with h | h
       · exact absurd hzv (hzA v h)

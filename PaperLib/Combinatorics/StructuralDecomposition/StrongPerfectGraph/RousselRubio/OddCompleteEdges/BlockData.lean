@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.OptimalCounterexample
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -85,10 +86,6 @@ than one vertex and list exactly `X` and `Y`, together with the index `t₀` of 
 /-- The set `W = (X \ {x₁}) ∪ {y₁, …, y_{t₀-1}}`. -/
 @[expose] def FirstMissBlocks.missSet (s : FirstMissBlocks c) : Set V :=
   (c.X \ {s.x₁}) ∪ {y : V | y ∈ s.qY.take s.t₀}
-
-/-- The `A`-complete edges of a list, each counted once as an unordered pair. -/
-@[expose] def listCompleteEdges (G : SimpleGraph V) (A : Set V) (p : List V) : Set (Sym2 V) :=
-  {e | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G A u v}
 
 /-- The vertex `x₁` lies in `X`. -/
 theorem FirstMissBlocks.x₁_mem (s : FirstMissBlocks c) : s.x₁ ∈ c.X :=

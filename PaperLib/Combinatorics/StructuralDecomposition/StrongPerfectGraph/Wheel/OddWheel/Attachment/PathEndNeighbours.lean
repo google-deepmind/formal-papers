@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.CyclicPositions
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.IndexedConfig
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -132,10 +133,6 @@ theorem exists_arc_between {G : SimpleGraph V} {D : List V} (hD : IsHoleList G D
         refine ⟨z - h, by omega, ?_⟩
         rw [show β + h + (z - h) = β + z by omega]
         exact hze
-
-/-- A one-vertex list is a path from that vertex to itself. -/
-private theorem isPathFrom_singleton {G : SimpleGraph V} (x : V) : IsPathFrom G [x] x x :=
-  ⟨isPathList_singleton G x, rfl, rfl⟩
 
 /-- Adjacent positions on a hole `D` shifted by `β` are consecutive modulo `C.length`. -/
 private theorem rim_adj_indices {G : SimpleGraph V} {D : List V} (hD : IsHoleList G D)
@@ -387,7 +384,7 @@ private theorem odd_path_from_base_absurd [Finite V] {G : SimpleGraph V} (hG : I
     have h2 : s % C.length = t % C.length := Nat.ModEq.add_left_cancel' β h1
     rwa [Nat.mod_eq_of_lt hs, Nat.mod_eq_of_lt ht] at h2
   have hS1 : IsPathFrom G ([cyc D hDpos β] ++ S) (cyc D hDpos β) (f k) := by
-    refine glue_path (isPathFrom_singleton _) hS ?_ ?_
+    refine glue_path (isPathFrom_singleton _ _) hS ?_ ?_
     · intro x hx hxS
       obtain ⟨t, ht1, ht2, hte⟩ := (hSmem x).mp hxS
       exact hfnotC t ht1 ht2 (by rw [hte, List.mem_singleton.mp hx]; exact hrmem 0)
@@ -547,7 +544,7 @@ private theorem no_far_neighbours_one_side [Finite V] {G : SimpleGraph V} (hG : 
       · exact hhnotAdj (by omega) (by rw [show h = z by omega]; exact hadjz)
     · exact hhnotAdj (by omega) (by rw [show h = z by omega]; exact hadjz)
   have hPrime : IsPathFrom G ([f k] ++ A) (f k) (cyc D hDpos (β + h)) := by
-    refine glue_path (isPathFrom_singleton (f k)) hA ?_ ?_
+    refine glue_path (isPathFrom_singleton _ (f k)) hA ?_ ?_
     · intro x hx hxA
       obtain ⟨z, _, _, hze⟩ := hAsub x hxA
       exact hfkC (List.mem_singleton.mp hx ▸ hze ▸ hrmem z)
@@ -622,7 +619,7 @@ private theorem third_hole_isHoleList {G : SimpleGraph V} {C : List V} {Y : Set 
     · rintro (rfl | rfl)
       · simpa using hs.adj_f_k_q_c
       · rw [hqLend]; exact hs.adj_f_k_q_a
-  refine glue_hole (isPathFrom_singleton (f k)) harc ?_ ?_
+  refine glue_hole (isPathFrom_singleton _ (f k)) harc ?_ ?_
     (by rw [List.length_singleton, cycArc_length]; omega)
   · intro x hx hxa
     rw [List.mem_singleton.mp hx] at hxa
@@ -703,7 +700,7 @@ private theorem base_cons_attachingPath_isPathFrom {G : SimpleGraph V} {C : List
     (hs : SingleFirstAttachmentConfig G C Y P q f b a c k) (hp : 0 < C.length) :
     IsPathFrom G ([q 0] ++ attachingPath P k) (q 0) (f k) := by
   have hklb := hs.two_le_k
-  refine glue_path (isPathFrom_singleton _) (attachingPath_isPathFrom hs) ?_ ?_
+  refine glue_path (isPathFrom_singleton _ _) (attachingPath_isPathFrom hs) ?_ ?_
   · intro x hx hxS
     obtain ⟨u, hu1, hu2, hue⟩ := (mem_attachingPath hs).mp hxS
     exact hs.f_notMem_C u hu1 hu2

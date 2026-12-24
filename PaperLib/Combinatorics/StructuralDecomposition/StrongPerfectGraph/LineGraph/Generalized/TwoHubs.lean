@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.AttachmentsInEndSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -89,10 +89,10 @@ theorem k4_of_two_hubs
   classical
   have hdeg₁ : 3 ≤ (J.neighborSet b₁).ncard :=
     three_le_degree_of_three_connected J hJ b₁
-  obtain ⟨c, -, hcb₁ne, hcb₂ne⟩ := exists_mem_ne_two hdeg₁ b₁ b₂
+  obtain ⟨c, -, hcb₁ne, hcb₂ne⟩ := exists_mem_ne_pair hdeg₁ b₁ b₂
   have hdegc : 3 ≤ (J.neighborSet c).ncard :=
     three_le_degree_of_three_connected J hJ c
-  obtain ⟨d, hcd, hdb₁, hdb₂⟩ := exists_mem_ne_two hdegc b₁ b₂
+  obtain ⟨d, hcd, hdb₁, hdb₂⟩ := exists_mem_ne_pair hdegc b₁ b₂
   let T : Set U := ({b₁, b₂} : Set U)ᶜ
   have hcT : c ∈ T := fun hc => hc.elim hcb₁ne hcb₂ne
   have hdT : d ∈ T := fun hd => hd.elim hdb₁ hdb₂

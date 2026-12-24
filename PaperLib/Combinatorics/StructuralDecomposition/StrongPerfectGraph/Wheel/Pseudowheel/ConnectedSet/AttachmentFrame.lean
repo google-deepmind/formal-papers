@@ -50,30 +50,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- If some index below `n` satisfies `Q`, then there is a greatest one. -/
-theorem exists_greatest_index_below {Q : ℕ → Prop} : ∀ n : ℕ, (∃ k, k < n ∧ Q k) →
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < n → Q m → m ≤ k := by
-  classical
-  intro n
-  induction n with
-  | zero => rintro ⟨k, hk, -⟩; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro hex
-    by_cases hQ : Q n
-    · exact ⟨n, by omega, hQ, fun m hm _ => by omega⟩
-    · have hex' : ∃ k, k < n ∧ Q k := by
-        obtain ⟨k, hk, hQk⟩ := hex
-        refine ⟨k, ?_, hQk⟩
-        rcases (by omega : k < n ∨ k = n) with h | h
-        · exact h
-        · exact absurd (h ▸ hQk) hQ
-      obtain ⟨k, hk, hQk, hmax⟩ := ih hex'
-      refine ⟨k, by omega, hQk, ?_⟩
-      intro m hm hQm
-      rcases (by omega : m < n ∨ m = n) with h | h
-      · exact hmax m h hQm
-      · exact absurd (h ▸ hQm) hQ
-
 /-- Counting the positions of `Y`-complete edges commutes with taking an initial segment. -/
 theorem ncard_completeEdgeIndices_take (G : SimpleGraph V) (Y : Set V) (p : List V)
     {a : ℕ} (ha : a < p.length) :
@@ -110,39 +86,6 @@ theorem ncard_completeEdgeIndices_drop (G : SimpleGraph V) (Y : Set V) (p : List
     refine ⟨j - b, ⟨by simp only [List.length_drop]; omega, ?_, ?_⟩, by omega⟩
     · simpa only [List.getElem_drop, show b + (j - b) = j by omega] using hjY
     · simpa only [List.getElem_drop, show b + (j - b + 1) = j + 1 by omega] using hj1Y
-
-/-- The second entry of a list, read off its tail. -/
-theorem tail_head?_getElem {W : Type*} {l : List W} (h : 1 < l.length) :
-    l.tail.head? = some (l[1]'h) := by
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by rw [List.length_tail]; omega)]
-  simp
-
-/-- Removing the first and last vertices from a hole leaves the long arc between their
-neighbours. -/
-private theorem isPathList_hole_interior {G : SimpleGraph V} {q : List V}
-    (hq : IsHoleList G q) :
-    IsPathList G ((q.drop 1).take (q.length - 2)) := by
-  have hn : 4 ≤ q.length := hq.1
-  have hMlen : ((q.drop 1).take (q.length - 2)).length = q.length - 2 := by
-    simp only [List.length_take, List.length_drop]
-    omega
-  refine ⟨?_, ?_, ?_⟩
-  · intro hnil
-    rw [hnil] at hMlen
-    simp at hMlen
-    omega
-  · exact List.Nodup.sublist ((List.take_sublist _ _).trans (List.drop_sublist _ _)) hq.2.1
-  · intro s t hs ht
-    have hs2 : s < q.length - 2 := by omega
-    have ht2 : t < q.length - 2 := by omega
-    have es : ((q.drop 1).take (q.length - 2))[s]'hs = q[1 + s]'(by omega) := by
-      simp only [List.getElem_take, List.getElem_drop]
-    have et : ((q.drop 1).take (q.length - 2))[t]'ht = q[1 + t]'(by omega) := by
-      simp only [List.getElem_take, List.getElem_drop]
-    rw [es, et, hq.2.2 (1 + s) (1 + t) (by omega) (by omega),
-      Nat.mod_eq_of_lt (show 1 + s + 1 < q.length by omega),
-      Nat.mod_eq_of_lt (show 1 + t + 1 < q.length by omega)]
-    omega
 
 /-- In a leap `(a, b)` for a rotated hole `p` from `v` to `u`, both `a` and `b` lie outside `p`,
 are nonadjacent in `G`, and keep their exact adjacency patterns to `p` in `G`. -/

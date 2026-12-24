@@ -43,18 +43,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- An induced path contains no triangle. -/
-private theorem path_no_triangle {F : SimpleGraph V} {p : List V}
-    (hp : IsPathList F p) {a b c : V} (ha : a ∈ p) (hb : b ∈ p) (hc : c ∈ p)
-    (hab : F.Adj a b) (hbc : F.Adj b c) (hca : F.Adj c a) : False := by
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp ha
-  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hb
-  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hc
-  have h1 := (hp.adj_iff hi hj).mp hab
-  have h2 := (hp.adj_iff hj hk).mp hbc
-  have h3 := (hp.adj_iff hk hi).mp hca
-  omega
-
 /-- Rotating a three-element set left preserves the set. -/
 private theorem triple_rot_left (a b c : V) : ({a, b, c} : Set V) = {b, c, a} := by
   ext z
@@ -106,12 +94,6 @@ private theorem triple_swap12 (a b c : V) : ({a, b, c} : Set V) = {b, a, c} := b
     · exact Or.inr (Or.inl rfl)
     · exact Or.inl rfl
     · exact Or.inr (Or.inr rfl)
-
-/-- The two ends of a length-one antipath are nonadjacent in `G`. -/
-private theorem not_adj_of_antipath_eq_pair {G : SimpleGraph V} {Q : List V} {x y : V}
-    (hQ : IsAntipathFrom G Q x y) (hQeq : Q = [x, y]) : ¬ G.Adj x y := by
-  have hQ' : IsPathList Gᶜ [x, y] := hQeq ▸ hQ.1
-  exact ((hQ'.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl)).2
 
 /-- Every knot with length-one antipaths has the four antipath-to-antipath edges and eight
 path-end-to-antipath edges at its corners. -/
@@ -714,7 +696,7 @@ lemma localForKnot_iff_intrinsic (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List
 
 /-- If `S \ X` is a subsingleton, then at least one of any two distinct elements of `S` lies in
 `X`. -/
-private theorem one_of_two_of_subsingleton {X S : Set V} {p q : V}
+theorem mem_or_mem_of_sdiff_subsingleton {X S : Set V} {p q : V}
     (hS : (S \ X).Subsingleton) (hp : p ∈ S) (hq : q ∈ S) (hpq : p ≠ q) :
     p ∈ X ∨ q ∈ X := by
   by_contra h
@@ -769,10 +751,10 @@ private lemma resolvesKnot_iff_corner_saturation (G : SimpleGraph V)
       corner b₁ y₁ y₂ (Or.inl hb₁) hy₁ hy₂ eb₁y₁ eb₁y₂,
       corner b₂ y₁ x₂ (Or.inr hb₂) hy₁ hx₂ eb₂y₁ eb₂x₂, hmeet₁, hmeet₂⟩
   · rintro ⟨hT₁, hT₂, hT₃, hT₄, hmeet₁, hmeet₂⟩
-    have s₁ := one_of_two_of_subsingleton hT₁ (Or.inl rfl) (Or.inr (Or.inl rfl)) ex₁x₂.ne
-    have s₂ := one_of_two_of_subsingleton hT₂ (Or.inl rfl) (Or.inr (Or.inl rfl)) ex₁y₂.ne
-    have s₃ := one_of_two_of_subsingleton hT₃ (Or.inl rfl) (Or.inr (Or.inl rfl)) ey₁y₂.ne
-    have s₄ := one_of_two_of_subsingleton hT₄ (Or.inl rfl) (Or.inr (Or.inl rfl)) ey₁x₂.ne
+    have s₁ := mem_or_mem_of_sdiff_subsingleton hT₁ (Or.inl rfl) (Or.inr (Or.inl rfl)) ex₁x₂.ne
+    have s₂ := mem_or_mem_of_sdiff_subsingleton hT₂ (Or.inl rfl) (Or.inr (Or.inl rfl)) ex₁y₂.ne
+    have s₃ := mem_or_mem_of_sdiff_subsingleton hT₃ (Or.inl rfl) (Or.inr (Or.inl rfl)) ey₁y₂.ne
+    have s₄ := mem_or_mem_of_sdiff_subsingleton hT₄ (Or.inl rfl) (Or.inr (Or.inl rfl)) ey₁x₂.ne
     refine ⟨?_, hmeet₁, hmeet₂, ?_⟩
     · have key : (x₁ ∈ X ∧ y₁ ∈ X) ∨ (x₂ ∈ X ∧ y₂ ∈ X) := by tauto
       rcases key with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -785,21 +767,21 @@ private lemma resolvesKnot_iff_corner_saturation (G : SimpleGraph V)
         List.not_mem_nil, or_false] at hu hw
       rcases hu with hu | hu <;> rcases hw with (rfl | rfl) | (rfl | rfl)
       · rw [p1x u hu _ (Or.inl rfl) huw]
-        exact one_of_two_of_subsingleton hT₁ (by simp) (by simp) ea₁x₁.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₁ (by simp) (by simp) ea₁x₁.ne
       · rw [p1y u hu _ (Or.inl rfl) huw]
-        exact one_of_two_of_subsingleton hT₃ (by simp) (by simp) eb₁y₁.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₃ (by simp) (by simp) eb₁y₁.ne
       · rw [p1x u hu _ (Or.inr rfl) huw]
-        exact one_of_two_of_subsingleton hT₁ (by simp) (by simp) ea₁x₂.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₁ (by simp) (by simp) ea₁x₂.ne
       · rw [p1y u hu _ (Or.inr rfl) huw]
-        exact one_of_two_of_subsingleton hT₃ (by simp) (by simp) eb₁y₂.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₃ (by simp) (by simp) eb₁y₂.ne
       · rw [p2a u hu _ (Or.inl rfl) huw]
-        exact one_of_two_of_subsingleton hT₂ (by simp) (by simp) ea₂x₁.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₂ (by simp) (by simp) ea₂x₁.ne
       · rw [p2b u hu _ (Or.inl rfl) huw]
-        exact one_of_two_of_subsingleton hT₄ (by simp) (by simp) eb₂y₁.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₄ (by simp) (by simp) eb₂y₁.ne
       · rw [p2b u hu _ (Or.inr rfl) huw]
-        exact one_of_two_of_subsingleton hT₄ (by simp) (by simp) eb₂x₂.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₄ (by simp) (by simp) eb₂x₂.ne
       · rw [p2a u hu _ (Or.inr rfl) huw]
-        exact one_of_two_of_subsingleton hT₂ (by simp) (by simp) ea₂y₂.ne
+        exact mem_or_mem_of_sdiff_subsingleton hT₂ (by simp) (by simp) ea₂y₂.ne
 
 /-- Let the knot have antipaths of length one, with vertex set `K`, and let `X ⊆ K`. Then `X`
 resolves the knot exactly when, in the subgraph induced on `K`, it misses at most one vertex of each

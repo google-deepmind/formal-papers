@@ -10,20 +10,20 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.PolishedDescent.Reindexing
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.EvenAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTruncation
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -50,325 +50,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-! ### tiny path helpers -/
-
-private theorem one_le_pathLength_of_ne {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (huv : u ≠ v) : 1 ≤ pathLength p := by
-  by_contra h
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have hlen1 : p.length = 1 := by
-    have := pathLength.eq_1 p; omega
-  obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp hlen1
-  have e1 : a = u := by simpa using hp.2.1
-  have e2 : a = v := by simpa using hp.2.2
-  exact huv (e1 ▸ e2)
-
-private theorem two_le_pathLength_of_nonadj {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (huv : u ≠ v) (hnadj : ¬ G.Adj u v) : 2 ≤ pathLength p := by
-  classical
-  have h1 := one_le_pathLength_of_ne hp huv
-  rcases Nat.eq_or_lt_of_le h1 with h | h
-  · exact absurd (isPathFrom_ends_adj_of_length_one hp h.symm) hnadj
-  · omega
-
-private theorem isPathFrom_triple {G : SimpleGraph V} {a b c : V}
-    (hab : G.Adj a b) (hbc : G.Adj b c) (hac : ¬ G.Adj a c) (hne : a ≠ c) :
-    IsPathFrom G [a, b, c] a c := by
-  have hca : ¬ G.Adj c a := fun h => hac h.symm
-  refine ⟨⟨by simp, ?_, ?_⟩, rfl, rfl⟩
-  · simp [hab.ne, hne, hbc.ne]
-  · intro i j hi hj
-    have hi' : i < 3 := by simpa using hi
-    have hj' : j < 3 := by simpa using hj
-    interval_cases i <;> interval_cases j <;>
-      simp_all [SimpleGraph.irrefl, hab.symm, hbc.symm]
-
-/-! ### Shared reindexing helpers -/
-
-/-- If two sequences agree up to `m`, their sets `X_j` agree for all `j ≤ m`. -/
-private theorem wheelSystemX_eq_of_eq_le {x x' : ℕ → V} {m : ℕ}
-    (hlo : ∀ i, i ≤ m → x' i = x i) :
-    ∀ j, j ≤ m → wheelSystemX x' j = wheelSystemX x j := by
-  intro j hj
-  ext v
-  simp only [wheelSystemX, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, hlo k (by omega)⟩
-  · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, (hlo k (by omega)).symm⟩
-
-/-- If two sequences agree up to `m`, their sets `A_j` agree for all `j ≤ m`. -/
-private theorem wheelSystemA_eq_of_eq_le {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x x' : ℕ → V} {m : ℕ} (hlo : ∀ i, i ≤ m → x' i = x i) :
-    ∀ j, j ≤ m → wheelSystemA G z A₀ x' j = wheelSystemA G z A₀ x j := by
-  intro j hj; unfold wheelSystemA; rw [wheelSystemX_eq_of_eq_le hlo j hj]
-
-/-- If `x'` agrees with `x` up to `t - 3` and `x' (t - 2) = x (t - 1)`, then `X'_{t-2}` is
-`X_{t-3} ∪ {x_{t-1}}`. -/
-private theorem wheelSystemX_eq_union_next {x x' : ℕ → V} {t : ℕ} (ht : 4 ≤ t)
-    (hlo : ∀ i, i ≤ t - 3 → x' i = x i) (hmid : x' (t - 2) = x (t - 1)) :
-    wheelSystemX x' (t - 2) = wheelSystemX x (t - 3) ∪ {x (t - 1)} := by
-  ext v
-  simp only [wheelSystemX, Set.mem_ofPred_eq, Set.mem_union, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨k, hk, rfl⟩
-    rcases Nat.lt_or_ge k (t - 2) with h | h
-    · exact Or.inl ⟨k, by omega, hlo k (by omega)⟩
-    · exact Or.inr (by rw [show k = t - 2 by omega, hmid])
-  · rintro (⟨k, hk, rfl⟩ | rfl)
-    · exact ⟨k, by omega, (hlo k hk).symm⟩
-    · exact ⟨t - 2, le_rfl, hmid.symm⟩
-
-/-- Properties of the witness set `A_{t-3} ∪ {q}` used when reindexing `x_{t-1}` into slot `t - 2`.
--/
-private theorem witness_union_singleton_props {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x x' : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t)
-    (ht : 4 ≤ t) (hX'2 : wheelSystemX x' (t - 2) = wheelSystemX x (t - 3) ∪ {x (t - 1)})
-    {q : V} (hzq : ¬ G.Adj z q) (hqx1 : ¬ G.Adj q (x (t - 1)))
-    (hqA3 : ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b) :
-    A₀ ⊆ wheelSystemA G z A₀ x (t - 3) ∪ ({q} : Set V) ∧
-    ConnectedSet G (wheelSystemA G z A₀ x (t - 3) ∪ ({q} : Set V)) ∧
-    (∀ v ∈ wheelSystemA G z A₀ x (t - 3) ∪ ({q} : Set V), ¬ G.Adj z v) ∧
-    (∀ v ∈ wheelSystemA G z A₀ x (t - 3) ∪ ({q} : Set V),
-      ¬ VertexComplete G v (wheelSystemX x' (t - 2))) := by
-  classical
-  have hA₀sub := subset_wheelSystemA_of_one_le hframe hws (show 1 ≤ t - 3 by omega)
-  have hAconn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
-    connectedSet_wheelSystemA hframe.nonempty
-  refine ⟨hA₀sub.trans Set.subset_union_left, connectedSet_union_singleton hAconn hqA3, ?_, ?_⟩
-  · rintro v (hv | hv)
-    · exact wheelSystemA_no_nbr hv
-    · rw [Set.mem_singleton_iff] at hv; subst hv; exact hzq
-  · rintro v (hv | hv) hcon
-    · exact wheelSystemA_no_complete hv (fun w hw => hcon w (by rw [hX'2]; exact Or.inl hw))
-    · rw [Set.mem_singleton_iff] at hv; subst hv
-      exact hqx1 (hcon (x (t - 1)) (by rw [hX'2]; exact Or.inr rfl))
-
-/-! ### The reindexed square `x₀, …, x_{t−3}, x_{t−1}, x_t` -/
-
-/-- Dropping `x_{t-2}` from a `Y`-square yields a `Y`-square of height `t - 1`. -/
-private theorem square_reindex {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
-    (hsq : IsYSquare G z A₀ x t Y) (ht : 4 ≤ t)
-    {q : V} (hzq : ¬ G.Adj z q) (hqxt : G.Adj q (x t))
-    (hqx1 : ¬ G.Adj q (x (t - 1)))
-    (hqA3 : ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b)
-    (hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)
-    (hx1X3 : ¬ VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3)))
-    (hxtX3 : ¬ VertexComplete G (x t) (wheelSystemX x (t - 3))) :
-    ∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y := by
-  classical
-  obtain ⟨hws, hYne, hYanti, ⟨hzY, hxY⟩, hVC, hnVC, _, hadjt, hnoA2, -⟩ := id hsq
-  obtain ⟨-, hinj, hout, ⟨hnb0, hnb1, hA₀nc⟩, hcond2, hcond3, hzadj⟩ := id hws
-  let x' : ℕ → V := fun i => x (if i ≤ t - 3 then i else if i = t - 2 then t - 1 else t)
-  have hlo : ∀ i, i ≤ t - 3 → x' i = x i := fun i hi => by dsimp only [x']; rw [ite_eq_left hi]
-  have hmid : x' (t - 2) = x (t - 1) := by
-    dsimp only [x']; rw [ite_eq_right (by omega), ite_eq_left rfl]
-  have hhi : x' (t - 1) = x t := by
-    dsimp only [x']; rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-  have hbd : ∀ i, i ≤ t - 1 →
-      (if i ≤ t - 3 then i else if i = t - 2 then t - 1 else t) ≤ t := fun i hi => by
-    split_ifs <;> omega
-  have hbd' : ∀ i, i < t - 1 →
-      (if i ≤ t - 3 then i else if i = t - 2 then t - 1 else t) < t := fun i hi => by
-    split_ifs <;> omega
-  have hinj' : ∀ j ≤ t - 1, ∀ k ≤ t - 1, x' j = x' k → j = k := by
-    intro j hj k hk h
-    have h2 := hinj _ (hbd j hj) _ (hbd k hk) h
-    split_ifs at h2 <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
-  have hAeq := wheelSystemA_eq_of_eq_le (G := G) (z := z) (A₀ := A₀) hlo
-  have hX'2 := wheelSystemX_eq_union_next ht hlo hmid
-  have hA₀sub := subset_wheelSystemA_of_one_le hframe hws (show 1 ≤ t - 3 by omega)
-  have hAconn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
-    connectedSet_wheelSystemA hframe.nonempty
-  obtain ⟨hBA₀, hBconn, hBz, hBX⟩ := witness_union_singleton_props hframe hws ht hX'2 hzq hqx1 hqA3
-  have hqA'2 : q ∈ wheelSystemA G z A₀ x' (t - 2) :=
-    mem_wheelSystemA_of_witness hBA₀ hBconn hBz hBX (Or.inr rfl)
-  have hws' : IsWheelSystem G z A₀ x' (t - 1) := by
-    refine ⟨by omega, hinj', fun j hj => hout _ (hbd j hj),
-      ⟨by rw [hlo 0 (by omega)]; exact hnb0, by rw [hlo 1 (by omega)]; exact hnb1,
-        by rw [hlo 0 (by omega), hlo 1 (by omega)]; exact hA₀nc⟩, ?_, ?_,
-      fun j hj => hzadj _ (hbd j hj)⟩
-    · intro i hi2 hit
-      rcases Nat.lt_or_ge i (t - 2) with hsmall | hbig
-      · obtain ⟨B, hB0, hBc, hBn, hBzz, hBnc⟩ := hcond2 i hi2 (by omega)
-        exact ⟨B, hB0, hBc, by rw [hlo i (by omega)]; exact hBn, hBzz,
-          fun v hv => by rw [hXeq (i - 1) (by omega)]; exact hBnc v hv⟩
-      · rcases Nat.eq_or_lt_of_le hbig with rfl | hGt
-        · exact ⟨wheelSystemA G z A₀ x (t - 3), hA₀sub, hAconn, by rw [hmid]; exact hx1A3,
-            fun v hv => wheelSystemA_no_nbr hv, fun v hv => by
-              rw [show t - 2 - 1 = t - 3 by omega, hXeq (t - 3) le_rfl]
-              exact wheelSystemA_no_complete hv⟩
-        · exact ⟨wheelSystemA G z A₀ x (t - 3) ∪ ({q} : Set V), hBA₀, hBconn,
-            ⟨q, Or.inr rfl, by rw [show i = t - 1 by omega, hhi]; exact hqxt.symm⟩, hBz,
-            fun v hv => by rw [show i - 1 = t - 2 by omega]; exact hBX v hv⟩
-    · intro i hi1 hit
-      rcases Nat.lt_or_ge i (t - 2) with hsmall | hbig
-      · rw [hlo i (by omega), hXeq (i - 1) (by omega)]; exact hcond3 i hi1 (by omega)
-      · rcases Nat.eq_or_lt_of_le hbig with rfl | hGt
-        · rw [hmid, show t - 2 - 1 = t - 3 by omega, hXeq (t - 3) le_rfl]; exact hx1X3
-        · rw [show i = t - 1 by omega, hhi, show t - 1 - 1 = t - 2 by omega]
-          exact fun hcon => hxtX3 (fun w hw => hcon w (by rw [hX'2]; exact Or.inl hw))
-  have e1 : t - 1 - 1 = t - 2 := by omega
-  have e2 : t - 1 - 2 = t - 3 := by omega
-  exact ⟨x', hws', hYne, hYanti, ⟨hzY, fun i hi => hxY _ (hbd i hi)⟩,
-    fun i hi => hVC _ (hbd' i hi), by rw [hhi]; exact hnVC, by omega,
-    by rw [e1, hhi, hmid]; exact hadjt,
-    by rw [e2, hAeq (t - 3) le_rfl, hhi]
-       exact fun a ha => hnoA2 a (wheelSystemA_mono (by omega) ha),
-    by rw [e1, e2, hAeq (t - 3) le_rfl, hhi]; exact ⟨q, hqA'2, hqxt, hqA3⟩⟩
-
-/-! ### The reindexed polished diamond `x₀, …, x_{t−3}, x_{t−1}, x_{t−2}, x_t` -/
-
-/-- Swapping `x_{t-2}` and `x_{t-1}` yields a wheel system of height `t`. -/
-private theorem isWheelSystem_polished_reindex {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
-    {q : V} (hqxt : G.Adj q (x t)) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
-    (hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)
-    (hx1X3 : ¬ VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3)))
-    {x' : ℕ → V}
-    (hx' : ∀ i, x' i = x (if i ≤ t - 3 then i else if i = t - 2 then t - 1
-      else if i = t - 1 then t - 2 else t))
-    (hX'2 : wheelSystemX x' (t - 2) = wheelSystemX x (t - 3) ∪ {x (t - 1)})
-    (hX'1 : wheelSystemX x' (t - 1) = wheelSystemX x (t - 1))
-    (hBX : ∀ v ∈ wheelSystemA G z A₀ x (t - 3) ∪ ({q} : Set V),
-      ¬ VertexComplete G v (wheelSystemX x' (t - 2))) :
-    IsWheelSystem G z A₀ x' t := by
-  classical
-  obtain ⟨-, hinj, hout, ⟨hnb0, hnb1, hA₀nc⟩, hcond2, hcond3, hzadj⟩ := id hws
-  have hlo : ∀ i, i ≤ t - 3 → x' i = x i := fun i hi => by rw [hx' i, ite_eq_left hi]
-  have hmid : x' (t - 2) = x (t - 1) := by
-    rw [hx' (t - 2), ite_eq_right (by omega), ite_eq_left rfl]
-  have hmid2 : x' (t - 1) = x (t - 2) := by
-    rw [hx' (t - 1), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-  have hhi : x' t = x t := by
-    rw [hx' t, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-  have hbd : ∀ i, i ≤ t →
-      (if i ≤ t - 3 then i else if i = t - 2 then t - 1
-        else if i = t - 1 then t - 2 else t) ≤ t := fun i hi => by split_ifs <;> omega
-  have hinj' : ∀ j ≤ t, ∀ k ≤ t, x' j = x' k → j = k := by
-    intro j hj k hk h
-    rw [hx' j, hx' k] at h
-    have h2 := hinj _ (hbd j hj) _ (hbd k hk) h
-    split_ifs at h2 <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
-  have hA₀sub := subset_wheelSystemA_of_one_le hframe hws (show 1 ≤ t - 3 by omega)
-  have hAconn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
-    connectedSet_wheelSystemA hframe.nonempty
-  have hA1conn : ConnectedSet G (wheelSystemA G z A₀ x (t - 1)) :=
-    connectedSet_wheelSystemA hframe.nonempty
-  have hA₀sub1 := subset_wheelSystemA_of_one_le hframe hws (show 1 ≤ t - 1 by omega)
-  have hx2A3 := exists_nbr_wheelSystemA hframe hws (show t - 2 ≤ t by omega)
-    (show 1 ≤ t - 3 by omega) (by omega)
-  refine ⟨by omega, hinj', fun j hj => by rw [hx' j]; exact hout _ (hbd j hj),
-    ⟨by rw [hlo 0 (by omega)]; exact hnb0, by rw [hlo 1 (by omega)]; exact hnb1,
-      by rw [hlo 0 (by omega), hlo 1 (by omega)]; exact hA₀nc⟩, ?_, ?_,
-    fun j hj => by rw [hx' j]; exact hzadj _ (hbd j hj)⟩
-  · intro i hi2 hit
-    rcases Nat.lt_or_ge i (t - 2) with hsmall | hbig
-    · obtain ⟨B, hB0, hBc, hBn, hBzz, hBnc⟩ := hcond2 i hi2 (by omega)
-      exact ⟨B, hB0, hBc, by rw [hlo i (by omega)]; exact hBn, hBzz,
-        fun v hv => by rw [hXeq (i - 1) (by omega)]; exact hBnc v hv⟩
-    · rcases Nat.eq_or_lt_of_le hbig with rfl | hGt
-      · exact ⟨wheelSystemA G z A₀ x (t - 3), hA₀sub, hAconn, by rw [hmid]; exact hx1A3,
-          fun v hv => wheelSystemA_no_nbr hv, fun v hv => by
-            rw [show t - 2 - 1 = t - 3 by omega, hXeq (t - 3) le_rfl]
-            exact wheelSystemA_no_complete hv⟩
-      · rcases Nat.lt_or_ge i t with hlt | hge
-        · exact ⟨wheelSystemA G z A₀ x (t - 3), hA₀sub, hAconn,
-            by rw [show i = t - 1 by omega, hmid2]; exact hx2A3,
-            fun v hv => wheelSystemA_no_nbr hv,
-            fun v hv => by rw [show i - 1 = t - 2 by omega]; exact hBX v (Or.inl hv)⟩
-        · exact ⟨wheelSystemA G z A₀ x (t - 1), hA₀sub1, hA1conn,
-            ⟨q, hqA1, by rw [show i = t by omega, hhi]; exact hqxt.symm⟩,
-            fun v hv => wheelSystemA_no_nbr hv,
-            fun v hv => by
-              rw [show i - 1 = t - 1 by omega, hX'1]; exact wheelSystemA_no_complete hv⟩
-  · intro i hi1 hit
-    rcases Nat.lt_or_ge i (t - 2) with hsmall | hbig
-    · rw [hlo i (by omega), hXeq (i - 1) (by omega)]; exact hcond3 i hi1 (by omega)
-    · rcases Nat.eq_or_lt_of_le hbig with rfl | hGt
-      · rw [hmid, show t - 2 - 1 = t - 3 by omega, hXeq (t - 3) le_rfl]; exact hx1X3
-      · rcases Nat.lt_or_ge i t with hlt | hge
-        · rw [show i = t - 1 by omega, hmid2, show t - 1 - 1 = t - 2 by omega]
-          intro hcon
-          refine hcond3 (t - 2) (by omega) (by omega) ?_
-          rw [show t - 2 - 1 = t - 3 by omega]
-          exact fun w hw => hcon w (by rw [hX'2]; exact Or.inl hw)
-        · rw [show i = t by omega, hhi, hX'1]; exact hcond3 t (by omega) le_rfl
-
-/-- Swapping `x_{t-2}` and `x_{t-1}` in a `Y`-square yields a polished `Y`-diamond of height `t`
-when `x_t` is `X_{t-3}`-complete. -/
-private theorem polished_reindex {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
-    (hsq : IsYSquare G z A₀ x t Y) (ht : 4 ≤ t)
-    {q : V} (hzq : ¬ G.Adj z q) (hqxt : G.Adj q (x t))
-    (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
-    (hqX2 : VertexComplete G q (wheelSystemX x (t - 2)))
-    (hqx1 : ¬ G.Adj q (x (t - 1)))
-    (hqA3 : ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b)
-    (hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)
-    (hx1X3 : ¬ VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3)))
-    (hxtX3 : VertexComplete G (x t) (wheelSystemX x (t - 3))) :
-    ∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y := by
-  classical
-  obtain ⟨hws, hYne, hYanti, ⟨hzY, hxY⟩, hVC, hnVC, _, hadjt, hnoA2, -⟩ := id hsq
-  let x' : ℕ → V := fun i => x (if i ≤ t - 3 then i else if i = t - 2 then t - 1
-    else if i = t - 1 then t - 2 else t)
-  have hlo : ∀ i, i ≤ t - 3 → x' i = x i := fun i hi => by dsimp only [x']; rw [ite_eq_left hi]
-  have hmid : x' (t - 2) = x (t - 1) := by
-    dsimp only [x']; rw [ite_eq_right (by omega), ite_eq_left rfl]
-  have hmid2 : x' (t - 1) = x (t - 2) := by
-    dsimp only [x']; rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-  have hhi : x' t = x t := by
-    dsimp only [x']; rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-  have hbd : ∀ i, i ≤ t →
-      (if i ≤ t - 3 then i else if i = t - 2 then t - 1
-        else if i = t - 1 then t - 2 else t) ≤ t := fun i hi => by split_ifs <;> omega
-  have hbd' : ∀ i, i < t →
-      (if i ≤ t - 3 then i else if i = t - 2 then t - 1
-        else if i = t - 1 then t - 2 else t) < t := fun i hi => by split_ifs <;> omega
-  have hbd1 : ∀ i, i ≤ t - 1 →
-      (if i ≤ t - 3 then i else if i = t - 2 then t - 1
-        else if i = t - 1 then t - 2 else t) ≤ t - 1 := fun i hi => by split_ifs <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
-  have hAeq := wheelSystemA_eq_of_eq_le (G := G) (z := z) (A₀ := A₀) hlo
-  have hX'2 := wheelSystemX_eq_union_next ht hlo hmid
-  have hX'1 : wheelSystemX x' (t - 1) = wheelSystemX x (t - 1) := by
-    ext v
-    simp only [wheelSystemX, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨k, hk, rfl⟩; exact ⟨_, hbd1 k (by omega), rfl⟩
-    · rintro ⟨k, hk, rfl⟩
-      rcases Nat.lt_or_ge k (t - 2) with h | h
-      · exact ⟨k, by omega, (hlo k (by omega)).symm⟩
-      · rcases Nat.eq_or_lt_of_le h with rfl | hGt
-        · exact ⟨t - 1, le_rfl, hmid2.symm⟩
-        · exact ⟨t - 2, by omega, by rw [hmid, show k = t - 1 by omega]⟩
-  obtain ⟨hBA₀, hBconn, hBz, hBX⟩ := witness_union_singleton_props hframe hws ht hX'2 hzq hqx1 hqA3
-  have hqA'2 : q ∈ wheelSystemA G z A₀ x' (t - 2) :=
-    mem_wheelSystemA_of_witness hBA₀ hBconn hBz hBX (Or.inr rfl)
-  have hx2A3 := exists_nbr_wheelSystemA hframe hws (show t - 2 ≤ t by omega)
-    (show 1 ≤ t - 3 by omega) (by omega)
-  have hws' := isWheelSystem_polished_reindex hframe hws ht hqxt hqA1 hx1A3 hx1X3
-    (fun _ => rfl) hX'2 hX'1 hBX
-  refine ⟨x', ⟨hws', hYne, hYanti, ⟨hzY, fun i hi => hxY _ (hbd i hi)⟩,
-    fun i hi => hVC _ (hbd' i hi), by rw [hhi]; exact hnVC, by omega, ?_,
-    ⟨q, hqA'2, by rw [hhi]; exact hqxt.symm⟩⟩, by omega, ?_,
-    by rw [hAeq (t - 3) le_rfl, hhi]; exact fun a ha => hnoA2 a (wheelSystemA_mono (by omega) ha),
-    by rw [hAeq (t - 3) le_rfl, hmid2]; exact hx2A3,
-    ⟨q, hqA'2, by rw [hhi]; exact hqxt,
-      by rw [hmid2]; exact hqX2 (x (t - 2)) (self_mem_wheelSystemX x (by omega)),
-      by rw [hAeq (t - 3) le_rfl]; exact hqA3⟩⟩
-  · rw [hX'2, hhi]
-    rintro w (hw | hw)
-    · exact hxtX3 w hw
-    · rw [Set.mem_singleton_iff] at hw; subst hw; exact hadjt
-  · rw [hmid2, hXeq (t - 3) le_rfl]
-    have h := hws.not_vertexComplete (t - 2) (by omega) (by omega)
-    rwa [show t - 2 - 1 = t - 3 by omega] at h
 
 /-! ### Helper steps for the square descent -/
 
@@ -476,48 +157,6 @@ private theorem exists_middle_vertex_sq [Finite V] {G : SimpleGraph V} (hG : InF
   have hrx1 : G.Adj r (x (t - 1)) := by simpa using path_adj_succ hR'.1 (i := 1) (by simp)
   exact ⟨r, hRint r (by rw [hReq]; simp [interior]), hqr, hrx1⟩
 
-/-- Avoiding a 5-hole through `z, x_{t-1}, r, q, x_{t-2}` forces `x_{t-2}` and `x_{t-1}` to be
-adjacent. -/
-private theorem adj_prev_of_middle_vertex_sq {G : SimpleGraph V} (hBerge : IsBerge G)
-    {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
-    {q r : V} (hzq : ¬ G.Adj z q) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
-    (hqX2 : VertexComplete G q (wheelSystemX x (t - 2)))
-    (hqx1 : ¬ G.Adj q (x (t - 1))) (hrA2 : r ∈ wheelSystemA G z A₀ x (t - 2))
-    (hqr : G.Adj q r) (hrx1 : G.Adj r (x (t - 1))) (hrx2 : ¬ G.Adj r (x (t - 2))) :
-    G.Adj (x (t - 2)) (x (t - 1)) := by
-  classical
-  have hqne_z : q ≠ z := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h ▸ hqA1)
-  have hqnex1 : q ≠ x (t - 1) := fun h =>
-    x_notMem_wheelSystemA hws (show t - 1 ≤ t by omega) (h ▸ hqA1)
-  have hznotr : z ≠ r := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h.symm ▸ hrA2)
-  by_contra hnadj
-  have hpath : IsPathFrom G [x (t - 1), r, q] (x (t - 1)) q :=
-    isPathFrom_triple hrx1.symm hqr.symm (fun h => hqx1 h.symm) (fun h => hqnex1 h.symm)
-  have hznotp : z ∉ [x (t - 1), r, q] := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false]; push Not
-    exact ⟨fun h => (hws.notMem_and_ne (t - 1) (by omega)).2 h.symm, hznotr, hqne_z.symm⟩
-  have hx2notp : x (t - 2) ∉ [x (t - 1), r, q] := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false]; push Not
-    refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-    · have := hws.inj (t - 2) (by omega) (t - 1) (by omega) h; omega
-    · exact x_notMem_wheelSystemA hws (by omega) (h ▸ hrA2)
-    · exact x_notMem_wheelSystemA hws (by omega) (h ▸ hqA1)
-  have hhole5 : IsHoleList G (x (t - 2) :: z :: [x (t - 1), r, q]) := by
-    refine isHoleList_of_path_add_two_vertices hpath (by norm_num [pathLength])
-      (hws.adj (t - 1) (by omega)) (hqX2 (x (t - 2)) (self_mem_wheelSystemX x le_rfl)).symm
-      (hws.adj (t - 2) (by omega)) hznotp hx2notp hzq hnadj ?_ ?_
-    · intro y hy
-      have hyr : y = r := by simpa [interior] using hy
-      rw [hyr]; exact wheelSystemA_no_nbr hrA2
-    · intro y hy
-      have hyr : y = r := by simpa [interior] using hy
-      rw [hyr]; exact fun h => hrx2 h.symm
-  have hev := hBerge.even_of_isHoleList hhole5
-  rw [length_cons_cons_eq_pathLength_add_three z (x (t - 2)) (by simp)] at hev
-  rw [show pathLength [x (t - 1), r, q] = 2 from rfl] at hev
-  obtain ⟨k, hk⟩ := hev; omega
-
 /-- If `x_{t-1}` has no neighbour in `A_{t-3}`, then `x₀, …, x_{t-1}` is a `{q}`-square of height
 `t - 1`. -/
 private theorem isYSquare_singleton_of_no_adj_sub_three [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -605,7 +244,7 @@ private theorem isYSquare_singleton_of_no_adj_sub_three [Finite V] {G : SimpleGr
     rcases Nat.lt_or_ge j (t - 2) with h | h
     · exact hrX3 (x j) ⟨j, by omega, rfl⟩
     · rw [show j = t - 2 by omega]; exact hadj
-  have hx2x1 := adj_prev_of_middle_vertex_sq hBerge hws ht hzq hqA1 hqX2 hqx1 hrA2 hqr hrx1 hrx2
+  have hx2x1 := adj_prev_of_middle_vertex hBerge hws ht hzq hqA1 hqX2 hqx1 hrA2 hqr hrx1 hrx2
   refine ⟨wheelSystem_truncate hws (by omega) (by omega),
     ⟨q, rfl⟩, connectedSet_singleton Gᶜ q, ⟨?_, ?_⟩, ?_, ?_, by omega, ?_, ?_, ?_⟩
   · intro h; rw [Set.mem_singleton_iff] at h; exact hqne_z h.symm
@@ -781,7 +420,8 @@ theorem exists_smaller_of_ySquare [Finite V] (G : SimpleGraph V) (hG : InF7 G)
        (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
        (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y')) → False :=
     fun Y' h1 h2 h3 h4 h5 => hcon ⟨Y', h1, h2, h3, h4, h5⟩
-  obtain ⟨hws, _, _, _, _, _, _, hadjt, hnoA2, q, hqA1, hqxt, bq, hbqA2, hqbq⟩ := id hsq
+  obtain ⟨hws, _, _, ⟨hzY, hxY⟩, hVC, hnVC, _, hadjt, hnoA2, q, hqA1, hqxt, bq, hbqA2, hqbq⟩ :=
+      id hsq
   have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hqA1
   have hqnotA2 : q ∉ wheelSystemA G z A₀ x (t - 2) := fun h => hnoA2 q h hqxt.symm
   have hqX2 : VertexComplete G q (wheelSystemX x (t - 2)) :=
@@ -830,12 +470,16 @@ theorem exists_smaller_of_ySquare [Finite V] (G : SimpleGraph V) (hG : InF7 G)
     · intro hcc; exact hqx1 (hcc q rfl).symm
     · rw [show t - 1 - 2 = t - 3 from by omega]; exact hcomp
     · rw [show t - 1 - 2 = t - 3 from by omega]; exact hx1A3
+  have hnoA3 : ∀ a ∈ wheelSystemA G z A₀ x (t - 3), ¬ G.Adj (x t) a :=
+    fun a ha => hnoA2 a (wheelSystemA_mono (by omega) ha)
   by_cases hxtX3 : VertexComplete G (x t) (wheelSystemX x (t - 3))
   · obtain ⟨x', hx'⟩ :=
-      polished_reindex hframe hsq ht hzq hqxt hqA1 hqX2 hqx1 hqA3 hx1A3 hx1X3 hxtX3
+      exists_polishedYDiamond_reindex hframe hws ht hYne hYanti hzY hxY hVC hnVC hadjt hnoA3
+        hzq hqxt hqA1 hqX2 hqx1 hqA3 hx1A3 hx1X3 hxtX3
     exact key Y hYne hYanti hYsub (Or.inl rfl) (Or.inr (Or.inr ⟨x', hx'⟩))
   · obtain ⟨x', hx'⟩ :=
-      square_reindex hframe hsq ht hzq hqxt hqx1 hqA3 hx1A3 hx1X3 hxtX3
+      exists_ySquare_reindex hframe hws ht hYne hYanti hzY hxY hVC hnVC hadjt hnoA3
+        hzq hqxt hqx1 hqA3 hx1A3 hx1X3 hxtX3
     exact key Y hYne hYanti hYsub (Or.inl rfl) (Or.inr (Or.inl ⟨x', hx'⟩))
 
 end PaperLib.PerfectGraph

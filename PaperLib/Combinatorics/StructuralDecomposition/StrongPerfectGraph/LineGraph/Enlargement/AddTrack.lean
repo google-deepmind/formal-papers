@@ -10,7 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
-import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -39,38 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V W : Type*}
-
-/-! ### Edges of a list -/
-
-/-- The `i`-th edge of the list `q`, joining `q[i]` and `q[i + 1]`. -/
-private def edgeAt (q : List W) (i : Fin (q.length - 1)) : Sym2 W :=
-  s(q[i.val]'(by have := i.isLt; omega), q[i.val + 1]'(by have := i.isLt; omega))
-
-private theorem edgeAt_injective (q : List W) (hnd : q.Nodup) :
-    Function.Injective (edgeAt q) := by
-  intro i j hij
-  rcases Sym2.eq_iff.mp hij with ⟨h1, -⟩ | ⟨h1, h2⟩
-  · exact Fin.val_injective (hnd.getElem_inj_iff.mp h1)
-  · have h1' := hnd.getElem_inj_iff.mp h1
-    have h2' := hnd.getElem_inj_iff.mp h2
-    exact Fin.val_injective (by omega)
-
-private theorem trackEdges_eq_range (q : List W) :
-    trackEdges q = Set.range (edgeAt q) := by
-  ext e
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    exact ⟨⟨i, by omega⟩, rfl⟩
-  · rintro ⟨i, rfl⟩
-    exact ⟨i.val, by have := i.isLt; omega, rfl⟩
-
-private theorem trackEdges_disjoint_diag (q : List W) (hnd : q.Nodup) :
-    Disjoint (trackEdges q) (@Sym2.diagSet W) := by
-  rw [Set.disjoint_left]
-  intro e he hdiag
-  obtain ⟨i, hi, rfl⟩ := he
-  rw [Sym2.mem_diagSet, Sym2.mk_isDiag_iff] at hdiag
-  exact (by omega : i ≠ i + 1) (hnd.getElem_inj_iff.mp hdiag)
 
 /-! ### The new track -/
 
@@ -128,7 +96,7 @@ private theorem newTrack_cover (l : ℕ) (c₁ c₂ : W) (v : W ⊕ Fin (l - 1))
 
 /-- The `i`-th edge of the new track, for `i < l`. -/
 private def newEdge {l : ℕ} (c₁ c₂ : W) (hl : 0 < l) (i : Fin l) : Sym2 (W ⊕ Fin (l - 1)) :=
-  edgeAt (newTrack l c₁ c₂) (Fin.cast (by rw [newTrack_length c₁ c₂ hl]; omega) i)
+  trackEdgeAt (newTrack l c₁ c₂) (Fin.cast (by rw [newTrack_length c₁ c₂ hl]; omega) i)
 
 /-- An old vertex lies on the `i`-th new edge only as the first end `c₁` of the first edge or as
 the last end `c₂` of the last edge. -/
@@ -147,7 +115,7 @@ private theorem inl_mem_newEdge_iff {l : ℕ} (c₁ c₂ c : W) (hl : 0 < l) (i 
       simp [hil]
     · rw [newTrack_getElem_inr c₁ c₂ (by omega) (by omega)]
       simp [hil]
-  rw [newEdge, edgeAt, Sym2.mem_iff]
+  rw [newEdge, trackEdgeAt, Sym2.mem_iff]
   exact or_congr h0 h1
 
 private theorem inl_map_ne_newEdge (H : SimpleGraph W) {l : ℕ} {c₁ c₂ : W} (hl : 0 < l)
@@ -203,7 +171,7 @@ private theorem extEdge_bijective (H : SimpleGraph W) {l : ℕ} {c₁ c₂ : W} 
     · exact congrArg Sum.inl (Subtype.ext (Sym2.map.injective Sum.inl_injective hv))
     · exact (inl_map_ne_newEdge H hl hnadj e j hv).elim
     · exact (inl_map_ne_newEdge H hl hnadj f i hv.symm).elim
-    · have hij := congrArg Fin.val (edgeAt_injective _ (newTrack_nodup l hc) hv)
+    · have hij := congrArg Fin.val (trackEdgeAt_injective _ (newTrack_nodup l hc) hv)
       exact congrArg Sum.inr (Fin.ext hij)
   · rintro ⟨e, he⟩
     rw [extGraph_edgeSet H l hc, trackEdges_eq_range] at he
@@ -256,12 +224,12 @@ private theorem lineGraph_inr_inr_iff (H : SimpleGraph W) {l : ℕ} {c₁ c₂ :
   constructor
   · rintro ⟨hne, v, hvi, hvj⟩
     have hij : i ≠ j := fun h => hne (by rw [h])
-    simp only [extEdge, newEdge, edgeAt, Fin.val_cast, Sym2.mem_iff] at hvi hvj
+    simp only [extEdge, newEdge, trackEdgeAt, Fin.val_cast, Sym2.mem_iff] at hvi hvj
     rcases hvi with rfl | rfl <;> rcases hvj with hvj | hvj <;>
       have := hnd.getElem_inj_iff.mp hvj <;> omega
   · intro hij
     have hne : extEdge H hc hl (Sum.inr i) ≠ extEdge H hc hl (Sum.inr j) := fun h => by
-      have := congrArg Fin.val (edgeAt_injective _ hnd (congrArg Subtype.val h))
+      have := congrArg Fin.val (trackEdgeAt_injective _ hnd (congrArg Subtype.val h))
       simp only [Fin.val_cast] at this
       omega
     rcases hij with hij | hij

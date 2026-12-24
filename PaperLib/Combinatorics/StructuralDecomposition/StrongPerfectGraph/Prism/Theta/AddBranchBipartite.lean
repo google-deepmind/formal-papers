@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.PrismLineGraph
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -138,101 +137,6 @@ private theorem exists_theta_parity_coloring {m : ℕ}
     omega
   · rw [hcΘ_at i (k + 1) hk, hcΘ_at i k (by omega)]
     omega
-
-/-- A branch extension is bipartite when all theta tracks share parity and the new track matches
-the parity shift between its attachment indices. -/
-private theorem thetaExtension_isBipartite_of_parity {m m' : ℕ}
-    (Θ : SimpleGraph (Fin m)) (x y : Fin m) (Q : Fin 3 → List (Fin m))
-    (hΘ : IsThetaDatum Θ x y Q)
-    (z z' : Fin m) (k0 k1 : ℕ)
-    (hk0 : k0 < (Q 0).length) (hk1 : k1 < (Q 1).length)
-    (hzpos : (Q 0)[k0]'hk0 = z) (hz'pos : (Q 1)[k1]'hk1 = z')
-    (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
-    (hext : IsBranchExtension Θ z z' H ρ p)
-    (hQpar : ∀ i : Fin 3, pathLength (Q i) % 2 = pathLength (Q 0) % 2)
-    (hpPar : (k0 + pathLength p) % 2 = k1 % 2) :
-    H.IsBipartite := by
-  classical
-  obtain ⟨hρ, -, hpTrack, hp2, hpNew, hHcover, hHedges⟩ := hext
-  have ⟨⟨_, hpnd, _⟩, hphead?, hplast?⟩ := hpTrack
-  obtain ⟨cΘ, hcΘ_lt, hcΘ_at, hcΘ_valid⟩ := exists_theta_parity_coloring Θ x y Q hΘ hQpar
-  have hpPos : 0 < p.length := by omega
-  let RepH := Fin m ⊕ Fin p.length
-  let repVal : RepH → Fin m' := Sum.elim ρ (fun k => p[k.val]'k.isLt)
-  have hRepH : ∀ v : Fin m', ∃ r : RepH, repVal r = v := by
-    intro v
-    rcases hHcover v with ⟨c, rfl⟩ | hv
-    · exact ⟨Sum.inl c, rfl⟩
-    · obtain ⟨k, hk, hkv⟩ := List.mem_iff_getElem.mp (interior_subset hv)
-      exact ⟨Sum.inr ⟨k, hk⟩, hkv⟩
-  let repH : Fin m' → RepH := fun v => Classical.choose (hRepH v)
-  have hrepH : ∀ v : Fin m', repVal (repH v) = v := fun v => Classical.choose_spec (hRepH v)
-  let repColor : RepH → ℕ := Sum.elim cΘ (fun k => (k0 + k.val) % 2)
-  have hcΘz : cΘ z = k0 % 2 := by simpa only [hzpos] using hcΘ_at 0 k0 hk0
-  have hcΘz' : cΘ z' = k1 % 2 := by simpa only [hz'pos] using hcΘ_at 1 k1 hk1
-  have hcrossColor : ∀ (c : Fin m) (j : Fin p.length),
-      repVal (Sum.inl c) = repVal (Sum.inr j) →
-        repColor (Sum.inl c) = repColor (Sum.inr j) := by
-    intro c j hrs
-    simp only [repVal, Sum.elim_inl, Sum.elim_inr] at hrs
-    have hjnot : p[j.val]'j.isLt ∉ interior p := fun hjint => hpNew _ hjint ⟨c, hrs⟩
-    rcases mem_ends_of_mem hphead? hplast? (List.getElem_mem j.isLt) hjnot with hjz | hjz'
-    · have hc : c = z := hρ (hrs.trans hjz)
-      have hj0 : j.val = 0 := hpnd.getElem_inj_iff.mp (hjz.trans (track_head hpTrack hpPos).symm)
-      subst c
-      simp only [repColor, Sum.elim_inl, Sum.elim_inr, hcΘz]
-      omega
-    · have hc : c = z' := hρ (hrs.trans hjz')
-      have hjlast : j.val = p.length - 1 :=
-        hpnd.getElem_inj_iff.mp (hjz'.trans (getElem_last_of_getLast? hplast? hpPos).symm)
-      subst c
-      simp only [repColor, Sum.elim_inl, Sum.elim_inr, hcΘz']
-      simp only [pathLength] at hpPar
-      omega
-  have hrepColor : ∀ {r s : RepH}, repVal r = repVal s → repColor r = repColor s := by
-    intro r s hrs
-    rcases r with c | i <;> rcases s with d | j
-    · simp only [repVal, Sum.elim_inl] at hrs
-      rw [hρ hrs]
-    · exact hcrossColor c j hrs
-    · exact (hcrossColor d i hrs.symm).symm
-    · simp only [repVal, Sum.elim_inr] at hrs
-      have hij : i.val = j.val := hpnd.getElem_inj_iff.mp hrs
-      simp only [repColor, Sum.elim_inr]
-      omega
-  let colorNat : Fin m' → ℕ := fun v => repColor (repH v)
-  have hcolor_at : ∀ r : RepH, colorNat (repVal r) = repColor r :=
-    fun r => hrepColor (hrepH _)
-  refine ⟨SimpleGraph.Coloring.mk
-    (fun v => ⟨colorNat v, by
-      dsimp only [colorNat, repColor]
-      rcases repH v with c | i
-      · exact hcΘ_lt c
-      · exact Nat.mod_lt _ (by decide)⟩) ?_⟩
-  intro c d hcd hsame
-  have hedge : s(c, d) ∈ H.edgeSet := (SimpleGraph.mem_edgeSet H).mpr hcd
-  rw [hHedges] at hedge
-  rcases hedge with ⟨e, he, hemap⟩ | ⟨k, hk, he⟩
-  · induction e using Sym2.inductionOn with
-    | _ u v =>
-      have huv : Θ.Adj u v := (SimpleGraph.mem_edgeSet Θ).mp he
-      have hmap : s(ρ u, ρ v) = s(c, d) := by simpa only [Sym2.map_mk] using hemap
-      have hcu : colorNat (ρ u) = cΘ u := hcolor_at (Sum.inl u)
-      have hcv : colorNat (ρ v) = cΘ v := hcolor_at (Sum.inl v)
-      rcases Sym2.eq_iff.mp hmap with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact hcΘ_valid huv (by simpa only [hcu, hcv] using congrArg Fin.val hsame)
-      · exact hcΘ_valid huv (by simpa only [hcu, hcv] using (congrArg Fin.val hsame).symm)
-  · have hc0 : colorNat (p[k]'(by omega)) = (k0 + k) % 2 :=
-      hcolor_at (Sum.inr ⟨k, by omega⟩)
-    have hc1 : colorNat (p[k + 1]'hk) = (k0 + (k + 1)) % 2 :=
-      hcolor_at (Sum.inr ⟨k + 1, hk⟩)
-    rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · have hv := congrArg Fin.val hsame
-      simp only [hc0, hc1] at hv
-      omega
-    · have hv := congrArg Fin.val hsame
-      simp only [hc0, hc1] at hv
-      omega
 
 /-- The two rung vertices adjacent to the split vertex `z = (Q i)[k]` form the attachment pair
 `{u, u'}` and are both adjacent to `f₀`. -/
@@ -467,6 +371,102 @@ private theorem prism_split_sides_even {V : Type*} {G : SimpleGraph V} (hG : IsB
       (by simpa only [List.length_reverse, hU0len, hU1len] using h4)
     simpa only [List.length_reverse, hU0len, hU1len] using he
 
+/-- Let `z` and `z'` sit at positions `k0` and `k1` of the first two tracks of a theta graph whose
+three tracks have lengths of the same parity. If `k0` plus the length of the new track has the
+parity of `k1`, then the branch extension is bipartite. -/
+theorem isBipartite_thetaBranchExtension_of_parity {m m' : ℕ}
+    (Θ : SimpleGraph (Fin m)) (x y : Fin m) (Q : Fin 3 → List (Fin m))
+    (hΘ : IsThetaDatum Θ x y Q)
+    (z z' : Fin m) (k0 k1 : ℕ)
+    (hk0 : k0 < (Q 0).length) (hk1 : k1 < (Q 1).length)
+    (hzpos : (Q 0)[k0]'hk0 = z) (hz'pos : (Q 1)[k1]'hk1 = z')
+    (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
+    (hext : IsBranchExtension Θ z z' H ρ p)
+    (hQpar : ∀ i : Fin 3, pathLength (Q i) % 2 = pathLength (Q 0) % 2)
+    (hpPar : (k0 + pathLength p) % 2 = k1 % 2) :
+    H.IsBipartite := by
+  classical
+  obtain ⟨hρ, -, hpTrack, hp2, hpNew, hHcover, hHedges⟩ := hext
+  have ⟨⟨_, hpnd, _⟩, hphead?, hplast?⟩ := hpTrack
+  obtain ⟨cΘ, hcΘ_lt, hcΘ_at, hcΘ_valid⟩ := exists_theta_parity_coloring Θ x y Q hΘ hQpar
+  have hpPos : 0 < p.length := by omega
+  let RepH := Fin m ⊕ Fin p.length
+  let repVal : RepH → Fin m' := Sum.elim ρ (fun k => p[k.val]'k.isLt)
+  have hRepH : ∀ v : Fin m', ∃ r : RepH, repVal r = v := by
+    intro v
+    rcases hHcover v with ⟨c, rfl⟩ | hv
+    · exact ⟨Sum.inl c, rfl⟩
+    · obtain ⟨k, hk, hkv⟩ := List.mem_iff_getElem.mp (interior_subset hv)
+      exact ⟨Sum.inr ⟨k, hk⟩, hkv⟩
+  let repH : Fin m' → RepH := fun v => Classical.choose (hRepH v)
+  have hrepH : ∀ v : Fin m', repVal (repH v) = v := fun v => Classical.choose_spec (hRepH v)
+  let repColor : RepH → ℕ := Sum.elim cΘ (fun k => (k0 + k.val) % 2)
+  have hcΘz : cΘ z = k0 % 2 := by simpa only [hzpos] using hcΘ_at 0 k0 hk0
+  have hcΘz' : cΘ z' = k1 % 2 := by simpa only [hz'pos] using hcΘ_at 1 k1 hk1
+  have hcrossColor : ∀ (c : Fin m) (j : Fin p.length),
+      repVal (Sum.inl c) = repVal (Sum.inr j) →
+        repColor (Sum.inl c) = repColor (Sum.inr j) := by
+    intro c j hrs
+    simp only [repVal, Sum.elim_inl, Sum.elim_inr] at hrs
+    have hjnot : p[j.val]'j.isLt ∉ interior p := fun hjint => hpNew _ hjint ⟨c, hrs⟩
+    rcases mem_ends_of_mem hphead? hplast? (List.getElem_mem j.isLt) hjnot with hjz | hjz'
+    · have hc : c = z := hρ (hrs.trans hjz)
+      have hj0 : j.val = 0 := hpnd.getElem_inj_iff.mp (hjz.trans (track_head hpTrack hpPos).symm)
+      subst c
+      simp only [repColor, Sum.elim_inl, Sum.elim_inr, hcΘz]
+      omega
+    · have hc : c = z' := hρ (hrs.trans hjz')
+      have hjlast : j.val = p.length - 1 :=
+        hpnd.getElem_inj_iff.mp (hjz'.trans (getElem_last_of_getLast? hplast? hpPos).symm)
+      subst c
+      simp only [repColor, Sum.elim_inl, Sum.elim_inr, hcΘz']
+      simp only [pathLength] at hpPar
+      omega
+  have hrepColor : ∀ {r s : RepH}, repVal r = repVal s → repColor r = repColor s := by
+    intro r s hrs
+    rcases r with c | i <;> rcases s with d | j
+    · simp only [repVal, Sum.elim_inl] at hrs
+      rw [hρ hrs]
+    · exact hcrossColor c j hrs
+    · exact (hcrossColor d i hrs.symm).symm
+    · simp only [repVal, Sum.elim_inr] at hrs
+      have hij : i.val = j.val := hpnd.getElem_inj_iff.mp hrs
+      simp only [repColor, Sum.elim_inr]
+      omega
+  let colorNat : Fin m' → ℕ := fun v => repColor (repH v)
+  have hcolor_at : ∀ r : RepH, colorNat (repVal r) = repColor r :=
+    fun r => hrepColor (hrepH _)
+  refine ⟨SimpleGraph.Coloring.mk
+    (fun v => ⟨colorNat v, by
+      dsimp only [colorNat, repColor]
+      rcases repH v with c | i
+      · exact hcΘ_lt c
+      · exact Nat.mod_lt _ (by decide)⟩) ?_⟩
+  intro c d hcd hsame
+  have hedge : s(c, d) ∈ H.edgeSet := (SimpleGraph.mem_edgeSet H).mpr hcd
+  rw [hHedges] at hedge
+  rcases hedge with ⟨e, he, hemap⟩ | ⟨k, hk, he⟩
+  · induction e using Sym2.inductionOn with
+    | _ u v =>
+      have huv : Θ.Adj u v := (SimpleGraph.mem_edgeSet Θ).mp he
+      have hmap : s(ρ u, ρ v) = s(c, d) := by simpa only [Sym2.map_mk] using hemap
+      have hcu : colorNat (ρ u) = cΘ u := hcolor_at (Sum.inl u)
+      have hcv : colorNat (ρ v) = cΘ v := hcolor_at (Sum.inl v)
+      rcases Sym2.eq_iff.mp hmap with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · exact hcΘ_valid huv (by simpa only [hcu, hcv] using congrArg Fin.val hsame)
+      · exact hcΘ_valid huv (by simpa only [hcu, hcv] using (congrArg Fin.val hsame).symm)
+  · have hc0 : colorNat (p[k]'(by omega)) = (k0 + k) % 2 :=
+      hcolor_at (Sum.inr ⟨k, by omega⟩)
+    have hc1 : colorNat (p[k + 1]'hk) = (k0 + (k + 1)) % 2 :=
+      hcolor_at (Sum.inr ⟨k + 1, hk⟩)
+    rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · have hv := congrArg Fin.val hsame
+      simp only [hc0, hc1] at hv
+      omega
+    · have hv := congrArg Fin.val hsame
+      simp only [hc0, hc1] at hv
+      omega
+
 /-- Let `Θ` be the theta graph of a prism in a Berge graph, with `z` and `z'` on the rung edges `u
 u'` and `w w'`. Let `H` be `Θ` with an extra track from `z` to `z'` whose length matches a path `f`
 as in `exists_thetaBranchExtension`. If the three paths of the prism have the same parity, then `H`
@@ -574,24 +574,7 @@ theorem isBipartite_thetaBranchExtension_of_prism {V : Type*}
   have hpPar : (k0 + pathLength p) % 2 = k1 % 2 := by
     simp only [pathLength]
     omega
-  exact thetaExtension_isBipartite_of_parity Θ x y Q hΘdatum z z' k0 k1 hk0 hk1 hzpos0 hzpos1
-    H ρ p hext hQpar hpPar
-
-/-- Let `z` and `z'` sit at positions `k0` and `k1` of the first two tracks of a theta graph whose
-three tracks have lengths of the same parity. If `k0` plus the length of the new track has the
-parity of `k1`, then the branch extension is bipartite. -/
-theorem isBipartite_thetaBranchExtension_of_parity {m m' : ℕ}
-    (Θ : SimpleGraph (Fin m)) (x y : Fin m) (Q : Fin 3 → List (Fin m))
-    (hΘ : IsThetaDatum Θ x y Q)
-    (z z' : Fin m) (k0 k1 : ℕ)
-    (hk0 : k0 < (Q 0).length) (hk1 : k1 < (Q 1).length)
-    (hzpos : (Q 0)[k0]'hk0 = z) (hz'pos : (Q 1)[k1]'hk1 = z')
-    (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
-    (hext : IsBranchExtension Θ z z' H ρ p)
-    (hQpar : ∀ i : Fin 3, pathLength (Q i) % 2 = pathLength (Q 0) % 2)
-    (hpPar : (k0 + pathLength p) % 2 = k1 % 2) :
-    H.IsBipartite :=
-  thetaExtension_isBipartite_of_parity Θ x y Q hΘ z z' k0 k1 hk0 hk1 hzpos hz'pos
+  exact isBipartite_thetaBranchExtension_of_parity Θ x y Q hΘdatum z z' k0 k1 hk0 hk1 hzpos0 hzpos1
     H ρ p hext hQpar hpPar
 
 end PaperLib.PerfectGraph

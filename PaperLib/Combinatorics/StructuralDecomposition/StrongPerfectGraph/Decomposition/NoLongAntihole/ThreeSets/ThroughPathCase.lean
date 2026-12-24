@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.MinimalConnector.Shapes
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleArc
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -20,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decompo
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.NoLongAntihole.ThreeSets.UniqueEndsParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
 
@@ -55,54 +55,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-! ## Small list utilities -/
-
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
-private theorem mem_take_iff {W : Type*} (l : List W) (m : ℕ) (z : W) :
-    z ∈ l.take m ↔ ∃ (c : ℕ) (hc : c < l.length), c < m ∧ l[c]'hc = z := by
-  constructor
-  · intro h
-    obtain ⟨c, hc, hcz⟩ := List.getElem_of_mem h
-    rw [List.length_take] at hc
-    exact ⟨c, by omega, by omega, by rw [← hcz]; simp⟩
-  · rintro ⟨c, hc, hcm, hcz⟩
-    refine List.mem_iff_getElem.mpr ⟨c, by rw [List.length_take]; omega, ?_⟩
-    rw [← hcz]; simp
-
-private theorem mem_drop_iff {W : Type*} (l : List W) (m : ℕ) (z : W) :
-    z ∈ l.drop m ↔ ∃ (c : ℕ) (hc : c < l.length), m ≤ c ∧ l[c]'hc = z := by
-  constructor
-  · intro h
-    obtain ⟨c, hc, hcz⟩ := List.getElem_of_mem h
-    rw [List.length_drop] at hc
-    refine ⟨m + c, by omega, by omega, ?_⟩
-    rw [← hcz]; simp
-  · rintro ⟨c, hc, hcm, hcz⟩
-    refine List.mem_iff_getElem.mpr ⟨c - m, by rw [List.length_drop]; omega, ?_⟩
-    rw [← hcz, List.getElem_drop]
-    exact gidx l (by omega) (by omega) hc
-
-/-- Every vertex of a path is one of its two ends or an interior vertex. -/
-private theorem path_mem_dec {K : SimpleGraph V} {p : List V} {u v : V} {W : Set V}
-    (hp : IsPathFrom K p u v) (hint : ∀ z ∈ interior p, z ∈ W) :
-    ∀ x ∈ p, x = u ∨ x = v ∨ x ∈ W := by
-  intro x hx
-  obtain ⟨c, hc, hcx⟩ := List.getElem_of_mem hx
-  have hpos : 0 < p.length := by omega
-  rcases Nat.eq_zero_or_pos c with rfl | hc0
-  · exact Or.inl (by rw [← hcx]; exact getElem_zero_of_head? hp.2.1 hpos)
-  · by_cases hcl : c + 1 = p.length
-    · refine Or.inr (Or.inl ?_)
-      rw [← hcx, gidx p (show c = p.length - 1 by omega) hc (by omega)]
-      exact getElem_last_of_getLast? hp.2.2 hpos
-    · exact Or.inr (Or.inr (by
-        rw [← hcx]
-        exact hint _ (getElem_mem_interior hp.1 hc hc0 (by omega))))
 
 /-! ## Two antipaths that close into an antihole both have length two -/
 
@@ -168,7 +120,8 @@ private theorem antipath_pair (G : SimpleGraph V) (hG : InF11 G)
   have hE := isPathFrom_interior hBrev.isPathList hBr3
   have hEZ : ∀ z ∈ interior B.reverse, z ∈ Z := fun z hz => hBint z (mem_interior_reverse.mp hz)
   have hElen : (interior B.reverse).length = B.length - 2 := by rw [length_interior]; omega
-  have hAdec : ∀ x ∈ A, x = s ∨ x = t ∨ x ∈ Y := path_mem_dec hA' hAint
+  have hAdec : ∀ x ∈ A, x = s ∨ x = t ∨ x ∈ Y :=
+    fun _ hx => mem_ends_or_mem_of_interior_subset hA' hAint hx
   have hdisj : ∀ x ∈ A, x ∉ interior B.reverse := fun x hx hxE => by
     rcases hAdec x hx with h | h | h
     · exact hsZ (h ▸ hEZ x hxE)
@@ -183,12 +136,13 @@ private theorem antipath_pair (G : SimpleGraph V) (hG : InF11 G)
   have hA0 : A[0]'(by omega) = s := getElem_zero_of_head? hA'.head?_eq (by omega)
   have hA2 : A[2]'(by omega) = t := by
     have := getElem_last_of_getLast? hA'.getLast?_eq (show 0 < A.length by omega)
-    rwa [gidx A (show A.length - 1 = 2 by omega) (by omega) (by omega)] at this
+    rwa [getElem_eq_of_index_eq A (show A.length - 1 = 2 by omega) (by omega) (by omega)] at this
   refine ⟨A[1]'(by omega), hy, ?_, ?_⟩
   · have hadj := path_adj_succ hA'.isPathList (show 0 + 1 < A.length by omega)
     rw [hA0, SimpleGraph.compl_adj] at hadj; exact hadj.2
   · have hadj := path_adj_succ hA'.isPathList (show 1 + 1 < A.length by omega)
-    have h12 : A[1 + 1]'(by omega) = A[2]'(by omega) := gidx A (by omega) (by omega) (by omega)
+    have h12 : A[1 + 1]'(by omega) = A[2]'(by omega) :=
+        getElem_eq_of_index_eq A (by omega) (by omega) (by omega)
     rw [h12, hA2, SimpleGraph.compl_adj] at hadj; exact fun hcon => hadj.2 hcon.symm
 
 /-! ## A second `Y`-complete edge, which contradicts the result on complete edges of holes -/
@@ -199,16 +153,16 @@ private theorem second_yEdge [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     {c₁ c₂ c₃ : V} (h1 : c₁ ∈ C) (h2 : c₂ ∈ C) (h3 : c₃ ∈ C)
     (hd12 : c₁ ≠ c₂) (hd13 : c₁ ≠ c₃) (hd23 : c₂ ≠ c₃)
     (hy1 : VertexComplete G c₁ Y) (hy2 : VertexComplete G c₂ Y) (hy3 : VertexComplete G c₃ Y)
-    {e₀ : Sym2 V} (he₀ : e₀ ∈ yEdges G Y C) :
-    ∃ e ∈ yEdges G Y C, e ≠ e₀ := by
+    {e₀ : Sym2 V} (he₀ : e₀ ∈ listCompleteEdges G Y C) :
+    ∃ e ∈ listCompleteEdges G Y C, e ≠ e₀ := by
   classical
   have h23 := (completeEdge_parity G hBerge Y hY C
       hCY).2 hC
   rcases h23 with heven | ⟨α, β, hset, -, -⟩
-  · have heven' : Even (yEdges G Y C).ncard := heven
-    have hpos : 0 < (yEdges G Y C).ncard :=
+  · have heven' : Even (listCompleteEdges G Y C).ncard := heven
+    have hpos : 0 < (listCompleteEdges G Y C).ncard :=
       (Set.ncard_pos (Set.toFinite _)).mpr ⟨e₀, he₀⟩
-    have h1lt : 1 < (yEdges G Y C).ncard := by
+    have h1lt : 1 < (listCompleteEdges G Y C).ncard := by
       rw [Nat.even_iff] at heven'; omega
     exact Set.exists_ne_of_one_lt_ncard h1lt e₀
   · exfalso
@@ -282,12 +236,13 @@ private theorem exists_consecutive_complete [Finite V] {G : SimpleGraph V} (hG :
     Nat.findGreatest_is_greatest h1 h2
   have ht₀pos : 0 < t₀ := by
     rcases Nat.eq_zero_or_pos t₀ with h | h
-    · exact absurd (by rw [gidx P h ht₀lt hpos, hP0] at ht₀c; exact ht₀c) hank
+    · exact absurd (by rw [getElem_eq_of_index_eq P h ht₀lt hpos, hP0] at ht₀c; exact ht₀c) hank
     · exact h
   have ht₁lt' : t₁ < P.length - 1 := by
     rcases (show t₁ = P.length - 1 ∨ t₁ < P.length - 1 by
       have := Nat.findGreatest_le (P.length - 1) (P := Comp); omega) with h | h
-    · exact absurd (by rw [← hPl, ← gidx P h (by omega) (by omega)]; exact ht₁c) hbnk
+    · exact absurd (by
+        rw [← hPl, ← getElem_eq_of_index_eq P h (by omega) (by omega)]; exact ht₁c) hbnk
     · exact h
   have ht₀le : t₀ ≤ t₁ := ht₀min t₁ ⟨ht₁lt, ht₁c⟩
   have hEvenN : Even P.length := even_length_of_unique_ends G hG (X i) (X j) (hXdisj i j hij)
@@ -303,7 +258,9 @@ private theorem exists_consecutive_complete [Finite V] {G : SimpleGraph V} (hG :
         obtain ⟨c, hc, -, hct, hcz⟩ := (mem_slice_iff P (by omega) ht₀lt).mp hz
         exact ⟨fun hzk => by
           have := ht₀min c ⟨hc, by rw [hcz]; exact hzk⟩
-          rw [← hcz]; exact gidx P (by omega) hc ht₀lt, fun hze => by rw [hze]; exact ht₀c⟩)
+          rw [← hcz];
+              exact getElem_eq_of_index_eq P (by omega) hc ht₀lt, fun hze =>
+                  by rw [hze]; exact ht₀c⟩)
   have hEven₁ : Even (P.length - 1 - t₁ + 1) := even_slice_of_unique_ends hG
     (hXdisj k j (Ne.symm hjk)) (hXanti k) (hXanti j) (hXcomp k j (Ne.symm hjk))
     hP.isPathList (by omega) (by omega)
@@ -312,7 +269,8 @@ private theorem exists_consecutive_complete [Finite V] {G : SimpleGraph V} (hG :
       exact ⟨fun hzk => by
         have hle : c ≤ t₁ := by_contra fun hcon => ht₁max c (by omega) (by omega)
           ⟨hc, by rw [hcz]; exact hzk⟩
-        rw [← hcz]; exact gidx P (by omega) hc ht₁lt, fun hze => by rw [hze]; exact ht₁c⟩)
+        rw [← hcz];
+            exact getElem_eq_of_index_eq P (by omega) hc ht₁lt, fun hze => by rw [hze]; exact ht₁c⟩)
     (fun z hz => by
       obtain ⟨c, hc, -, -, hcz⟩ := (mem_slice_iff P (by omega) (by omega)).mp hz
       rw [hPl]; exact hPuJ z (hcz ▸ List.getElem_mem hc))
@@ -327,9 +285,9 @@ private theorem exists_consecutive_complete [Finite V] {G : SimpleGraph V} (hG :
   obtain ⟨sβ, hsβ, hsβ1, hsβ2, hsβe⟩ := (mem_slice_iff P (le_of_lt ht₀lt₁) ht₁lt).mp hβm
   rcases (hP.isPathList.adj_iff hsα hsβ).mp (by rw [hsαe, hsβe]; exact hEC.1) with h | h
   · exact ⟨sα, by omega, by omega, ⟨hsα, by rw [hsαe]; exact hEC.2.1⟩,
-      ⟨by omega, by rw [gidx P h (by omega) hsβ, hsβe]; exact hEC.2.2⟩⟩
+      ⟨by omega, by rw [getElem_eq_of_index_eq P h (by omega) hsβ, hsβe]; exact hEC.2.2⟩⟩
   · exact ⟨sβ, by omega, by omega, ⟨hsβ, by rw [hsβe]; exact hEC.2.2⟩,
-      ⟨by omega, by rw [gidx P h (by omega) hsα, hsαe]; exact hEC.2.1⟩⟩
+      ⟨by omega, by rw [getElem_eq_of_index_eq P h (by omega) hsα, hsαe]; exact hEC.2.1⟩⟩
 
 /-- Builds the rerouted hole `P[κ] :: P[κ + 1] :: R`, its reverse, and the unique neighbours of
 `P[κ]` and `P[κ + 1]` on `R`. -/
@@ -366,7 +324,7 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
     rcases hRdec z hz with ⟨c, hc, hcκ, hce⟩ | he | he | ⟨c, hc, hcκ, hce⟩
     · rw [← hce] at hadj ⊢
       have := (hP.isPathList.adj_iff hκlt hc).mp hadj
-      exact gidx P (by omega) hc (by omega)
+      exact getElem_eq_of_index_eq P (by omega) hc (by omega)
     · exact absurd (he ▸ hadj) hx₁a
     · exact absurd (he ▸ hadj) hx₂a
     · rw [← hce] at hadj; have := (hP.isPathList.adj_iff hκlt hc).mp hadj; omega
@@ -377,16 +335,17 @@ private theorem reroute_hole_data {G : SimpleGraph V} (hBerge : IsBerge G)
     · exact absurd (he ▸ hadj) hx₂b
     · rw [← hce] at hadj ⊢
       have := (hP.isPathList.adj_iff hκ1lt hc).mp hadj
-      exact gidx P (by omega) hc (by omega)
+      exact getElem_eq_of_index_eq P (by omega) hc (by omega)
   have hRlen2 : 2 ≤ R.length := by
     by_contra hc
     have : (P[κ + 2]'(by omega)) = (P[κ - 1]'(by omega)) := by
-      rw [← hR0, ← hRlst]; exact gidx R (by omega) hRpos (by omega)
+      rw [← hR0, ← hRlst]; exact getElem_eq_of_index_eq R (by omega) hRpos (by omega)
     have := hnd.getElem_inj_iff.mp this; omega
   have hRlen3 : 3 ≤ R.length := by
     by_contra hc
     have hadj := path_adj_succ hR.isPathList (show 0 + 1 < R.length by omega)
-    rw [hR0, gidx R (show 0 + 1 = R.length - 1 by omega) (by omega) (by omega), hRlst] at hadj
+    rw [hR0, getElem_eq_of_index_eq R (show 0 + 1 = R.length - 1 by omega) (by omega) (by omega),
+        hRlst] at hadj
     have := (hP.isPathList.adj_iff (show κ + 2 < P.length by omega)
       (show κ - 1 < P.length by omega)).mp hadj; omega
   have hna1 : ¬ G.Adj (P[κ + 1]'hκ1lt) (P[κ - 1]'(by omega)) := fun h => by
@@ -465,7 +424,7 @@ private theorem false_of_reroute_hole [Finite V] {G : SimpleGraph V} (hG : InF11
         fun hh => hx₂P (hh ▸ List.getElem_mem hκ1lt)⟩
   have hκne := path_ne_of_ne_index hP.isPathList hκlt hκ1lt (by omega)
   have he₀ : s((P[κ]'hκlt), (P[κ + 1]'hκ1lt)) ∈
-      yEdges G (X k) ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R) :=
+      listCompleteEdges G (X k) ((P[κ]'hκlt) :: (P[κ + 1]'hκ1lt) :: R) :=
     ⟨_, by simp, _, by simp, rfl, hκadj, hκk, hκ1k⟩
   have hright : VertexComplete G (P[κ + 2]'(by omega)) (X k) → False := fun hcomp =>
     three_consecutive_absurd hG (hXne k) hC hC6
@@ -520,9 +479,10 @@ private theorem exists_reroute_path {G : SimpleGraph V}
     connectedSet_setOf_mem_of_isPathList (isPathList_take hP.isPathList (by omega))
   have hRconn : ConnectedSet G {z : V | z ∈ P.drop (κ + 2)} :=
     connectedSet_setOf_mem_of_isPathList (isPathList_drop hP.isPathList (by omega))
-  have haL : a ∈ {z : V | z ∈ P.take κ} := (mem_take_iff P κ a).mpr ⟨0, hpos, by omega, hP0⟩
+  have haL : a ∈ {z : V | z ∈ P.take κ} :=
+      (mem_take_iff_exists_getElem).mpr ⟨0, hpos, by omega, hP0⟩
   have hbR : b ∈ {z : V | z ∈ P.drop (κ + 2)} :=
-    (mem_drop_iff P (κ + 2) b).mpr ⟨P.length - 1, by omega, by omega, hPl⟩
+    (mem_drop_iff_exists_le_getElem).mpr ⟨P.length - 1, by omega, by omega, hPl⟩
   have hC1 : ConnectedSet G ({z : V | z ∈ P.take κ} ∪ {x₁}) :=
     connectedSet_union_singleton hLconn ⟨a, haL, hax₁.symm⟩
   have hC2 : ConnectedSet G (({z : V | z ∈ P.take κ} ∪ {x₁}) ∪ {x₂}) :=
@@ -532,18 +492,18 @@ private theorem exists_reroute_path {G : SimpleGraph V}
     connectedSet_union hC2 hRconn (Or.inr ⟨x₂, Or.inr rfl, b, hbR, hbx₂.symm⟩)
   have hmemL : (P[κ - 1]'(by omega)) ∈ ((({z : V | z ∈ P.take κ} ∪ {x₁}) ∪ {x₂}) ∪
       {z : V | z ∈ P.drop (κ + 2)}) :=
-    Or.inl (Or.inl (Or.inl ((mem_take_iff P κ _).mpr ⟨κ - 1, by omega, by omega, rfl⟩)))
+    Or.inl (Or.inl (Or.inl ((mem_take_iff_exists_getElem).mpr ⟨κ - 1, by omega, by omega, rfl⟩)))
   have hmemR : (P[κ + 2]'(by omega)) ∈ ((({z : V | z ∈ P.take κ} ∪ {x₁}) ∪ {x₂}) ∪
       {z : V | z ∈ P.drop (κ + 2)}) :=
-    Or.inr ((mem_drop_iff P (κ + 2) _).mpr ⟨κ + 2, by omega, by omega, rfl⟩)
+    Or.inr ((mem_drop_iff_exists_le_getElem).mpr ⟨κ + 2, by omega, by omega, rfl⟩)
   obtain ⟨R, hR, hRS⟩ := exists_isPathFrom_of_connected hSconn hmemR hmemL
   have hRdec : ∀ z ∈ R, (∃ (c : ℕ) (hc : c < P.length), c < κ ∧ P[c]'hc = z) ∨ z = x₁ ∨ z = x₂ ∨
       (∃ (c : ℕ) (hc : c < P.length), κ + 2 ≤ c ∧ P[c]'hc = z) := fun z hz => by
     rcases hRS z hz with ((hz' | hz') | hz') | hz'
-    · exact Or.inl ((mem_take_iff P κ z).mp hz')
+    · exact Or.inl ((mem_take_iff_exists_getElem).mp hz')
     · exact Or.inr (Or.inl hz')
     · exact Or.inr (Or.inr (Or.inl hz'))
-    · exact Or.inr (Or.inr (Or.inr ((mem_drop_iff P (κ + 2) z).mp hz')))
+    · exact Or.inr (Or.inr (Or.inr ((mem_drop_iff_exists_le_getElem).mp hz')))
   refine ⟨R, hR, hRdec, ?_⟩
   have hRpos : 0 < R.length := path_length_pos hR.isPathList
   have hR0 : R[0]'hRpos = P[κ + 2]'(by omega) := getElem_zero_of_head? hR.head?_eq hRpos
@@ -566,7 +526,7 @@ private theorem exists_reroute_path {G : SimpleGraph V}
   have hm₀pos : 0 < m₀ := by
     rcases Nat.eq_zero_or_pos m₀ with h | h
     · exfalso
-      have hRfind : R[m₀]'hm₀ = R[0]'hRpos := gidx R h hm₀ hRpos
+      have hRfind : R[m₀]'hm₀ = R[0]'hRpos := getElem_eq_of_index_eq R h hm₀ hRpos
       rw [hRfind, hR0] at hc₀e
       have := hP.nodup.getElem_inj_iff.mp hc₀e; omega
     · exact h
@@ -575,7 +535,7 @@ private theorem exists_reroute_path {G : SimpleGraph V}
   · exact Nat.find_min hLex (show m₀ - 1 < m₀ by omega) ⟨hprev, h⟩
   · have hadj : G.Adj (R[m₀ - 1]'hprev) (R[m₀]'hm₀) := by
       have := path_adj_succ hR.isPathList (show (m₀ - 1) + 1 < R.length by omega)
-      rwa [gidx R (show (m₀ - 1) + 1 = m₀ by omega) (by omega) hm₀] at this
+      rwa [getElem_eq_of_index_eq R (show (m₀ - 1) + 1 = m₀ by omega) (by omega) hm₀] at this
     rw [← hc₁e, ← hc₀e] at hadj
     have := (hP.isPathList.adj_iff hc₁ hc₀).mp hadj; omega
 

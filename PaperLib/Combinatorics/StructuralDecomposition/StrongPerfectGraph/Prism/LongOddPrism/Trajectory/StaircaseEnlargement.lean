@@ -9,7 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.CrossedPairExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import Mathlib.Tactic.TypeStar
@@ -38,244 +39,11 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Swapping the two rungs of a step gives a step. -/
-private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    IsStep G A C B a₂ R₂ b₂ a₁ R₁ b₁ := by
-  classical
-  refine ⟨h.rung₂, h.rung₁, ?_, ?_⟩
-  · intro z hz₂ hz₁
-    exact h.disjoint z hz₁ hz₂
-  · intro u hu v hv
-    rw [G.adj_comm, h.adj_iff v hv u hu]
-    tauto
-
-/-- Every vertex of the right class of a step-connected strip has a nonneighbour in the left class.
--/
-private theorem exists_left_nonneighbor
-    {G : SimpleGraph V} {A C B : Set V}
-    (hS : StepConnected G A C B) {b : V} (hb : b ∈ B) :
-    ∃ a ∈ A, ¬ G.Adj a b := by
-  obtain ⟨⟨hdAB, -, -⟩, -, -, hinstep, -⟩ := hS
-  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, hmem⟩ := hinstep b (Or.inl (Or.inr hb))
-  obtain ⟨hr₁, hr₂, -, hcross⟩ := hstep
-  have hne : ∀ x ∈ A, ∀ y ∈ B, x ≠ y := fun x hx y hy hxy =>
-    Set.disjoint_left.mp hdAB hx (hxy ▸ hy)
-  rcases hmem with hmem | hmem
-  · refine ⟨a₂, hr₂.left_mem, fun hadj => ?_⟩
-    rcases (hcross b hmem a₂ (isPathFrom_ends_mem hr₂.isPathFrom).1).mp hadj.symm with
-      ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact hne a₁ hr₁.left_mem b hb h1.symm
-    · exact hne a₂ hr₂.left_mem b₂ hr₂.right_mem h2
-  · refine ⟨a₁, hr₁.left_mem, fun hadj => ?_⟩
-    rcases (hcross a₁ (isPathFrom_ends_mem hr₁.isPathFrom).1 b hmem).mp hadj with
-      ⟨-, h2⟩ | ⟨h1, -⟩
-    · exact hne a₂ hr₂.left_mem b hb h2.symm
-    · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1
-
 /-! ### Enlarging the strip in `G` -/
 
 section Adjoin
 
 variable {G : SimpleGraph V} {A C B : Set V} {u v : V}
-
-/-- The two-vertex rung `u`-`b` of the enlarged strip. -/
-private theorem rungUB (hS : StepConnected G A C B)
-    (hu : u ∉ A ∪ B ∪ C)
-    (huAB : VertexComplete G u (A ∪ B)) (huv : u ≠ v)
-    {b : V} (hb : b ∈ B) :
-    IsRungOfStrip G (A ∪ {u}) C (B ∪ {v}) u [u, b] b := by
-  have hub : G.Adj u b := huAB b (Or.inr hb)
-  refine ⟨⟨isPathList_pair hub, rfl, rfl⟩,
-    Or.inr rfl, Or.inl hb, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩
-  · intro z hz hzL
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl
-    · rfl
-    · exfalso
-      rcases hzL with hzA | hzu
-      · exact Set.disjoint_left.mp hS.disjoint.1 hzA hb
-      · exact hub.ne' (Set.mem_singleton_iff.mp hzu)
-  · intro z hz hzR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl
-    · exfalso
-      rcases hzR with hzB | hzv
-      · exact hu (Or.inl (Or.inr hzB))
-      · exact huv (Set.mem_singleton_iff.mp hzv)
-    · rfl
-
-/-- The two-vertex rung `a`-`v` of the enlarged strip. -/
-private theorem rungAV (hS : StepConnected G A C B)
-    (hv : v ∉ A ∪ B ∪ C)
-    (hvAB : VertexComplete G v (A ∪ B)) (huv : u ≠ v)
-    {a : V} (ha : a ∈ A) :
-    IsRungOfStrip G (A ∪ {u}) C (B ∪ {v}) a [a, v] v := by
-  have hav : G.Adj a v := (hvAB a (Or.inl ha)).symm
-  refine ⟨⟨isPathList_pair hav, rfl, rfl⟩,
-    Or.inl ha, Or.inr rfl, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩
-  · intro z hz hzL
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl
-    · rfl
-    · exfalso
-      rcases hzL with hzA | hzu
-      · exact hv (Or.inl (Or.inl hzA))
-      · exact huv (Set.mem_singleton_iff.mp hzu).symm
-  · intro z hz hzR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl
-    · exfalso
-      rcases hzR with hzB | hzv
-      · exact Set.disjoint_left.mp hS.disjoint.1 ha hzB
-      · exact hav.ne (Set.mem_singleton_iff.mp hzv)
-    · rfl
-
-/-- The steps of the enlarged strip: one new rung on each side, joined across a
-nonedge of the old strip. -/
-private theorem mkStep (hS : StepConnected G A C B)
-    (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
-    (huAB : VertexComplete G u (A ∪ B)) (hvAB : VertexComplete G v (A ∪ B))
-    (huvne : u ≠ v) (huvadj : ¬ G.Adj u v)
-    {a b : V} (ha : a ∈ A) (hb : b ∈ B) (hab : ¬ G.Adj a b) :
-    IsStep G (A ∪ {u}) C (B ∪ {v}) u [u, b] b a [a, v] v := by
-  have hub : G.Adj u b := huAB b (Or.inr hb)
-  have hav : G.Adj a v := (hvAB a (Or.inl ha)).symm
-  have hua : G.Adj u a := huAB a (Or.inl ha)
-  have hbv : G.Adj b v := (hvAB b (Or.inr hb)).symm
-  have hune : u ≠ a := fun he => hu (Or.inl (Or.inl (he ▸ ha)))
-  have hbne : b ≠ v := hbv.ne
-  have hba : ¬ G.Adj b a := fun h => hab h.symm
-  refine ⟨rungUB hS hu huAB huvne hb, rungAV hS hv hvAB huvne ha, ?_, ?_⟩
-  · intro z hz₁ hz₂
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz₁ hz₂
-    rcases hz₁ with h1 | h1 <;> subst h1 <;> rcases hz₂ with h | h
-    · exact hune h
-    · exact huvne h
-    · exact Set.disjoint_left.mp hS.disjoint.1 ha (h ▸ hb)
-    · exact hbne h
-  · intro z hz₁ y hz₂
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hz₁ hz₂
-    rcases hz₁ with h1 | h1 <;> rcases hz₂ with h2 | h2 <;> rw [h1, h2]
-    · exact iff_of_true hua (Or.inl ⟨rfl, rfl⟩)
-    · refine iff_of_false huvadj ?_
-      rintro (⟨-, h⟩ | ⟨h, -⟩)
-      · exact hv (Or.inl (Or.inl (h ▸ ha)))
-      · exact hub.ne h
-    · refine iff_of_false hba ?_
-      rintro (⟨h, -⟩ | ⟨-, h⟩)
-      · exact hub.ne' h
-      · exact hav.ne h
-    · exact iff_of_true hbv (Or.inr ⟨rfl, rfl⟩)
-
-/-- A rung of the old strip is a rung of the enlarged one. -/
-private theorem rungOld (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
-    {a b : V} {P : List V} (hP : IsRungOfStrip G A C B a P b) :
-    IsRungOfStrip G (A ∪ {u}) C (B ∪ {v}) a P b := by
-  refine ⟨hP.isPathFrom, Or.inl hP.left_mem, Or.inl hP.right_mem, ?_, ?_, hP.interior_mem⟩
-  · intro z hz hzL
-    rcases hzL with hzA | hzu
-    · exact hP.eq_left z hz hzA
-    · exact absurd (IsRungOfStrip.mem_strip hP z hz) ((Set.mem_singleton_iff.mp hzu) ▸ hu)
-  · intro z hz hzR
-    rcases hzR with hzB | hzv
-    · exact hP.eq_right z hz hzB
-    · exact absurd (IsRungOfStrip.mem_strip hP z hz) ((Set.mem_singleton_iff.mp hzv) ▸ hv)
-
-/-- A step of the old strip is a step of the enlarged one. -/
-private theorem stepOld (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (hs : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    IsStep G (A ∪ {u}) C (B ∪ {v}) a₁ R₁ b₁ a₂ R₂ b₂ :=
-  ⟨rungOld hu hv hs.rung₁, rungOld hu hv hs.rung₂, hs.disjoint, hs.adj_iff⟩
-
-/-- Adjoining a nonadjacent pair of `A ∪ B`-complete vertices outside a step-connected strip
-produces a step-connected strip. -/
-private theorem stepConnected_adjoin_complete_pair (hS : StepConnected G A C B)
-    (hu : u ∉ A ∪ B ∪ C) (hv : v ∉ A ∪ B ∪ C)
-    (huAB : VertexComplete G u (A ∪ B)) (hvAB : VertexComplete G v (A ∪ B))
-    (huvne : u ≠ v) (huvadj : ¬ G.Adj u v) :
-    StepConnected G (A ∪ {u}) C (B ∪ {v}) := by
-  obtain ⟨hdAB, hdAC, hdBC⟩ := hS.disjoint
-  obtain ⟨a₀, ha₀A⟩ := hS.nonempty.1
-  obtain ⟨b₀, hb₀B, ha₀b₀⟩ := exists_nonneighbour_in_B hS ha₀A
-  have hdefStep := mkStep hS hu hv huAB hvAB huvne huvadj ha₀A hb₀B ha₀b₀
-  refine ⟨⟨?_, ?_, ?_⟩, ⟨⟨u, Or.inr rfl⟩, ⟨v, Or.inr rfl⟩⟩, ?_, ?_, ?_⟩
-  · refine Set.disjoint_left.mpr ?_
-    rintro z (hzA | hzu) (hzB | hzv)
-    · exact Set.disjoint_left.mp hdAB hzA hzB
-    · exact hv (Or.inl (Or.inl ((Set.mem_singleton_iff.mp hzv) ▸ hzA)))
-    · exact hu (Or.inl (Or.inr ((Set.mem_singleton_iff.mp hzu) ▸ hzB)))
-    · exact huvne ((Set.mem_singleton_iff.mp hzu).symm.trans (Set.mem_singleton_iff.mp hzv))
-  · refine Set.disjoint_left.mpr ?_
-    rintro z (hzA | hzu) hzC
-    · exact Set.disjoint_left.mp hdAC hzA hzC
-    · exact hu (Or.inr ((Set.mem_singleton_iff.mp hzu) ▸ hzC))
-  · refine Set.disjoint_left.mpr ?_
-    rintro z (hzB | hzv) hzC
-    · exact Set.disjoint_left.mp hdBC hzB hzC
-    · exact hv (Or.inr ((Set.mem_singleton_iff.mp hzv) ▸ hzC))
-  · rintro z (((hzA | hzu) | (hzB | hzv)) | hzC)
-    · obtain ⟨a, P, b, hP, hzP⟩ := hS.exists_rung z (Or.inl (Or.inl hzA))
-      exact ⟨a, P, b, rungOld hu hv hP, hzP⟩
-    · exact ⟨u, [u, b₀], b₀, rungUB hS hu huAB huvne hb₀B,
-        (Set.mem_singleton_iff.mp hzu) ▸ List.mem_cons_self⟩
-    · obtain ⟨a, P, b, hP, hzP⟩ := hS.exists_rung z (Or.inl (Or.inr hzB))
-      exact ⟨a, P, b, rungOld hu hv hP, hzP⟩
-    · exact ⟨a₀, [a₀, v], v, rungAV hS hv hvAB huvne ha₀A,
-        (Set.mem_singleton_iff.mp hzv) ▸ List.mem_cons_of_mem _ (List.mem_singleton_self _)⟩
-    · obtain ⟨a, P, b, hP, hzP⟩ := hS.exists_rung z (Or.inr hzC)
-      exact ⟨a, P, b, rungOld hu hv hP, hzP⟩
-  · rintro z (((hzA | hzu) | (hzB | hzv)) | hzC)
-    · obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hzm⟩ := hS.exists_step z (Or.inl (Or.inl hzA))
-      exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, stepOld hu hv hs, hzm⟩
-    · exact ⟨u, [u, b₀], b₀, a₀, [a₀, v], v, hdefStep,
-        Or.inl ((Set.mem_singleton_iff.mp hzu) ▸ List.mem_cons_self)⟩
-    · obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hzm⟩ := hS.exists_step z (Or.inl (Or.inr hzB))
-      exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, stepOld hu hv hs, hzm⟩
-    · exact ⟨u, [u, b₀], b₀, a₀, [a₀, v], v, hdefStep,
-        Or.inr ((Set.mem_singleton_iff.mp hzv) ▸
-          List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩
-    · obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hzm⟩ := hS.exists_step z (Or.inr hzC)
-      exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, stepOld hu hv hs, hzm⟩
-  · intro X Y hXY hXYdis hX hY
-    rcases hXY with hXY | hXY
-    · have huXY : u ∈ X ∪ Y := by rw [hXY]; exact Or.inr rfl
-      rcases huXY with huX | huY
-      · obtain ⟨z, hzY⟩ := hY
-        have hzAu : z ∈ A ∪ {u} := hXY ▸ Or.inr hzY
-        have hzA : z ∈ A := hzAu.resolve_right fun h =>
-          Set.disjoint_left.mp hXYdis huX ((Set.mem_singleton_iff.mp h) ▸ hzY)
-        obtain ⟨c, hcB, hzc⟩ := exists_nonneighbour_in_B hS hzA
-        exact ⟨u, [u, c], c, z, [z, v], v,
-          mkStep hS hu hv huAB hvAB huvne huvadj hzA hcB hzc, Or.inl huX, Or.inl hzY⟩
-      · obtain ⟨z, hzX⟩ := hX
-        have hzAu : z ∈ A ∪ {u} := hXY ▸ Or.inl hzX
-        have hzA : z ∈ A := hzAu.resolve_right fun h =>
-          Set.disjoint_right.mp hXYdis huY ((Set.mem_singleton_iff.mp h) ▸ hzX)
-        obtain ⟨c, hcB, hzc⟩ := exists_nonneighbour_in_B hS hzA
-        exact ⟨z, [z, v], v, u, [u, c], c,
-          step_symm (mkStep hS hu hv huAB hvAB huvne huvadj hzA hcB hzc),
-          Or.inl hzX, Or.inl huY⟩
-    · have hvXY : v ∈ X ∪ Y := by rw [hXY]; exact Or.inr rfl
-      rcases hvXY with hvX | hvY
-      · obtain ⟨z, hzY⟩ := hY
-        have hzBv : z ∈ B ∪ {v} := hXY ▸ Or.inr hzY
-        have hzB : z ∈ B := hzBv.resolve_right fun h =>
-          Set.disjoint_left.mp hXYdis hvX ((Set.mem_singleton_iff.mp h) ▸ hzY)
-        obtain ⟨c, hcA, hzc⟩ := exists_left_nonneighbor hS hzB
-        exact ⟨c, [c, v], v, u, [u, z], z,
-          step_symm (mkStep hS hu hv huAB hvAB huvne huvadj hcA hzB hzc),
-          Or.inr hvX, Or.inr hzY⟩
-      · obtain ⟨z, hzX⟩ := hX
-        have hzBv : z ∈ B ∪ {v} := hXY ▸ Or.inl hzX
-        have hzB : z ∈ B := hzBv.resolve_right fun h =>
-          Set.disjoint_right.mp hXYdis hvY ((Set.mem_singleton_iff.mp h) ▸ hzX)
-        obtain ⟨c, hcA, hzc⟩ := exists_left_nonneighbor hS hzB
-        exact ⟨u, [u, z], z, c, [c, v], v,
-          mkStep hS hu hv huAB hvAB huvne huvadj hcA hzB hzc,
-          Or.inr hzX, Or.inr hvY⟩
 
 /-- Let `u, v` be nonadjacent vertices off the strip, both complete to `A ∪ B`. If `u` sees only `a`
 and `v` sees only `b` on the banister `a-R-b`, then adding `u` to `A` and `v` to `B` gives a
@@ -315,7 +83,7 @@ theorem staircase_adjoin_complete_pair (hS : StepConnected G A C B)
     · exact hR.notMem z hz (Or.inl (Or.inr hzB))
     · exact hvR ((Set.mem_singleton_iff.mp hzv) ▸ hz)
     · exact hR.notMem z hz (Or.inr hzC)
-  refine ⟨stepConnected_adjoin_complete_pair hS hu hv huAB hvAB huvne huvadj,
+  refine ⟨stepConnected_adjoin_complete_pair _ _ _ _ _ _ hS hu hv huvne huvadj huAB hvAB,
     ⟨hR.isPathFrom, hout, ?_, ?_, ?_⟩, h3⟩
   · refine ⟨hout a haR, ?_, ?_⟩
     · rintro z (hzA | hzu)
@@ -550,7 +318,7 @@ theorem stepConnected_compl_adjoin_interior_pair (hS : StepConnected G A (∅ : 
           Set.disjoint_right.mp hXYdis hpY ((Set.mem_singleton_iff.mp h) ▸ hzX)
         obtain ⟨c, hcA, hc⟩ := exists_edge_left hS hzB
         exact ⟨z, [z, q], q, p, [p, c], c,
-          step_symm (mkStepC hS hp hq hpAB hqAB hpq hcA hzB hc), Or.inl hzX, Or.inl hpY⟩
+          isStep_symm (mkStepC hS hp hq hpAB hqAB hpq hcA hzB hc), Or.inl hzX, Or.inl hpY⟩
     · have hqXY : q ∈ X ∪ Y := by rw [hXY]; exact Or.inr rfl
       rcases hqXY with hqX | hqY
       · obtain ⟨z, hzY⟩ := hY
@@ -559,7 +327,7 @@ theorem stepConnected_compl_adjoin_interior_pair (hS : StepConnected G A (∅ : 
           Set.disjoint_left.mp hXYdis hqX ((Set.mem_singleton_iff.mp h) ▸ hzY)
         obtain ⟨c, hcB, hc⟩ := exists_edge_right hS hzA
         exact ⟨c, [c, q], q, p, [p, z], z,
-          step_symm (mkStepC hS hp hq hpAB hqAB hpq hzA hcB hc), Or.inr hqX, Or.inr hzY⟩
+          isStep_symm (mkStepC hS hp hq hpAB hqAB hpq hzA hcB hc), Or.inr hqX, Or.inr hzY⟩
       · obtain ⟨z, hzX⟩ := hX
         have hzAq : z ∈ A ∪ {q} := hXY ▸ Or.inl hzX
         have hzA : z ∈ A := hzAq.resolve_right fun h =>

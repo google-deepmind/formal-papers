@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -17,7 +18,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -47,19 +47,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Three vertices with edges `x-y` and `y-z` and no edge `x-z` form an induced path. -/
-private theorem path_three {G : SimpleGraph V} {x y z : V}
-    (hxy : G.Adj x y) (hyz : G.Adj y z) (hxz : ¬ G.Adj x z) (hxz' : x ≠ z) :
-    IsPathList G [x, y, z] := by
-  have hxy' := hxy.ne
-  have hyz' := hyz.ne
-  have hxzsym : ¬ G.Adj z x := fun h => hxz h.symm
-  refine ⟨by simp, by simp [hxy', hyz', hxz'], ?_⟩
-  intro i j hi hj
-  simp only [List.length_cons, List.length_nil] at hi hj
-  interval_cases i <;> interval_cases j <;>
-    simp [hxy, hxy.symm, hyz, hyz.symm, hxz, hxzsym]
-
 /-- The ends of a banister of length at least three are nonadjacent. -/
 private theorem banister_ends_nonadjacent
     {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
@@ -71,16 +58,6 @@ private theorem banister_ends_nonadjacent
   have hl : R₀[R₀.length - 1]'(by omega) = b₀ :=
     getElem_last_of_getLast? hban.isPathFrom.getLast?_eq (by omega)
   simpa [h0, hl] using h
-
-/-- An antipath with distinct ends has at least two vertices. -/
-private theorem two_le_length_of_antipath_ne {G : SimpleGraph V} {q : List V} {q₁ qk : V}
-    (hq : IsAntipathFrom G q q₁ qk) (hne : q₁ ≠ qk) : 2 ≤ q.length := by
-  have hpos := path_length_pos hq.isPathList
-  by_contra hc
-  obtain ⟨x, rfl⟩ := List.length_eq_one_iff.mp (by omega : q.length = 1)
-  have h1 : x = q₁ := by simpa using hq.head?_eq
-  have h2 : x = qk := by simpa using hq.getLast?_eq
-  exact hne (h1.symm.trans h2)
 
 /-- Gluing `q` with `[b₀, a₀, b]` in `Gᶜ` yields an antihole, forcing `q.length` to be odd. -/
 private theorem odd_length_of_diagonal_antipath
@@ -95,7 +72,7 @@ private theorem odd_length_of_diagonal_antipath
     (hqa₀ : G.Adj q₁ a₀) (hqkb₀ : ¬ G.Adj qk b₀)
     (hbB : b ∈ B) (hq₁b : ¬ G.Adj q₁ b) : Odd q.length := by
   have hR4 : 4 ≤ R₀.length := by rw [pathLength.eq_1] at hR3; omega
-  have hq2 : 2 ≤ q.length := two_le_length_of_antipath_ne hq (endpoint_ne hq₁ hqk)
+  have hq2 : 2 ≤ q.length := two_le_length_of_isAntipathFrom hq (endpoint_ne hq₁ hqk)
   have ha₀b₀ : ¬ G.Adj a₀ b₀ := banister_ends_nonadjacent hban hR3
   have ha₀b₀ne : a₀ ≠ b₀ := isPathFrom_ends_ne hban.isPathFrom (by omega)
   have hbout : b ∉ q := fun hbq =>
@@ -114,7 +91,7 @@ private theorem odd_length_of_diagonal_antipath
       ⟨fun he => hban.isLeftStar.notMem (he ▸ Or.inl (Or.inr hbB)),
         hban.isLeftStar.anticomplete b (Or.inl hbB)⟩
     have e3 : ¬ Gᶜ.Adj b₀ b := fun h => ((G.compl_adj b₀ b).1 h).2 hb₀b
-    exact ⟨path_three e1 e2 e3 hb₀b.ne, rfl, by simp⟩
+    exact ⟨isPathList_three e1 e2 e3 hb₀b.ne, rfl, by simp⟩
   have hcross : ∀ z ∈ q, ∀ y ∈ [b₀, a₀, b],
       (Gᶜ.Adj z y ↔ (z = qk ∧ y = b₀) ∨ (z = q₁ ∧ y = b)) := by
     intro z hz y hy
@@ -174,7 +151,7 @@ private theorem exists_interior_complete_dropLast [Finite V]
     (hqa₀ : G.Adj q₁ a₀) :
     ∃ t ∈ interior R₀, VertexComplete G t {z : V | z ∈ q ∧ z ≠ qk} := by
   classical
-  have hq2 : 2 ≤ q.length := two_le_length_of_antipath_ne hq (endpoint_ne hq₁ hqk)
+  have hq2 : 2 ≤ q.length := two_le_length_of_isAntipathFrom hq (endpoint_ne hq₁ hqk)
   have ha₀b₀ : ¬ G.Adj a₀ b₀ := banister_ends_nonadjacent hban hR3
   let X : Set V := {z : V | z ∈ q.dropLast}
   have hXanti : AnticonnectedSet G X := by
@@ -235,7 +212,7 @@ private theorem adj_last_of_interior_complete_dropLast
     (hqodd : Odd q.length) (hq₁b : ¬ G.Adj q₁ b)
     (htX : VertexComplete G t {z : V | z ∈ q ∧ z ≠ qk}) : G.Adj t qk := by
   have hne : q₁ ≠ qk := endpoint_ne hq₁ hqk
-  have hq2 : 2 ≤ q.length := two_le_length_of_antipath_ne hq hne
+  have hq2 : 2 ≤ q.length := two_le_length_of_isAntipathFrom hq hne
   have hbout : b ∉ q := fun hbq =>
     not_mem_staircase_of_mem_diagonal_antipath hq hqint hq₁.1 hqk.1 hbq
       (Or.inr (Or.inl (Or.inr hbB)))

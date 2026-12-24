@@ -9,6 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -16,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.EvenPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.OddOrShortAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.CommonFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.NonadjacentEnds.NoReflection
@@ -80,8 +83,7 @@ private theorem vertexComplete_z_of_separated [Finite V] {G : SimpleGraph V} (hF
   have hWlen : W.length = j - i + 3 := by
     simp only [W, List.length_append, List.length_cons, List.length_nil, hslen]
   have hX01 : AnticonnectedSet G ({x 0, x 1} : Set V) :=
-    anticonnectedSet_pair (fun he => by have := hws.inj 0 (by omega) 1 (by omega) he; omega)
-      (x0_not_adj_x1 hws)
+    anticonnectedSet_pair (x0_not_adj_x1 hws)
   have hYx01 : ∀ w ∈ Y, VertexComplete G w ({x 0, x 1} : Set V) := by
     rintro w hw v (rfl | rfl)
     · exact (hYx0 w hw).symm
@@ -185,7 +187,7 @@ private theorem not_vertexComplete_j_and_penultimate [Finite V] {G : SimpleGraph
   have hpjY : ¬ VertexComplete G (P[j]'(by omega)) Y := by
     intro hpj
     have hdrop : IsPathFrom G (P.drop j) (P[j]'(by omega)) (P[P.length - 1]'(by omega)) :=
-      isPathFrom_drop_getElem hPl hj
+      isPathFrom_drop_getElem hPl (Nat.lt_of_succ_lt hj)
     have hnoedge : ¬ ∃ u ∈ P.drop j, ∃ v ∈ P.drop j, EdgeComplete G Y u v := by
       rintro ⟨u, hu, v, hv, hE⟩
       obtain ⟨a, ha, hja, rfl⟩ := mem_drop_index hu
@@ -304,8 +306,7 @@ private theorem odd_completeEdges_Q_of_separated [Finite V] {G : SimpleGraph V} 
     exact getElem_slice' P _ h he
   have hidx := completeEdge_indices_append_singleton (G := G) (Q := Q) hyY0
   have hX01 : AnticonnectedSet G ({x 0, x 1} : Set V) :=
-    anticonnectedSet_pair (fun he => by have := hws.inj 0 (by omega) 1 (by omega) he; omega)
-      (x0_not_adj_x1 hws)
+    anticonnectedSet_pair (x0_not_adj_x1 hws)
   have hYx01 : ∀ w ∈ Y, VertexComplete G w ({x 0, x 1} : Set V) := by
     rintro w hw v (rfl | rfl)
     · exact (hYx0 w hw).symm

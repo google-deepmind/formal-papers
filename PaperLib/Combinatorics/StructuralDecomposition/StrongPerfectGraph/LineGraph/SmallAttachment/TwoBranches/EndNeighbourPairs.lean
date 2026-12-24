@@ -68,15 +68,6 @@ private theorem first_attachment_iff
       exact List.mem_of_mem_head? h.isPathFrom.head?_eq
     exact ⟨e.property, (φ e).property, p₁, ⟨hpF, IsNonlocalAttachmentPath.ends_ne h⟩, hpy.symm⟩
 
-private theorem no_link_with_two_nonneighbors (hG : IsBerge G) {r a b c : V}
-    (hlink : VertexCanBeLinkedOntoTriangle G r a b c)
-    (ha : ¬ G.Adj r a) (hb : ¬ G.Adj r b) : False := by
-  classical
-  rcases adj_two_of_linked_onto_triangle G hG r a b c hlink with h | h | h
-  · exact ha h.1
-  · exact ha h.1
-  · exact hb h.1
-
 /-- The first end cannot have a unique neighbour. A neighbour on an end edge is excluded by the
 end-edge case, and an internal neighbour by the first triangle link. -/
 private theorem not_unique_neighbor

@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -87,7 +88,7 @@ private theorem component_swallow {G : SimpleGraph V} {X D Z : Set V}
   exact Or.inr hz
 
 /-- Any vertex of `X` adjacent to a member of a component `D` of `X` belongs to `D`. -/
-private theorem component_add_adjacent {G : SimpleGraph V} {X D : Set V}
+theorem component_add_adjacent {G : SimpleGraph V} {X D : Set V}
     (hD : IsComponent G X D) {x y : V} (hx : x ∈ D) (hy : y ∈ X) (hxy : G.Adj x y) :
     y ∈ D := by
   have hcon : ConnectedSet G (D ∪ {y}) :=
@@ -96,74 +97,6 @@ private theorem component_add_adjacent {G : SimpleGraph V} {X D : Set V}
     (Set.union_subset hD.1 (Set.singleton_subset_iff.mpr hy)) hcon
   have : y ∈ D ∪ {y} := Or.inr rfl
   rwa [heq] at this
-
-/-- A connected subset of an induced path which contains both ends contains the whole path. -/
-private theorem path_subset_of_connected {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) {C : Set V} (hCsub : C ⊆ {v : V | v ∈ p})
-    (hC : ConnectedSet G C) (ha : a ∈ C) (hb : b ∈ C) :
-    {v : V | v ∈ p} ⊆ C := by
-  have hlen : 0 < p.length := path_length_pos hp.1
-  have hzero : p[0]'hlen = a :=
-    getElem_zero_of_head? hp.2.1 hlen
-  have hlast : p[p.length - 1]'(by omega) = b :=
-    getElem_last_of_getLast? hp.2.2 hlen
-  intro x hx
-  by_contra hxC
-  obtain ⟨i, hi, hxi⟩ := List.mem_iff_getElem.mp hx
-  subst hxi
-  have hi0 : 0 < i := by
-    rcases Nat.eq_zero_or_pos i with rfl | h
-    · exact absurd (hzero ▸ ha) hxC
-    · exact h
-  have hilast : i < p.length - 1 := by
-    rcases Nat.lt_or_ge i (p.length - 1) with h | h
-    · exact h
-    · have : i = p.length - 1 := by omega
-      subst this
-      exact absurd (hlast ▸ hb) hxC
-  set P : Set V := {v : V | ∃ j, ∃ _ : j < p.length, j < i ∧ v = p[j]} with hP
-  set Q : Set V := {v : V | ∃ j, ∃ _ : j < p.length, i < j ∧ v = p[j]} with hQ
-  have hPQ : G.IsAntiCompleteBetween P Q := by
-    rintro u ⟨j, hj, hji, rfl⟩ v ⟨k, hk, hik, rfl⟩
-    exact path_not_adj_of_gap hp.1 hj hk (by omega)
-        (by omega)
-  have hsub : C ⊆ P ∪ Q := by
-    intro c hc
-    obtain ⟨j, hj, hcj⟩ := List.mem_iff_getElem.mp (hCsub hc)
-    have hji : j ≠ i := by
-      rintro rfl
-      exact hxC (hcj ▸ hc)
-    rcases Nat.lt_or_ge j i with h | h
-    · exact Or.inl ⟨j, hj, h, hcj.symm⟩
-    · exact Or.inr ⟨j, hj, by omega, hcj.symm⟩
-  have hreach : ∀ {u v : ↥C}, (G.induce C).Reachable u v → (u : V) ∈ P → (v : V) ∈ P := by
-    intro u v hr huP
-    obtain ⟨w⟩ := hr
-    induction w with
-    | nil => exact huP
-    | @cons x y _ hadj _ ih =>
-        apply ih
-        rcases hsub y.property with hyP | hyQ
-        · exact hyP
-        · exact absurd hadj (hPQ huP hyQ)
-  have haP : a ∈ P := ⟨0, hlen, hi0, hzero.symm⟩
-  have hbP : b ∈ P := hreach (hC ⟨a, ha⟩ ⟨b, hb⟩) haP
-  obtain ⟨k, hk, hki, hbk⟩ := hbP
-  have heq : p[k]'hk = p[p.length - 1]'(by omega) := by rw [← hbk, hlast]
-  have := (hp.1.nodup).getElem_inj_iff.mp heq
-  omega
-
-/-- A path of length one from `a` to `b` is the two-element list `[a, b]`. -/
-private theorem eq_pair_of_pathLength_one {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) (hlen : pathLength p = 1) : p = [a, b] := by
-  have hlen2 : p.length = 2 := by
-    rw [pathLength.eq_1] at hlen
-    omega
-  obtain ⟨x, y, hxy⟩ := List.length_eq_two.mp hlen2
-  rw [hxy] at hp ⊢
-  have hx : x = a := by simpa using hp.2.1
-  have hy : y = b := by simpa using hp.2.2
-  rw [hx, hy]
 
 open Classical in
 /-- With empty antistrip middle, the striation relation gives the two crossing pairs. -/
@@ -443,7 +376,7 @@ private theorem odd_length_of_singleton_stripSide {G : SimpleGraph V} {m n : ℕ
   refine ⟨hodd, ?_⟩
   by_contra hnot
   obtain ⟨q, hq⟩ := hodd
-  have hpPair := eq_pair_of_pathLength_one hp (by omega)
+  have hpPair := eq_pair_of_length_one hp (by omega)
   have hpairset : {v : V | v ∈ p} = ({a, b} : Set V) := by rw [hpPair]; ext z; simp
   have hab : a ≠ b := fun heq => by
     subst b

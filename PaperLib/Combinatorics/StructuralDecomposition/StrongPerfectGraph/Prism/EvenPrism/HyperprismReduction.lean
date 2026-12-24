@@ -102,7 +102,7 @@ theorem holds. -/
 
 /-- `hyperVerts` is symmetric in its first two arguments, so the swapped hyperprism inherits
 maximality. -/
-private theorem hyperVerts_swap (A B C : Fin 3 → Set V) :
+theorem hyperVerts_swap (A B C : Fin 3 → Set V) :
     hyperVerts B A C = hyperVerts A B C := by
   have aux : ∀ X Y : Fin 3 → Set V, hyperVerts X Y C ⊆ hyperVerts Y X C := by
     intro X Y x hx

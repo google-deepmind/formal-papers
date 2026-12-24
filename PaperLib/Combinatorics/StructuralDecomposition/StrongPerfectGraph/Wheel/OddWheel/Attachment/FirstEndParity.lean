@@ -15,6 +15,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.E
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
@@ -55,28 +56,6 @@ open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 
 attribute [local instance] Classical.propDecidable
-
-/-- Dropping the last vertex of a path of length at least two gives a path ending at its
-penultimate vertex. -/
-private theorem pathFrom_dropLast {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (hlen : 2 ≤ p.length) :
-    IsPathFrom G p.dropLast u (p[p.length - 2]'(by omega)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [List.dropLast_eq_take]
-    exact isPathList_take hp.1 (by omega)
-  · have h0 : p[0]'(by omega) = u :=
-      getElem_zero_of_head? hp.2.1 (by omega)
-    have hh := head?_slice p (i := 0) (j := p.length - 2) (by omega) (by omega)
-    rw [List.dropLast_eq_take]
-    have he : p.length - 2 - 0 + 1 = p.length - 1 := by omega
-    rw [he] at hh
-    simpa [h0] using hh
-  · have hl := getLast?_slice p
-      (i := 0) (j := p.length - 2) (by omega) (by omega)
-    rw [List.dropLast_eq_take]
-    have he : p.length - 2 - 0 + 1 = p.length - 1 := by omega
-    rw [he] at hl
-    exact hl
 
 /-- An odd path off `Y` with `Y`-complete ends, no `Y`-complete interior vertex, and two distinct
 interior vertices whose rim neighbours avoid all other vertices of `p₁`'s parity cannot exist. -/
@@ -417,7 +396,7 @@ private theorem FirstEndCtx.false_of_nonadj_fk_nbrs
     have hh := cycArc_isPathFrom ctx.hD hpos (a := b) (L := D.length - b + 1) (by omega) (by omega)
     rw [show b + (D.length - b + 1) - 1 = D.length by omega, ctx.hcycn] at hh
     exact isPathFrom_reverse hh
-  have hT : IsPathFrom G T f₁ q := by simpa only [T, q] using pathFrom_dropLast ctx.hS hS2
+  have hT : IsPathFrom G T f₁ q := by simpa only [T, q] using isPathFrom_dropLast ctx.hS hS2
   have hTsub : ∀ z ∈ T, z ∈ S := fun z hz => List.mem_of_mem_dropLast hz
   have hfkT : fk ∉ T := by
     intro hmem

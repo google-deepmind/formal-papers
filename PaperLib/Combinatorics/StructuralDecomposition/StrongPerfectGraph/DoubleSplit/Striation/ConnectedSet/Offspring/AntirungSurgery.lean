@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -58,21 +59,6 @@ def ReachThroughZ (G : SimpleGraph V) (Z : Set V) (w x : V) : Prop :=
 private theorem getLast_eq {Q : List V} (hne : Q ≠ []) {y : V} (h : Q.getLast? = some y) :
     Q.getLast hne = y :=
   Option.some.inj ((List.getLast?_eq_some_getLast hne).symm.trans h)
-
-/-- Any element of `Q` distinct from its head lies in `Q.tail`. -/
-private theorem mem_tail_of_ne_head {Q : List V} {x w : V} (hh : Q.head? = some x)
-    (hw : w ∈ Q) (hne : w ≠ x) : w ∈ Q.tail := by
-  cases Q with
-  | nil => simp at hh
-  | cons c t =>
-    have hc : c = x := Option.some.inj hh
-    rcases List.mem_cons.mp hw with rfl | hw'
-    · exact absurd hc hne
-    · exact hw'
-
-/-- Elements of `Q.tail` belong to `Q`. -/
-private theorem mem_of_mem_tail' {Q : List V} {w : V} (hw : w ∈ Q.tail) : w ∈ Q :=
-  List.mem_of_mem_tail hw
 
 /-- Every vertex of an antirung of `T` other than its end `y` in the last set reaches its end `x` in
 the first set through the middle set of `T`. -/
@@ -138,10 +124,10 @@ theorem reachThroughZ_last {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsS
     exact isPathList_drop hxy.1 (by omega)
   refine ⟨{z : V | z ∈ Q.tail},
     connectedSet_setOf_mem_of_isPathList hpath, ?_, ?_, ?_⟩
-  · exact mem_tail_of_ne_head hxy.2.1 hw hwx
-  · exact mem_tail_of_ne_head hxy.2.1 hyQ (Ne.symm hxy')
+  · exact mem_tail_of_ne_head hw hxy.2.1 hwx
+  · exact mem_tail_of_ne_head hyQ hxy.2.1 (Ne.symm hxy')
   · intro z hz
-    have hzQ : z ∈ Q := mem_of_mem_tail' hz
+    have hzQ : z ∈ Q := List.mem_of_mem_tail hz
     have hzx : z ≠ x := ne_of_mem_tail_of_isPathFrom hxy hz
     by_cases hzy : z = y
     · exact Or.inl hzy
@@ -185,7 +171,7 @@ theorem exists_sRung_of_reachThroughZ {Tx : Set V × Set V × Set V} (hTx :
   refine ⟨x, y, hP, hx, hy, ?_, ?_, ?_⟩
   · intro z hz hzX
     have hzx : z ≠ x := ne_of_mem_tail_of_isPathFrom hP hz
-    rcases hmem z (mem_of_mem_tail' hz) with h | h | h
+    rcases hmem z (List.mem_of_mem_tail hz) with h | h | h
     · exact hzx h
     · exact Set.disjoint_left.mp hdXY hzX (h ▸ hy)
     · exact Set.disjoint_left.mp hdXZ hzX h

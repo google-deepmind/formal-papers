@@ -43,12 +43,14 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-/-- A minimum imperfect graph admits no star cutset. This is a result of Chvátal. -/
+
+/-- A minimum imperfect graph admits no star cutset. This is a result of Chvátal. The cutset may be
+a single vertex, so in particular the graph has no cut vertex. -/
 theorem not_admitsStarCutset_of_minimumImperfect [Finite V]
     (G : SimpleGraph V) (hG : MinimumImperfect G) :
     ¬ AdmitsStarCutset G := by
   classical
-  rintro ⟨A, B, ⟨hAB, hABdisj, hAconn, -⟩, v, hvB, hvcomplete⟩
+  rintro ⟨A, B, hAB, hABdisj, hAconn, v, hvB, hvcomplete⟩
   obtain ⟨X, Y, hXne, hYne, hXYdisj, hXYA, hXYanti⟩ :=
     exists_anticomplete_split_of_not_connectedSet G A hAconn
   have hXB : X ∪ B ≠ Set.univ := by

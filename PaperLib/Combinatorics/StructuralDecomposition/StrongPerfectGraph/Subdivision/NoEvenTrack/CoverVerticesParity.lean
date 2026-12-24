@@ -37,19 +37,6 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- The first element of a list equals its `head?` value. -/
-private theorem head_getElem {l : List W} {a : W} (h : l.head? = some a)
-    (h0 : 0 < l.length) : l[0]'h0 = a := by
-  cases l with
-  | nil => simp at h0
-  | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
-
-/-- Equal list indices give equal elements. -/
-private theorem getElem_idx_eq {l : List W} {i j : ℕ} (hij : i = j)
-    (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
-  subst hij
-  rfl
-
 /-- Extending a track `P` outside `{c₁, c₂}` by the marked edges `c₁a₁` and `c₂a₂` gives an odd
 track between `c₁` and `c₂`. -/
 private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym2 W)}
@@ -100,14 +87,15 @@ private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym
       simp
   obtain ⟨⟨-, hQnd, -⟩, -, hQlast⟩ := id hQ
   have hQlen : Q.length = P.length + 2 := by simp [Q]
-  have hP0 : P[0]'(by omega) = a₁ := head_getElem hPhead (by omega)
+  have hP0 : P[0]'(by omega) = a₁ := getElem_zero_of_head? hPhead (by omega)
   have hPl : P[P.length - 1]'(by omega) = a₂ := getElem_last_of_getLast? hPlast (by omega)
   have hQ0 : Q[0]'(by omega) = c₁ := by simp [Q]
   have hQ1 : Q[1]'(by omega) = a₁ := by
     simp only [Q, List.getElem_cons_succ]
     rw [List.getElem_append_left (by omega), hP0]
   have hQn2 : Q[Q.length - 2]'(by omega) = a₂ := by
-    rw [getElem_idx_eq (by omega : Q.length - 2 = (P.length - 1) + 1) (by omega) (by omega)]
+    rw [getElem_eq_of_index_eq _ (by omega : Q.length - 2 = (P.length - 1) + 1) (by omega) (by
+        omega)]
     simp only [Q, List.getElem_cons_succ]
     rw [List.getElem_append_left (by omega), hPl]
   have hQn1 : Q[Q.length - 1]'(by omega) = c₂ := getElem_last_of_getLast? hQlast (by omega)
@@ -132,7 +120,7 @@ private theorem exists_odd_track_between_cover {H : SimpleGraph W} {X : Set (Sym
         subst i
         apply hdn
         exact congrArg (fun z : W => s(Q[Q.length - 2], z))
-          (getElem_idx_eq (by omega) (by omega) (by omega))
+          (getElem_eq_of_index_eq _ (by omega) (by omega) (by omega))
   refine ⟨Q, hQ, fun heven => ?_⟩
   have h5 : 5 ≤ Q.length := by
     obtain ⟨k, hk⟩ := heven

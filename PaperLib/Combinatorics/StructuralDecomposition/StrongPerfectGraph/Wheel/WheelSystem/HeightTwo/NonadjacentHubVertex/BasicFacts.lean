@@ -187,7 +187,8 @@ theorem z_not_mem_of_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set
   · exact hws.adj 1 (by omega)
 
 /-- `z ∉ P` for any `x₀`--`x₁` path with interior in `A`. -/
-private theorem z_notMem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem z_notMem_of_interior_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x :
+    ℕ → V}
     {A : Set V}
     {P : List V} (hws : IsWheelSystem G z A₀ x 2) (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     (hP : IsPathFrom G P (x 0) (x 1)) (hPint : ∀ w ∈ interior P, w ∈ A) : z ∉ P := by
@@ -201,14 +202,15 @@ private theorem z_notMem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
       (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hzP, h0, h1⟩))
 
 /-- Adding `z` to an `x₀`–`x₁` path through `A ⊆ A₁` produces a hole. -/
-private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {A : Set V}
+theorem isHoleList_cons_of_interior_subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x
+    : ℕ → V} {A : Set V}
     {P : List V} (hws : IsWheelSystem G z A₀ x 2) (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
     (hP : IsPathFrom G P (x 0) (x 1)) (hPint : ∀ w ∈ interior P, w ∈ A)
     (hPlen : 3 ≤ P.length) : IsHoleList G (z :: P) := by
   classical
   refine isHoleList_of_path_add_vertex hP (by rw [pathLength.eq_1]; omega)
     (hws.adj 0 (by omega)) (hws.adj 1 (by omega))
-    (z_notMem_path hws hAsub hP hPint) ?_
+    (z_notMem_of_interior_subset_wheelSystemA hws hAsub hP hPint) ?_
   intro w hw
   exact wheelSystemA_no_nbr (hAsub (hPint w hw))
 
@@ -219,7 +221,7 @@ private theorem P_length_ge_five {G : SimpleGraph V} (hB : IsBerge G) {z : V}
     (hAsub : A ⊆ wheelSystemA G z A₀ x 1) (hP : IsPathFrom G P (x 0) (x 1))
     (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) : 5 ≤ P.length := by
   classical
-  have hhole := hole_zP hws hAsub hP hPint hPlen
+  have hhole := isHoleList_cons_of_interior_subset_wheelSystemA hws hAsub hP hPint hPlen
   have heven := hB.even_of_isHoleList hhole
   simp only [List.length_cons] at heven
   have hne3 : P.length ≠ 3 := by
@@ -320,9 +322,10 @@ theorem vertexComplete_third_term_or_isWheel [Finite V] (G : SimpleGraph V) (hG 
   refine Or.inr ⟨?_, c, hAint c (hP'int c hcI'), d, hAint d (hP'int d hdI'), hcd, hcY, hdY⟩
   have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
   have ⟨hYsub, _, hYx0, hYx1, _, _⟩ := hHyp
-  have hhole : IsHoleList G (z :: P) := hole_zP hws hAsub hP hPint hPlen
+  have hhole : IsHoleList G (z :: P) := isHoleList_cons_of_interior_subset_wheelSystemA hws hAsub
+      hP hPint hPlen
   have hlen5 : 5 ≤ P.length := P_length_ge_five hBerge hws hAsub hP hPint hPlen
-  have hzP : z ∉ P := z_notMem_path hws hAsub hP hPint
+  have hzP : z ∉ P := z_notMem_of_interior_subset_wheelSystemA hws hAsub hP hPint
   have hdisj : ∀ v ∈ z :: P, v ∉ Y \ {y} := fun v hv hvY0 =>
     rim_notMem_hub hHyp hAsub hP hPint v hv hvY0.1
   -- one `Y₀`-complete edge with both ends on `P`

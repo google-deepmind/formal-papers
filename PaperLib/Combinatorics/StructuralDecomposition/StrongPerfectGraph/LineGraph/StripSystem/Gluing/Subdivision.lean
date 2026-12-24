@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -52,11 +53,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- The union of the vertex sets of the chosen rungs `R u v`, over all edges `uv` of `J`. This is
-the set on which a choice of rungs forms a line graph. -/
-def rungUnion {U : Type*} (J : SimpleGraph U) (R : U → U → List V) : Set V :=
-  ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}
-
 /-- The fixed direction of an edge of `J`: from the smaller end to the larger end, in the order on
 `U` given by `Fintype.equivFin`. For `u ≠ v`, exactly one of `ChosenOrientation u v` and
 `ChosenOrientation v u` holds. -/
@@ -86,53 +82,6 @@ abbrev GluedVertex {U : Type*} [Fintype U] (J : SimpleGraph U) (R : U → U → 
 variable {U : Type*} [Fintype U]
 
 /-! ### Small list facts -/
-
-private theorem reverse_dropLast' {α : Type*}
-    (l : List α) : l.reverse.dropLast = l.tail.reverse := by
-  cases l with
-  | nil => simp
-  | cons a t => simp
-
-private theorem reverse_tail' {α : Type*} (l : List α) : l.reverse.tail = l.dropLast.reverse := by
-  have h := reverse_dropLast' l.reverse
-  rw [List.reverse_reverse] at h
-  rw [h, List.reverse_reverse]
-
-private theorem head_notMem_tail {α : Type*} {l : List α} (hnd : l.Nodup) {x : α}
-    (hh : l.head? = some x) : x ∉ l.tail := by
-  cases l with
-  | nil => simp at hh
-  | cons a t =>
-    simp only [List.head?_cons, Option.some_inj] at hh
-    subst hh
-    simpa using (List.nodup_cons.mp hnd).1
-
-private theorem getLast?_concat' {α : Type*} (l : List α) (a : α) : (l ++
-    [a]).getLast? = some a := by
-  rw [List.getLast?_append_cons]
-  rfl
-
-private theorem getLast_notMem_dropLast {α : Type*} {l : List α} (hnd : l.Nodup) {x : α}
-    (hh : l.getLast? = some x) : x ∉ l.dropLast := by
-  have hne : l ≠ [] := by rintro rfl; simp at hh
-  have hx : l.getLast hne = x := by
-    rw [List.getLast?_eq_some_getLast hne] at hh
-    exact Option.some_injective _ hh
-  have heq : l.dropLast ++ [l.getLast hne] = l := List.dropLast_append_getLast hne
-  rw [hx] at heq
-  intro hmem
-  rw [← heq, List.nodup_append] at hnd
-  exact hnd.2.2 x hmem x (by simp) rfl
-
-private theorem mem_tail_of_ne {α : Type*} {l : List α} {x y : α} (hx : x ∈ l)
-    (hh : l.head? = some y) (hne : x ≠ y) : x ∈ l.tail := by
-  cases l with
-  | nil => simp at hh
-  | cons a t =>
-    simp only [List.head?_cons, Option.some_inj] at hh
-    rcases List.mem_cons.mp hx with h | h
-    · exact absurd (h.trans hh) hne
-    · exact h
 
 private theorem mem_dropLast_of_ne {α : Type*} {l : List α} {x y : α} (hx : x ∈ l)
     (hh : l.getLast? = some y) (hne : x ≠ y) : x ∈ l.dropLast := by
@@ -291,7 +240,7 @@ private theorem interiorRung_mem_ok (hSN : IsJStripSystem G J S N)
   rcases Sym2.eq_iff.mp hedge with ⟨hu, hv⟩ | ⟨hu, hv⟩
   · subst hu; subst hv
     rw [interiorRung_pos hor'] at hx
-    exact head_notMem_tail (rung_nodup hR huv) hhead hx
+    exact head_notMem_tail_of_nodup (rung_nodup hR huv) hhead hx
   · subst hu; subst hv
     -- here `hor' : Orient v u`
     have hnor : ¬ ChosenOrientation (U := U) u v := by
@@ -318,7 +267,7 @@ private theorem mem_interiorRung_of_not_chosenHead
       rcases hl : R u v with _ | ⟨a, t⟩
       · exact absurd hl (rung_ne_nil hR huv)
       · exact ⟨a, rfl⟩
-    refine mem_tail_of_ne hx hy ?_
+    refine mem_tail_of_ne_head hx hy ?_
     rintro rfl
     exact hnot ⟨u, v, huv, hor, hy⟩
   · have hor' : ChosenOrientation (U := U) v u := (orient_total u v).resolve_left hor
@@ -351,7 +300,7 @@ private theorem gluedTrack_getLast (J : SimpleGraph U) (R : U → U → List V) 
   -- unfold the goal: the steps below need this form
   change (Sum.inl u :: ((interiorRung R u v).map (gluedEmb J R u₀) ++ [Sum.inl v])).getLast? = _
   rw [← List.cons_append]
-  exact getLast?_concat' _ _
+  exact List.getLast?_concat
 
 omit [Fintype V] [DecidableEq V] in
 private theorem gluedTrack_interior (J : SimpleGraph U) (R : U → U → List V) (u₀ u v : U) :
@@ -420,9 +369,9 @@ private theorem interiorRung_reverse
   by_cases hor : ChosenOrientation (U := U) u v
   · have hnor : ¬ ChosenOrientation (U := U) v u := by
       intro hc; exact huv.ne (orient_antisymm hor hc)
-    rw [interiorRung_neg hnor, interiorRung_pos hor, hRsymm u v huv, reverse_dropLast']
+    rw [interiorRung_neg hnor, interiorRung_pos hor, hRsymm u v huv, List.dropLast_reverse]
   · have hor' : ChosenOrientation (U := U) v u := (orient_total u v).resolve_left hor
-    rw [interiorRung_pos hor', interiorRung_neg hor, hRsymm u v huv, reverse_tail']
+    rw [interiorRung_pos hor', interiorRung_neg hor, hRsymm u v huv, List.tail_reverse]
 
 omit [DecidableEq V] [Fintype V] in
 private theorem gluedTrack_reverse

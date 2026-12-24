@@ -38,9 +38,6 @@ variable {V : Type*} {G : SimpleGraph V} {S : Set V}
 
 private theorem hf : Function.Injective (Subtype.val : ↥S → V) := Subtype.val_injective
 
-private theorem hadj (G : SimpleGraph V) (S : Set V) :
-    ∀ a b : ↥S, (G.induce S).Adj a b ↔ G.Adj a.val b.val := fun _ _ => Iff.rfl
-
 /-! ### The individual conditions -/
 
 /-- An induced subgraph of `G|S` is an induced subgraph of `G`. -/
@@ -49,7 +46,7 @@ private theorem exists_induce_iso {α : Type*} {H : SimpleGraph α}
     ∃ K : Set V, Nonempty (G.induce K ≃g H) := by
   obtain ⟨K, ⟨e⟩⟩ := h
   exact ⟨(Subtype.val : ↥S → V) '' K,
-    ⟨((inducedImageIso hf (hadj G S) K).symm).trans e⟩⟩
+    ⟨((inducedImageIso hf (fun _ _ => SimpleGraph.induce_adj) K).symm).trans e⟩⟩
 
 private theorem inF1_induce (h : InF1 G) : InF1 (G.induce S) := by
   refine ⟨h.1.induce S, ?_⟩
@@ -70,33 +67,34 @@ private theorem inF3_induce (h : InF3 G) : InF3 (G.induce S) := by
   refine ⟨fun hex => (h.2 n H hH).1 (exists_induce_iso hex), fun hex => (h.2 n H hH).2 ?_⟩
   obtain ⟨K, ⟨e⟩⟩ := hex
   rw [← SimpleGraph.induce_compl] at e
-  exact ⟨(Subtype.val : ↥S → V) '' K, ⟨((inducedImageIso hf (hadj Gᶜ S) K).symm).trans e⟩⟩
+  exact ⟨(Subtype.val : ↥S → V) '' K, ⟨((inducedImageIso hf (fun _ _ => SimpleGraph.induce_adj)
+      K).symm).trans e⟩⟩
 
 private theorem inF4_induce (h : InF4 G) : InF4 (G.induce S) := by
   refine ⟨inF3_induce h.1, ?_⟩
   rintro ⟨a, b, R₁, R₂, R₃, hp⟩
-  exact h.2 ⟨_, _, _, _, _, isEvenPrism_map hf (hadj G S) hp⟩
+  exact h.2 ⟨_, _, _, _, _, isEvenPrism_map hf (fun _ _ => SimpleGraph.induce_adj) hp⟩
 
 private theorem inF5_induce (h : InF5 G) : InF5 (G.induce S) := by
   refine ⟨inF4_induce h.1, ?_, ?_⟩
   · rintro ⟨a, b, P₁, P₂, P₃, hp⟩
-    exact h.2.1 ⟨_, _, _, _, _, isLongPrism_map hf (hadj G S) hp⟩
+    exact h.2.1 ⟨_, _, _, _, _, isLongPrism_map hf (fun _ _ => SimpleGraph.induce_adj) hp⟩
   · rintro ⟨a, b, P₁, P₂, P₃, hp⟩
     rw [← SimpleGraph.induce_compl] at hp
-    exact h.2.2 ⟨_, _, _, _, _, isLongPrism_map hf (hadj Gᶜ S) hp⟩
+    exact h.2.2 ⟨_, _, _, _, _, isLongPrism_map hf (fun _ _ => SimpleGraph.induce_adj) hp⟩
 
 private theorem inF6_induce (h : InF6 G) : InF6 (G.induce S) := by
   refine ⟨inF5_induce h.1, ?_⟩
   rintro ⟨a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄, hd⟩
-  exact h.2 ⟨_, _, _, _, _, _, _, _, isDoubleDiamond_map hf (hadj G S) hd⟩
+  exact h.2 ⟨_, _, _, _, _, _, _, _, isDoubleDiamond_map hf (fun _ _ => SimpleGraph.induce_adj) hd⟩
 
 /-- If `G` is in `F₇`, then every induced subgraph of `G` is in `F₇`. -/
 theorem inF7_induce (h : InF7 G) (S : Set V) : InF7 (G.induce S) := by
   refine ⟨inF6_induce h.1, ?_, ?_⟩
   · rintro ⟨C, Y, hw⟩
-    exact h.2.1 ⟨_, _, isOddWheel_map hf (hadj G S) hw⟩
+    exact h.2.1 ⟨_, _, isOddWheel_map hf (fun _ _ => SimpleGraph.induce_adj) hw⟩
   · rintro ⟨C, Y, hw⟩
     rw [← SimpleGraph.induce_compl] at hw
-    exact h.2.2 ⟨_, _, isOddWheel_map hf (hadj Gᶜ S) hw⟩
+    exact h.2.2 ⟨_, _, isOddWheel_map hf (fun _ _ => SimpleGraph.induce_adj) hw⟩
 
 end PaperLib.PerfectGraph

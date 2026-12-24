@@ -130,8 +130,6 @@ theorem isPathFrom_compl_map_inl (G : SimpleGraph V) (S : Set V) (p : List V) (u
   isPathFrom_map Sum.inl_injective (fun a b => (adjoinVertex_compl_adj_inl_inl G S a b).symm)
     p u v
 
-/-! ### (d) The interior commutes with `List.map` -/
-
 /-! ### (e) Lists over `V ⊕ Unit` avoiding the new vertex come from `V` -/
 
 /-- A list over `V ⊕ Unit` with no entry equal to the new vertex is the image of a

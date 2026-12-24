@@ -49,17 +49,6 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- Any subset of a local set is local for the hyperprism. -/
-private theorem local_mono
-    {V : Type*} {A B C : Fin 3 → Set V} {X Y : Set V}
-    (hXY : X ⊆ Y) (hY : LocalForHyperprism A B C Y) : LocalForHyperprism A B C X := by
-  rcases hY with h | h | h | h | h
-  · exact Or.inl (hXY.trans h)
-  · exact Or.inr (Or.inl (hXY.trans h))
-  · exact Or.inr (Or.inr (Or.inl (hXY.trans h)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inl (hXY.trans h))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (hXY.trans h))))
-
 /-- Package a hyperprism with the same vertex set and an outside path `f` from `f₁` to `fₙ` as a
 two-ended extension where `f` itself becomes the new row-zero rung. -/
 private theorem package_two_ended_extension

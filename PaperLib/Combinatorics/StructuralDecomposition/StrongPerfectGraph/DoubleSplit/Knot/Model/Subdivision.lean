@@ -49,8 +49,6 @@ namespace PaperLib.PerfectGraph
 
 variable {m n : ℕ}
 
-/-! ### Generalities on tracks -/
-
 /-! ### The two chains -/
 
 /-- The first chain is a track in the host graph. -/

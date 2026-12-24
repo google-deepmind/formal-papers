@@ -10,11 +10,13 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -44,13 +46,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V} {A B C : Fin 3 → Set V}
-
-private theorem dl {X Y : Set V} (h : Disjoint X Y) {x : V} (hx : x ∈ X) : x ∉ Y :=
-  Set.disjoint_left.mp h hx
-
-/-- Three pairwise distinct indices exhaust `Fin 3`. -/
-private theorem fin3_triple : ∀ i j k l : Fin 3, i ≠ j → i ≠ k → j ≠ k →
-    (l = i ∨ l = j ∨ l = k) := by decide
 
 /-! ### Cutting a long path of the prism -/
 
@@ -190,7 +185,7 @@ private theorem proper2Join_of_long
     ext v
     simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     obtain ⟨l, hl⟩ := hcov v
-    rcases fin3_triple i j k l hij hik hjk with rfl | rfl | rfl
+    rcases fin3_eq_of_pairwise_ne i j k l hij hik hjk with rfl | rfl | rfl
     · rcases (hmemsplit v).mp hl with h | h
       · exact Or.inl h
       · exact Or.inr (Or.inl (Or.inl h))

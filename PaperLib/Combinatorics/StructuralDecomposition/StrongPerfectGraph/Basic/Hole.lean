@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import Mathlib.Tactic.Ring.RingNF
 import Mathlib.Tactic.TypeStar
 
@@ -45,12 +46,6 @@ variable {V : Type*}
 The cyclic successor `(i + 1) % n` of an index `i < n` is `i + 1` unless `i` is the
 last index, in which case it wraps to `0`.  Rewriting with `succ_mod_eq` turns the
 index side-conditions below into goals `omega` can finish. -/
-
-private theorem succ_mod_eq {n i : ℕ} (hi : i < n) :
-    (i + 1) % n = if i + 1 = n then 0 else i + 1 := by
-  by_cases h : i + 1 = n
-  · simp [h]
-  · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
 
 /-- Adding a constant to both sides of a congruence mod `n` is reversible. -/
 private theorem add_mod_cancel_right {n a b k : ℕ} :
@@ -144,5 +139,83 @@ theorem setOf_mem_rotate (c : List V) (k : ℕ) :
 /-- An antihole of `G` is exactly a hole of `Gᶜ`. -/
 theorem isAntiholeList_iff {G : SimpleGraph V} {c : List V} :
     IsAntiholeList G c ↔ IsHoleList Gᶜ c := Iff.rfl
+
+/-- A list of at least four distinct vertices is a hole if, for `i ≤ j`, its `i`-th and `j`-th
+vertices are adjacent exactly when they are cyclically consecutive. -/
+theorem isHoleList_of_le {V : Type*} {G : SimpleGraph V} {l : List V}
+    (h4 : 4 ≤ l.length) (hnd : l.Nodup)
+    (hadj : ∀ (i j : ℕ) (hi : i < l.length) (hj : j < l.length), i ≤ j →
+      (G.Adj (l[i]'hi) (l[j]'hj) ↔ (j = (i + 1) % l.length ∨ i = (j + 1) % l.length))) :
+    IsHoleList G l := by
+  refine ⟨h4, hnd, ?_⟩
+  intro i j hi hj
+  rcases le_total i j with h | h
+  · exact hadj i j hi hj h
+  · rw [SimpleGraph.adj_comm, hadj j i hj hi h]
+    tauto
+
+/-- Two cyclically consecutive positions of a hole carry adjacent vertices. -/
+theorem adj_of_succ_pos {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C) (hn : 0
+    < C.length) (m : ℕ) :
+    G.Adj (C[m % C.length]'(Nat.mod_lt _ hn)) (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
+  refine (hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)).mpr (Or.inl ?_)
+  rw [Nat.mod_add_mod]
+
+/-- Three vertices of a hole are never pairwise adjacent. -/
+theorem hole_no_triangle {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
+    {x y z : V} (hx : x ∈ C) (hy : y ∈ C) (hz : z ∈ C)
+    (hxy : G.Adj x y) (hyz : G.Adj y z) (hxz : G.Adj x z) : False := by
+  obtain ⟨i, hi, hix⟩ := List.getElem_of_mem hx
+  obtain ⟨j, hj, hjy⟩ := List.getElem_of_mem hy
+  obtain ⟨k, hk, hkz⟩ := List.getElem_of_mem hz
+  subst hix; subst hjy; subst hkz
+  exact no_three_cyclically_adjacent hC.1 hi hj hk
+    ((hC.adj_iff hi hj).mp hxy)
+    ((hC.adj_iff hj hk).mp hyz)
+    ((hC.adj_iff hi hk).mp hxz)
+
+/-- Index reading of hole-adjacency, with the modular arithmetic already discharged. -/
+theorem hole_adj_index {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C) {i j : ℕ}
+    (hi : i < C.length) (hj : j < C.length)
+    (h : G.Adj (C[i]'hi) (C[j]'hj)) :
+    j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = C.length - 1) ∨ (j = 0 ∧ i = C.length - 1) := by
+  have hres := (hC.adj_iff hi hj).mp h
+  have e1 : (i + 1) % C.length = if i + 1 = C.length then 0 else i + 1 := by
+    by_cases h' : i + 1 = C.length
+    · simp [h']
+    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
+  have e2 : (j + 1) % C.length = if j + 1 = C.length then 0 else j + 1 := by
+    by_cases h' : j + 1 = C.length
+    · simp [h']
+    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
+  rw [e1, e2] at hres
+  split_ifs at hres <;> omega
+
+/-- Removing the first and last vertices from a hole leaves the long arc between their
+neighbours. -/
+theorem isPathList_hole_interior {V : Type*} {G : SimpleGraph V} {q : List V}
+    (hq : IsHoleList G q) :
+    IsPathList G ((q.drop 1).take (q.length - 2)) := by
+  have hn : 4 ≤ q.length := hq.1
+  have hMlen : ((q.drop 1).take (q.length - 2)).length = q.length - 2 := by
+    simp only [List.length_take, List.length_drop]
+    omega
+  refine ⟨?_, ?_, ?_⟩
+  · intro hnil
+    rw [hnil] at hMlen
+    simp at hMlen
+    omega
+  · exact List.Nodup.sublist ((List.take_sublist _ _).trans (List.drop_sublist _ _)) hq.2.1
+  · intro s t hs ht
+    have hs2 : s < q.length - 2 := by omega
+    have ht2 : t < q.length - 2 := by omega
+    have es : ((q.drop 1).take (q.length - 2))[s]'hs = q[1 + s]'(by omega) := by
+      simp only [List.getElem_take, List.getElem_drop]
+    have et : ((q.drop 1).take (q.length - 2))[t]'ht = q[1 + t]'(by omega) := by
+      simp only [List.getElem_take, List.getElem_drop]
+    rw [es, et, hq.2.2 (1 + s) (1 + t) (by omega) (by omega),
+      Nat.mod_eq_of_lt (show 1 + s + 1 < q.length by omega),
+      Nat.mod_eq_of_lt (show 1 + t + 1 < q.length by omega)]
+    omega
 
 end PaperLib.PerfectGraph

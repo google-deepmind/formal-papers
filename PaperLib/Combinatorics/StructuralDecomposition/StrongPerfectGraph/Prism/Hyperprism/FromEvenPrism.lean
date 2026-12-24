@@ -9,10 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Basic
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.NineVertexLineGraph
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.TypeStar
 
@@ -39,65 +38,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-! ### `FormPrism`, read off a `Fin 3`-indexed family of paths -/
-
-/-- Swap the two paths in a prism cross-edge condition. -/
-private theorem flip_cross {P Q : List V} {a₁ a₂ b₁ b₂ : V}
-    (hc : ∀ u ∈ P, ∀ v ∈ Q, (G.Adj u v ↔ (u = a₁ ∧ v = a₂) ∨ (u = b₁ ∧ v = b₂))) :
-    ∀ u ∈ Q, ∀ v ∈ P, (G.Adj u v ↔ (u = a₂ ∧ v = a₁) ∨ (u = b₂ ∧ v = b₁)) := by
-  intro u hu v hv
-  rw [SimpleGraph.adj_comm, hc v hv u hu]
-  constructor
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h2, h1⟩
-    · exact Or.inr ⟨h2, h1⟩
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h2, h1⟩
-    · exact Or.inr ⟨h2, h1⟩
-
-/-- Each of the three paths of a prism runs from `a i` to `b i`. -/
-theorem formPrism_path {a b : Fin 3 → V} {R : Fin 3 → List V}
-    (h : FormPrism G a b (R 0) (R 1) (R 2)) (i : Fin 3) : IsPathFrom G (R i) (a i) (b i) := by
-  obtain ⟨-, -, -, hR0, hR1, hR2, -, -, -⟩ := h
-  rcases fin3_cases i with rfl | rfl | rfl
-  · exact hR0
-  · exact hR1
-  · exact hR2
-
-/-- The cross-edge condition of a prism holds for every ordered pair of distinct indices. -/
-theorem formPrism_cross {a b : Fin 3 → V} {R : Fin 3 → List V}
-    (h : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j) :
-    ∀ u ∈ R i, ∀ v ∈ R j, (G.Adj u v ↔ (u = a i ∧ v = a j) ∨ (u = b i ∧ v = b j)) := by
-  obtain ⟨-, -, -, -, -, -, h01, h02, h12⟩ := h
-  rcases fin3_cases i with rfl | rfl | rfl <;> rcases fin3_cases j with rfl | rfl | rfl
-  · exact absurd rfl hij
-  · exact h01
-  · exact h02
-  · exact flip_cross h01
-  · exact absurd rfl hij
-  · exact h12
-  · exact flip_cross h02
-  · exact flip_cross h12
-  · exact absurd rfl hij
-
-/-- The three paths of a prism are pairwise vertex-disjoint. -/
-theorem formPrism_disjoint {a b : Fin 3 → V} {R : Fin 3 → List V}
-    (h : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j) :
-    ∀ u ∈ R i, u ∉ R j := by
-  have ⟨hA, hB, hAB, _, _, _, _, _, _⟩ := h
-  intro u hu huj
-  obtain ⟨v, hv, hadjv⟩ :=
-    exists_adj_mem_of_isPathList (formPrism_path h j).1 (FormPrism.two_le_length h j) huj
-  obtain ⟨v', hv', hadjv'⟩ :=
-    exists_adj_mem_of_isPathList (formPrism_path h i).1 (FormPrism.two_le_length h i) hu
-  have h1 := (formPrism_cross h hij u hu v hv).mp hadjv
-  have h2 := (formPrism_cross h hij.symm u huj v' hv').mp hadjv'
-  rcases h1 with ⟨e1, -⟩ | ⟨e1, -⟩ <;> rcases h2 with ⟨e2, -⟩ | ⟨e2, -⟩
-  · exact (hA i j hij).ne (e1.symm.trans e2)
-  · exact hAB i j (e1.symm.trans e2)
-  · exact hAB j i (e2.symm.trans e1)
-  · exact (hB i j hij).ne (e1.symm.trans e2)
 
 /-! ### An even prism is a hyperprism -/
 

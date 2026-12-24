@@ -38,12 +38,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Equal indices give equal list elements. -/
-private theorem getElem_eq_of_eq {l : List V} {i j : ℕ} (hi : i < l.length)
-    (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h
-  rfl
-
 /-- A major vertex outside the strip and outside `breakerSide` leads to a contradiction by
 extending `x`, forming a 2-breaker, or applying the diagonal-antipath theorem. -/
 private theorem false_of_major_outside_breakerSide [Finite V] {G : SimpleGraph V} {A C B : Set V}
@@ -193,7 +187,7 @@ theorem ThreeBreakerContext.exists_interior_mem_breakerSide [Finite V] {G : Simp
     · exact h
     · exfalso
       apply c.rightStar_b₀.notMem
-      rw [← hPlast, ← getElem_eq_of_eq hiP hlast h]
+      rw [← hPlast, ← getElem_eq_of_index_eq _ h hiP hlast]
       exact hiS
   have hiNext : i + 1 < P.length := by omega
   let R : List V := P.drop (i + 1)
@@ -218,7 +212,7 @@ theorem ThreeBreakerContext.exists_interior_mem_breakerSide [Finite V] {G : Simp
     intro w hwR
     obtain ⟨k, hk, hik, hklast, hkw⟩ := hRpos w hwR
     by_cases hkend : k = P.length - 1
-    · have hwb : w = b₀ := hkw.symm.trans ((getElem_eq_of_eq hk hlast hkend).trans hPlast)
+    · have hwb : w = b₀ := hkw.symm.trans ((getElem_eq_of_index_eq _ hkend hk hlast).trans hPlast)
       rw [hwb]
       exact c.b₀_not_mem_W
     · apply hcon w

@@ -12,9 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.SubdivisionBranchFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
 
@@ -140,52 +137,5 @@ theorem fourth_branch_even
   apply (even_pathLength_iff col hfrom₄).mpr
   exact bool_eq_of_ne_ne (col b) (col b₂) (col b₃)
     (h01.symm ▸ col.valid h12) (col.valid h03)
-
-/-- Every edge incident with a branch-vertex belongs to a branch oriented from that vertex.
-This is the choice "Let `B₄` be the branch of `H` containing `e₄`." -/
-theorem branch_from_incident
-    {m n : ℕ} {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3)
-    {H : SimpleGraph (Fin n)} (hsub : IsSubdivision J H)
-    {b : Fin n} (hb : b ∈ branchVertices H)
-    {e : Sym2 (Fin n)} (he : e ∈ H.incidenceSet b) :
-    ∃ (B : List (Fin n)) (b' : Fin n),
-      IsBranch H B ∧ e ∈ trackEdges B ∧ IsTrackFrom H B b b' := by
-  obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hsub
-  have hdegJ : ∀ u : Fin m, 3 ≤ (J.neighborSet u).ncard := fun u =>
-    three_le_degree_of_three_connected J hJ u
-  have hbv₁ : Set.range ι ⊆ branchVertices H :=
-    range_subset_branchVertices hι htrack hlen hdisj hnew hdegJ
-  have hbv₂ : branchVertices H ⊆ Set.range ι :=
-    branchVertices_subset_range htrack hrev hdisj hcover hedges
-  have hTint : ∀ u v : Fin m, J.Adj u v → ∀ w ∈ interior (T u v),
-      w ∉ branchVertices H := fun u v huv w hw hbw => hnew u v huv w hw (hbv₂ hbw)
-  have hTbranch : ∀ u v : Fin m, J.Adj u v → IsBranch H (T u v) := by
-    intro u v huv
-    exact isBranch_of_ends_branch (htrack u v huv)
-      (fun huvEq => huv.ne (hι huvEq)) (hTint u v huv)
-      (hbv₁ ⟨u, rfl⟩) (hbv₁ ⟨v, rfl⟩)
-  have hbranchFor : ∀ e : Sym2 (Fin n), e ∈ H.incidenceSet b →
-      ∃ (B : List (Fin n)) (b' : Fin n),
-        IsBranch H B ∧ e ∈ trackEdges B ∧ IsTrackFrom H B b b' := by
-    intro e he
-    have heE : e ∈ H.edgeSet := he.1
-    rw [hedges] at heE
-    simp only [Set.mem_iUnion] at heE
-    obtain ⟨u, v, huv, heT⟩ := heE
-    have hbT : b ∈ T u v :=
-      ends_mem_of_mem_trackEdges heT he.2
-    have hbnotint : b ∉ interior (T u v) := fun hbint => hTint u v huv b hbint hb
-    have hbends := mem_ends_of_mem
-      (htrack u v huv).2.1 (htrack u v huv).2.2 hbT hbnotint
-    rcases hbends with hbU | hbV
-    · refine ⟨T u v, ι v, hTbranch u v huv, heT, ?_⟩
-      rw [hbU]
-      exact htrack u v huv
-    · refine ⟨T v u, ι u, hTbranch v u huv.symm, ?_, ?_⟩
-      · rw [hrev u v huv, trackEdges_reverse]
-        exact heT
-      · rw [hbV]
-        exact htrack v u huv.symm
-  exact hbranchFor e he
 
 end PaperLib.PerfectGraph

@@ -57,7 +57,7 @@ theorem expandTracks_isTrackFrom (hS : SubdivWitness J H ι T)
 
 /-- Every vertex of an expanded track is either the image of a vertex of the original track or an
 interior vertex of the subdividing track of one of its edges. -/
-private theorem mem_expandTracks_strong (hS : SubdivWitness J H ι T) :
+theorem mem_expandTracks_edge (hS : SubdivWitness J H ι T) :
     ∀ (p : List U), List.IsChain J.Adj p → ∀ w : W, w ∈ expandTracks ι T p →
       (∃ x ∈ p, w = ι x) ∨
       (∃ x y : U, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧
@@ -149,13 +149,6 @@ theorem edge_at_embedded_vertex (hS : SubdivWitness J H ι T)
     rw [hS.rev p x hpq, trackEdges_reverse]
     exact heT
 
-/-- Both endpoints of an edge of a track belong to the track. -/
-private theorem mem_of_mem_trackEdges {l : List U} {e : Sym2 U}
-    (he : e ∈ trackEdges l) {x : U} (hx : x ∈ e) : x ∈ l := by
-  obtain ⟨i, hi, hEq⟩ := he
-  rw [hEq] at hx
-  rcases Sym2.mem_iff.mp hx with hx | hx <;> rw [hx] <;> exact List.getElem_mem _
-
 /-- Expansion preserves the assertion that two common-end tracks otherwise have no common
 vertices.  The extra condition excludes the only exceptional subdivision track: the edge
 joining the two common ends themselves. -/
@@ -170,23 +163,23 @@ theorem expandTracks_meet_only_ends (hS : SubdivWitness J H ι T)
   have hpch : List.IsChain J.Adj p := List.isChain_iff_getElem.mpr hpadj
   have hqch : List.IsChain J.Adj q := List.isChain_iff_getElem.mpr hqadj
   intro w hwp hwq
-  rcases mem_expandTracks_strong hS p hpch w hwp with
+  rcases mem_expandTracks_edge hS p hpch w hwp with
       ⟨x, hxp, hwx⟩ | ⟨x, y, hxyP, hxy, hwint⟩
-  · rcases mem_expandTracks_strong hS q hqch w hwq with
+  · rcases mem_expandTracks_edge hS q hqch w hwq with
         ⟨x', hxq, hwx'⟩ | ⟨x', y', hx'y'Q, hx'y', hwint'⟩
     · have hxx' : x = x' := hS.inj (hwx.symm.trans hwx')
       rcases hmeet x hxp (hxx' ▸ hxq) with rfl | rfl
       · exact Or.inl hwx
       · exact Or.inr hwx
     · exact False.elim (hS.new x' y' hx'y' w hwint' ⟨x, hwx.symm⟩)
-  · rcases mem_expandTracks_strong hS q hqch w hwq with
+  · rcases mem_expandTracks_edge hS q hqch w hwq with
         ⟨x', hxq, hwx'⟩ | ⟨x', y', hx'y'Q, hx'y', hwint'⟩
     · exact False.elim (hS.new x y hxy w hwint ⟨x', hwx'.symm⟩)
     · by_cases hedges : s(x, y) = s(x', y')
-      · have hxP : x ∈ p := mem_of_mem_trackEdges hxyP (by simp)
-        have hyP : y ∈ p := mem_of_mem_trackEdges hxyP (by simp)
-        have hxq : x ∈ q := mem_of_mem_trackEdges hx'y'Q (by rw [← hedges]; simp)
-        have hyq : y ∈ q := mem_of_mem_trackEdges hx'y'Q (by rw [← hedges]; simp)
+      · have hxP : x ∈ p := ends_mem_of_mem_trackEdges hxyP (by simp)
+        have hyP : y ∈ p := ends_mem_of_mem_trackEdges hxyP (by simp)
+        have hxq : x ∈ q := ends_mem_of_mem_trackEdges hx'y'Q (by rw [← hedges]; simp)
+        have hyq : y ∈ q := ends_mem_of_mem_trackEdges hx'y'Q (by rw [← hedges]; simp)
         have hxend := hmeet x hxP hxq
         have hyend := hmeet y hyP hyq
         have habedge : s(x, y) = s(a, b) := by

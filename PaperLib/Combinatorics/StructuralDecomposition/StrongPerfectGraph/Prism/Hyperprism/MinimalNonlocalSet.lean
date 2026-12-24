@@ -160,26 +160,6 @@ private theorem localForHyperprism_swap {X : Set V} :
     · exact Or.inr (Or.inr h)
     · exact Or.inr (Or.inl h)
 
-/-- Exchanging the roles of `A` and `B` does not change the vertex set of a hyperprism. -/
-theorem hyperVerts_swap (A B C : Fin 3 → Set V) :
-    hyperVerts B A C = hyperVerts A B C := by
-  ext x
-  constructor
-  · intro hx
-    obtain ⟨i, hi⟩ := mem_hyperVerts_iff.mp hx
-    refine mem_hyperVerts_iff.mpr ⟨i, ?_⟩
-    rcases hi with (h | h) | h
-    · exact Or.inl (Or.inr h)
-    · exact Or.inl (Or.inl h)
-    · exact Or.inr h
-  · intro hx
-    obtain ⟨i, hi⟩ := mem_hyperVerts_iff.mp hx
-    refine mem_hyperVerts_iff.mpr ⟨i, ?_⟩
-    rcases hi with (h | h) | h
-    · exact Or.inl (Or.inr h)
-    · exact Or.inl (Or.inl h)
-    · exact Or.inr h
-
 /-- Permuting the three strips does not change the vertex set of a hyperprism. -/
 theorem hyperVerts_perm (A B C : Fin 3 → Set V) (σ : Equiv.Perm (Fin 3)) :
     hyperVerts (fun i => A (σ i)) (fun i => B (σ i)) (fun i => C (σ i)) = hyperVerts A B C := by

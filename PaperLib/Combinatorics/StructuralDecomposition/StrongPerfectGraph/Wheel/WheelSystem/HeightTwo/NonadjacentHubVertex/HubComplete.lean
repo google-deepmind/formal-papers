@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
@@ -22,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.W
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.UniqueNeighbours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SecondHubCase
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -48,54 +48,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- A five-element list with exactly its four consecutive edges is an induced path. -/
-private theorem isPathList_five {G : SimpleGraph V} {a b c d e : V}
-    (hnd : [a, b, c, d, e].Nodup)
-    (h1 : G.Adj a b) (h2 : G.Adj b c) (h3 : G.Adj c d) (h4 : G.Adj d e)
-    (n1 : ¬ G.Adj a c) (n2 : ¬ G.Adj a d) (n3 : ¬ G.Adj a e)
-    (n4 : ¬ G.Adj b d) (n5 : ¬ G.Adj b e) (n6 : ¬ G.Adj c e) :
-    IsPathList G [a, b, c, d, e] := by
-  have key : ∀ i j : ℕ, i < 5 → j < 5 →
-      ∀ (hi : i < [a, b, c, d, e].length) (hj : j < [a, b, c, d, e].length),
-        (G.Adj ([a, b, c, d, e][i]'hi) ([a, b, c, d, e][j]'hj) ↔
-          (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi5 hj5
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by decide)
-      | exact iff_of_true h1 (by decide)
-      | exact iff_of_true h2 (by decide)
-      | exact iff_of_true h3 (by decide)
-      | exact iff_of_true h4 (by decide)
-      | exact iff_of_true h1.symm (by decide)
-      | exact iff_of_true h2.symm (by decide)
-      | exact iff_of_true h3.symm (by decide)
-      | exact iff_of_true h4.symm (by decide)
-      | exact iff_of_false n1 (by decide)
-      | exact iff_of_false n2 (by decide)
-      | exact iff_of_false n3 (by decide)
-      | exact iff_of_false n4 (by decide)
-      | exact iff_of_false n5 (by decide)
-      | exact iff_of_false n6 (by decide)
-      | exact iff_of_false (fun h => n1 h.symm) (by decide)
-      | exact iff_of_false (fun h => n2 h.symm) (by decide)
-      | exact iff_of_false (fun h => n3 h.symm) (by decide)
-      | exact iff_of_false (fun h => n4 h.symm) (by decide)
-      | exact iff_of_false (fun h => n5 h.symm) (by decide)
-      | exact iff_of_false (fun h => n6 h.symm) (by decide)
-  exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
-
-/-- In a height-two wheel system, `x 2` cannot be adjacent to both `x 0` and `x 1`. -/
-private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
-  intro hadj
-  refine hws.not_vertexComplete 2 (by omega) (by omega) ?_
-  rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one]
-  rintro w (rfl | rfl)
-  · exact hx20
-  · exact hadj
 
 /-- Rules out `G.Adj y f₁` when `z` has a nonneighbour `y' ∈ Y \ {y}`, by building a four- or
 five-vertex antipath that extends through `Y \ {y}` to an antihole meeting `x 1 :: z :: x 2 :: R`.
@@ -124,7 +76,7 @@ private theorem false_of_adj_hub_first_goodSet [Finite V] {G : SimpleGraph V} (h
   have hYA : ∀ w ∈ Y, w ∉ A := fun w hwY hwA => hnoc w hwA ⟨hYx0 w hwY, hYx1 w hwY⟩
   have h1f₁ : ¬ G.Adj (x 1) f₁ := fun h => hnoc f₁ hf₁A ⟨h0f₁, h⟩
   have hy1 : G.Adj y (x 1) := (hYx1 y hyY).symm
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
   have hxz : ∀ j : ℕ, j ≤ 2 → x j ≠ z := fun j hj => (hws.notMem_and_ne j hj).2
@@ -288,7 +240,7 @@ private theorem false_of_odd_x2_x1_path_goodSet [Finite V] {G : SimpleGraph V} (
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
     not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
   have hYA : ∀ w ∈ Y, w ∉ A := fun w hwY hwA => hnoc w hwA ⟨hYx0 w hwY, hYx1 w hwY⟩
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hxz : ∀ j : ℕ, j ≤ 2 → x j ≠ z := fun j hj => (hws.notMem_and_ne j hj).2
   have hXanti : AnticonnectedSet G ((Y \ {y}) ∪ {z}) :=
     connectedSet_union_singleton (G := Gᶜ) hY0anti
@@ -355,7 +307,7 @@ private theorem min_hub_neighbour_eq_zero_goodSet [Finite V] {G : SimpleGraph V}
   have ⟨_, hnd, _⟩ := hRl
   have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hws.adj j hj)
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
   have hlR : R[R.length - 1]'(by omega) = fk := getElem_last_of_getLast? hRlast (by omega)
@@ -442,7 +394,7 @@ theorem vertexComplete_z_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : In
   have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hzx j hj)
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
   have hxz : ∀ j : ℕ, j ≤ 2 → x j ≠ z := fun j hj => (hws.notMem_and_ne j hj).2

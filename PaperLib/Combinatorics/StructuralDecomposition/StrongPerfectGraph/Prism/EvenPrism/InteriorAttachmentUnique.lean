@@ -10,10 +10,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -38,11 +38,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {α β : ℕ} (h : α = β)
-    (ha : α < q.length) (hb : β < q.length) : q[α]'ha = q[β]'hb := by
-  subst h; rfl
 
 /-- Truncating the interior of `p` at an index `t` with a neighbor off `R 0` still equals `F`. -/
 private theorem interior_slice_eq_of_minimal {G : SimpleGraph V} {R : Fin 3 → List V} {K F : Set V}
@@ -148,7 +143,7 @@ theorem eq_of_adj_other_paths_of_minimal (G : SimpleGraph V)
     intro u k hk hu hku
     refine ⟨fun h => ?_, fun h => ?_⟩
     · subst h; rw [h0] at hku; exact hx₁F (hku ▸ hu)
-    · rw [gidx p h hk (by omega), hlast] at hku; exact hyvF (hku ▸ hu)
+    · rw [getElem_eq_of_index_eq p h hk (by omega), hlast] at hku; exact hyvF (hku ▸ hu)
   obtain ⟨s, hs, hsv⟩ := List.mem_iff_getElem.mp (interior_subset (hFeq ▸ hv))
   obtain ⟨t, ht, htw⟩ := List.mem_iff_getElem.mp (interior_subset (hFeq ▸ hw))
   obtain ⟨hs0, hsl⟩ := hidx_bounds hs hv hsv
@@ -172,6 +167,6 @@ theorem eq_of_adj_other_paths_of_minimal (G : SimpleGraph V)
     (List.Nodup.getElem_inj_iff hp.1.nodup).mp (hmv.trans hsv.symm)
   have hts : s = t := by omega
   rw [← hsv, ← htw]
-  exact gidx p hts hs ht
+  exact getElem_eq_of_index_eq p hts hs ht
 
 end PaperLib.PerfectGraph

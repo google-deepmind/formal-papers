@@ -11,10 +11,12 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.LeftEndNeighbours
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.CrossedPairExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.AvoidedThirdPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
@@ -49,43 +51,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 /-! ### List / step bookkeeping -/
 
-/-- Indexing a list at provably equal indices gives the same element. -/
-private theorem getElem_eq_of_eq {V : Type*} {l : List V} {i j : ℕ} (hi : i < l.length)
-    (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
-/-- Membership in `p.drop k` corresponds to an index `i ≥ k` in `p`. -/
-private theorem mem_drop_iff' {V : Type*} (p : List V) (k : ℕ) (x : V) :
-    x ∈ p.drop k ↔ ∃ (i : ℕ) (hi : i < p.length), k ≤ i ∧ p[i]'hi = x := by
-  constructor
-  · intro hx
-    obtain ⟨t, ht, htx⟩ := List.mem_iff_getElem.mp hx
-    have ht' : t < p.length - k := by simpa using ht
-    refine ⟨k + t, by omega, by omega, ?_⟩
-    rw [← htx]
-    exact List.getElem_drop.symm
-  · rintro ⟨i, hi, hki, rfl⟩
-    refine List.mem_iff_getElem.mpr ⟨i - k, by simp only [List.length_drop]; omega, ?_⟩
-    rw [List.getElem_drop]
-    exact getElem_eq_of_eq _ _ (by omega)
-
-/-- The neighbour of `v` on `l` furthest along `l`, at or after `k0`. -/
-private theorem exists_max_adj {V : Type*} (G : SimpleGraph V) (v : V) (l : List V)
-    (k0 : ℕ) (hk0 : k0 < l.length) (hk0adj : G.Adj v (l[k0]'hk0)) :
-    ∃ (i : ℕ) (hilt : i < l.length), k0 ≤ i ∧ G.Adj v (l[i]'hilt) ∧
-      ∀ (m : ℕ) (hm : m < l.length), i < m → ¬ G.Adj v (l[m]'hm) := by
-  classical
-  let T : Finset ℕ := (Finset.range l.length).filter
-    (fun k => ∃ h : k < l.length, G.Adj v (l[k]'h))
-  have hmemT : ∀ k : ℕ, k ∈ T ↔ (k < l.length ∧ ∃ h : k < l.length, G.Adj v (l[k]'h)) := fun k => by
-    simp only [T, Finset.mem_filter, Finset.mem_range]
-  have hne : T.Nonempty := ⟨k0, (hmemT k0).mpr ⟨hk0, hk0, hk0adj⟩⟩
-  obtain ⟨hlt, _, hadj⟩ := (hmemT _).mp (Finset.max'_mem T hne)
-  refine ⟨T.max' hne, hlt, Finset.le_max' T k0 ((hmemT k0).mpr ⟨hk0, hk0, hk0adj⟩), hadj, ?_⟩
-  intro m hm hgt hadjm
-  have hle : m ≤ T.max' hne := Finset.le_max' T m ((hmemT m).mpr ⟨hm, hm, hadjm⟩)
-  omega
-
 /-- If `v` has a neighbour on a path `p` from `a` to `b` other than `a`, then taking the last
 neighbour `p[m]` yields a proper suffix path `p.drop m` avoiding `a` whose only neighbour of `v`
 is `p[m]`. -/
@@ -106,46 +71,21 @@ private theorem exists_last_adj_suffix {V : Type*} {G : SimpleGraph V} {p : List
     rcases Nat.eq_zero_or_pos k with rfl | h
     · exact absurd (hky.symm.trans haz) hya
     · exact h
-  obtain ⟨m, hmlt, hmge, hmadj, hmmax⟩ := exists_max_adj G v p k hk (hky ▸ hvy)
+  obtain ⟨m, hmlt, hmge, hmadj, hmmax⟩ := exists_max_adj_on_list G v p k hk (hky ▸ hvy)
   refine ⟨m, hmlt,
     ⟨isPathList_drop hp.isPathList hmlt,
       by rw [List.head?_drop, List.getElem?_eq_getElem hmlt],
       by rw [List.getLast?_drop, ite_eq_right (by omega)]; exact hp.getLast?_eq⟩,
     hmadj, fun _ hy => List.mem_of_mem_drop hy, ?_, ?_⟩
   · intro z hz
-    obtain ⟨t, ht, hmt, htz⟩ := (mem_drop_iff' p m z).mp hz
+    obtain ⟨t, ht, hmt, htz⟩ := (mem_drop_iff_exists_le_getElem).mp hz
     rw [← htz, ← haz]
     exact path_ne_of_ne_index hp.isPathList ht hlen (by omega)
   · intro z hz
-    obtain ⟨t, ht, hmt, htz⟩ := (mem_drop_iff' p m z).mp hz
+    obtain ⟨t, ht, hmt, htz⟩ := (mem_drop_iff_exists_le_getElem).mp hz
     refine ⟨fun hadj => ?_, fun hzm => hzm ▸ hmadj⟩
     have hteq : t = m := by_contra fun hne => hmmax t ht (by omega) (htz ▸ hadj)
-    exact htz.symm.trans (getElem_eq_of_eq ht hmlt hteq)
-
-/-- The prism formed by a step and banister, with the banister as the middle rung. -/
-private theorem formPrism_mid {V : Type*} {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
-    {R₀ : List V} {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (hban : IsBanister G A C B a₀ R₀ b₀) (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    FormPrism G ![a₁, a₀, a₂] ![b₁, b₀, b₂] R₁ R₀ R₂ := by
-  obtain ⟨htA, htB, hab, hp1, hp2, hp3, e12, e13, e23⟩ :=
-    formPrism_of_banister_and_step hban hstep
-  have f02 : ∀ u ∈ R₀, ∀ y ∈ R₂, (G.Adj u y ↔ (u = a₀ ∧ y = a₂) ∨ (u = b₀ ∧ y = b₂)) := by
-    have he23 : ∀ u ∈ R₂, ∀ y ∈ R₀, (G.Adj u y ↔ (u = a₂ ∧ y = a₀) ∨ (u = b₂ ∧ y = b₀)) := by
-      simpa using e23
-    intro u hu y hy
-    rw [SimpleGraph.adj_comm, he23 y hy u hu]
-    exact ⟨fun h => h.elim (fun ⟨h1, h2⟩ => Or.inl ⟨h2, h1⟩) (fun ⟨h1, h2⟩ => Or.inr ⟨h2, h1⟩),
-      fun h => h.elim (fun ⟨h1, h2⟩ => Or.inl ⟨h2, h1⟩) (fun ⟨h1, h2⟩ => Or.inr ⟨h2, h1⟩)⟩
-  exact formPrism_of_data
-    (by simpa using htA 0 2 (by decide)) (by simpa using htA 0 1 (by decide))
-    (by simpa using (htA 1 2 (by decide)).symm)
-    (by simpa using htB 0 2 (by decide)) (by simpa using htB 0 1 (by decide))
-    (by simpa using (htB 1 2 (by decide)).symm)
-    (by simpa using hab 0 0) (by simpa using hab 0 2) (by simpa using hab 0 1)
-    (by simpa using hab 2 0) (by simpa using hab 2 2) (by simpa using hab 2 1)
-    (by simpa using hab 1 0) (by simpa using hab 1 2) (by simpa using hab 1 1)
-    (by simpa using hp1) (by simpa using hp3) (by simpa using hp2)
-    (by simpa using e13) (by simpa using e12) f02
+    exact htz.symm.trans (getElem_eq_of_index_eq _ hteq ht hmlt)
 
 /-- If `v` is outside the staircase, sees `a₀`, and sees a vertex of the first rung of a step other
 than its left end, then `v` has a neighbour on the second rung. -/
@@ -170,7 +110,7 @@ theorem exists_neighbour_on_second_rung {V : Type*} [Finite V]
   let aa : Fin 3 → V := ![a₁, a₀, a₂]
   let bb : Fin 3 → V := ![b₁, b₀, b₂]
   let RR : Fin 3 → List V := ![R₁, R₀, R₂]
-  have hformR : FormPrism G aa bb (RR 0) (RR 1) (RR 2) := formPrism_mid hban hstep
+  have hformR : FormPrism G aa bb (RR 0) (RR 1) (RR 2) := formPrism_banister_middle hban hstep
   let K : Set V := {y : V | y ∈ RR 0} ∪ {y : V | y ∈ RR 1} ∪ {y : V | y ∈ RR 2}
   have hFK : ({v} : Set V) ⊆ Kᶜ := by
     intro y hy hK
@@ -245,8 +185,8 @@ private theorem adj_b1_b2 {V : Type*}
       ⟨Or.inr hban.isPathFrom.getLast?_eq, Or.inr hp2.getLast?_eq, Or.inr hp3.getLast?_eq⟩,
       ⟨?_, ?_, ?_⟩,
       ⟨⟨a₀, List.mem_of_mem_head? hban.isPathFrom.head?_eq, ha⟩,
-        ⟨R₁[m1]'hm1lt, (mem_drop_iff' R₁ m1 _).mpr ⟨m1, hm1lt, le_rfl, rfl⟩, hm1adj⟩,
-        ⟨R₂[m2]'hm2lt, (mem_drop_iff' R₂ m2 _).mpr ⟨m2, hm2lt, le_rfl, rfl⟩, hm2adj⟩⟩⟩
+        ⟨R₁[m1]'hm1lt, (mem_drop_iff_exists_le_getElem).mpr ⟨m1, hm1lt, le_rfl, rfl⟩, hm1adj⟩,
+        ⟨R₂[m2]'hm2lt, (mem_drop_iff_exists_le_getElem).mpr ⟨m2, hm2lt, le_rfl, rfl⟩, hm2adj⟩⟩⟩
     · intro x hx y hy
       rw [SimpleGraph.adj_comm, e10 y (hsub1 y hy) x hx]
       exact ⟨fun h => h.elim (fun ⟨h1, _⟩ => absurd h1 (hne1 y hy)) (fun ⟨h1, h2⟩ => ⟨h2, h1⟩),
@@ -262,22 +202,6 @@ private theorem adj_b1_b2 {V : Type*}
   · exact absurd h1 hb
   · exact absurd h1 hb
   · exact h
-
-/-- Removing `v` from the side of a partition of `A ∪ {v}` containing `v` gives a partition of `A`.
--/
-private theorem sdiff_singleton_union_eq {V : Type*} {A X Y : Set V} {v : V}
-    (hvA : v ∉ A) (hXY : X ∪ Y = A ∪ {v}) (hdXY : Disjoint X Y) (hvX : v ∈ X) :
-    (X \ {v}) ∪ Y = A := by
-  ext z
-  constructor
-  · rintro (⟨hzX, hzv⟩ | hzY)
-    · exact (hXY.subset (Or.inl hzX)).resolve_right hzv
-    · exact (hXY.subset (Or.inr hzY)).resolve_right fun h =>
-        Set.disjoint_left.mp hdXY hvX (h ▸ hzY)
-  · intro hzA
-    rcases hXY.symm.subset (Or.inl hzA) with hzX | hzY
-    · exact Or.inl ⟨hzX, fun h => hvA (h ▸ hzA)⟩
-    · exact Or.inr hzY
 
 /-- Prepending `v` to the suffix `R₁.drop m1` yields a rung forming a step with `R₂` in the
 enlarged strip `(A ∪ {v}, C, B)`. -/
@@ -440,12 +364,12 @@ private theorem enlarged_contradiction {V : Type*}
   · exact Or.inl (Or.inr h)
   · exact Or.inr h
 
-/-- A vertex outside a maximal staircase seeing `a₀`, missing `b₀` and `interior R₀`, and seeing
-`B ∪ C` is right-diagonal. -/
-private theorem body {V : Type*} [Finite V]
+/-- For a maximal staircase, a vertex outside it that sees `a₀`, misses `b₀`, has no neighbour in
+the interior of the banister, and has a neighbour in `B ∪ C`, is right-diagonal. -/
+theorem rightDiagonal_of_adj_left_end_off_banister {V : Type*} [Finite V]
     (G : SimpleGraph V) (hG : IsBerge G)
     (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (hprism : ¬ ∃ (a b : Fin 3 → V) (Q₁ Q₂ Q₃ : List V), IsEvenPrism G a b Q₁ Q₂ Q₃)
+    (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
     (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (hK : MaximalStaircase G A C B a₀ R₀ b₀)
     (v : V) (hv : v ∉ staircaseVertices A C B R₀)
@@ -503,21 +427,5 @@ private theorem body {V : Type*} [Finite V]
       ⟨h₁, (isPathFrom_ends_mem hst2.rung₁.isPathFrom).2,
         fun hc => hAB g₁ hst2.rung₁.left_mem h₁ (Or.inl hst2.rung₁.right_mem) hc.symm, hh₁X.2⟩).2
   · exact ha
-
-/-- For a maximal staircase, a vertex outside it that sees `a₀`, misses `b₀`, has no neighbour in
-the interior of the banister, and has a neighbour in `B ∪ C`, is right-diagonal. -/
-theorem rightDiagonal_of_adj_left_end_off_banister {V : Type*} [Finite V]
-    (G : SimpleGraph V) (hG : IsBerge G)
-    (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
-    (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
-    (hK : MaximalStaircase G A C B a₀ R₀ b₀)
-    (v : V) (hv : v ∉ staircaseVertices A C B R₀)
-    (ha : G.Adj v a₀) (hb : ¬ G.Adj v b₀)
-    (hint : ∀ x ∈ interior R₀, ¬ G.Adj v x)
-    (hBC : ∃ x ∈ B ∪ C, G.Adj v x) :
-    RightDiagonal G A C B a₀ R₀ v :=
-  open scoped Classical in
-  body G hG hK4 hprism A C B a₀ b₀ R₀ hK v hv ha hb hint hBC
 
 end PaperLib.PerfectGraph

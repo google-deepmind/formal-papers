@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteExtraEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -38,32 +38,8 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- A three-vertex induced path. -/
-private theorem isPathList_three {G : SimpleGraph V} {x y z : V}
-    (hxy : G.Adj x y) (hyz : G.Adj y z) (hxz : ¬ G.Adj x z) (hxzne : x ≠ z) :
-    IsPathList G [x, y, z] := by
-  have hxy' : x ≠ y := hxy.ne
-  have hyz' : y ≠ z := hyz.ne
-  refine ⟨by simp, by simp [hxy', hyz', hxzne], ?_⟩
-  have key : ∀ i j : ℕ, i < 3 → j < 3 →
-      ∀ (hi : i < [x, y, z].length) (hj : j < [x, y, z].length),
-      (G.Adj ([x, y, z][i]'hi) ([x, y, z][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi3 hj3
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-      simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-      first
-        | exact iff_of_false (fun h => G.irrefl h) (by decide)
-        | exact iff_of_true hxy (by decide)
-        | exact iff_of_true hyz (by decide)
-        | exact iff_of_true hxy.symm (by decide)
-        | exact iff_of_true hyz.symm (by decide)
-        | exact iff_of_false hxz (by decide)
-        | exact iff_of_false (fun h => hxz h.symm) (by decide)
-  intro i j hi hj
-  exact key i j (by simpa using hi) (by simpa using hj) hi hj
-
 /-- An edge in `extraEdges` for `y` maps to a vertex nonadjacent to `y`. -/
-private theorem not_adj_of_mem_extraEdges {G : SimpleGraph V} {n : ℕ}
+theorem not_adj_of_mem_extraEdges {G : SimpleGraph V} {n : ℕ}
     {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K}
     {Y : Set V} {y : V} {e : Sym2 (Fin n)} (he : e ∈ extraEdges G H K φ Y y) :
     ¬ G.Adj (↑(φ ⟨e, he.1.1⟩) : V) y := by
@@ -98,21 +74,6 @@ private theorem adj_of_meetEdges {G : SimpleGraph V} {n : ℕ}
     exact hmeet (fun w hw'' => hw' w hw''.1 hw''.2)
   obtain ⟨w, hw₁, hw₂⟩ := hw
   exact φ.map_adj_iff.mpr (SimpleGraph.lineGraph_adj_iff_exists.mpr ⟨hsub, w, hw₁, hw₂⟩)
-
-/-- An antipath with distinct endpoints has at least two vertices. -/
-private theorem two_le_length_of_isAntipathFrom {G : SimpleGraph V} {Q : List V} {y₁ y₂ : V}
-    (hQ : IsAntipathFrom G Q y₁ y₂) (hy : y₁ ≠ y₂) : 2 ≤ Q.length := by
-  by_contra hcon
-  push Not at hcon
-  have h1 : Q.length = 1 := by
-    rcases Nat.eq_zero_or_pos Q.length with h0 | h0
-    · exact absurd (List.eq_nil_of_length_eq_zero h0) hQ.ne_nil
-    · omega
-  obtain ⟨a, ha⟩ := List.length_eq_one_iff.mp h1
-  have hy₁Q : y₁ ∈ Q := List.mem_of_mem_head? hQ.head?_eq
-  have hy₂Q : y₂ ∈ Q := List.mem_of_mem_getLast? hQ.getLast?_eq
-  rw [ha] at hy₁Q hy₂Q
-  exact hy ((List.eq_of_mem_singleton hy₁Q).trans (List.eq_of_mem_singleton hy₂Q).symm)
 
 /-- Complementary edges between `Q` and `[z₂, zf, z₁]` are precisely `y₂-z₂` and `y₁-z₁`. -/
 private theorem cross_compl_adj_iff {G : SimpleGraph V} {Y : Set V} {Q : List V}

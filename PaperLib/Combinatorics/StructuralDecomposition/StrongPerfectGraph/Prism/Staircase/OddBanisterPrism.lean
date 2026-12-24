@@ -10,7 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
@@ -39,38 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-private theorem banister_rung_edges_2
-    {V : Type*} {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ a b : V}
-    {R₀ R : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
-    (hr : IsRungOfStrip G A C B a R b) :
-    ∀ u ∈ R₀, ∀ w ∈ R,
-      (G.Adj u w ↔ (u = a₀ ∧ w = a) ∨ (u = b₀ ∧ w = b)) := by
-  obtain ⟨hR₀path, _, hLS, hRS, hR₀int⟩ := hban
-  intro u hu w hw
-  constructor
-  · intro hadj
-    have hwS : w ∈ A ∪ B ∪ C := IsRungOfStrip.mem_strip hr w hw
-    by_cases hua : u = a₀
-    · subst u
-      refine Or.inl ⟨rfl, ?_⟩
-      rcases hwS with (hwA | hwB) | hwC
-      · exact hr.eq_left w hw hwA
-      · exact absurd hadj (hLS.anticomplete w (Or.inl hwB))
-      · exact absurd hadj (hLS.anticomplete w (Or.inr hwC))
-    by_cases hub : u = b₀
-    · subst u
-      refine Or.inr ⟨rfl, ?_⟩
-      rcases hwS with (hwA | hwB) | hwC
-      · exact absurd hadj (hRS.anticomplete w (Or.inl hwA))
-      · exact hr.eq_right w hw hwB
-      · exact absurd hadj (hRS.anticomplete w (Or.inr hwC))
-    · exact absurd hadj (hR₀int
-          ((mem_interior_iff_of_pathFrom hR₀path).mpr
-            ⟨hu, hua, hub⟩) hwS)
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact hLS.complete w hr.left_mem
-    · exact hRS.complete w hr.right_mem
 
 /-- Let `G` be Berge with no even prism, let `(A, C, B)` with banister `a₀-R₀-b₀` be a staircase,
 and let `a₁-R₁-b₁, a₂-R₂-b₂` be a step. Then `R₀, R₁, R₂` form a prism with triangles `{a₀, a₁, a₂}`
@@ -142,10 +110,10 @@ theorem formPrism_odd_of_step_banister
     exact Set.disjoint_left.mp hdAB ha₂A (by rw [← hc] at hb₂B; exact hb₂B)
   have hcross01 : ∀ u ∈ R₀, ∀ w ∈ R₁,
       (G.Adj u w ↔ (u = a₀ ∧ w = a₁) ∨ (u = b₀ ∧ w = b₁)) :=
-    banister_rung_edges_2 hban hr₁
+    banister_rung_adj_iff hban hr₁
   have hcross02 : ∀ u ∈ R₀, ∀ w ∈ R₂,
       (G.Adj u w ↔ (u = a₀ ∧ w = a₂) ∨ (u = b₀ ∧ w = b₂)) :=
-    banister_rung_edges_2 hban hr₂
+    banister_rung_adj_iff hban hr₂
   have hprism : FormPrism G ![a₀, a₁, a₂] ![b₀, b₁, b₂] R₀ R₁ R₂ :=
     formPrism_of_data
       hAdj_a0a1 hAdj_a0a2 hAdj_a1a2 hAdj_b0b1 hAdj_b0b2 hAdj_b1b2

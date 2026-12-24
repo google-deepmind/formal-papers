@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.DistinctBranches
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.PenultimateIncidence
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.AdjacentNeighbourPairs
@@ -209,23 +211,6 @@ private theorem adj_iff_edges_meet (e f : Sym2 (Fin n)) (he : e ∈ H.edgeSet) (
     exact ⟨fun hh => hne (Subtype.ext hh), v, h1, h2⟩
   · rintro ⟨hne, v, h1, h2⟩
     exact ⟨fun hh => hne (congrArg (fun d : H.edgeSet => d.val) hh), v, h1, h2⟩
-
-/-- A vertex of `H` with three distinct neighbours is a branch-vertex. -/
-private theorem mem_branchVertices_of_three_adj {w a b c : Fin n} (ha : H.Adj w a)
-    (hb : H.Adj w b) (hc : H.Adj w c) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    w ∈ branchVertices H := by
-  have hsub : ({a, b, c} : Set (Fin n)) ⊆ H.neighborSet w := by
-    rintro y (rfl | rfl | hy)
-    · exact ha
-    · exact hb
-    · have : y = c := hy
-      exact this ▸ hc
-  have hcard : ({a, b, c} : Set (Fin n)).ncard = 3 := by
-    rw [Set.ncard_insert_of_notMem (by simp [hab, hac]) (Set.toFinite _),
-      Set.ncard_insert_of_notMem (by simp [hbc]) (Set.toFinite _), Set.ncard_singleton]
-  have := Set.ncard_le_ncard hsub (Set.toFinite _)
-  rw [mem_branchVertices_iff]
-  omega
 
 /-- Let a track `T` leave the cycle `cy` at the vertex `w` in position `pw`, with no later vertex
 of `T` on `cy`. Then `w` is a branch-vertex: its two neighbours on the cycle and the second vertex

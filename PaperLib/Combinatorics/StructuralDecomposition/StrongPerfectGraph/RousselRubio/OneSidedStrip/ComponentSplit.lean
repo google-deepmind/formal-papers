@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -46,12 +47,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Equal list indices give equal elements. -/
-private theorem getElem_eq_index' {W : Type*} (l : List W) {i j : ℕ}
-    (h : i = j) (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
-  subst j
-  rfl
 
 /-- A split of `F` into two connected parts `F₁` and `F₂` that cover `F` and meet only in `b`. `F₁`
 contains `a`, `F₂` does not, and there are no edges between `F₁ \ {b}` and `F₂ \ {b}`. -/
@@ -246,70 +241,8 @@ private theorem attachedPathWithoutEndpoint (G : SimpleGraph V) (A : Set V)
   have hxp : x ∈ p := (mem_dropLast_iff hq.nodup hq.ne_nil).mpr ⟨List.getElem_mem _, hxne⟩
   have hadj := path_adj_succ hq.isPathList (i := q.length - 2) (by omega)
   have hqlen2 : q.length - 2 + 1 = q.length - 1 := by omega
-  rw [getElem_eq_index' q hqlen2 _ (by omega), hlastElem] at hadj
+  rw [getElem_eq_of_index_eq q hqlen2 _ (by omega), hlastElem] at hadj
   exact ⟨p, hp, hphead, hpmem, x, hxp, hadj.symm⟩
-
-/-- Two distinct vertices of the first triangle have adjacent partners in a
-reflection. -/
-private theorem reflectionPair {G : SimpleGraph V}
-    {a₁ a₂ a₃ b₁ b₂ b₃ u v : V}
-    (h : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃)
-    (hu : u ∈ ({a₁, a₂, a₃} : Set V))
-    (hv : v ∈ ({a₁, a₂, a₃} : Set V)) (huv : u ≠ v) :
-    ∃ bu ∈ ({b₁, b₂, b₃} : Set V), ∃ bv ∈ ({b₁, b₂, b₃} : Set V),
-      G.Adj u bu ∧ G.Adj v bv ∧ G.Adj bu bv := by
-  obtain ⟨-, hB, -, hiff⟩ := h
-  have hbne : b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₂ ≠ b₃ := by
-    have hcard := hB.1
-    have hpair : ∀ a b : V, ({a, b} : Set V).ncard ≤ 2 := by
-      intro a b
-      have hh := Set.ncard_insert_le a ({b} : Set V)
-      simpa using hh
-    refine ⟨?_, ?_, ?_⟩ <;> intro he
-    · have hs : ({b₁, b₂, b₃} : Set V) = ({b₂, b₃} : Set V) := by
-        ext t
-        simp [he]
-      rw [hs] at hcard
-      exact (by have := hpair b₂ b₃; omega)
-    · have hs : ({b₁, b₂, b₃} : Set V) = ({b₂, b₃} : Set V) := by
-        ext t
-        simp [he]
-      rw [hs] at hcard
-      exact (by have := hpair b₂ b₃; omega)
-    · have hs : ({b₁, b₂, b₃} : Set V) = ({b₁, b₃} : Set V) := by
-        ext t
-        simp [he]
-      rw [hs] at hcard
-      exact (by have := hpair b₁ b₃; omega)
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
-  rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
-  · exact absurd rfl huv
-  · exact ⟨b₁, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.1⟩
-  · exact ⟨b₁, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.2.1⟩
-  · exact ⟨b₂, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) hbne.1.symm⟩
-  · exact absurd rfl huv
-  · exact ⟨b₂, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.2.2⟩
-  · exact ⟨b₃, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) hbne.2.1.symm⟩
-  · exact ⟨b₃, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.2.2.symm⟩
-  · exact absurd rfl huv
 
 /-- The three paths `pY`, `pA`, and `[b₀]` are pairwise disjoint and have only the triangle edges
 between them. -/
@@ -551,7 +484,8 @@ private theorem outsideNeighborContradictsCatch [Finite V]
     with ⟨c₁, c₂, c₃, d₁, d₂, d₃, hTeq, hDsub, href⟩ | ⟨d, hdD, hdcard⟩
   · have haT : a ∈ ({c₁, c₂, c₃} : Set V) := by rw [← hTeq]; simp
     have hy₁T : y₁ ∈ ({c₁, c₂, c₃} : Set V) := by rw [← hTeq]; simp
-    obtain ⟨da, hdaB, dy, hdyB, hada, hy₁dy, hdady⟩ := reflectionPair href haT hy₁T hy₁a.ne.symm
+    obtain ⟨da, hdaB, dy, hdyB, hada, hy₁dy, hdady⟩ :=
+        IsReflectionOfTriangle.exists_adj_pair href haT hy₁T hy₁a.ne.symm
     have hdaF : da ∈ F \ {a} :=
       (hDsub hdaB).elim id fun h => (hy₂a ((h : da = y₂) ▸ hada.symm)).elim
     have hdyF : dy ∈ F \ {a} := (hDsub hdyB).elim id fun h => (hy₁y₂ ((h : dy = y₂) ▸ hy₁dy)).elim
@@ -577,9 +511,11 @@ private theorem unique_neighbor_restrict (G : SimpleGraph V) (F S : Set V)
     have haFull : a ∈ {z ∈ F | G.Adj x z} := by rw [h]; simp
     exact ⟨haS, haFull.2⟩
 
-/-- Handles the case where `F \ {b}` is disconnected by splitting `F` at `b` and applying the
-two-sided strip lemma on the `a`-side. -/
-private theorem disconnectedCase [Finite V]
+/-- Let `G` be in `F₇`. Let `F` and `Y` be disjoint, with `F` connected and `Y` anticonnected. Let
+`a-a₀-b₀-b` be a path with `a, b ∈ F` and `a₀, b₀` outside `F ∪ Y`, such that `a₀, b₀` are
+`Y`-complete, `a, b` are not, and the only neighbours of `a₀` and `b₀` in `F` are `a` and `b`. If `F
+\ {a}` is connected, then some vertex of `Y` has no neighbour in `F \ {a}`. -/
+theorem exists_vertex_anticomplete_deleted [Finite V]
     (G : SimpleGraph V) (hG : InF7 G) (F Y : Set V)
     (hFY : Disjoint F Y) (hF : ConnectedSet G F) (hY : AnticonnectedSet G Y)
     (a₀ b₀ a b : V) (ha₀ : a₀ ∉ F ∪ Y) (hb₀ : b₀ ∉ F ∪ Y)
@@ -622,33 +558,5 @@ private theorem disconnectedCase [Finite V]
     · exact outsideNeighborContradictsCatch G hG F Y F₁ F₂ hFY hF
         a₀ b₀ a b ha₀ ha hb hFa hpath ha₀Y ha₀F hs
         y₁ y₂ hy₁Y hy₂Y hy₁y₂ hy₁F₁ hy₂F₁ ⟨f, hf₂, hadj⟩
-
-/-- Let `G` be in `F₇`. Let `F` and `Y` be disjoint, with `F` connected and `Y` anticonnected. Let
-`a-a₀-b₀-b` be a path with `a, b ∈ F` and `a₀, b₀` outside `F ∪ Y`, such that `a₀, b₀` are
-`Y`-complete, `a, b` are not, and the only neighbours of `a₀` and `b₀` in `F` are `a` and `b`. If `F
-\ {a}` is connected, then some vertex of `Y` has no neighbour in `F \ {a}`. -/
-theorem exists_vertex_anticomplete_deleted [Finite V]
-    (G : SimpleGraph V) (hG : InF7 G) (F Y : Set V)
-    (hFY : Disjoint F Y) (hF : ConnectedSet G F) (hY : AnticonnectedSet G Y)
-    (a₀ b₀ a b : V) (ha₀ : a₀ ∉ F ∪ Y) (hb₀ : b₀ ∉ F ∪ Y)
-    (ha : a ∈ F) (hb : b ∈ F)
-    (hpath : IsPathList G [a, a₀, b₀, b])
-    (ha₀Y : VertexComplete G a₀ Y) (hb₀Y : VertexComplete G b₀ Y)
-    (haY : ¬ VertexComplete G a Y) (hbY : ¬ VertexComplete G b Y)
-    (ha₀F : {f ∈ F | G.Adj a₀ f} = {a})
-    (hb₀F : {f ∈ F | G.Adj b₀ f} = {b})
-    (hFa : ConnectedSet G (F \ {a})) :
-    ∃ y ∈ Y, VertexAnticomplete G y (F \ {a}) := by
-  classical
-  by_cases hFb : ConnectedSet G (F \ {b})
-  · have h172 := exists_anticomplete_or_opposite_pair G hG F Y hFY hF hY
-      a₀ b₀ a b ha₀ hb₀ ha hb hpath ha₀Y hb₀Y haY hbY ha₀F hb₀F hFa hFb
-    rcases h172 with ⟨y, hyY, hyF⟩ | ⟨y₁, hy₁Y, y₂, hy₂Y, hy₁y₂, hy₁F, hy₂F⟩
-    · exact ⟨y, hyY, fun f hf => hyF f hf.1⟩
-    · refine ⟨y₁, hy₁Y, fun f hf hadj => ?_⟩
-      have hm : f ∈ {z ∈ F | G.Adj y₁ z} := ⟨hf.1, hadj⟩
-      rw [hy₁F] at hm; exact hf.2 hm
-  · exact disconnectedCase G hG F Y hFY hF hY a₀ b₀ a b ha₀ hb₀ ha hb hpath
-      ha₀Y hb₀Y haY hbY ha₀F hb₀F hFa
 
 end PaperLib.PerfectGraph

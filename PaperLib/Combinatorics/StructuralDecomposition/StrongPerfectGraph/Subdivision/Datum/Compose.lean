@@ -31,6 +31,7 @@ subdivision of `J`, then `H` has a `K₄` datum.
 
 ## Main results
 
+* `hasK4Datum_of_subdivWitness`: the composition with a subdivision witness
 * `hasK4Datum_of_subdivision`: the composition
 
 ## References
@@ -61,6 +62,13 @@ theorem mem_ends_of_mem {l : List W} {u v w : W} (hh : l.head? = some u)
   rcases mem_ends_of_notMem_interior hw hnot h0 with h | h
   · exact Or.inl (h.trans e1)
   · exact Or.inr (h.trans e2)
+
+/-- Every vertex of a track is one of its two ends or an internal vertex. -/
+theorem mem_track_cases {H : SimpleGraph W} {q : List W} {a b w : W} (hq : IsTrackFrom H q a b)
+    (hw : w ∈ q) : w = a ∨ w = b ∨ w ∈ interior q := by
+  by_cases hint : w ∈ interior q
+  · exact Or.inr (Or.inr hint)
+  · exact (mem_ends_of_mem hq.head?_eq hq.getLast?_eq hw hint).imp_right Or.inl
 
 /-- Reversing a chain for a symmetric relation. -/
 private theorem isChain_reverse_symm {α : Type*} {R : α → α → Prop}
@@ -386,7 +394,7 @@ theorem expandTracks_reverse (hS : SubdivWitness J H ι T) :
 /-! ### Composing a datum with a subdivision -/
 
 /-- Distinct tracks of a `K₄`-subdivision datum share at most one vertex, so they share no edge. -/
-private theorem k4Datum_tracks_edge_ne {J : SimpleGraph U} {κ : Fin 4 → U}
+theorem k4Datum_tracks_edge_ne {J : SimpleGraph U} {κ : Fin 4 → U}
     {R : Fin 4 → Fin 4 → List U} (hκ : Function.Injective κ)
     (hRtrack : ∀ a b : Fin 4, a ≠ b → IsTrackFrom J (R a b) (κ a) (κ b))
     (hRdisj : ∀ a b a' b' : Fin 4, a ≠ b → a' ≠ b' → s(a, b) ≠ s(a', b') →
@@ -431,7 +439,7 @@ private theorem k4Datum_tracks_edge_ne {J : SimpleGraph U} {κ : Fin 4 → U}
   · exact key x y hxy.ne hx hy (p1 ▸ hy') (p2 ▸ hx')
 
 /-- Interior vertices of an expanded `K₄`-track miss every other expanded `K₄`-track. -/
-private theorem expandTracks_k4Datum_disj {J : SimpleGraph U} {H : SimpleGraph W}
+theorem expandTracks_k4Datum_disj {J : SimpleGraph U} {H : SimpleGraph W}
     {ι : U → W} {T : U → U → List W} (hS : SubdivWitness J H ι T)
     {κ : Fin 4 → U} {R : Fin 4 → Fin 4 → List U} (hκ : Function.Injective κ)
     (hRtrack : ∀ a b : Fin 4, a ≠ b → IsTrackFrom J (R a b) (κ a) (κ b))
@@ -470,15 +478,13 @@ private theorem expandTracks_k4Datum_disj {J : SimpleGraph U} {H : SimpleGraph W
         (k4Datum_tracks_edge_ne hκ hRtrack hRdisj hab ha'b' hs hxy hxR hyR hx'R hy'R) w hint
         (interior_subset hint')
 
-/-- If `J` carries a `K₄`-subdivision datum and `H` is a subdivision of `J`, then `H`
-carries a `K₄`-subdivision datum.
-
-Each `K₄`-track `R a b` of `J` is expanded by replacing every `J`-edge along it with the
-`H`-track the subdivision attaches to that edge. -/
-theorem hasK4Datum_of_subdivision {J : SimpleGraph U} {H : SimpleGraph W}
-    (hdat : HasK4Datum J) (hsub : IsSubdivision J H) : HasK4Datum H := by
+/-- Let `J` have a `K₄`-subdivision datum, and let branch-vertices `ι` and tracks `T` witness that
+`H` is a subdivision of `J`. Then `H` has a `K₄`-subdivision datum. Each `K₄`-track `R a b` of `J`
+is expanded by replacing every edge of `J` along it with the track of `H` attached to that edge. -/
+theorem hasK4Datum_of_subdivWitness {J : SimpleGraph U} {H : SimpleGraph W}
+    {ι : U → W} {T : U → U → List W}
+    (hdat : HasK4Datum J) (hS : SubdivWitness J H ι T) : HasK4Datum H := by
   obtain ⟨κ, R, hκ, hRtrack, hRlen, hRrev, hRdisj, hRnew⟩ := hdat
-  obtain ⟨ι, T, hS⟩ := exists_subdivWitness hsub
   have hRchain : ∀ a b : Fin 4, a ≠ b → List.IsChain J.Adj (R a b) := fun a b h =>
     List.isChain_iff_getElem.mpr (hRtrack a b h).adj
   have hEhead : ∀ a b : Fin 4, a ≠ b →
@@ -492,34 +498,39 @@ theorem hasK4Datum_of_subdivision {J : SimpleGraph U} {H : SimpleGraph W}
   refine ⟨fun a => ι (κ a), fun a b => expandTracks ι T (R a b), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b hab; exact hκ (hS.inj hab)
   · intro a b hab
-    dsimp only
     exact ⟨⟨expandTracks_ne_nil hS (hRchain a b hab) (hRtrack a b hab).ne_nil, hEnd a b hab,
       List.isChain_iff_getElem.mp (expandTracks_isChain hS (R a b) (hRchain a b hab))⟩,
       hEhead a b hab, hElast a b hab⟩
   · intro a b hab
-    dsimp only
     have h1 := hRlen a b hab; simp only [pathLength] at h1
-    have := two_le_expandTracks_length hS (hRchain a b hab) (by omega)
+    have h := two_le_expandTracks_length hS (hRchain a b hab) (by omega)
     simp only [pathLength]; omega
   · intro a b hab
     dsimp only; rw [hRrev a b hab]
     exact expandTracks_reverse hS (R a b) (hRchain a b hab)
   · intro a b a' b' hab ha'b' hs w hw
     exact expandTracks_k4Datum_disj hS hκ hRtrack hRdisj hab ha'b' hs hw
-  · intro a b hab
-    dsimp only
-    rintro w hw ⟨c, hc⟩
+  · intro a b hab w hw ⟨c, hc⟩
     have hwmem : w ∈ expandTracks ι T (R a b) := interior_subset hw
     have hwa : w ≠ ι (κ a) := ne_head_of_mem_interior (hEnd a b hab) (hEhead a b hab) hw
-    have hwb : w ≠ ι (κ b) := ne_getLast_of_mem_interior (hEnd a b hab) (hElast a b hab) hw
+    have hwb : w ≠ ι (κ b) :=
+      ne_getLast_of_mem_interior (hEnd a b hab) (hElast a b hab) hw
     rcases mem_expandTracks hS (R a b) (hRchain a b hab) w hwmem with
       ⟨x, hxR, hxeq⟩ | ⟨x, y, -, -, hxy, hint⟩
     · have hxc : x = κ c := hS.inj (hxeq.symm.trans hc.symm)
       by_cases hxi : x ∈ interior (R a b)
       · exact hRnew a b hab x hxi ⟨c, hxc.symm⟩
-      · rcases mem_ends_of_mem (hRtrack a b hab).2.1 (hRtrack a b hab).2.2 hxR hxi with h | h
+      · rcases mem_ends_of_mem (hRtrack a b hab).head?_eq (hRtrack a b hab).getLast?_eq hxR hxi with
+          h | h
         · exact hwa (by rw [hxeq, h])
         · exact hwb (by rw [hxeq, h])
     · exact hS.new x y hxy w hint ⟨κ c, hc⟩
+
+/-- If `J` carries a `K₄`-subdivision datum and `H` is a subdivision of `J`, then `H`
+carries a `K₄`-subdivision datum. -/
+theorem hasK4Datum_of_subdivision {J : SimpleGraph U} {H : SimpleGraph W}
+    (hdat : HasK4Datum J) (hsub : IsSubdivision J H) : HasK4Datum H := by
+  obtain ⟨_, _, hS⟩ := exists_subdivWitness hsub
+  exact hasK4Datum_of_subdivWitness hdat hS
 
 end PaperLib.PerfectGraph

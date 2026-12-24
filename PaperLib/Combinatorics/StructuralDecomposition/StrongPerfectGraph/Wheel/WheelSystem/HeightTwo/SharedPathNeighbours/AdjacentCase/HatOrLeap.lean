@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HatOrLeap
 import Mathlib.Tactic.TypeStar
@@ -38,20 +39,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Two rotations of a duplicate-free list that have the same head are equal. -/
-private theorem rotate_index_eq {H : List V} (hnd : H.Nodup)
-    {i j : ℕ} (hj : j < H.length) {w : V}
-    (hhead : (H.rotate i).head? = some w) (hjw : H[j]'hj = w) :
-    H.rotate i = H.rotate j := by
-  have hpos : 0 < H.length := by omega
-  have hmod : i % H.length < H.length := Nat.mod_lt _ hpos
-  have hg : (H.rotate i).head? = H[(0 + i) % H.length]? := by
-    rw [List.head?_eq_getElem?, List.getElem?_rotate hpos]
-  rw [hg, Nat.zero_add, List.getElem?_eq_getElem hmod] at hhead
-  have hij : i % H.length = j :=
-    hnd.getElem_inj_iff.mp ((Option.some.inj hhead).trans hjw.symm)
-  rw [← List.rotate_mod H i, hij]
-
 /-- At the cut edge `zx₀`, one vertex of a leap has no neighbour in the interior of `P`. -/
 private theorem leap_misses_interior {G : SimpleGraph V} {P : List V} {z x₀ x₁ a b : V}
     (hP : IsPathFrom G P x₀ x₁) (hlen : 3 ≤ P.length)
@@ -67,7 +54,7 @@ private theorem leap_misses_interior {G : SimpleGraph V} {P : List V} {z x₀ x�
   rcases hl with hl | hl
   · obtain ⟨hC, i, hhd, hlast, hpath, hpathlen, hab, hnab, hAa, hBb⟩ := hl
     have hrot : (z :: P).rotate i = P ++ [z] := by
-      rw [rotate_index_eq hC.2.1 (j := 1) (by simp only [List.length_cons]; omega) hhd
+      rw [rotate_eq_rotate_of_head hC.2.1 (j := 1) (by simp only [List.length_cons]; omega) hhd
         (by simpa using hp0)]
       simp
     rw [hrot] at hBb
@@ -86,7 +73,7 @@ private theorem leap_misses_interior {G : SimpleGraph V} {P : List V} {z x₀ x�
     simp only [List.length_append, List.length_cons, List.length_nil] at he
     omega
   · obtain ⟨hC, i, hhd, hlast, _⟩ := hl
-    have hrot := rotate_index_eq hC.2.1 (j := 0) (by simp) hhd (by simp)
+    have hrot := rotate_eq_rotate_of_head hC.2.1 (j := 0) (by simp) hhd (by simp)
     rw [hrot, List.rotate_zero] at hlast
     have hn : 0 < (z :: P).length := by simp
     have hlast' := getElem_last_of_getLast? hlast hn

@@ -8,7 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchFreeSide
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchVerticesReachable
@@ -77,15 +79,6 @@ theorem reachableIn_map {H G : SimpleGraph W} {A Y : Set W} (π : W → W)
   exact reachableIn_map_walk π hmem hstep p hp
 
 /-! ### A branch is determined by any two of its vertices -/
-
-/-- Two names for the same edge of `J` carry the same subdividing track. -/
-theorem trackEdges_eq_of_sym2_eq {n : ℕ} {J : SimpleGraph (Fin n)} {T : Fin n → Fin n → List W}
-    (hrev : ∀ u v : Fin n, J.Adj u v → T v u = (T u v).reverse)
-    {u v u' v' : Fin n} (huv : J.Adj u v) (h : s(u, v) = s(u', v')) :
-    trackEdges (T u' v') = trackEdges (T u v) := by
-  rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · rw [hrev _ _ huv, trackEdges_reverse]
 
 /-- Two distinct vertices that each equal `p` or `q` determine the unordered pair `s(p, q)`. -/
 private theorem sym2_eq_of_pair {α : Type*} {x y p q : α} (hxy : x ≠ y)

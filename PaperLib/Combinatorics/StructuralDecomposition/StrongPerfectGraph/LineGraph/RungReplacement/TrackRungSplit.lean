@@ -179,7 +179,7 @@ theorem mem_nset_trackRung_iff {G : SimpleGraph V} {H : SimpleGraph W} {K : Set 
       ⟨firstTrackEdge_mem hq.isTrackList h2, firstTrackEdge_contains hq h2⟩, rfl⟩
 
 /-- The mirror of `mem_nset_trackRung_iff` at the other end of the track. -/
-private theorem mem_nset_trackRung_iff_last {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
+theorem mem_nset_trackRung_iff_last {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
     (φ : H.lineGraph ≃g G.induce K) {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (h2 : 2 ≤ q.length) :
     ∀ w ∈ trackRung φ q hq.isTrackList,

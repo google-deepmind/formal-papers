@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -35,15 +36,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- The two ends of a path are determined by the list. -/
-private theorem ends_eq {G : SimpleGraph V} {p : List V} {u v u' v' : V}
-    (h : IsPathFrom G p u v) (h' : IsPathFrom G p u' v') : u = u' ∧ v = v' := by
-  refine ⟨?_, ?_⟩
-  · have := h.2.1.symm.trans h'.2.1
-    exact Option.some_injective _ this
-  · have := h.2.2.symm.trans h'.2.2
-    exact Option.some_injective _ this
 
 /-- Let `(P₁, P₂, Q₁, Q₂)` be a knot, where `Pᵢ` is a path from `aᵢ` to `bᵢ` and `Qᵢ` an antipath
 from `xᵢ` to `yᵢ`. Then every clause of the definition of a knot holds with these end labels. -/
@@ -74,10 +66,10 @@ theorem knot_labels {G : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
     (∀ u ∈ Q₂, ∀ w ∈ ({a₂, b₂} : Set V),
       (¬ G.Adj u w ↔ ((w = a₂ ∧ u = x₂) ∨ (w = b₂ ∧ u = y₂)))) := by
   obtain ⟨a₁', b₁', a₂', b₂', x₁', y₁', x₂', y₂', hP1', hP2', hQ1', hQ2', rest⟩ := hknot
-  obtain ⟨rfl, rfl⟩ := ends_eq hP1' hP₁
-  obtain ⟨rfl, rfl⟩ := ends_eq hP2' hP₂
-  obtain ⟨rfl, rfl⟩ := ends_eq hQ1' hQ₁
-  obtain ⟨rfl, rfl⟩ := ends_eq hQ2' hQ₂
+  obtain ⟨rfl, rfl⟩ := end_eq_of_same_path hP1' hP₁
+  obtain ⟨rfl, rfl⟩ := end_eq_of_same_path hP2' hP₂
+  obtain ⟨rfl, rfl⟩ := end_eq_of_same_path hQ1' hQ₁
+  obtain ⟨rfl, rfl⟩ := end_eq_of_same_path hQ2' hQ₂
   exact rest
 
 /-- An antipath of length `1` is the two-element list of its ends. -/

@@ -441,17 +441,9 @@ section StripSide
 variable {V U : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
 
-/-- `V(L(H))` for a choice of rungs: the union of the vertex sets of the rungs.  This is
-literally the set `StripSystems.FormsLineGraph` uses. -/
-private def rungVertices (J : SimpleGraph U) (R : U → U → List V) : Set V :=
-  ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}
-
-private theorem rungVertices_eq (J : SimpleGraph U) (R : U → U → List V) :
-    rungVertices J R = ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v} := rfl
-
-private theorem mem_rungVertices_iff {R : U → U → List V} {x : V} :
-    x ∈ rungVertices J R ↔ ∃ u v : U, J.Adj u v ∧ x ∈ R u v := by
-  simp only [rungVertices, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+private theorem mem_rungUnion_iff {R : U → U → List V} {x : V} :
+    x ∈ rungUnion J R ↔ ∃ u v : U, J.Adj u v ∧ x ∈ R u v := by
+  simp only [rungUnion, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
 
 /-! ### Helpers for the `G|K` side -/
 
@@ -461,7 +453,7 @@ private theorem exists_two_neighbours_in_N [Finite U] (hSN : IsJStripSystem G J 
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hxc : x ∈ N c) (hxS : x ∈ S c d) :
     ∃ s₁ s₂ : V, s₁ ≠ s₂ ∧ s₁ ∈ N c ∧ s₂ ∈ N c ∧
-      s₁ ∈ rungVertices J R ∧ s₂ ∈ rungVertices J R ∧ G.Adj x s₁ ∧ G.Adj x s₂ := by
+      s₁ ∈ rungUnion J R ∧ s₂ ∈ rungUnion J R ∧ G.Adj x s₁ ∧ G.Adj x s₂ := by
   classical
   have h3 : 3 ≤ (J.neighborSet c).ncard :=
     three_le_degree_of_three_connected J hJ c
@@ -494,8 +486,8 @@ private theorem exists_two_neighbours_in_N [Finite U] (hSN : IsJStripSystem G J 
     intro h
     subst h
     exact Set.disjoint_left.mp hdisj hs₁S hs₂S
-  refine ⟨s₁, s₂, hs12, hs₁N, hs₂N, mem_rungVertices_iff.mpr ⟨c, e₁, hce₁, hs₁R⟩,
-    mem_rungVertices_iff.mpr ⟨c, e₂, hce₂, hs₂R⟩, ?_, ?_⟩
+  refine ⟨s₁, s₂, hs12, hs₁N, hs₂N, mem_rungUnion_iff.mpr ⟨c, e₁, hce₁, hs₁R⟩,
+    mem_rungUnion_iff.mpr ⟨c, e₂, hce₂, hs₂R⟩, ?_, ?_⟩
   · exact stripSystemNuv_complete hSN hcd hce₁ (Ne.symm hne₁) ⟨hxc, hxS⟩ ⟨hs₁N, hs₁S⟩
   · exact stripSystemNuv_complete hSN hcd hce₂ (Ne.symm hne₂) ⟨hxc, hxS⟩ ⟨hs₂N, hs₂S⟩
 
@@ -505,14 +497,14 @@ private theorem three_le_rung_degree_aux [Finite U] [Finite V] (hSN : IsJStripSy
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hxc : x ∈ N c) (hxS : x ∈ S c d)
-    {y : V} (hyK : y ∈ rungVertices J R) (hxy : G.Adj x y) (hyN : y ∉ N c) :
-    3 ≤ (G.neighborSet x ∩ rungVertices J R).ncard := by
+    {y : V} (hyK : y ∈ rungUnion J R) (hxy : G.Adj x y) (hyN : y ∉ N c) :
+    3 ≤ (G.neighborSet x ∩ rungUnion J R).ncard := by
   classical
   obtain ⟨s₁, s₂, hne, hs₁N, hs₂N, hs₁K, hs₂K, ha₁, ha₂⟩ :=
     exists_two_neighbours_in_N hSN hJ hR hcd hxc hxS
   have hy₁ : s₁ ≠ y := fun h => hyN (h ▸ hs₁N)
   have hy₂ : s₂ ≠ y := fun h => hyN (h ▸ hs₂N)
-  have hsub : ({s₁, s₂, y} : Set V) ⊆ G.neighborSet x ∩ rungVertices J R := by
+  have hsub : ({s₁, s₂, y} : Set V) ⊆ G.neighborSet x ∩ rungUnion J R := by
     intro z hz
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
     rcases hz with rfl | rfl | rfl
@@ -523,7 +515,7 @@ private theorem three_le_rung_degree_aux [Finite U] [Finite V] (hSN : IsJStripSy
     rw [Set.ncard_insert_of_notMem (by simp [hne, hy₁]),
       Set.ncard_insert_of_notMem (by simp [hy₂]), Set.ncard_singleton]
   calc (3 : ℕ) = ({s₁, s₂, y} : Set V).ncard := hcard.symm
-    _ ≤ (G.neighborSet x ∩ rungVertices J R).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
+    _ ≤ (G.neighborSet x ∩ rungUnion J R).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
 
 /-- The head of the rung `R c d` (its unique vertex in `N_c`) has a `K`-neighbour outside `N_c`:
 the next vertex of the rung or, when the rung has length `0`, the `d`-end of another rung
@@ -532,7 +524,7 @@ private theorem exists_third_neighbour_head [Finite U] (hSN : IsJStripSystem G J
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∈ N c) :
-    ∃ y : V, y ∈ rungVertices J R ∧ G.Adj x y ∧ y ∉ N c := by
+    ∃ y : V, y ∈ rungUnion J R ∧ G.Adj x y ∧ y ∉ N c := by
   classical
   obtain ⟨-, s, t, hpf, hsubS, hsN, htN⟩ := hR c d hcd
   have hxs : x = s := (hsN x hx).mp hxc
@@ -547,7 +539,7 @@ private theorem exists_third_neighbour_head [Finite U] (hSN : IsJStripSystem G J
   by_cases hlen : 1 < (R c d).length
   · have hadj : G.Adj ((R c d)[0]'hpos) ((R c d)[1]'hlen) :=
       (hpf.1.2.2 0 1 hpos hlen).mpr (Or.inl rfl)
-    refine ⟨(R c d)[1]'hlen, mem_rungVertices_iff.mpr ⟨c, d, hcd, List.getElem_mem hlen⟩, ?_, ?_⟩
+    refine ⟨(R c d)[1]'hlen, mem_rungUnion_iff.mpr ⟨c, d, hcd, List.getElem_mem hlen⟩, ?_, ?_⟩
     · rw [hxs, ← hhead]; exact hadj
     · intro hmem
       have h1 : (R c d)[1]'hlen = s := (hsN _ (List.getElem_mem hlen)).mp hmem
@@ -570,7 +562,7 @@ private theorem exists_third_neighbour_head [Finite U] (hSN : IsJStripSystem G J
     obtain ⟨f, hf, hfc⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet d) (by omega) c
     have hdf : J.Adj d f := hf
     obtain ⟨y, hyR, hyS, hyN, -⟩ := exists_rung_head (hR d f hdf)
-    refine ⟨y, mem_rungVertices_iff.mpr ⟨d, f, hdf, hyR⟩, ?_, ?_⟩
+    refine ⟨y, mem_rungUnion_iff.mpr ⟨d, f, hdf, hyR⟩, ?_, ?_⟩
     · exact stripSystemNuv_complete hSN hcd.symm hdf (Ne.symm hfc) ⟨hxd, hxSdc⟩ ⟨hyN, hyS⟩
     · intro hyc
       have hempty :=
@@ -583,7 +575,7 @@ private theorem exists_third_neighbour_last [Finite U] (hSN : IsJStripSystem G J
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxd : x ∈ N d) :
-    ∃ y : V, y ∈ rungVertices J R ∧ G.Adj x y ∧ y ∉ N d := by
+    ∃ y : V, y ∈ rungUnion J R ∧ G.Adj x y ∧ y ∉ N d := by
   classical
   obtain ⟨-, s, t, hpf, hsubS, hsN, htN⟩ := hR c d hcd
   have hxt : x = t := (htN x hx).mp hxd
@@ -602,7 +594,7 @@ private theorem exists_third_neighbour_last [Finite U] (hSN : IsJStripSystem G J
     have hadj : G.Adj ((R c d)[(R c d).length - 1]'hlt1) ((R c d)[(R c d).length - 2]'h2) :=
       (hpf.1.2.2 ((R c d).length - 1) ((R c d).length - 2) hlt1 h2).mpr (Or.inr (by omega))
     refine ⟨(R c d)[(R c d).length - 2]'h2,
-      mem_rungVertices_iff.mpr ⟨c, d, hcd, List.getElem_mem h2⟩, ?_, ?_⟩
+      mem_rungUnion_iff.mpr ⟨c, d, hcd, List.getElem_mem h2⟩, ?_, ?_⟩
     · rw [hxt, ← hlast]; exact hadj
     · intro hmem
       have h1 : (R c d)[(R c d).length - 2]'h2 = t := (htN _ (List.getElem_mem h2)).mp hmem
@@ -623,7 +615,7 @@ private theorem exists_third_neighbour_last [Finite U] (hSN : IsJStripSystem G J
     obtain ⟨e, he, hed⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet c) (by omega) d
     have hce : J.Adj c e := he
     obtain ⟨y, hyR, hyS, hyN, -⟩ := exists_rung_head (hR c e hce)
-    refine ⟨y, mem_rungVertices_iff.mpr ⟨c, e, hce, hyR⟩, ?_, ?_⟩
+    refine ⟨y, mem_rungUnion_iff.mpr ⟨c, e, hce, hyR⟩, ?_, ?_⟩
     · exact stripSystemNuv_complete hSN hcd hce (Ne.symm hed) ⟨hxc, hxS⟩ ⟨hyN, hyS⟩
     · intro hyd
       have hempty :=
@@ -691,9 +683,9 @@ private theorem mem_rung_of_mem_strip (hSN : IsJStripSystem G J S N)
     (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V}
-    (hxK : x ∈ rungVertices J R) (hxS : x ∈ S c d) : x ∈ R c d := by
+    (hxK : x ∈ rungUnion J R) (hxS : x ∈ S c d) : x ∈ R c d := by
   classical
-  obtain ⟨a, b, hab, hxab⟩ := mem_rungVertices_iff.mp hxK
+  obtain ⟨a, b, hab, hxab⟩ := mem_rungUnion_iff.mp hxK
   have hxSab : x ∈ S a b := rung_subset_strip (hR a b hab) x hxab
   have heq : s(a, b) = s(c, d) := edge_eq_of_mem_strips hSN hab hcd hxSab hxS
   rw [Sym2.eq_iff] at heq
@@ -707,10 +699,10 @@ private theorem neighbor_mem_rung_of_not_end (hSN : IsJStripSystem G J S N)
     (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∉ N c) (hxd : x ∉ N d)
-    {y : V} (hyK : y ∈ rungVertices J R) (hadj : G.Adj x y) : y ∈ R c d := by
+    {y : V} (hyK : y ∈ rungUnion J R) (hadj : G.Adj x y) : y ∈ R c d := by
   classical
   have hxS : x ∈ S c d := rung_subset_strip (hR c d hcd) x hx
-  obtain ⟨a, b, hab, hyab⟩ := mem_rungVertices_iff.mp hyK
+  obtain ⟨a, b, hab, hyab⟩ := mem_rungUnion_iff.mp hyK
   have hyS : y ∈ S a b := rung_subset_strip (hR a b hab) y hyab
   by_cases hedge : s(a, b) = s(c, d)
   · have hyScd : y ∈ S c d := by
@@ -729,13 +721,13 @@ private theorem rung_degree_le_two_of_interior [Finite V] (hSN : IsJStripSystem 
     (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∉ N c) (hxd : x ∉ N d) :
-    (G.neighborSet x ∩ rungVertices J R).ncard ≤ 2 := by
+    (G.neighborSet x ∩ rungUnion J R).ncard ≤ 2 := by
   classical
   obtain ⟨-, s, t, hpf, hsubS, hsN, htN⟩ := hR c d hcd
   obtain ⟨i, hi, hxi⟩ := List.mem_iff_getElem.mp hx
   set y₁ : V := if h : 0 < i then (R c d)[i - 1]'(by omega) else x with hy₁
   set y₂ : V := if h : i + 1 < (R c d).length then (R c d)[i + 1]'h else x with hy₂
-  have hsub : G.neighborSet x ∩ rungVertices J R ⊆ ({y₁, y₂} : Set V) := by
+  have hsub : G.neighborSet x ∩ rungUnion J R ⊆ ({y₁, y₂} : Set V) := by
     rintro z ⟨hzadj, hzK⟩
     have hzp : z ∈ R c d :=
       neighbor_mem_rung_of_not_end hSN hR hRsym hcd hx hxc hxd hzK hzadj
@@ -754,7 +746,7 @@ private theorem rung_degree_le_two_of_interior [Finite V] (hSN : IsJStripSystem 
       rw [← hzj]
       congr 1
       omega
-  calc (G.neighborSet x ∩ rungVertices J R).ncard ≤ ({y₁, y₂} : Set V).ncard :=
+  calc (G.neighborSet x ∩ rungUnion J R).ncard ≤ ({y₁, y₂} : Set V).ncard :=
         Set.ncard_le_ncard hsub (Set.toFinite _)
     _ ≤ 2 := by
         have h := Set.ncard_insert_le y₁ ({y₂} : Set V)
@@ -765,7 +757,7 @@ private theorem three_le_rung_degree_of_end [Finite U] [Finite V] (hSN : IsJStri
     (hJ : IsKConnected J 3)
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) (hxc : x ∈ N c) :
-    3 ≤ (G.neighborSet x ∩ rungVertices J R).ncard := by
+    3 ≤ (G.neighborSet x ∩ rungUnion J R).ncard := by
   classical
   obtain ⟨y, hyK, hxy, hyN⟩ := exists_third_neighbour_head hSN hJ hR hcd hx hxc
   exact three_le_rung_degree_aux hSN hJ hR hcd hxc
@@ -778,7 +770,7 @@ private theorem three_le_rung_degree_iff [Finite U] [Finite V] (hSN : IsJStripSy
     {R : U → U → List V} (hR : ∀ c d : U, J.Adj c d → IsUVRung G J S N c d (R c d))
     (hRsym : ∀ a b : U, J.Adj a b → ∀ y : V, y ∈ R b a → y ∈ R a b)
     {c d : U} (hcd : J.Adj c d) {x : V} (hx : x ∈ R c d) :
-    3 ≤ (G.neighborSet x ∩ rungVertices J R).ncard ↔ (x ∈ N c ∨ x ∈ N d) := by
+    3 ≤ (G.neighborSet x ∩ rungUnion J R).ncard ↔ (x ∈ N c ∨ x ∈ N d) := by
   classical
   constructor
   · intro h3

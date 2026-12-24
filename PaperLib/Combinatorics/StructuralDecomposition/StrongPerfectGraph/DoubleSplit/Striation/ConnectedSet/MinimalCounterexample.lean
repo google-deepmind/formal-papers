@@ -11,6 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.StripNeighbourKnot
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -149,86 +151,6 @@ theorem minimal_path_between_attachments [Finite V] {Gx : SimpleGraph V} {m n : 
 
 /-! ### Attachments meet at most one strip -/
 
-/-- In a striation, every strip `Sᵢ` and every antistrip `Tⱼ` lie in a twist `(Sᵢ, Sᵢ', Tⱼ, Tⱼ')`
-with some other strip `Sᵢ'` and some other antistrip `Tⱼ'`. -/
-theorem exists_twist_through {G : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hL : IsStriation G S T) (i : Fin m) (j : Fin n) :
-    ∃ i' : Fin m, ∃ j' : Fin n, i ≠ i' ∧ j ≠ j' ∧
-      IsTwist G (S i) (S i') (T j) (T j') := by
-  obtain ⟨-, -, -, -, -, -, -, hm, -, -, -, hparall, htwS, -⟩ := hL
-  obtain ⟨i', hii'⟩ : ∃ i' : Fin m, i ≠ i' := by
-    by_cases hi : (i : ℕ) = 0
-    · refine ⟨⟨1, by omega⟩, fun h => ?_⟩
-      have : (i : ℕ) = 1 := congrArg Fin.val h
-      omega
-    · refine ⟨⟨0, by omega⟩, fun h => ?_⟩
-      exact hi (congrArg Fin.val h)
-  have hpar : ∀ k : Fin n,
-      ParallelStripAntistrip G (S i) (T k) ∨ CoParallel G (S i) (T k) := hparall i
-  have hpar' : ∀ k : Fin n,
-      ParallelStripAntistrip G (S i') (T k) ∨ CoParallel G (S i') (T k) := hparall i'
-  let Ag : Fin n → Prop := fun k => AgreeOn G (S i) (S i') (T k)
-  let Ds : Fin n → Prop := fun k =>
-    (ParallelStripAntistrip G (S i) (T k) ∧ CoParallel G (S i') (T k)) ∨
-      (CoParallel G (S i) (T k) ∧ ParallelStripAntistrip G (S i') (T k))
-  have hcover : ∀ k, Ag k ∨ Ds k := by
-    intro k
-    rcases hpar k with h | h <;> rcases hpar' k with h' | h' <;>
-      simp only [Ag, Ds, AgreeOn] <;> tauto
-  obtain ⟨c, d, hcd, htw'⟩ : ∃ c d : Fin n, c ≠ d ∧
-      IsTwist G (S i) (S i') (T c) (T d) := by
-    rcases lt_trichotomy i i' with hil | heq | hil
-    · exact htwS i i' hil
-    · exact absurd heq hii'
-    · obtain ⟨c, d, hcd, htw⟩ := htwS i' i hil
-      refine ⟨c, d, hcd, ?_⟩
-      simp only [IsTwist, AgreeOn] at htw ⊢
-      tauto
-  have htwCD : (Ag c ∧ Ds d) ∨ (Ag d ∧ Ds c) := by
-    simpa only [IsTwist, Ag, Ds] using htw'
-  have choose_partner : ∀ c d : Fin n, c ≠ d → Ag c → Ds d →
-      ∃ j' : Fin n, j ≠ j' ∧ ((Ag j ∧ Ds j') ∨ (Ag j' ∧ Ds j)) := by
-    intro c d hcd hc hd
-    by_cases hjd : j = d
-    · refine ⟨c, ?_, Or.inr ⟨hc, by simpa [hjd] using hd⟩⟩
-      exact fun hjc => hcd (hjc.symm.trans hjd)
-    · rcases hcover j with hj | hj
-      · exact ⟨d, hjd, Or.inl ⟨hj, hd⟩⟩
-      · by_cases hjc : j = c
-        · exact ⟨d, hjd, Or.inl ⟨by simpa [hjc] using hc, hd⟩⟩
-        · exact ⟨c, hjc, Or.inr ⟨hc, hj⟩⟩
-  have hjex : ∃ j' : Fin n, j ≠ j' ∧ ((Ag j ∧ Ds j') ∨ (Ag j' ∧ Ds j)) := by
-    rcases htwCD with ⟨hc, hd⟩ | ⟨hd, hc⟩
-    · exact choose_partner c d hcd hc hd
-    · exact choose_partner d c hcd.symm hd hc
-  obtain ⟨j', hjj', htwj⟩ := hjex
-  refine ⟨i', j', hii', hjj', ?_⟩
-  simpa only [IsTwist, Ag, Ds] using htwj
-
-/-- From a knot edge clause between `P` and `{c, c'}`, the only vertex of `P` adjacent to `c` is
-the end `a`. -/
-private theorem edge_end {G : SimpleGraph V} {P : List V} {a a' c c' : V} (hcc : c ≠ c')
-    (E : ∀ u ∈ P, ∀ w ∈ ({c, c'} : Set V),
-      (G.Adj u w ↔ ((u = a ∧ w = c) ∨ (u = a' ∧ w = c')))) :
-    ∀ u ∈ P, u ≠ a → ¬ G.Adj u c := by
-  intro u hu hua hadj
-  rcases (E u hu c (Set.mem_insert _ _)).mp hadj with ⟨h1, -⟩ | ⟨-, h2⟩
-  · exact hua h1
-  · exact hcc h2
-
-/-- The third bullet of `IsKnot` with the two ends of the antipath exchanged. -/
-private theorem swap_E {G : SimpleGraph V} {P : List V} {a a' c c' : V}
-    (E : ∀ u ∈ P, ∀ w ∈ ({c, c'} : Set V),
-      (G.Adj u w ↔ ((u = a ∧ w = c) ∨ (u = a' ∧ w = c')))) :
-    ∀ u ∈ P, ∀ w ∈ ({c', c} : Set V),
-      (G.Adj u w ↔ ((u = a' ∧ w = c') ∨ (u = a ∧ w = c))) := by
-  classical
-  intro u hu w hw
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-  have h := E u hu w (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto)
-  tauto
-
 /-- Minimality identifies any connected subset whose attachments are already non-local. -/
 private theorem minimal_eq_of_nonlocal_subset [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
@@ -240,51 +162,6 @@ private theorem minimal_eq_of_nonlocal_subset [Finite V] {Gx : SimpleGraph V} {m
   by_contra hcard
   exact hnot (hmin F' hsub (by omega)
     ⟨fun v hv => hF.1 (hsub hv), hconn, fun v hv => hF.2.2 v (hsub hv)⟩)
-
-/-- If no vertex of `F` sees both `P₁` and `P₂`, then no vertex of `F` can copy an antipath end of
-the knot on `P₁ ∪ P₂`. -/
-private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
-    {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ x y : V} {Q' : List V} {F : Set V} {f : V}
-    (hp₁ : IsPathFrom Gx P₁ a₁ b₁) (hp₂ : IsPathFrom Gx P₂ a₂ b₂)
-    (hq₁ : IsPathFrom Gxᶜ Q₁ x₁ y₁) (hq₂ : IsPathFrom Gxᶜ Q₂ x₂ y₂)
-    (l1 : 1 ≤ pathLength P₁) (l2 : 1 ≤ pathLength P₂)
-    (l3 : 1 ≤ pathLength Q₁) (l4 : 1 ≤ pathLength Q₂)
-    (N11 : ∀ u ∈ Q₁, ∀ w ∈ ({a₁, b₁} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₁ ∧ u = y₁) ∨ (w = b₁ ∧ u = x₁))))
-    (N12 : ∀ u ∈ Q₂, ∀ w ∈ ({a₁, b₁} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₁ ∧ u = y₂) ∨ (w = b₁ ∧ u = x₂))))
-    (N21 : ∀ u ∈ Q₁, ∀ w ∈ ({a₂, b₂} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₂ ∧ u = y₁) ∨ (w = b₂ ∧ u = x₁))))
-    (N22 : ∀ u ∈ Q₂, ∀ w ∈ ({a₂, b₂} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₂ ∧ u = x₂) ∨ (w = b₂ ∧ u = y₂))))
-    (hkey : ∀ f ∈ F, ∀ u ∈ P₁, ∀ w ∈ P₂, Gx.Adj f u → Gx.Adj f w → False)
-    (hfF : f ∈ F)
-    (hcase : (x, y, Q') = (x₁, y₁, Q₂) ∨ (x, y, Q') = (y₁, x₁, Q₂) ∨
-      (x, y, Q') = (x₂, y₂, Q₁) ∨ (x, y, Q') = (y₂, x₂, Q₁))
-    (hcopy : ∀ w ∈ ({v : V | v ∈ P₁} ∪ {v : V | v ∈ P₂} ∪ {v : V | v ∈ Q'} : Set V),
-      (Gx.Adj f w ↔ Gx.Adj x w)) : False := by
-  obtain ⟨ha₁P, hb₁P⟩ := isPathFrom_ends_mem hp₁
-  obtain ⟨ha₂P, hb₂P⟩ := isPathFrom_ends_mem hp₂
-  obtain ⟨hx₁Q, hy₁Q⟩ := isPathFrom_ends_mem hq₁
-  obtain ⟨hx₂Q, hy₂Q⟩ := isPathFrom_ends_mem hq₂
-  have hab₁ := isPathFrom_ends_ne hp₁ l1
-  have hab₂ := isPathFrom_ends_ne hp₂ l2
-  have hxy₁ := isPathFrom_ends_ne hq₁ l3
-  have hxy₂ := isPathFrom_ends_ne hq₂ l4
-  have step : ∀ α ∈ P₁, ∀ β ∈ P₂, Gx.Adj x α → Gx.Adj x β → False := fun α hα β hβ hxα hxβ =>
-    hkey f hfF α hα β hβ
-      ((hcopy α (Or.inl (Or.inl hα))).mpr hxα) ((hcopy β (Or.inl (Or.inr hβ))).mpr hxβ)
-  rcases hcase with h | h | h | h <;> simp only [Prod.mk.injEq] at h
-  · exact step a₁ ha₁P a₂ ha₂P (h.1 ▸ adj_end_of_knotNonadj hab₁ hxy₁ hx₁Q N11)
-      (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₁ hx₁Q N21)
-  · exact step b₁ hb₁P b₂ hb₂P
-      (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N11))
-      (h.1 ▸ adj_end_of_knotNonadj hab₂.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N21))
-  · exact step a₁ ha₁P b₂ hb₂P (h.1 ▸ adj_end_of_knotNonadj hab₁ hxy₂ hx₂Q N12)
-      (h.1 ▸ adj_end_of_knotNonadj hab₂.symm hxy₂ hx₂Q (knotNonadj_swap_ends N22))
-  · exact step b₁ hb₁P a₂ ha₂P
-      (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap_ends N12))
-      (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₂.symm hy₂Q N22)
 
 /-- Outcome 2 of the knot attachment theorem cannot occur when `F` has attachments on both `P₁'`
 and `P₂'`. -/
@@ -455,18 +332,20 @@ private theorem false_of_attachments_meet_two_strips [Finite V] {Gx : SimpleGrap
       obtain ⟨rfl, rfl, rfl⟩ := h
     · exact false_of_two_strips_out2 hF hmin hv₁X ((mP₁ v₁).mpr hv₁P) hv₂X ((mP₂ v₂).mpr hv₂P)
         hSmemP₁ hSmemP₂ hTmemQ₁ hanti ha₁P hx₁Q (adj_end_of_knotNonadj hab₁ hxy₁ hx₁Q N11).symm
-        (edge_end hxy₁ E11) (Or.inl ⟨rfl, rfl⟩) hRpath hRF hcopy hanticR hw2
+        (not_adj_of_knotEdges hxy₁ E11) (Or.inl ⟨rfl, rfl⟩) hRpath hRF hcopy hanticR hw2
     · exact false_of_two_strips_out2 hF hmin hv₁X ((mP₁ v₁).mpr hv₁P) hv₂X ((mP₂ v₂).mpr hv₂P)
         hSmemP₁ hSmemP₂ hTmemQ₁ hanti hb₁P hy₁Q
         (adj_end_of_knotNonadj hab₁.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N11)).symm
-        (edge_end hxy₁.symm (swap_E E11)) (Or.inl ⟨rfl, rfl⟩) hRpath hRF hcopy hanticR hw2
+        (not_adj_of_knotEdges hxy₁.symm (knotEdges_swap E11)) (Or.inl ⟨rfl, rfl⟩) hRpath hRF hcopy
+            hanticR hw2
     · exact false_of_two_strips_out2 hF hmin hv₁X ((mP₁ v₁).mpr hv₁P) hv₂X ((mP₂ v₂).mpr hv₂P)
         hSmemP₁ hSmemP₂ hTmemQ₁ hanti ha₂P hx₁Q (adj_end_of_knotNonadj hab₂ hxy₁ hx₁Q N21).symm
-        (edge_end hxy₁ E21) (Or.inr ⟨rfl, rfl⟩) hRpath hRF hcopy hanticR hw2
+        (not_adj_of_knotEdges hxy₁ E21) (Or.inr ⟨rfl, rfl⟩) hRpath hRF hcopy hanticR hw2
     · exact false_of_two_strips_out2 hF hmin hv₁X ((mP₁ v₁).mpr hv₁P) hv₂X ((mP₂ v₂).mpr hv₂P)
         hSmemP₁ hSmemP₂ hTmemQ₁ hanti hb₂P hy₁Q
         (adj_end_of_knotNonadj hab₂.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N21)).symm
-        (edge_end hxy₁.symm (swap_E E21)) (Or.inr ⟨rfl, rfl⟩) hRpath hRF hcopy hanticR hw2
+        (not_adj_of_knotEdges hxy₁.symm (knotEdges_swap E21)) (Or.inr ⟨rfl, rfl⟩) hRpath hRF hcopy
+            hanticR hw2
   · obtain ⟨a, b, P, P', hcase, R, r₁, r₂, hRpath, hRF, -, hcopy₁, hcopy₂, hanticR, -⟩ := h3
     have hVQ₁ : ∀ v ∈ Q₁', v ∈ striationVertices S T :=
       fun v hv => Set.mem_union_right _ (hTmemQ₁ v hv)
@@ -749,21 +628,21 @@ theorem exists_not_attachment_of_antirung [Finite V] {Gx : SimpleGraph V} {m n :
     · exact false_of_covered_antirung_out2 hF hmin mQ₁ hcon hTmemQ₁ hx₁Q hy₁Q
         (adj_end_of_knotNonadj hab₁ hxy₁ hx₁Q N11).symm
         (fun hadj => ((N11 y₁ hy₁Q a (Set.mem_insert _ _)).mpr (Or.inl ⟨rfl, rfl⟩)) hadj.symm)
-        (edge_end hxy₁ E11) hSmemP₁ hR hRF hcopy hantic hwit
+        (not_adj_of_knotEdges hxy₁ E11) hSmemP₁ hR hRF hcopy hantic hwit
     · exact false_of_covered_antirung_out2 hF hmin mQ₁ hcon hTmemQ₁ hy₁Q hx₁Q
         (adj_end_of_knotNonadj hab₁.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N11)).symm
         (fun hadj => ((N11 x₁ hx₁Q a (Set.mem_insert_of_mem _ rfl)).mpr
           (Or.inr ⟨rfl, rfl⟩)) hadj.symm)
-        (edge_end hxy₁.symm (swap_E E11)) hSmemP₁ hR hRF hcopy hantic hwit
+        (not_adj_of_knotEdges hxy₁.symm (knotEdges_swap E11)) hSmemP₁ hR hRF hcopy hantic hwit
     · exact false_of_covered_antirung_out2 hF hmin mQ₁ hcon hTmemQ₁ hx₁Q hy₁Q
         (adj_end_of_knotNonadj hab₂ hxy₁ hx₁Q N21).symm
         (fun hadj => ((N21 y₁ hy₁Q a (Set.mem_insert _ _)).mpr (Or.inl ⟨rfl, rfl⟩)) hadj.symm)
-        (edge_end hxy₁ E21) hSmemP₂ hR hRF hcopy hantic hwit
+        (not_adj_of_knotEdges hxy₁ E21) hSmemP₂ hR hRF hcopy hantic hwit
     · exact false_of_covered_antirung_out2 hF hmin mQ₁ hcon hTmemQ₁ hy₁Q hx₁Q
         (adj_end_of_knotNonadj hab₂.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N21)).symm
         (fun hadj => ((N21 x₁ hx₁Q a (Set.mem_insert_of_mem _ rfl)).mpr
           (Or.inr ⟨rfl, rfl⟩)) hadj.symm)
-        (edge_end hxy₁.symm (swap_E E21)) hSmemP₂ hR hRF hcopy hantic hwit
+        (not_adj_of_knotEdges hxy₁.symm (knotEdges_swap E21)) hSmemP₂ hR hRF hcopy hantic hwit
   · exact false_of_strip_and_covered_antirung hs hF hmin hone hQ ⟨u, huX, huS⟩ hcon
   · obtain ⟨x, y, Q', hcase, f, hfF, hcopy, -⟩ := h4
     exact false_of_knot_copy_antipath_end hp₁ hp₂ hq₁ hq₂ l1 l2 l3 l4 N11 N12 N21 N22

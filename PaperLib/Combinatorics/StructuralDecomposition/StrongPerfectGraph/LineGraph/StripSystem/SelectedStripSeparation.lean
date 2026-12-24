@@ -9,13 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.EndSetChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.AttachmentsInEndSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Neighbourhood
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -51,99 +52,20 @@ section Reach
 
 variable {V : Type*} {G : SimpleGraph V} {B : Set V}
 
-/-- `x` and `y` lie in `B` and are joined by a walk of `G|B`. -/
-private def ReachIn (G : SimpleGraph V) (B : Set V) (x y : V) : Prop :=
-  ∃ (hx : x ∈ B) (hy : y ∈ B), (G.induce B).Reachable ⟨x, hx⟩ ⟨y, hy⟩
-
-private theorem reachIn_refl {x : V} (hx : x ∈ B) : ReachIn G B x x :=
-  ⟨hx, hx, SimpleGraph.Reachable.refl _⟩
-
-private theorem reachIn_symm {x y : V} (h : ReachIn G B x y) : ReachIn G B y x := by
-  obtain ⟨hx, hy, r⟩ := h
-  exact ⟨hy, hx, r.symm⟩
-
-private theorem reachIn_trans {x y z : V} (h₁ : ReachIn G B x y) (h₂ : ReachIn G B y z) :
-    ReachIn G B x z := by
-  obtain ⟨hx, hy, r₁⟩ := h₁
-  obtain ⟨hy', hz, r₂⟩ := h₂
-  exact ⟨hx, hz, r₁.trans r₂⟩
-
-private theorem reachIn_of_adj {x y : V} (hx : x ∈ B) (hy : y ∈ B) (hadj : G.Adj x y) :
-    ReachIn G B x y :=
-  ⟨hx, hy, SimpleGraph.Adj.reachable
-    (show (G.induce B).Adj ⟨x, hx⟩ ⟨y, hy⟩ from hadj)⟩
-
 private theorem reachIn_of_connected {C : Set V} (hCB : C ⊆ B) (hC : ConnectedSet G C)
-    {x y : V} (hx : x ∈ C) (hy : y ∈ C) : ReachIn G B x y := by
+    {x y : V} (hx : x ∈ C) (hy : y ∈ C) : ReachableIn G B x y := by
   refine ⟨hCB hx, hCB hy, ?_⟩
   obtain ⟨w⟩ := hC ⟨x, hx⟩ ⟨y, hy⟩
   exact ⟨SimpleGraph.Walk.map
     (⟨fun z => ⟨z.val, hCB z.property⟩, fun {_ _} hab => hab⟩ : (G.induce C) →g (G.induce B)) w⟩
 
-private theorem connectedSet_of_reachIn (h : ∀ x ∈ B, ∀ y ∈ B, ReachIn G B x y) :
+private theorem connectedSet_of_reachIn (h : ∀ x ∈ B, ∀ y ∈ B, ReachableIn G B x y) :
     ConnectedSet G B := by
   intro a b
   obtain ⟨ha, hb, r⟩ := h a.val a.property b.val b.property
   exact r
 
 end Reach
-
-/-! ## A connected subset of a path that contains both ends is the whole path -/
-
-section PathSubset
-
-variable {V : Type*} {G : SimpleGraph V}
-
-/-- If `C` is a connected subset of the vertex set of a path `p` and contains both ends of
-`p`, then `C` is all of `V(p)`. -/
-private theorem path_subset_of_connected {p : List V} {a₁ a₂ : V}
-    (hp : IsPathFrom G p a₁ a₂) {C : Set V} (hCsub : C ⊆ {v : V | v ∈ p})
-    (hC : ConnectedSet G C) (h₁ : a₁ ∈ C) (h₂ : a₂ ∈ C) : {v : V | v ∈ p} ⊆ C := by
-  classical
-  have hlen : 0 < p.length := path_length_pos hp.isPathList
-  have hzero : p[0]'hlen = a₁ := getElem_zero_of_head? hp.head?_eq hlen
-  have hlast : p[p.length - 1]'(by omega) = a₂ :=
-    getElem_last_of_getLast? hp.getLast?_eq hlen
-  intro x hx
-  by_contra hxC
-  obtain ⟨i, hi, hxi⟩ := List.mem_iff_getElem.mp hx
-  subst hxi
-  -- `i` is neither the first nor the last index
-  have hi0 : 0 < i := by
-    rcases Nat.eq_zero_or_pos i with rfl | h
-    · exact absurd (hzero ▸ h₁) hxC
-    · exact h
-  have hilast : i < p.length - 1 := by
-    rcases Nat.lt_or_ge i (p.length - 1) with h | h
-    · exact h
-    · have : i = p.length - 1 := by omega
-      subst this
-      exact absurd (hlast ▸ h₂) hxC
-  set P : Set V := {v : V | ∃ j, ∃ _ : j < p.length, j < i ∧ v = p[j]} with hP
-  set Q : Set V := {v : V | ∃ j, ∃ _ : j < p.length, i < j ∧ v = p[j]} with hQ
-  have hPQ : G.IsAntiCompleteBetween P Q := by
-    rintro a ⟨j, hj, hji, rfl⟩ b ⟨k, hk, hik, rfl⟩
-    exact path_not_adj_of_gap hp.isPathList hj hk (by omega) (by omega)
-  have hsub : C ⊆ P ∪ Q := by
-    intro c hc
-    obtain ⟨j, hj, hcj⟩ := List.mem_iff_getElem.mp (hCsub hc)
-    have hji : j ≠ i := by
-      rintro rfl
-      exact hxC (hcj ▸ hc)
-    rcases Nat.lt_or_ge j i with h | h
-    · exact Or.inl ⟨j, hj, h, hcj.symm⟩
-    · exact Or.inr ⟨j, hj, by omega, hcj.symm⟩
-  have ha₁P : a₁ ∈ P := ⟨0, hlen, hi0, hzero.symm⟩
-  have hCP : C ⊆ P :=
-    connectedSet_subset_of_anticomplete hPQ hC hsub h₁ ha₁P
-  obtain ⟨k, hk, hki, hak⟩ := hCP h₂
-  have : k = p.length - 1 := by
-    have hnd := hp.isPathList.nodup
-    have heq : p[k]'hk = p[p.length - 1]'(by omega) := by rw [← hak, hlast]
-    exact hnd.getElem_inj_iff.mp heq
-  omega
-
-end PathSubset
 
 /-! ## The core statement -/
 
@@ -169,14 +91,14 @@ private theorem exists_second_edge_at_end {V U : Type*} [Finite U] {G : SimpleGr
     three_le_degree_of_three_connected J hJ u
   by_cases hu1 : u = b₁
   · subst hu1
-    obtain ⟨w, hw, hwv, hwb⟩ := exists_mem_ne_two h3 v b₂
+    obtain ⟨w, hw, hwv, hwb⟩ := exists_mem_ne_pair h3 v b₂
     refine ⟨w, hw, hwv, fun hcon => ?_⟩
     rcases Sym2.eq_iff.mp hcon with ⟨-, h2⟩ | ⟨h1, -⟩
     · exact hwb h2
     · exact hb₁b₂.ne h1
   · by_cases hu2 : u = b₂
     · subst hu2
-      obtain ⟨w, hw, hwv, hwb⟩ := exists_mem_ne_two h3 v b₁
+      obtain ⟨w, hw, hwv, hwb⟩ := exists_mem_ne_pair h3 v b₁
       refine ⟨w, hw, hwv, fun hcon => ?_⟩
       rcases Sym2.eq_iff.mp hcon with ⟨h1, -⟩ | ⟨-, h2⟩
       · exact hu1 h1
@@ -248,11 +170,11 @@ private theorem reachable_deleteEdges {V U : Type*} [Finite U] {G : SimpleGraph 
     (hthird : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∃ w, J.Adj u w ∧ w ≠ v ∧ s(u,
       w) ≠ s(b₁, b₂))
     (hends : ∀ (u v v' : U), J.Adj u v → J.Adj u v' → s(u, v) ≠ s(b₁, b₂) → s(u, v') ≠ s(b₁, b₂) →
-      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachIn G B x x')
+      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachableIn G B x x')
     (hstripReach : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∀ x ∈ S u v, ∀ (v' : U),
-      J.Adj u v' → s(u, v') ≠ s(b₁, b₂) → ∀ y ∈ stripSystemNuv S N u v', ReachIn G B x y)
+      J.Adj u v' → s(u, v') ≠ s(b₁, b₂) → ∀ y ∈ stripSystemNuv S N u v', ReachableIn G B x y)
     {m : U → U} (hmne : ∀ (u : U), s(u, m u) ≠ s(b₁, b₂)) {g : U → V}
-    (hstep : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachIn G B (g u) (g v))
+    (hstep : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachableIn G B (g u) (g v))
     (hJdadj : ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Adj u v ↔ J.Adj u v ∧ s(u, v) ≠ s(b₁, b₂)) :
     ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Reachable u v := by
   have step : ∀ x y : U, x ≠ b₁ → y ≠ b₁ →
@@ -313,16 +235,16 @@ private theorem exists_reachIn_of_mem {V U : Type*} [Finite V] {G : SimpleGraph 
     (hthird : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∃ w, J.Adj u w ∧ w ≠ v ∧ s(u,
       w) ≠ s(b₁, b₂))
     (hends : ∀ (u v v' : U), J.Adj u v → J.Adj u v' → s(u, v) ≠ s(b₁, b₂) → s(u, v') ≠ s(b₁, b₂) →
-      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachIn G B x x')
+      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachableIn G B x x')
     (hstripReach : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∀ x ∈ S u v, ∀ (v' : U),
-      J.Adj u v' → s(u, v') ≠ s(b₁, b₂) → ∀ y ∈ stripSystemNuv S N u v', ReachIn G B x y)
+      J.Adj u v' → s(u, v') ≠ s(b₁, b₂) → ∀ y ∈ stripSystemNuv S N u v', ReachableIn G B x y)
     {m : U → U} (hm : ∀ (u : U), J.Adj u (m u)) (hmne : ∀ (u : U), s(u, m u) ≠ s(b₁, b₂))
     {g : U → V} (hg : ∀ (u : U), g u ∈ stripSystemNuv S N u (m u))
-    (hstep : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachIn G B (g u) (g v))
+    (hstep : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachableIn G B (g u) (g v))
     (hJdadj : ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Adj u v ↔ J.Adj u v ∧ s(u, v) ≠ s(b₁, b₂))
     (hJdreach : ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Reachable u v)
     (hmemB' : ∀ x ∈ B, x ∈ stripSystemVertices J S ∧ x ∉ S b₁ b₂ ∨ x ∈ Z) :
-    ∀ x ∈ B, ∃ u, ReachIn G B x (g u) := by
+    ∀ x ∈ B, ∃ u, ReachableIn G B x (g u) := by
   intro x hx
   rcases hmemB' x hx with ⟨hxW, hxS⟩ | hxZ
   · obtain ⟨u, v, huv, hxuv⟩ := mem_stripSystemVertices_iff.mp hxW
@@ -358,10 +280,10 @@ private theorem exists_reachIn_of_mem {V U : Type*} [Finite V] {G : SimpleGraph 
     obtain ⟨hzW, f, hfF, hzf⟩ := id hz
     have hzSuv : z ∈ S u v := hattsub hz
     have hzB : z ∈ B := hstripB u v huv hne hzSuv
-    refine ⟨u, reachIn_trans ?_
+    refine ⟨u, ReachableIn.trans ?_
       (hstripReach u v huv hne z hzSuv (m u) (hm u) (hmne u) (g u) (hg u))⟩
-    exact reachIn_trans (reachIn_of_connected hFB hF.2.1 hxF hfF)
-      (reachIn_of_adj (hFB hfF) hzB hzf.symm)
+    exact ReachableIn.trans (reachIn_of_connected hFB hF.2.1 hxF hfF)
+      (ReachableIn.of_adj (hFB hfF) hzB hzf.symm)
 
 /-- For every edge `cd` with `S c d = S b₁ b₂`, the end set `N c` has two vertices outside
 `S b₁ b₂`. -/
@@ -374,7 +296,7 @@ private theorem exists_two_end_vertices_outside_strip {V U : Type*} [Finite U]
   have h3 : 3 ≤ (J.neighborSet c).ncard :=
     three_le_degree_of_three_connected J hJ c
   obtain ⟨w, hw, hwd⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet c) (by omega) d
-  obtain ⟨w', hw', hw'd, hw'w⟩ := exists_mem_ne_two h3 d w
+  obtain ⟨w', hw', hw'd, hw'w⟩ := exists_mem_ne_pair h3 d w
   have hadjw : J.Adj c w := hw
   have hadjw' : J.Adj c w' := hw'
   obtain ⟨x, hx⟩ := stripSystemNuv_nonempty hS hadjw
@@ -418,11 +340,11 @@ private theorem adj_iff_of_mem_of_mem {V U : Type*} [Finite V] {G : SimpleGraph 
     (hthird : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∃ w, J.Adj u w ∧ w ≠ v ∧ s(u,
       w) ≠ s(b₁, b₂))
     (hends : ∀ (u v v' : U), J.Adj u v → J.Adj u v' → s(u, v) ≠ s(b₁, b₂) → s(u, v') ≠ s(b₁, b₂) →
-      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachIn G B x x')
+      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachableIn G B x x')
     (hstripReach : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∀ x ∈ S u v, ∀ (v' : U),
-      J.Adj u v' → s(u, v') ≠ s(b₁, b₂) → ∀ y ∈ stripSystemNuv S N u v', ReachIn G B x y)
+      J.Adj u v' → s(u, v') ≠ s(b₁, b₂) → ∀ y ∈ stripSystemNuv S N u v', ReachableIn G B x y)
     {m : U → U} (hmne : ∀ (u : U), s(u, m u) ≠ s(b₁, b₂)) {g : U → V}
-    (hstep : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachIn G B (g u) (g v))
+    (hstep : ∀ (u v : U), J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachableIn G B (g u) (g v))
     (hJdadj : ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Adj u v ↔ J.Adj u v ∧ s(u, v) ≠ s(b₁, b₂))
     (hJdreach : ∀ (u v : U), (J.deleteEdges {s(b₁, b₂)}).Reachable u v)
     (hmemB' : ∀ x ∈ B, x ∈ stripSystemVertices J S ∧ x ∉ S b₁ b₂ ∨ x ∈ Z)
@@ -559,33 +481,6 @@ private theorem component_meets_both_sides {V U : Type*} {G : SimpleGraph V}
   have hsC : s ∈ C := by rw [← hCR]; exact Set.mem_union_right _ hsR
   have htC : t ∈ C := by rw [← hCR]; exact Set.mem_union_right _ htR
   exact ⟨⟨s, hsC, by rw [hA₁]; exact ⟨hsN, hsS⟩⟩, ⟨t, htC, by rw [hA₂]; exact ⟨htN, htS⟩⟩⟩
-
-/-- Some edge `cd` of `J` has no end in `{b₁, b₂}`. -/
-private theorem exists_edge_avoiding_ends {U : Type*} [Finite U] {J : SimpleGraph U}
-    (hJ : IsKConnected J 3) {b₁ b₂ : U} :
-    ∃ (c : U) (d : U), J.Adj c d ∧ c ≠ b₁ ∧ c ≠ b₂ ∧ d ≠ b₁ ∧ d ≠ b₂ := by
-  have := Fintype.ofFinite U
-  have hcard2 : ({b₁, b₂} : Set U).ncard ≤ 2 := by
-    have h := Set.ncard_insert_le b₁ ({b₂} : Set U)
-    rw [Set.ncard_singleton] at h; omega
-  have hcc := hJ.connected_induce_compl ({b₁, b₂} : Set U) (by omega)
-  have hcompl : 1 < ((({b₁, b₂} : Set U)ᶜ)).ncard := by
-    have h1 := Set.ncard_add_ncard_compl ({b₁, b₂} : Set U)
-    rw [Nat.card_eq_fintype_card] at h1
-    have h4 : 3 < Fintype.card U := hJ.lt_card.trans_eq Nat.card_eq_fintype_card
-    omega
-  obtain ⟨a, ha⟩ : ((({b₁, b₂} : Set U)ᶜ)).Nonempty := by
-    rw [← Set.ncard_pos (Set.toFinite _)]; omega
-  obtain ⟨b, hb, hba⟩ := Set.exists_ne_of_one_lt_ncard hcompl a
-  have hne : (⟨a, ha⟩ : ↥((({b₁, b₂} : Set U)ᶜ))) ≠ ⟨b, hb⟩ := fun hcon =>
-    hba (congrArg Subtype.val hcon).symm
-  obtain ⟨c, hcadj⟩ := exists_adj_of_reachable
-    (hcc.preconnected ⟨a, ha⟩ ⟨b, hb⟩) hne
-  refine ⟨a, (c : U), hcadj, ?_, ?_, ?_, ?_⟩
-  · intro h; exact ha (by simp [h])
-  · intro h; exact ha (by simp [h])
-  · intro h; exact c.property (by simp [h])
-  · intro h; exact c.property (by simp [h])
 
 /-- Some vertex of `B` lies in neither `B₁` nor `B₂`. -/
 private theorem exists_mem_diff_sides {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
@@ -747,44 +642,44 @@ private theorem reachIn_B_off_selected_edge {V U : Type*} [Finite U]
       (∀ u : U, J.Adj u (m u)) ∧ (∀ u : U, s(u, m u) ≠ s(b₁, b₂)) ∧
       (∀ u : U, g u ∈ stripSystemNuv S N u (m u)) ∧
       (∀ u v v' : U, J.Adj u v → J.Adj u v' → s(u, v) ≠ s(b₁, b₂) → s(u, v') ≠ s(b₁, b₂) →
-        ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachIn G B x x') ∧
+        ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachableIn G B x x') ∧
       (∀ u v : U, J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∀ x ∈ S u v,
         ∀ v' : U, J.Adj u v' → s(u, v') ≠ s(b₁, b₂) →
-        ∀ y ∈ stripSystemNuv S N u v', ReachIn G B x y) ∧
-      (∀ u v : U, J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachIn G B (g u) (g v)) ∧
+        ∀ y ∈ stripSystemNuv S N u v', ReachableIn G B x y) ∧
+      (∀ u v : U, J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachableIn G B (g u) (g v)) ∧
       (∀ u v : U, (J.deleteEdges {s(b₁, b₂)}).Adj u v ↔ J.Adj u v ∧ s(u, v) ≠ s(b₁, b₂)) ∧
       (∀ u v : U, (J.deleteEdges {s(b₁, b₂)}).Reachable u v) ∧
-      (∀ u v : U, ReachIn G B (g u) (g v)) := by
+      (∀ u v : U, ReachableIn G B (g u) (g v)) := by
   classical
   have hends : ∀ u v v' : U, J.Adj u v → J.Adj u v' →
       s(u, v) ≠ s(b₁, b₂) → s(u, v') ≠ s(b₁, b₂) →
-      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachIn G B x x' := by
+      ∀ x ∈ stripSystemNuv S N u v, ∀ x' ∈ stripSystemNuv S N u v', ReachableIn G B x x' := by
     intro u v v' huv huv' hne hne' x hx x' hx'
     by_cases hvv' : v = v'
     · subst hvv'
       obtain ⟨w, huw, hwv, hnew⟩ := hthird u v huv hne
       obtain ⟨y, hy⟩ := stripSystemNuv_nonempty hS huw
       have hyB : y ∈ B := hstripB u w huw hnew hy.2
-      exact reachIn_trans
-        (reachIn_of_adj (hstripB u v huv hne hx.2) hyB
+      exact ReachableIn.trans
+        (ReachableIn.of_adj (hstripB u v huv hne hx.2) hyB
           (stripSystemNuv_complete hS huv huw hwv.symm hx hy))
-        (reachIn_of_adj hyB (hstripB u v huv hne hx'.2)
+        (ReachableIn.of_adj hyB (hstripB u v huv hne hx'.2)
           (stripSystemNuv_complete hS huv huw hwv.symm hx' hy).symm)
-    · exact reachIn_of_adj (hstripB u v huv hne hx.2) (hstripB u v' huv' hne' hx'.2)
+    · exact ReachableIn.of_adj (hstripB u v huv hne hx.2) (hstripB u v' huv' hne' hx'.2)
         (stripSystemNuv_complete hS huv huv' hvv' hx hx')
   have hstripReach : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ∀ x ∈ S u v,
       ∀ v' : U, J.Adj u v' → s(u, v') ≠ s(b₁, b₂) →
-      ∀ y ∈ stripSystemNuv S N u v', ReachIn G B x y := by
+      ∀ y ∈ stripSystemNuv S N u v', ReachableIn G B x y := by
     intro u v huv hne x hx v' huv' hne' y hy
     obtain ⟨R, hR, hxR⟩ := IsJStripSystem.exists_rung hS _ _ huv _ hx
     obtain ⟨s, hsR, hsS, hsN, -⟩ := exists_rung_head hR
     have hRB : {z : V | z ∈ R} ⊆ B := fun z hz => hstripB u v huv hne (rung_subset_strip hR z hz)
-    exact reachIn_trans (reachIn_of_connected hRB (hrungconn u v R hR) hxR hsR)
+    exact ReachableIn.trans (reachIn_of_connected hRB (hrungconn u v R hR) hxR hsR)
       (hends u v v' huv huv' hne hne' s ⟨hsN, hsS⟩ y hy)
   choose m hm hmne using hedge
   choose g hg using fun u => stripSystemNuv_nonempty hS (hm u)
   have hgB : ∀ u : U, g u ∈ B := fun u => hstripB u (m u) (hm u) (hmne u) (hg u).2
-  have hstep : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachIn G B (g u) (g v) := by
+  have hstep : ∀ u v : U, J.Adj u v → s(u, v) ≠ s(b₁, b₂) → ReachableIn G B (g u) (g v) := by
     intro u v huv hne
     obtain ⟨R, hR⟩ := exists_uvRung hS huv
     obtain ⟨s, hsR, hsS, hsN, -⟩ := exists_rung_head hR
@@ -795,19 +690,19 @@ private theorem reachIn_B_off_selected_edge {V U : Type*} [Finite U]
     have hh2 := reachIn_of_connected hRB (hrungconn u v R hR) hsR htR
     have htS' : t ∈ S v u := by rw [← IsJStripSystem.symm hS _ _ huv]; exact htS
     have hh3 := hends v u (m v) huv.symm (hm v) hne' (hmne v) t ⟨htN, htS'⟩ (g v) (hg v)
-    exact reachIn_trans hh1 (reachIn_trans hh2 hh3)
+    exact ReachableIn.trans hh1 (ReachableIn.trans hh2 hh3)
   have hJdadj : ∀ u v : U, (J.deleteEdges {s(b₁, b₂)}).Adj u v ↔
       (J.Adj u v ∧ s(u, v) ≠ s(b₁, b₂)) := fun u v => by simp [SimpleGraph.deleteEdges_adj]
   have hJdreach : ∀ u v : U, (J.deleteEdges {s(b₁, b₂)}).Reachable u v :=
     reachable_deleteEdges hJ hb₁b₂ hselected hA hA₁ hA₂ hB₁ hb₁b₂.symm hSsymm hmemA hstripB hthird
       hends hstripReach hmne hstep hJdadj
-  have hallg : ∀ u v : U, ReachIn G B (g u) (g v) := by
+  have hallg : ∀ u v : U, ReachableIn G B (g u) (g v) := by
     intro u v
     obtain ⟨w⟩ := hJdreach u v
     induction w with
-    | nil => exact reachIn_refl (hgB _)
+    | nil => exact ReachableIn.refl (hgB _)
     | cons hadj p ih =>
-      exact reachIn_trans (hstep _ _ ((hJdadj _ _).mp hadj).1 ((hJdadj _ _).mp hadj).2) ih
+      exact ReachableIn.trans (hstep _ _ ((hJdadj _ _).mp hadj).1 ((hJdadj _ _).mp hadj).2) ih
   exact ⟨m, g, hm, hmne, hg, hends, hstripReach, hstep, hJdadj, hJdreach, hallg⟩
 
 /-- Basic nonemptiness, inclusion, and cardinality bounds for the end sets `A₁, A₂, B₁, B₂` of the
@@ -949,12 +844,12 @@ private theorem core {V U : Type*} [Finite V] [Finite U]
     by_cases hxW : x ∈ stripSystemVertices J S
     · exact Or.inl ⟨hxW, fun hc => (hmemB x).mp hx ((hmemA x).mpr (Or.inl hc))⟩
     · right; rw [hZ]; simpa using hxW
-  have hBreach : ∀ x ∈ B, ∃ u : U, ReachIn G B x (g u) :=
+  have hBreach : ∀ x ∈ B, ∃ u : U, ReachableIn G B x (g u) :=
     exists_reachIn_of_mem hLocal hb₁b₂ hselected hA hA₁ hA₂ hB₁ hB₂ hb₂b₁ hSsymm hmemA hmemB hZW
       hstripB hthird hends hstripReach hm hmne hg hstep hJdadj hJdreach hmemB'
   have hBconn : ConnectedSet G B := connectedSet_of_reachIn fun x hx y hy => by
     obtain ⟨u, hu⟩ := hBreach x hx; obtain ⟨v, hv⟩ := hBreach y hy
-    exact reachIn_trans hu (reachIn_trans (hallg u v) (reachIn_symm hv))
+    exact ReachableIn.trans hu (ReachableIn.trans (hallg u v) (ReachableIn.symm hv))
   have htwo : ∀ c d : U, J.Adj c d → S c d = S b₁ b₂ →
       ∃ x y : V, x ∈ N c ∧ x ∉ S b₁ b₂ ∧ y ∈ N c ∧ y ∉ S b₁ b₂ ∧ x ≠ y :=
     exists_two_end_vertices_outside_strip hJ hS
@@ -969,7 +864,7 @@ private theorem core {V U : Type*} [Finite V] [Finite U]
       hstripB hthird hends hstripReach hmne hstep hJdadj hJdreach hmemB' hmemB₁ hmemB₂ htwo hx₁N
       hx₁S hy₁N hy₁S hx₂N hx₂S hy₂N hy₂S
   have hAcomp := component_meets_both_sides hS hb₁b₂ hA₁ hA₂ hmemA hrungconn hAne
-  have hBdiff := exists_mem_diff_sides hS hstripB hmemB₁ hmemB₂ (exists_edge_avoiding_ends hJ)
+  have hBdiff := exists_mem_diff_sides hS hstripB hmemB₁ hmemB₂ (exists_edge_avoiding_edge hJ)
   have hAcard : 2 ≤ A.ncard := two_le_ncard_A hselected hmemA hZW
   have hpathcond := not_isPathFrom_of_singletons hS hb₁b₂ hselected hA₁ hA₂ hmemA hZW hrungconn
   refine ⟨?_, ?_, hA₁ne, hA₁A, hA₂ne, hA₂A, hB₁ne, hB₁B, hB₁card, hB₂ne, hB₂B, hB₂card,

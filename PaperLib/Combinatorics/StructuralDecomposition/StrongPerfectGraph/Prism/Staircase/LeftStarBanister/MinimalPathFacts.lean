@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.LeftStarBanister.MinimalPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -82,83 +83,6 @@ theorem mem_far_side_of_mem_rung {G : SimpleGraph V} {A C B : Set V}
   · exact (hwa (h.eq_left w hw hwA)).elim
   · exact Or.inl hwB
   · exact Or.inr hwC
-
-/-- The only edges between a banister `a₀-R₀-b₀` and a rung `a-R-b` are `a₀a` and `b₀b`. -/
-theorem banister_rung_adj_iff {G : SimpleGraph V} {A C B : Set V}
-    {a₀ b₀ a b : V} {R₀ R : List V} (hban : IsBanister G A C B a₀ R₀ b₀)
-    (hr : IsRungOfStrip G A C B a R b) :
-    ∀ u ∈ R₀, ∀ w ∈ R,
-      (G.Adj u w ↔ (u = a₀ ∧ w = a) ∨ (u = b₀ ∧ w = b)) := by
-  obtain ⟨hR₀path, hR₀avoid, hLS, hRS, hR₀int⟩ := hban
-  intro u hu w hw
-  constructor
-  · intro hadj
-    have hwS := IsRungOfStrip.mem_strip hr w hw
-    by_cases hua : u = a₀
-    · subst u
-      refine Or.inl ⟨rfl, ?_⟩
-      rcases hwS with (hwA | hwB) | hwC
-      · exact hr.eq_left w hw hwA
-      · exact absurd hadj (hLS.anticomplete w (Or.inl hwB))
-      · exact absurd hadj (hLS.anticomplete w (Or.inr hwC))
-    by_cases hub : u = b₀
-    · subst u
-      refine Or.inr ⟨rfl, ?_⟩
-      rcases hwS with (hwA | hwB) | hwC
-      · exact absurd hadj (hRS.anticomplete w (Or.inl hwA))
-      · exact hr.eq_right w hw hwB
-      · exact absurd hadj (hRS.anticomplete w (Or.inr hwC))
-    · exact absurd hadj (hR₀int
-        ((mem_interior_iff_of_pathFrom hR₀path).mpr
-          ⟨hu, hua, hub⟩) hwS)
-  · intro h
-    rcases h with h | h
-    · exact h.1 ▸ h.2 ▸ hLS.complete _ hr.left_mem
-    · exact h.1 ▸ h.2 ▸ hRS.complete _ hr.right_mem
-
-/-- The last neighbour of `v` on a nonempty finite stretch of a path. -/
-theorem exists_max_adj_on_list {G : SimpleGraph V} (v : V) (p : List V)
-    (k₀ : ℕ) (hk₀ : k₀ < p.length) (hadj₀ : G.Adj v (p[k₀]'hk₀)) :
-    ∃ (k : ℕ) (hk : k < p.length), G.Adj v (p[k]'hk) ∧
-      ∀ (j : ℕ) (hj : j < p.length), k < j → ¬ G.Adj v (p[j]'hj) := by
-  classical
-  let I : Finset ℕ := (Finset.range p.length).filter
-    (fun k => ∃ hk : k < p.length, G.Adj v (p[k]'hk))
-  have hk₀I : k₀ ∈ I := by
-    simp only [I, Finset.mem_filter, Finset.mem_range]
-    exact ⟨hk₀, hk₀, hadj₀⟩
-  have hI : I.Nonempty := ⟨k₀, hk₀I⟩
-  have hkI := Finset.max'_mem I hI
-  simp only [I, Finset.mem_filter, Finset.mem_range] at hkI
-  obtain ⟨hk, hk', hadj⟩ := hkI
-  refine ⟨I.max' hI, hk, hadj, ?_⟩
-  intro j hj hkj hjadj
-  have hjI : j ∈ I := by
-    simp only [I, Finset.mem_filter, Finset.mem_range]
-    exact ⟨hj, hj, hjadj⟩
-  exact (not_lt_of_ge (Finset.le_max' I j hjI)) hkj
-
-/-- The first neighbour of `v` on a finite path list. -/
-theorem exists_min_adj_on_list {G : SimpleGraph V} (v : V) (p : List V)
-    (k₀ : ℕ) (hk₀ : k₀ < p.length) (hadj₀ : G.Adj v (p[k₀]'hk₀)) :
-    ∃ (k : ℕ) (hk : k < p.length), G.Adj v (p[k]'hk) ∧
-      ∀ (j : ℕ) (hj : j < p.length), j < k → ¬ G.Adj v (p[j]'hj) := by
-  classical
-  let I : Finset ℕ := (Finset.range p.length).filter
-    (fun k => ∃ hk : k < p.length, G.Adj v (p[k]'hk))
-  have hk₀I : k₀ ∈ I := by
-    simp only [I, Finset.mem_filter, Finset.mem_range]
-    exact ⟨hk₀, hk₀, hadj₀⟩
-  have hI : I.Nonempty := ⟨k₀, hk₀I⟩
-  have hkI := Finset.min'_mem I hI
-  simp only [I, Finset.mem_filter, Finset.mem_range] at hkI
-  obtain ⟨hk, hk', hadj⟩ := hkI
-  refine ⟨I.min' hI, hk, hadj, ?_⟩
-  intro j hj hjk hjadj
-  have hjI : j ∈ I := by
-    simp only [I, Finset.mem_filter, Finset.mem_range]
-    exact ⟨hj, hj, hjadj⟩
-  exact (not_lt_of_ge (Finset.min'_le I j hjI)) hjk
 
 /-- Extracts the pair `(σ 0, σ 1)` as either `(0, 1)` or `(1, 0)` when neither maps to `2`. -/
 private theorem equiv_fin3_pair_of_ne_two (σ : Equiv.Perm (Fin 3)) (h0 : σ 0 ≠ 2) (h1 : σ 1 ≠ 2) :

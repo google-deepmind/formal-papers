@@ -10,9 +10,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -25,6 +26,7 @@ new track has one edge for each vertex of `f`. The result is an `IsBranchExtensi
 
 ## Main results
 
+* `exists_appearance_add_path_branch`: a path becomes a new branch of an appearance
 * `exists_thetaBranchExtension`: gluing a path onto the prism adds a branch to its host graph
 * `exists_thetaBranchExtension_labelled_iso`: the same with an explicit labelling of the new edges
 
@@ -89,129 +91,6 @@ private theorem thetaBranchPath_cover (m ℓ : ℕ) (z z' : Fin m) (v : Fin m �
       right
       rw [thetaBranchPath_interior]
       exact List.mem_ofFn.mpr ⟨i, rfl⟩
-
-/-- The `i`-th consecutive edge along a vertex list `q`. -/
-private def thetaEdgeAt {W : Type*} (q : List W) (i : Fin (q.length - 1)) : Sym2 W :=
-  s(q[i.val]'(by have := i.isLt; omega), q[i.val + 1]'(by have := i.isLt; omega))
-
-/-- Consecutive edges of a duplicate-free list are pairwise distinct. -/
-private theorem thetaEdgeAt_injective {W : Type*} (q : List W) (hnd : q.Nodup) :
-    Function.Injective (thetaEdgeAt q) := by
-  intro i j hij
-  dsimp only [thetaEdgeAt] at hij
-  rcases Sym2.eq_iff.mp hij with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Fin.val_injective (hnd.getElem_inj_iff.mp h1)
-  · have e1 := hnd.getElem_inj_iff.mp h1
-    have e2 := hnd.getElem_inj_iff.mp h2
-    exact Fin.val_injective (by omega)
-
-/-- The track edge set of `q` is the range of `thetaEdgeAt q`. -/
-private theorem thetaTrackEdges_eq_range {W : Type*} (q : List W) :
-    trackEdges q = Set.range (thetaEdgeAt q) := by
-  ext e
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    exact ⟨⟨i, by omega⟩, rfl⟩
-  · rintro ⟨i, rfl⟩
-    exact ⟨i.val, by have := i.isLt; omega, rfl⟩
-
-/-- A duplicate-free list produces no diagonal edges. -/
-private theorem thetaTrackEdges_disjoint_diag {W : Type*} (q : List W) (hnd : q.Nodup) :
-    Disjoint (trackEdges q) (@Sym2.diagSet W) := by
-  rw [Set.disjoint_left]
-  intro e he hdiag
-  obtain ⟨i, hi, rfl⟩ := he
-  rw [Sym2.mem_diagSet, Sym2.mk_isDiag_iff] at hdiag
-  exact (by omega : i ≠ i + 1) (hnd.getElem_inj_iff.mp hdiag)
-
-/-- Mapping a list commutes with taking its track edges. -/
-private theorem thetaTrackEdges_map {A B : Type*} (g : A → B) (q : List A) :
-    trackEdges (q.map g) = Sym2.map g '' trackEdges q := by
-  ext e
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    have hi' : i + 1 < q.length := by simpa only [List.length_map] using hi
-    refine ⟨s(q[i]'(Nat.lt_of_succ_lt hi'), q[i + 1]'hi'), ⟨i, hi', rfl⟩, ?_⟩
-    simp only [Sym2.map_mk, List.getElem_map]
-  · rintro ⟨e, ⟨i, hi, rfl⟩, rfl⟩
-    have hi' : i + 1 < (q.map g).length := by simpa only [List.length_map] using hi
-    refine ⟨i, hi', ?_⟩
-    simp only [Sym2.map_mk, List.getElem_map]
-
-/-- Two consecutive edges along a duplicate-free track are adjacent in the line graph iff their
-indices differ by `1`. -/
-private theorem thetaLineGraph_edgeAt_adj_iff {W : Type*} (D : SimpleGraph W) (q : List W)
-    (hnd : q.Nodup) (hedge : ∀ i : Fin (q.length - 1), thetaEdgeAt q i ∈ D.edgeSet)
-    (i j : Fin (q.length - 1)) :
-    D.lineGraph.Adj ⟨thetaEdgeAt q i, hedge i⟩ ⟨thetaEdgeAt q j, hedge j⟩ ↔
-      (i.val + 1 = j.val ∨ j.val + 1 = i.val) := by
-  rw [SimpleGraph.lineGraph_adj_iff_exists]
-  constructor
-  · rintro ⟨hne, v, hvi, hvj⟩
-    dsimp only [thetaEdgeAt] at hvi hvj
-    rcases Sym2.mem_iff.mp hvi with hvi | hvi <;>
-      rcases Sym2.mem_iff.mp hvj with hvj | hvj
-    · have hidx := hnd.getElem_inj_iff.mp (hvi.symm.trans hvj)
-      have hij : i = j := Fin.val_injective hidx
-      subst j
-      exact (hne rfl).elim
-    · right
-      exact hnd.getElem_inj_iff.mp (hvj.symm.trans hvi)
-    · left
-      exact hnd.getElem_inj_iff.mp (hvi.symm.trans hvj)
-    · have hidx := hnd.getElem_inj_iff.mp (hvi.symm.trans hvj)
-      have hijv : i.val = j.val := by omega
-      have hij : i = j := Fin.val_injective hijv
-      subst j
-      exact (hne rfl).elim
-  · intro hij
-    have hne : (⟨thetaEdgeAt q i, hedge i⟩ : D.edgeSet) ≠
-        ⟨thetaEdgeAt q j, hedge j⟩ := by
-      intro h
-      have hv : thetaEdgeAt q i = thetaEdgeAt q j := congrArg Subtype.val h
-      have heq := thetaEdgeAt_injective q hnd hv
-      have : i.val = j.val := congrArg Fin.val heq
-      omega
-    rcases hij with hij | hij
-    · refine ⟨hne, q[i.val + 1]'(by have := i.isLt; omega), Sym2.mem_mk_right _ _, ?_⟩
-      dsimp only [thetaEdgeAt]
-      apply Sym2.mem_iff.mpr
-      left
-      exact hnd.getElem_inj_iff.mpr hij
-    · refine ⟨hne, q[j.val + 1]'(by have := j.isLt; omega), ?_, Sym2.mem_mk_right _ _⟩
-      dsimp only [thetaEdgeAt]
-      apply Sym2.mem_iff.mpr
-      left
-      exact hnd.getElem_inj_iff.mpr hij
-
-/-- An injective map of edges preserves and reflects adjacency in the line graph. -/
-private theorem thetaLineGraph_map_adj_iff {A W : Type*} (Theta : SimpleGraph A)
-    (D : SimpleGraph W) (r : A → W) (hr : Function.Injective r)
-    (hedge : ∀ e : Theta.edgeSet, Sym2.map r (e : Sym2 A) ∈ D.edgeSet)
-    (e f : Theta.edgeSet) :
-    D.lineGraph.Adj ⟨Sym2.map r (e : Sym2 A), hedge e⟩
-        ⟨Sym2.map r (f : Sym2 A), hedge f⟩ ↔
-      Theta.lineGraph.Adj e f := by
-  rw [SimpleGraph.lineGraph_adj_iff_exists, SimpleGraph.lineGraph_adj_iff_exists]
-  constructor
-  · rintro ⟨hne, v, hve, hvf⟩
-    refine ⟨?_, ?_⟩
-    · intro hef
-      apply hne
-      apply Subtype.ext
-      rw [hef]
-    · obtain ⟨a, hae, hav⟩ := Sym2.mem_map.mp hve
-      obtain ⟨b, hbf, hbv⟩ := Sym2.mem_map.mp hvf
-      have hab : a = b := hr (hav.trans hbv.symm)
-      subst b
-      exact ⟨a, hae, hbf⟩
-  · rintro ⟨hne, a, hae, haf⟩
-    refine ⟨?_, r a, Sym2.mem_map.mpr ⟨a, hae, rfl⟩,
-      Sym2.mem_map.mpr ⟨a, haf, rfl⟩⟩
-    intro hef
-    apply hne
-    apply Subtype.ext
-    exact Sym2.map.injective hr (congrArg Subtype.val hef)
 
 /-- Adjacency between a vertex of the attached path `f` and an old prism vertex `φ e`. -/
 private theorem thetaTarget_new_old_adj_iff {V : Type*}
@@ -282,7 +161,7 @@ private theorem exists_thetaBranchHost {m ℓ : ℕ} (Θ : SimpleGraph (Fin m))
     Θ.map oldEmb ⊔ SimpleGraph.fromEdgeSet (trackEdges p₀)
   have htrackEdgeSet : (SimpleGraph.fromEdgeSet (trackEdges p₀)).edgeSet = trackEdges p₀ := by
     rw [SimpleGraph.edgeSet_fromEdgeSet]
-    exact sdiff_eq_left.mpr (thetaTrackEdges_disjoint_diag p₀ hp₀nd)
+    exact sdiff_eq_left.mpr (trackEdges_disjoint_diag p₀ hp₀nd)
   have hDedges : D.edgeSet =
       Sym2.map (@Sum.inl (Fin m) (Fin (ℓ - 1))) '' Θ.edgeSet ∪ trackEdges p₀ := by
     simp only [D, SimpleGraph.edgeSet_sup, SimpleGraph.edgeSet_map, htrackEdgeSet]
@@ -340,7 +219,7 @@ private theorem exists_thetaBranchHost {m ℓ : ℕ} (Θ : SimpleGraph (Fin m))
       simp only [Set.mem_image, exists_exists_and_eq_and, Sym2.map_map, Function.comp_def, rho]
     -- Unfold `finEquiv.toEmbedding.sym2Map` to `Sym2.map finEquiv`
     rw [show (⇑finEquiv.toEmbedding.sym2Map : Sym2 _ → _) = Sym2.map finEquiv from rfl,
-      holdMap, thetaTrackEdges_map]
+      holdMap, trackEdges_map]
   · rw [List.length_map, hp₀len]
 
 /-! ### Edge labelling for a branch extension
@@ -355,7 +234,7 @@ private theorem thetaExtension_old_mem_edgeAt_iff {m m' ℓ : ℕ}
     (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p) (hplen : p.length = ℓ + 1)
     (c : Fin m) (i : Fin ℓ) :
-    ρ c ∈ thetaEdgeAt p (Fin.cast (by omega) i) ↔
+    ρ c ∈ trackEdgeAt p (Fin.cast (by omega) i) ↔
       (i.val = 0 ∧ c = z) ∨ (i.val + 1 = ℓ ∧ c = z') := by
   classical
   obtain ⟨hρ, -, ⟨⟨-, hnd, -⟩, hhead, hlast⟩, -, hnew, -, -⟩ := hext
@@ -383,7 +262,7 @@ private theorem thetaExtension_old_mem_edgeAt_iff {m m' ℓ : ℕ}
       exact heq.trans ((hnd.getElem_inj_iff.mpr (by omega)).trans hplast)
   constructor
   · intro hc
-    dsimp only [thetaEdgeAt] at hc
+    dsimp only [trackEdgeAt] at hc
     rcases Sym2.mem_iff.mp hc with hc | hc
     · rcases old_at_index i.val (by omega) hc with ⟨hi, hcz⟩ | ⟨hi, hcz'⟩
       · exact Or.inl ⟨hi, hcz⟩
@@ -392,9 +271,9 @@ private theorem thetaExtension_old_mem_edgeAt_iff {m m' ℓ : ℕ}
       · exact Or.inl ⟨by omega, hcz⟩
       · exact Or.inr ⟨by omega, hcz'⟩
   · rintro (⟨hi, rfl⟩ | ⟨hi, rfl⟩)
-    · dsimp only [thetaEdgeAt]
+    · dsimp only [trackEdgeAt]
       exact Sym2.mem_iff.mpr (Or.inl (hp0.symm.trans (hnd.getElem_inj_iff.mpr hi.symm)))
-    · dsimp only [thetaEdgeAt, Fin.val_cast]
+    · dsimp only [trackEdgeAt, Fin.val_cast]
       have hidx : i.val + 1 = p.length - 1 := by omega
       exact Sym2.mem_iff.mpr (Or.inr (hplast.symm.trans (hnd.getElem_inj_iff.mpr hidx.symm)))
 
@@ -404,15 +283,15 @@ private theorem thetaExtension_old_ne_edgeAt {m m' ℓ : ℕ}
     (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p) (hplen : p.length = ℓ + 1)
     (e : Θ.edgeSet) (i : Fin ℓ) :
-    Sym2.map ρ (e : Sym2 (Fin m)) ≠ thetaEdgeAt p (Fin.cast (by omega) i) := by
+    Sym2.map ρ (e : Sym2 (Fin m)) ≠ trackEdgeAt p (Fin.cast (by omega) i) := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with
   | _ x y =>
       intro heq
-      have hx : ρ x ∈ thetaEdgeAt p (Fin.cast (by omega) i) := by
+      have hx : ρ x ∈ trackEdgeAt p (Fin.cast (by omega) i) := by
         rw [← heq]
         exact Sym2.mem_map.mpr ⟨x, Sym2.mem_mk_left _ _, rfl⟩
-      have hy : ρ y ∈ thetaEdgeAt p (Fin.cast (by omega) i) := by
+      have hy : ρ y ∈ trackEdgeAt p (Fin.cast (by omega) i) := by
         rw [← heq]
         exact Sym2.mem_map.mpr ⟨y, Sym2.mem_mk_right _ _, rfl⟩
       have hx' := (thetaExtension_old_mem_edgeAt_iff Θ z z' H ρ p hext hplen x i).mp hx
@@ -430,17 +309,17 @@ private theorem thetaLineGraph_old_new_adj_iff_extension {m m' ℓ : ℕ}
     (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p) (hplen : p.length = ℓ + 1)
     (hold : ∀ e : Θ.edgeSet, Sym2.map ρ (e : Sym2 (Fin m)) ∈ H.edgeSet)
-    (hnew : ∀ i : Fin ℓ, thetaEdgeAt p (Fin.cast (by omega) i) ∈ H.edgeSet)
+    (hnew : ∀ i : Fin ℓ, trackEdgeAt p (Fin.cast (by omega) i) ∈ H.edgeSet)
     (e : Θ.edgeSet) (i : Fin ℓ) :
     H.lineGraph.Adj ⟨Sym2.map ρ (e : Sym2 (Fin m)), hold e⟩
-        ⟨thetaEdgeAt p (Fin.cast (by omega) i), hnew i⟩ ↔
+        ⟨trackEdgeAt p (Fin.cast (by omega) i), hnew i⟩ ↔
       (i.val = 0 ∧ z ∈ (e : Sym2 (Fin m))) ∨
         (i.val + 1 = ℓ ∧ z' ∈ (e : Sym2 (Fin m))) := by
   rw [SimpleGraph.lineGraph_adj_iff_exists]
   constructor
   · rintro ⟨-, w, hwold, hwnew⟩
     obtain ⟨c, hce, hcw⟩ := Sym2.mem_map.mp hwold
-    have hcnew : ρ c ∈ thetaEdgeAt p (Fin.cast (by omega) i) := by
+    have hcnew : ρ c ∈ trackEdgeAt p (Fin.cast (by omega) i) := by
       rwa [hcw]
     rcases (thetaExtension_old_mem_edgeAt_iff Θ z z' H ρ p hext hplen c i).mp hcnew with
       ⟨hi, rfl⟩ | ⟨hi, rfl⟩
@@ -457,15 +336,15 @@ private theorem thetaLineGraph_old_new_adj_iff_extension {m m' ℓ : ℕ}
       exact (thetaExtension_old_mem_edgeAt_iff Θ z z' H ρ p hext hplen z' i).mpr
         (Or.inr ⟨hi, rfl⟩)
 
-/-- The disjoint sum of `Θ.edgeSet` and `Fin ℓ` maps into `H.edgeSet` via `ρ` and `thetaEdgeAt`. -/
+/-- The disjoint sum of `Θ.edgeSet` and `Fin ℓ` maps into `H.edgeSet` via `ρ` and `trackEdgeAt`. -/
 private def thetaBranchEdgeEmb {m m' ℓ : ℕ}
     (Θ : SimpleGraph (Fin m)) (H : SimpleGraph (Fin m'))
     (ρ : Fin m → Fin m') (p : List (Fin m')) (hpedge : p.length - 1 = ℓ)
     (hold : ∀ e : Θ.edgeSet, Sym2.map ρ (e : Sym2 (Fin m)) ∈ H.edgeSet)
-    (hnew : ∀ i : Fin ℓ, thetaEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet) :
+    (hnew : ∀ i : Fin ℓ, trackEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet) :
     Θ.edgeSet ⊕ Fin ℓ → H.edgeSet
   | Sum.inl e => ⟨Sym2.map ρ (e : Sym2 (Fin m)), hold e⟩
-  | Sum.inr i => ⟨thetaEdgeAt p (Fin.cast hpedge.symm i), hnew i⟩
+  | Sum.inr i => ⟨trackEdgeAt p (Fin.cast hpedge.symm i), hnew i⟩
 
 /-- `thetaBranchEdgeEmb` is bijective whenever `H` is a branch extension between nonadjacent
 vertices. -/
@@ -475,7 +354,7 @@ private theorem thetaBranchEdgeEmb_bijective {m m' ℓ : ℕ}
     (hext : IsBranchExtension Θ z z' H ρ p) (hplen : p.length = ℓ + 1)
     (hpedge : p.length - 1 = ℓ)
     (hold : ∀ e : Θ.edgeSet, Sym2.map ρ (e : Sym2 (Fin m)) ∈ H.edgeSet)
-    (hnew : ∀ i : Fin ℓ, thetaEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet) :
+    (hnew : ∀ i : Fin ℓ, trackEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet) :
     Function.Bijective (thetaBranchEdgeEmb Θ H ρ p hpedge hold hnew) := by
   have ⟨hρ, _, ⟨⟨_, hnd, _⟩, _, _⟩, _, _, _, hedges⟩ := hext
   constructor
@@ -494,7 +373,7 @@ private theorem thetaBranchEdgeEmb_bijective {m m' ℓ : ℕ}
         exact (thetaExtension_old_ne_edgeAt Θ z z' hznadj H ρ p hext hplen e i
           (congrArg Subtype.val hab).symm).elim
       | inr j =>
-        have hc := thetaEdgeAt_injective p hnd (congrArg Subtype.val hab)
+        have hc := trackEdgeAt_injective p hnd (congrArg Subtype.val hab)
         exact congrArg Sum.inr (Fin.ext (congrArg (fun k : Fin (p.length - 1) => k.val) hc))
   · intro e
     have he : (e : Sym2 (Fin m')) ∈ Sym2.map ρ '' Θ.edgeSet ∪ trackEdges p := by
@@ -502,7 +381,7 @@ private theorem thetaBranchEdgeEmb_bijective {m m' ℓ : ℕ}
       exact e.property
     rcases he with ⟨e₀, he₀, hval⟩ | he
     · exact ⟨Sum.inl ⟨e₀, he₀⟩, Subtype.ext hval⟩
-    · rw [thetaTrackEdges_eq_range] at he
+    · rw [trackEdges_eq_range] at he
       obtain ⟨j, hj⟩ := he
       refine ⟨Sum.inr (Fin.cast hpedge j), Subtype.ext ?_⟩
       have hji : Fin.cast hpedge.symm (Fin.cast hpedge j) = j := Fin.ext rfl
@@ -556,40 +435,34 @@ private theorem thetaBranch_adj_iff {V : Type*}
     (G : SimpleGraph V) (K : Set V) (m : ℕ) (Θ : SimpleGraph (Fin m))
     (φ : Θ.lineGraph ≃g G.induce K)
     (z z' : Fin m) (hznadj : ¬ Θ.Adj z z')
-    (f : List V) (f₁ fn u u' w w' : V)
-    (hf : IsPathFrom G f f₁ fn)
-    (hf₁u : G.Adj f₁ u) (hf₁u' : G.Adj f₁ u')
-    (hfnw : G.Adj fn w) (hfnw' : G.Adj fn w')
-    (hother : ∀ x ∈ f, ∀ k ∈ K, G.Adj x k →
-      (x = f₁ ∧ (k = u ∨ k = u')) ∨ (x = fn ∧ (k = w ∨ k = w')))
-    (hzinc : ∀ e : Θ.edgeSet,
-      z ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = u ∨ (↑(φ e) : V) = u'))
-    (hz'inc : ∀ e : Θ.edgeSet,
-      z' ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = w ∨ (↑(φ e) : V) = w'))
+    (f : List V) (hf : IsPathList G f)
+    (hattach : ∀ (i : Fin f.length) (e : Θ.edgeSet),
+      G.Adj f[i.val] (↑(φ e) : V) ↔
+        (i.val = 0 ∧ z ∈ (e : Sym2 (Fin m))) ∨
+          (i.val + 1 = f.length ∧ z' ∈ (e : Sym2 (Fin m))))
     {m' : ℕ} (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
     (hext : IsBranchExtension Θ z z' H ρ p) (hplen : p.length = f.length + 1)
     (hpedge : p.length - 1 = f.length)
     (hold : ∀ e : Θ.edgeSet, Sym2.map ρ (e : Sym2 (Fin m)) ∈ H.edgeSet)
-    (hnew : ∀ i : Fin f.length, thetaEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet)
+    (hnew : ∀ i : Fin f.length, trackEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet)
     (a b : Θ.edgeSet ⊕ Fin f.length) :
     H.lineGraph.Adj (thetaBranchEdgeEmb Θ H ρ p hpedge hold hnew a)
         (thetaBranchEdgeEmb Θ H ρ p hpedge hold hnew b) ↔
       (G.induce (K ∪ {x : V | x ∈ f})).Adj
         (thetaBranchVertexEmb φ f a) (thetaBranchVertexEmb φ f b) := by
   have ⟨hρ, _, ⟨⟨_, hpnd, _⟩, _, _⟩, _, _, _, hedges⟩ := hext
-  have ⟨⟨_, _, hfadj⟩, _, _⟩ := hf
+  have ⟨_, _, hfadj⟩ := hf
   cases a with
   | inl e =>
     cases b with
     | inl e' =>
-      exact (thetaLineGraph_map_adj_iff Θ H ρ hρ hold e e').trans φ.map_adj_iff.symm
+      exact (lineGraph_map_adj_iff Θ H ρ hρ hold e e').trans φ.map_adj_iff.symm
     | inr i =>
       dsimp only [thetaBranchEdgeEmb, thetaBranchVertexEmb]
       rw [SimpleGraph.induce_adj, G.adj_comm]
       exact (thetaLineGraph_old_new_adj_iff_extension Θ z z' hznadj H ρ p hext hplen
         hold hnew e i).trans
-        (thetaTarget_new_old_adj_iff G K m Θ φ z z' f f₁ fn u u' w w' hf
-          hf₁u hf₁u' hfnw hfnw' hother hzinc hz'inc e i).symm
+        (hattach i e).symm
   | inr i =>
     cases b with
     | inl e =>
@@ -597,33 +470,32 @@ private theorem thetaBranch_adj_iff {V : Type*}
       rw [H.lineGraph.adj_comm, SimpleGraph.induce_adj]
       exact (thetaLineGraph_old_new_adj_iff_extension Θ z z' hznadj H ρ p hext hplen
         hold hnew e i).trans
-        (thetaTarget_new_old_adj_iff G K m Θ φ z z' f f₁ fn u u' w w' hf
-          hf₁u hf₁u' hfnw hfnw' hother hzinc hz'inc e i).symm
+        (hattach i e).symm
     | inr j =>
-      have ht := thetaLineGraph_edgeAt_adj_iff H p hpnd
+      have ht := lineGraph_trackEdgeAt_adj_iff H p hpnd
         (fun k => by
           rw [hedges]
-          exact Or.inr ((thetaTrackEdges_eq_range p).symm ▸ ⟨k, rfl⟩))
+          exact Or.inr ((trackEdges_eq_range p).symm ▸ ⟨k, rfl⟩))
         (Fin.cast hpedge.symm i) (Fin.cast hpedge.symm j)
       exact ht.trans (hfadj i.val j.val i.isLt j.isLt).symm
 
-/-- Builds the labelled line-graph isomorphism for a given branch extension `(H, ρ, p)`. -/
-private theorem mkThetaBranchLabelledIso {V : Type*}
+/-- Let `f` be a path off `K` whose first vertex sees exactly the edges of `Θ` at `z` and whose last
+vertex sees exactly those at `z'`. Then `K` together with `f` is the line graph of every branch
+extension of `Θ` whose new track has `f.length` edges. Old edges keep their labels, and the `i`-th
+edge of the new track is sent to the `i`-th vertex of `f`. -/
+private theorem exists_labelled_iso_of_attach {V : Type*}
     (G : SimpleGraph V) (K : Set V) (m : ℕ) (Θ : SimpleGraph (Fin m))
     (φ : Θ.lineGraph ≃g G.induce K)
     (z z' : Fin m) (hznadj : ¬ Θ.Adj z z')
-    (f : List V) (f₁ fn u u' w w' : V)
-    (hf : IsPathFrom G f f₁ fn) (hfK : ∀ x ∈ f, x ∈ Kᶜ)
-    (hf₁u : G.Adj f₁ u) (hf₁u' : G.Adj f₁ u')
-    (hfnw : G.Adj fn w) (hfnw' : G.Adj fn w')
-    (hother : ∀ x ∈ f, ∀ k ∈ K, G.Adj x k →
-      (x = f₁ ∧ (k = u ∨ k = u')) ∨ (x = fn ∧ (k = w ∨ k = w')))
-    (hzinc : ∀ e : Θ.edgeSet,
-      z ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = u ∨ (↑(φ e) : V) = u'))
-    (hz'inc : ∀ e : Θ.edgeSet,
-      z' ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = w ∨ (↑(φ e) : V) = w'))
-    {m' : ℕ} (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
-    (hext : IsBranchExtension Θ z z' H ρ p) (hplen : p.length = f.length + 1) :
+    (f : List V) (hf : IsPathList G f)
+    (hfK : ∀ x ∈ f, x ∈ Kᶜ)
+    (hattach : ∀ (i : Fin f.length) (e : Θ.edgeSet),
+      G.Adj f[i.val] (↑(φ e) : V) ↔
+        (i.val = 0 ∧ z ∈ (e : Sym2 (Fin m))) ∨
+          (i.val + 1 = f.length ∧ z' ∈ (e : Sym2 (Fin m))))
+    (m' : ℕ) (H : SimpleGraph (Fin m')) (ρ : Fin m → Fin m') (p : List (Fin m'))
+    (hext : IsBranchExtension Θ z z' H ρ p)
+    (hplen : p.length = f.length + 1) :
     ∃ ψ : H.lineGraph ≃g G.induce (K ∪ {x : V | x ∈ f}),
       (∀ (e : Θ.edgeSet) (he : Sym2.map ρ (e : Sym2 (Fin m)) ∈ H.edgeSet),
         (↑(ψ ⟨Sym2.map ρ (e : Sym2 (Fin m)), he⟩) : V) = (↑(φ e) : V)) ∧
@@ -632,12 +504,12 @@ private theorem mkThetaBranchLabelledIso {V : Type*}
         (↑(ψ ⟨s(p[i]'(by omega), p[i + 1]'hip), he⟩) : V) = f[i]'hif) := by
   classical
   have ⟨_, _, _, _, _, _, hedges⟩ := hext
-  have ⟨⟨_, hfnd, _⟩, _, _⟩ := hf
+  have hfnd := hf.nodup
   have hpedge : p.length - 1 = f.length := by omega
   have hold : ∀ e : Θ.edgeSet, Sym2.map ρ (e : Sym2 (Fin m)) ∈ H.edgeSet := fun e =>
     hedges.symm ▸ Or.inl ⟨e, e.property, rfl⟩
-  have hnew : ∀ i : Fin f.length, thetaEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet := fun i =>
-    hedges.symm ▸ Or.inr ((thetaTrackEdges_eq_range p).symm ▸ ⟨Fin.cast hpedge.symm i, rfl⟩)
+  have hnew : ∀ i : Fin f.length, trackEdgeAt p (Fin.cast hpedge.symm i) ∈ H.edgeSet := fun i =>
+    hedges.symm ▸ Or.inr ((trackEdges_eq_range p).symm ▸ ⟨Fin.cast hpedge.symm i, rfl⟩)
   let edgeEquiv : (Θ.edgeSet ⊕ Fin f.length) ≃ H.edgeSet :=
     Equiv.ofBijective _ (thetaBranchEdgeEmb_bijective Θ z z' hznadj H ρ p hext hplen hpedge
       hold hnew)
@@ -647,9 +519,8 @@ private theorem mkThetaBranchLabelledIso {V : Type*}
     { toEquiv := edgeEquiv.symm.trans vertexEquiv
       map_rel_iff' := by
         intro e e'
-        have hr := (thetaBranch_adj_iff G K m Θ φ z z' hznadj f f₁ fn u u' w w' hf
-          hf₁u hf₁u' hfnw hfnw' hother hzinc hz'inc H ρ p hext hplen hpedge hold hnew
-          (edgeEquiv.symm e) (edgeEquiv.symm e')).symm
+        have hr := (thetaBranch_adj_iff G K m Θ φ z z' hznadj f hf hattach H ρ p hext hplen hpedge
+          hold hnew (edgeEquiv.symm e) (edgeEquiv.symm e')).symm
         have he : thetaBranchEdgeEmb Θ H ρ p hpedge hold hnew (edgeEquiv.symm e) = e :=
           edgeEquiv.apply_symm_apply e
         have he' : thetaBranchEdgeEmb Θ H ρ p hpedge hold hnew (edgeEquiv.symm e') = e' :=
@@ -669,37 +540,6 @@ private theorem mkThetaBranchLabelledIso {V : Type*}
     dsimp only [ψ, RelIso.coe_fn_mk, Equiv.trans_apply]
     rw [hedge, edgeEquiv.symm_apply_apply]
     rfl
-
-/-- Let `φ` present the prism vertices `K` as the line graph of `Θ`, and let `z, z'` be distinct
-nonadjacent vertices of `Θ` whose edges are sent to `{u, u'}` and `{w, w'}`. Let `f` be a path off
-`K` whose first vertex sees `u, u'`, whose last vertex sees `w, w'`, with no other edges to `K`.
-Then `K` together with `f` is the line graph of a branch extension of `Θ` whose new track has
-`f.length` edges. -/
-theorem exists_thetaBranchExtension {V : Type*}
-    (G : SimpleGraph V) (K : Set V) (m : ℕ) (Θ : SimpleGraph (Fin m))
-    (φ : Θ.lineGraph ≃g G.induce K)
-    (z z' : Fin m) (hzz' : z ≠ z') (hznadj : ¬ Θ.Adj z z')
-    (f : List V) (f₁ fn u u' w w' : V)
-    (hf : IsPathFrom G f f₁ fn)
-    (hfK : ∀ x ∈ f, x ∈ Kᶜ)
-    (hf₁u : G.Adj f₁ u) (hf₁u' : G.Adj f₁ u')
-    (hfnw : G.Adj fn w) (hfnw' : G.Adj fn w')
-    (hother : ∀ x ∈ f, ∀ k ∈ K, G.Adj x k →
-      (x = f₁ ∧ (k = u ∨ k = u')) ∨ (x = fn ∧ (k = w ∨ k = w')))
-    (hzinc : ∀ e : Θ.edgeSet,
-      z ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = u ∨ (↑(φ e) : V) = u'))
-    (hz'inc : ∀ e : Θ.edgeSet,
-      z' ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = w ∨ (↑(φ e) : V) = w')) :
-    ∃ (H : SimpleGraph (Fin (m + (f.length - 1))))
-      (ρ : Fin m → Fin (m + (f.length - 1)))
-      (p : List (Fin (m + (f.length - 1))))
-      (_ψ : H.lineGraph ≃g G.induce (K ∪ {x : V | x ∈ f})),
-      IsBranchExtension Θ z z' H ρ p ∧ p.length = f.length + 1 := by
-  have hflen : 0 < f.length := List.length_pos_of_ne_nil hf.1.1
-  obtain ⟨H, ρ, p, hext, hplen⟩ := exists_thetaBranchHost Θ z z' hzz' hflen
-  obtain ⟨ψ, -, -⟩ := mkThetaBranchLabelledIso G K m Θ φ z z' hznadj f f₁ fn u u' w w' hf hfK
-    hf₁u hf₁u' hfnw hfnw' hother hzinc hz'inc H ρ p hext hplen
-  exact ⟨H, ρ, p, ψ, hext, hplen⟩
 
 /-- The isomorphism in `exists_thetaBranchExtension` can be chosen so that old edges keep their
 labels and the `i`-th edge of the new track is sent to the `i`-th vertex of `f`. -/
@@ -727,7 +567,61 @@ theorem exists_thetaBranchExtension_labelled_iso {V : Type*}
       (∀ (i : ℕ) (hip : i + 1 < p.length) (hif : i < f.length)
           (he : s(p[i]'(by omega), p[i + 1]'hip) ∈ H.edgeSet),
         (↑(ψ ⟨s(p[i]'(by omega), p[i + 1]'hip), he⟩) : V) = f[i]'hif) :=
-  mkThetaBranchLabelledIso G K m Θ φ z z' hznadj f f₁ fn u u' w w' hf hfK
-    hf₁u hf₁u' hfnw hfnw' hother hzinc hz'inc H ρ p hext hplen
+  exists_labelled_iso_of_attach G K m Θ φ z z' hznadj f hf.isPathList hfK
+    (fun i e => thetaTarget_new_old_adj_iff G K m Θ φ z z' f f₁ fn u u' w w' hf hf₁u hf₁u' hfnw
+      hfnw' hother hzinc hz'inc e i) m' H ρ p hext hplen
+
+/-- Let `L(Θ)` appear in `G` on `K`, and let `f` be a path outside `K` whose first vertex sees
+exactly the edges at `z` and whose last vertex sees exactly the edges at `z'`. Then `L(H)` appears
+on `K` together with `f`, where `H` is `Θ` with a new track between `z` and `z'`. -/
+theorem exists_appearance_add_path_branch {V : Type*}
+    (G : SimpleGraph V) (K : Set V) (m : ℕ) (Θ : SimpleGraph (Fin m))
+    (φ : Θ.lineGraph ≃g G.induce K)
+    (z z' : Fin m) (hzz' : z ≠ z') (hznadj : ¬ Θ.Adj z z')
+    (f : List V) (hf : IsPathList G f)
+    (hfK : ∀ x ∈ f, x ∈ Kᶜ)
+    (hattach : ∀ (i : Fin f.length) (e : Θ.edgeSet),
+      G.Adj f[i.val] (↑(φ e) : V) ↔
+        (i.val = 0 ∧ z ∈ (e : Sym2 (Fin m))) ∨
+          (i.val + 1 = f.length ∧ z' ∈ (e : Sym2 (Fin m)))) :
+    ∃ (H : SimpleGraph (Fin (m + (f.length - 1))))
+      (ρ : Fin m → Fin (m + (f.length - 1)))
+      (p : List (Fin (m + (f.length - 1))))
+      (_ψ : H.lineGraph ≃g G.induce (K ∪ {x : V | x ∈ f})),
+      IsBranchExtension Θ z z' H ρ p ∧ p.length = f.length + 1 := by
+  obtain ⟨H, ρ, p, hext, hplen⟩ :=
+    exists_thetaBranchHost Θ z z' hzz' (List.length_pos_of_ne_nil hf.ne_nil)
+  obtain ⟨ψ, -, -⟩ :=
+    exists_labelled_iso_of_attach G K m Θ φ z z' hznadj f hf hfK hattach _ H ρ p hext hplen
+  exact ⟨H, ρ, p, ψ, hext, hplen⟩
+
+/-- Let `φ` present the prism vertices `K` as the line graph of `Θ`, and let `z, z'` be distinct
+nonadjacent vertices of `Θ` whose edges are sent to `{u, u'}` and `{w, w'}`. Let `f` be a path off
+`K` whose first vertex sees `u, u'`, whose last vertex sees `w, w'`, with no other edges to `K`.
+Then `K` together with `f` is the line graph of a branch extension of `Θ` whose new track has
+`f.length` edges. -/
+theorem exists_thetaBranchExtension {V : Type*}
+    (G : SimpleGraph V) (K : Set V) (m : ℕ) (Θ : SimpleGraph (Fin m))
+    (φ : Θ.lineGraph ≃g G.induce K)
+    (z z' : Fin m) (hzz' : z ≠ z') (hznadj : ¬ Θ.Adj z z')
+    (f : List V) (f₁ fn u u' w w' : V)
+    (hf : IsPathFrom G f f₁ fn)
+    (hfK : ∀ x ∈ f, x ∈ Kᶜ)
+    (hf₁u : G.Adj f₁ u) (hf₁u' : G.Adj f₁ u')
+    (hfnw : G.Adj fn w) (hfnw' : G.Adj fn w')
+    (hother : ∀ x ∈ f, ∀ k ∈ K, G.Adj x k →
+      (x = f₁ ∧ (k = u ∨ k = u')) ∨ (x = fn ∧ (k = w ∨ k = w')))
+    (hzinc : ∀ e : Θ.edgeSet,
+      z ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = u ∨ (↑(φ e) : V) = u'))
+    (hz'inc : ∀ e : Θ.edgeSet,
+      z' ∈ (e : Sym2 (Fin m)) ↔ ((↑(φ e) : V) = w ∨ (↑(φ e) : V) = w')) :
+    ∃ (H : SimpleGraph (Fin (m + (f.length - 1))))
+      (ρ : Fin m → Fin (m + (f.length - 1)))
+      (p : List (Fin (m + (f.length - 1))))
+      (_ψ : H.lineGraph ≃g G.induce (K ∪ {x : V | x ∈ f})),
+      IsBranchExtension Θ z z' H ρ p ∧ p.length = f.length + 1 :=
+  exists_appearance_add_path_branch G K m Θ φ z z' hzz' hznadj f hf.isPathList hfK
+    fun i e => thetaTarget_new_old_adj_iff G K m Θ φ z z' f f₁ fn u u' w w' hf hf₁u hf₁u' hfnw hfnw'
+      hother hzinc hz'inc e i
 
 end PaperLib.PerfectGraph

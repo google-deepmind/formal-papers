@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
@@ -25,7 +26,8 @@ anticonnected set contains an antipath. It is used in many proofs.
 
 * `exists_isPathFrom_of_connected`: a path in a connected set
 * `exists_isAntipathFrom_of_anticonnected`: an antipath in an anticonnected set
-* `exists_antipath_interior_in`: an antipath with interior in a given set
+* `exists_antipath_through`: an antipath with interior in a given set
+* `exists_antipath_interior_in`: the case where the ends lie outside the set
 
 ## References
 
@@ -195,6 +197,29 @@ theorem exists_isAntipathFrom_of_anticonnected {S : Set V} (hS : AnticonnectedSe
     ∃ p : List V, IsAntipathFrom G p u v ∧ ∀ z ∈ p, z ∈ S :=
   exists_isPathFrom_of_connected (G := Gᶜ) hS hu hv
 
+/-- If `X ∪ {u} ∪ {v}` is connected, then there is a path from `u` to `v` with interior in `X`. -/
+private theorem exists_path_interior_in_of_connectedSet_union {G : SimpleGraph V} {X : Set V}
+    {u v : V} (h : ConnectedSet G ((X ∪ {u}) ∪ {v})) :
+    ∃ q : List V, IsPathFrom G q u v ∧ ∀ z ∈ interior q, z ∈ X := by
+  obtain ⟨q, hq, hqmem⟩ := exists_isPathFrom_of_connected h (Or.inl (Or.inr rfl)) (Or.inr rfl)
+  refine ⟨q, hq, fun z hz => ?_⟩
+  obtain ⟨hzq, hzu, hzv⟩ := (mem_interior_iff_of_pathFrom hq).mp hz
+  rcases hqmem z hzq with (h | h) | h
+  · exact h
+  · exact absurd h hzu
+  · exact absurd h hzv
+
+/-- If `X` is anticonnected and `u` and `v` each have a nonneighbour in `X`, then there is an
+antipath from `u` to `v` with interior in `X`. Here `u` and `v` may lie in `X`. -/
+theorem exists_antipath_through {X : Set V} (hX : AnticonnectedSet G X) {u v : V}
+    (hu : ∃ x ∈ X, ¬ G.Adj u x) (hv : ∃ x ∈ X, ¬ G.Adj v x) :
+    ∃ q : List V, IsAntipathFrom G q u v ∧ ∀ z ∈ interior q, z ∈ X := by
+  obtain ⟨a, haX, hua⟩ := hu
+  obtain ⟨b, hbX, hvb⟩ := hv
+  exact exists_path_interior_in_of_connectedSet_union (G := Gᶜ)
+    (anticonnectedSet_union_singleton (anticonnectedSet_union_singleton hX fun h => hua (h a haX))
+      fun h => hvb (h b (Or.inl hbX)))
+
 /-- If `X` is anticonnected and `u, v ∉ X` each have a nonneighbour in `X`, then there is an
 antipath from `u` to `v` with interior in `X`. -/
 theorem exists_antipath_interior_in {X : Set V} (hX : AnticonnectedSet G X) {u v : V}
@@ -209,18 +234,7 @@ theorem exists_antipath_interior_in {X : Set V} (hX : AnticonnectedSet G X) {u v
   have h2 : ConnectedSet Gᶜ ((X ∪ {u}) ∪ {v}) :=
     connectedSet_union_singleton h1
       ⟨b, Or.inl hbX, ⟨fun h => hvX (h ▸ hbX), hvb⟩⟩
-  have humem : u ∈ (X ∪ {u}) ∪ {v} := Or.inl (Or.inr rfl)
-  have hvmem : v ∈ (X ∪ {u}) ∪ {v} := Or.inr rfl
-  obtain ⟨q, hq, hqmem⟩ := exists_isPathFrom_of_connected (G := Gᶜ) h2 humem hvmem
-  refine ⟨q, hq, ?_⟩
-  intro z hz
-  rw [mem_interior_iff_of_pathFrom hq] at hz
-  obtain ⟨hzq, hzu, hzv⟩ := hz
-  rcases hqmem z hzq with h | h
-  · rcases h with h | h
-    · exact h
-    · exact absurd h hzu
-  · exact absurd h hzv
+  exact exists_path_interior_in_of_connectedSet_union h2
 
 /-! ### The converse bookkeeping: the vertex set of a path is connected -/
 
@@ -261,5 +275,38 @@ theorem connectedSet_setOf_mem_of_isPathList {p : List V} (h : IsPathList G p) :
 theorem anticonnectedSet_setOf_mem_of_isAntipathList {p : List V} (h : IsAntipathList G p) :
     AnticonnectedSet G {z : V | z ∈ p} :=
   connectedSet_setOf_mem_of_isPathList (G := Gᶜ) h
+
+/-- The interior of a path is a connected set of vertices. -/
+theorem connectedSet_interior {V : Type*} {G : SimpleGraph V} {p : List V}
+    (hp : IsPathList G p) : ConnectedSet G {x : V | x ∈ interior p} := by
+  by_cases h3 : 3 ≤ p.length
+  · exact
+        connectedSet_setOf_mem_of_isPathList
+      (isPathFrom_interior hp h3).1
+  · have hnil : interior p = [] := by
+      have hl := length_interior p
+      exact List.eq_nil_of_length_eq_zero (by omega)
+    intro a b
+    rw [hnil] at a
+    exact absurd a.property (by simp)
+
+/-- A vertex anticomplete to a connected set containing two distinct vertices lies outside it. -/
+theorem notMem_of_connected_anticomplete_pair {V : Type*} {G : SimpleGraph V}
+    {A : Set V} {a b v : V} (hAconn : ConnectedSet G A)
+    (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b) (hvanti : VertexAnticomplete G v A) : v ∉ A := by
+  classical
+  intro hvA
+  obtain ⟨c, hc, hcv⟩ : ∃ c ∈ A, c ≠ v :=
+    if hva : v = a then ⟨b, hb, by simpa [hva] using hab.symm⟩
+    else ⟨a, ha, fun h => hva h.symm⟩
+  obtain ⟨L, hL, hLmem⟩ := exists_isPathFrom_of_connected hAconn hvA hc
+  have hLpos : 0 < L.length := path_length_pos hL.1
+  have hL2 : 2 ≤ L.length := by
+    by_contra hlt
+    obtain ⟨d, rfl⟩ := List.length_eq_one_iff.mp (by omega : L.length = 1)
+    exact hcv ((Option.some_injective _ hL.2.2).symm.trans (Option.some_injective _ hL.2.1))
+  have hadj := path_adj_succ hL.1 (i := 0) (by omega)
+  rw [getElem_zero_of_head? hL.2.1 hLpos] at hadj
+  exact hvanti _ (hLmem _ (List.getElem_mem (by omega))) hadj
 
 end PaperLib.PerfectGraph

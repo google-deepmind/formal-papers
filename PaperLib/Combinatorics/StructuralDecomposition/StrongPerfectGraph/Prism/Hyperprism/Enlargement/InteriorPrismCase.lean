@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.MinimalNonlocalSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -72,11 +73,6 @@ goes from `f₁` to `a 1` or `a 2`, or from `fₙ` to `R 0`. -/
     (∀ x ∈ f, ∀ k ∈ prismVerts R, k ≠ a 0 → G.Adj x k →
       (x = f₁ ∧ (k = a 1 ∨ k = a 2)) ∨ (x = fn ∧ k ∈ R 0))
 
-/-- Equal indices give equal elements of a list. -/
-private theorem getElem_idx_eq {W : Type*} (l : List W) {i j : ℕ} (hij : i = j)
-    (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
-  subst hij; rfl
-
 /-- Two distinct nonzero elements of `Fin 3` are `(1, 2)` or `(2, 1)`. -/
 private theorem fin3_pair {m n : Fin 3} (hm0 : m ≠ 0) (hn0 : n ≠ 0) (hmn : m ≠ n) :
     (m = 1 ∧ n = 2) ∨ (m = 2 ∧ n = 1) := by
@@ -97,29 +93,6 @@ private theorem rung_mem_B_end {i : Fin 3} {p : List V} {x y : V}
     (h : IsRungFrom G A B C i p x y) : y ∈ p := by
   obtain ⟨-, -, ⟨-, -, hlast⟩, -⟩ := h
   exact List.mem_of_mem_getLast? hlast
-
-/-- Greatest index below `n` satisfying `Q`. -/
-private theorem exists_greatest {Q : ℕ → Prop} : ∀ (n : ℕ), (∃ k, k < n ∧ Q k) →
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < n → Q m → m ≤ k := by
-  intro n
-  induction n with
-  | zero => rintro ⟨k, hk, -⟩; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro hex
-    by_cases hQ : Q n
-    · exact ⟨n, by omega, hQ, fun m hm _ => by omega⟩
-    · have hex' : ∃ k, k < n ∧ Q k := by
-        obtain ⟨k, hk, hQk⟩ := hex
-        refine ⟨k, ?_, hQk⟩
-        rcases (by omega : k < n ∨ k = n) with h | h
-        · exact h
-        · exact absurd (h ▸ hQk) hQ
-      obtain ⟨k, hk, hQk, hmax⟩ := ih hex'
-      refine ⟨k, by omega, hQk, ?_⟩
-      intro m hm hQm
-      rcases (by omega : m < n ∨ m = n) with h | h
-      · exact hmax m h hQm
-      · exact absurd (h ▸ hQm) hQ
 
 /-! ### Minimality forces `F` to equal the path -/
 
@@ -371,7 +344,8 @@ private theorem new_rung_of_attachmentAForm (hH : IsHyperprism G A B C)
   have hQj0 : G.Adj fn ((R 0).getD j0 (a 0)) := by
     rw [List.getD_eq_getElem _ _ hj0lt, hj0y]; exact hfny0
   obtain ⟨i0, hi0lt, hi0adj, hi0max⟩ :=
-    exists_greatest (Q := fun k => G.Adj fn ((R 0).getD k (a 0))) (R 0).length ⟨j0, hj0lt, hQj0⟩
+    exists_greatest_index_below (Q := fun k => G.Adj fn ((R 0).getD k (a 0))) (R 0).length ⟨j0,
+        hj0lt, hQj0⟩
   have hi0pos : 0 < i0 := lt_of_lt_of_le hj0pos (hi0max j0 hj0lt hQj0)
   have hu : G.Adj fn ((R 0)[i0]'hi0lt) := by
     rw [← List.getD_eq_getElem _ (a 0) hi0lt]; exact hi0adj
@@ -407,7 +381,7 @@ private theorem new_rung_of_attachmentAForm (hH : IsHyperprism G A B C)
         have hkle : k ≤ i0 := hi0max k hk (by
           rw [List.getD_eq_getElem _ _ hk, hkw]; exact hxn ▸ hadj)
         rw [← hkw]
-        exact getElem_idx_eq (R 0) (le_antisymm hkle hk1) hk hi0lt
+        exact getElem_eq_of_index_eq (R 0) (le_antisymm hkle hk1) hk hi0lt
     · rintro ⟨rfl, rfl⟩
       exact hu
   have hq : IsPathFrom G (f ++ S) f₁ (b 0) := by
@@ -427,7 +401,7 @@ private theorem new_rung_of_attachmentAForm (hH : IsHyperprism G A B C)
     · refine Or.inl (hPint w ?_)
       obtain ⟨k, hk, hk1, -, hkw⟩ := (mem_slice_iff (R 0) hij hjlt).mp h
       have hkne : k ≠ (R 0).length - 1 := fun hc =>
-        hwb0 (hkw ▸ (getElem_idx_eq (R 0) hc hk hjlt).trans hPlast)
+        hwb0 (hkw ▸ (getElem_eq_of_index_eq (R 0) hc hk hjlt).trans hPlast)
       rw [← hkw]
       exact getElem_mem_interior hPlist hk (by omega) (by omega)
 

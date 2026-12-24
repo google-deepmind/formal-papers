@@ -9,15 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OneSidedStrip.ComponentSplit
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.FourNeighbourSubset
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
@@ -112,7 +111,7 @@ private theorem connected_slice {G : SimpleGraph V} {p : List V} (hp : IsPathLis
     exact connectedSet_singleton G _
 
 /-- In a height-2 wheel system, if `x 2` is adjacent to `x 0`, it is not adjacent to `x 1`. -/
-private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem IsWheelSystem.not_adj_two_one {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
   intro hadj
   refine hws.not_vertexComplete 2 (by omega) (by omega) ?_
@@ -164,7 +163,7 @@ private theorem unique_third_term_neighbour_of_goodSet_path [Finite V] {G : Simp
   have hyA : y ∉ A := fun hm => hzA _ hm hyz.symm
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
     not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hx01 : ¬ G.Adj (x 0) (x 1) := x0_not_adj_x1 hws
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
@@ -222,7 +221,7 @@ private theorem unique_third_term_neighbour_of_goodSet_path [Finite V] {G : Simp
       · exact hy0_ne h.symm
   obtain ⟨w, hw, hwanti⟩ := exists_vertex_anticomplete_deleted G hG (A ∪ {x 1}) ({x 2, y} : Set V)
     hdisj (connectedSet_union_singleton hAconn ⟨fk, hfkA, h1fk⟩)
-    (anticonnectedSet_pair hy2_ne.symm h2y) z (x 0) (x 1) f₁ hz₀ hb₀
+    (anticonnectedSet_pair h2y) z (x 0) (x 1) f₁ hz₀ hb₀
     (Or.inr rfl) (Or.inl hf₁A) hpath
     (by rintro v (rfl | rfl)
         · exact hzx 2 (by omega)
@@ -259,7 +258,7 @@ private theorem exists_other_hub_neighbour_of_goodSet_path [Finite V] {G : Simpl
   have hyA : y ∉ A := fun hm => hzA _ hm hyz.symm
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
     not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hx01 : ¬ G.Adj (x 0) (x 1) := x0_not_adj_x1 hws
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
@@ -309,7 +308,7 @@ private theorem exists_other_hub_neighbour_of_goodSet_path [Finite V] {G : Simpl
       · exact hy1_ne h
   obtain ⟨w, hw, hwanti⟩ := exists_vertex_anticomplete_deleted G hG (A ∪ {x 2}) ({x 0, x 1} : Set V)
     hdisj (connectedSet_union_singleton hAconn ⟨f₁, hf₁A, h2f₁⟩)
-    (anticonnectedSet_pair (hxne 0 1 (by omega) (by omega) (by omega)) hx01)
+    (anticonnectedSet_pair hx01)
     z y (x 2) fk hz₀ hb₀ (Or.inr rfl) (Or.inl hfkA) hpath
     (by rintro v (rfl | rfl)
         · exact hzx 0 (by omega)

@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.TwoBreaker.MaximalSet
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -37,27 +39,11 @@ variable {V : Type*}
 
 /-! ## Elementary plumbing -/
 
-/-- Indexing a list at provably-equal indices gives the same element. -/
-private theorem getElem_idx_eq {W : Type*} {l : List W} {i j : ℕ} (hij : i = j)
-    (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
-  subst hij; rfl
-
-/-- The length of `b₁ :: (q ++ [a₁])` is `q.length + 2`. -/
-private theorem length_cons_append {W : Type*} (b₁ a₁ : W) (q : List W) :
-    (b₁ :: (q ++ [a₁])).length = q.length + 2 := by
-  simp
-
 /-- Indexing `b₁ :: (q ++ [a₁])` at `i + 1` gives `q[i]`. -/
 private theorem getElem_succ_cons_append {W : Type*} (b₁ a₁ : W) (q : List W) {i : ℕ}
     (hi : i < q.length) (h : i + 1 < (b₁ :: (q ++ [a₁])).length) :
     (b₁ :: (q ++ [a₁]))[i + 1]'h = q[i]'hi := by
   rw [List.getElem_cons_succ, List.getElem_append_left hi]
-
-/-- `¬ Gᶜ.Adj x y` together with `x ≠ y` is `G.Adj x y`. -/
-private theorem adj_of_not_compl_adj {G : SimpleGraph V} {x y : V} (hne : x ≠ y)
-    (hc : ¬ Gᶜ.Adj x y) : G.Adj x y := by
-  by_contra hcon
-  exact hc ((SimpleGraph.compl_adj G x y).mpr ⟨hne, hcon⟩)
 
 /-- An interior vertex of the banister lies outside `Q`. -/
 private theorem leap_vertex_not_mem_Q {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
@@ -84,16 +70,16 @@ theorem leap_adjacencies {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
   classical
   have hpl : pathLength q = q.length - 1 := pathLength.eq_1 q
   have hq4 : 4 ≤ q.length := by omega
-  have hn : (b₁ :: (q ++ [a₁])).length = q.length + 2 := length_cons_append b₁ a₁ q
+  have hn : (b₁ :: (q ++ [a₁])).length = q.length + 2 := length_cons_append_singleton b₁ a₁ q
   obtain ⟨-, -, -, -, hbadj, haadj⟩ := hleap
   have h1lt : (1 : ℕ) < (b₁ :: (q ++ [a₁])).length := by omega
   have hmlt : q.length < (b₁ :: (q ++ [a₁])).length := by omega
   have hp1 : (b₁ :: (q ++ [a₁]))[1]'h1lt = u := by
-    rw [getElem_idx_eq (j := 0 + 1) (by omega) h1lt (by omega),
+    rw [getElem_eq_of_index_eq (b := 0 + 1) _ (by omega) h1lt (by omega),
       getElem_succ_cons_append b₁ a₁ q (by omega)]
     exact getElem_zero_of_head? hq.head?_eq (by omega)
   have hpv : (b₁ :: (q ++ [a₁]))[q.length]'hmlt = v := by
-    rw [getElem_idx_eq (j := (q.length - 1) + 1) (by omega) hmlt (by omega),
+    rw [getElem_eq_of_index_eq (b := (q.length - 1) + 1) _ (by omega) hmlt (by omega),
       getElem_succ_cons_append b₁ a₁ q (by omega)]
     exact getElem_last_of_getLast? hq.getLast?_eq (by omega)
   obtain ⟨aA, haA⟩ := h.strip_stepConnected.nonempty.1

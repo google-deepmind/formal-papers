@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BranchDeletion
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungLength
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.AddTrack
@@ -348,7 +349,7 @@ theorem exists_isRungReplacement {V U W : Type*} [Finite U] [Finite W]
     exact congrArg Subtype.val (Sum.inl_injective h3)
   · intro c hcint hc₁ hc₂
     have hcq : c ∉ q := fun hcon => by
-      rcases mem_track_cases hqf hq2 hcon with h | h | h
+      rcases mem_track_cases hqf hcon with h | h | h
       · exact hc₁ h
       · exact hc₂ h
       · exact hcint h

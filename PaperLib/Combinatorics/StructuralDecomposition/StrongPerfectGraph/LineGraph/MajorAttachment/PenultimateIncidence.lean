@@ -9,14 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
+import Mathlib.Tactic.NormNum.Core
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.HangingTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -41,15 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- Equal indices yield equal elements of a list. -/
-private theorem geq {α : Type*} (l : List α) {i j : ℕ} (h : i = j) (hi : i < l.length)
-    (hj : j < l.length) : l[i]'hi = l[j]'hj := by subst h; rfl
-
-/-- Equal edges give equal elements of the edge-set subtype. -/
-private theorem edge_subtype_congr {W : Type*} {H : SimpleGraph W} {e f : Sym2 W}
-    (he : e ∈ H.edgeSet) (hf : f ∈ H.edgeSet) (h : e = f) :
-    (⟨e, he⟩ : ↥H.edgeSet) = ⟨f, hf⟩ := Subtype.ext h
 
 /-- In a Berge graph, any `Y'`-complete edge `g` meets some internal edge of an odd-length track
 whose end edges are `Y'`-complete and internal edges are not. -/
@@ -90,9 +80,9 @@ private theorem two_two_track
     have hEq : s(T[p.length - 1]'(by omega), T[p.length - 1 + 1]'(by omega)) =
         s(T[T.length - 2]'(by omega), T[T.length - 1]'(by omega)) := by
       have h1 : T[p.length - 1]'(by omega) = T[T.length - 2]'(by omega) :=
-        geq T (by omega) (by omega) (by omega)
+        getElem_eq_of_index_eq T (by omega) (by omega) (by omega)
       have h2 : T[p.length - 1 + 1]'(by omega) = T[T.length - 1]'(by omega) :=
-        geq T (by omega) (by omega) (by omega)
+        getElem_eq_of_index_eq T (by omega) (by omega) (by omega)
       rw [h1, h2]
     rw [hval (p.length - 1) (by omega) (by omega) hek, edge_subtype_congr hek he hEq]; exact hc
   have hnotc : ∀ (i : ℕ) (hi : i < p.length), 1 ≤ i → i + 1 < p.length →
@@ -196,7 +186,7 @@ private theorem prefix_jump_contra [Finite V] (hG : IsBerge G)
       ((P.drop 0).take (a - 0 + 1))[k]'hk = P[k]'hk' := by
     intro k hk hk'
     rw [getElem_slice P hk]
-    exact geq P (by omega) _ _
+    exact getElem_eq_of_index_eq P (by omega) _ _
   have hsfrom : IsTrackFrom H ((P.drop 0).take (a - 0 + 1)) (P[0]'(by omega)) (P[a]'(by omega)) :=
     isTrackFrom_slice hP (show a < P.length by omega) (Nat.zero_le a)
   have hznot : z ∉ (P.drop 0).take (a - 0 + 1) := by
@@ -221,9 +211,9 @@ private theorem prefix_jump_contra [Finite V] (hG : IsBerge G)
     (s(P[P.length - 2]'(by omega), P[P.length - 1]'(by omega))) hel ?_
   · rw [hTget 0 (by omega) (by omega) (by omega), hTget 1 (by omega) (by omega) (by omega)]
     exact he0
-  · rw [geq ((P.drop 0).take (a - 0 + 1) ++ [z])
+  · rw [getElem_eq_of_index_eq ((P.drop 0).take (a - 0 + 1) ++ [z])
         (show ((P.drop 0).take (a - 0 + 1) ++ [z]).length - 2 = a by omega) (by omega) (by omega),
-      geq ((P.drop 0).take (a - 0 + 1) ++ [z])
+      getElem_eq_of_index_eq ((P.drop 0).take (a - 0 + 1) ++ [z])
         (show ((P.drop 0).take (a - 0 + 1) ++ [z]).length - 1 = a + 1 by omega) (by omega) (by
             omega),
       hTget a (by omega) (by omega) (by omega), hTlast]
@@ -237,7 +227,7 @@ private theorem prefix_jump_contra [Finite V] (hG : IsBerge G)
       hTget (m + 1) (by omega) (by omega) (by omega)] at hmeet
     have hmeet' : MeetEdges (s(P[P.length - 2]'(by omega), P[(P.length - 2) + 1]'(by omega)))
         (s(P[m]'(by omega), P[m + 1]'(by omega))) := by
-      rw [geq P (show (P.length - 2) + 1 = P.length - 1 by omega)
+      rw [getElem_eq_of_index_eq P (show (P.length - 2) + 1 = P.length - 1 by omega)
         (show (P.length - 2) + 1 < P.length by omega) (show P.length - 1 < P.length by omega)]
       exact hmeet
     have := meet_indices hnd (show P.length - 2 + 1 < P.length by omega)
@@ -274,23 +264,29 @@ private theorem rev_pkg (Y2 : Set V)
   · rw [rev_get P (by simp only [List.length_reverse]; omega) (show P.length - 1 - 0 < P.length by
       omega), rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - 1 < P.length by omega),
-      geq P (show P.length - 1 - 0 = P.length - 1 by omega) (by omega) (by omega),
-      geq P (show P.length - 1 - 1 = P.length - 2 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - 0 = P.length - 1 by omega) (by omega) (by
+          omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - 1 = P.length - 2 by omega) (by omega) (by
+          omega),
       Sym2.eq_swap]
     exact hel
   · rw [rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - (P.reverse.length - 2) < P.length by omega),
       rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - (P.reverse.length - 1) < P.length by omega),
-      geq P (show P.length - 1 - (P.reverse.length - 2) = 1 by omega) (by omega) (by omega),
-      geq P (show P.length - 1 - (P.reverse.length - 1) = 0 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - (P.reverse.length - 2) = 1 by omega) (by omega)
+          (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - (P.reverse.length - 1) = 0 by omega) (by omega)
+          (by omega),
       Sym2.eq_swap]
     exact he0
   · intro m hm1 hm2
     rw [rev_get P (by omega) (show P.length - 1 - m < P.length by omega),
       rev_get P (by omega) (show P.length - 1 - (m + 1) < P.length by omega),
-      geq P (show P.length - 1 - (m + 1) = P.length - 2 - m by omega) (by omega) (by omega),
-      geq P (show P.length - 1 - m = (P.length - 2 - m) + 1 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - (m + 1) = P.length - 2 - m by omega) (by omega)
+          (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - m = (P.length - 2 - m) + 1 by omega) (by omega)
+          (by omega),
       Sym2.eq_swap]
     exact hint (P.length - 2 - m) (by omega) (by omega)
 
@@ -315,7 +311,7 @@ private theorem suffix_jump_contra [Finite V] (hG : IsBerge G)
       = P[b]'(by omega) := by
     rw [rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - (P.length - 1 - b) < P.length by omega)]
-    exact geq P (by omega) _ _
+    exact getElem_eq_of_index_eq P (by omega) _ _
   refine prefix_jump_contra hG Y2 hanti hYK P.reverse hRT hRlen hRe0 hRel hRint
     (P.length - 1 - b) (by omega) hbodd (by omega) z ?_ ?_ ?_
   · rw [hRb]; exact hadj
@@ -350,17 +346,19 @@ private theorem prefix_sub_contra [Finite V] (hG : IsBerge G)
       ((P.drop 0).take (a - 0 + 1))[k]'hk = P[k]'hk' := by
     intro k hk hk'
     rw [getElem_slice P hk]
-    exact geq P (by omega) _ _
+    exact getElem_eq_of_index_eq P (by omega) _ _
   have hsfrom : IsTrackFrom H ((P.drop 0).take (a - 0 + 1)) (P[0]'(by omega)) (P[a]'(by omega)) :=
     isTrackFrom_slice hP (show a < P.length by omega) (Nat.zero_le a)
   refine far_edge_contra hG Y2 hanti hYK ((P.drop 0).take (a - 0 + 1)) hsfrom.isTrackList
     (by omega) (by omega) ?_ ?_ ?_ g hg ?_
   · rw [hsget 0 (by omega) (by omega), hsget 1 (by omega) (by omega)]
     exact he0
-  · rw [geq ((P.drop 0).take (a - 0 + 1)) (show ((P.drop 0).take (a - 0 + 1)).length - 2 = a - 1 by
+  · rw [getElem_eq_of_index_eq ((P.drop 0).take (a - 0 + 1)) (show ((P.drop 0).take (a - 0 +
+      1)).length - 2 = a - 1 by
       omega)
       (by omega) (by omega),
-      geq ((P.drop 0).take (a - 0 + 1)) (show ((P.drop 0).take (a - 0 + 1)).length - 1 = a by omega)
+      getElem_eq_of_index_eq ((P.drop 0).take (a - 0 + 1)) (show ((P.drop 0).take (a - 0 +
+          1)).length - 1 = a by omega)
       (by omega) (by omega),
       hsget (a - 1) (by omega) (by omega), hsget a (by omega) (by omega)]
     exact hea
@@ -391,16 +389,20 @@ private theorem suffix_sub_contra [Finite V] (hG : IsBerge G)
       (show P.length - 1 - 0 < P.length by omega),
       rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - 1 < P.length by omega),
-      geq P (show P.length - 1 - 0 = P.length - 1 by omega) (by omega) (by omega),
-      geq P (show P.length - 1 - 1 = P.length - 2 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - 0 = P.length - 1 by omega) (by omega) (by
+          omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - 1 = P.length - 2 by omega) (by omega) (by
+          omega),
       Sym2.eq_swap]
     exact hel
   · rw [rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - (P.length - 1 - b - 1) < P.length by omega),
       rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - (P.length - 1 - b) < P.length by omega),
-      geq P (show P.length - 1 - (P.length - 1 - b - 1) = b + 1 by omega) (by omega) (by omega),
-      geq P (show P.length - 1 - (P.length - 1 - b) = b by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - (P.length - 1 - b - 1) = b + 1 by omega) (by
+          omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - (P.length - 1 - b) = b by omega) (by omega) (by
+          omega),
       Sym2.eq_swap]
     exact heb
   · intro m hm1 hm2
@@ -408,8 +410,10 @@ private theorem suffix_sub_contra [Finite V] (hG : IsBerge G)
       (show P.length - 1 - m < P.length by omega),
       rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - (m + 1) < P.length by omega),
-      geq P (show P.length - 1 - (m + 1) = P.length - 2 - m by omega) (by omega) (by omega),
-      geq P (show P.length - 1 - m = (P.length - 2 - m) + 1 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - (m + 1) = P.length - 2 - m by omega) (by omega)
+          (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - m = (P.length - 2 - m) + 1 by omega) (by omega)
+          (by omega),
       Sym2.eq_swap]
     exact hint (P.length - 2 - m) (by omega) (by omega)
   · intro m hm1 hm2
@@ -417,8 +421,10 @@ private theorem suffix_sub_contra [Finite V] (hG : IsBerge G)
       (show P.length - 1 - m < P.length by omega),
       rev_get P (by simp only [List.length_reverse]; omega)
       (show P.length - 1 - (m + 1) < P.length by omega),
-      geq P (show P.length - 1 - (m + 1) = P.length - 2 - m by omega) (by omega) (by omega),
-      geq P (show P.length - 1 - m = (P.length - 2 - m) + 1 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - (m + 1) = P.length - 2 - m by omega) (by omega)
+          (by omega),
+      getElem_eq_of_index_eq P (show P.length - 1 - m = (P.length - 2 - m) + 1 by omega) (by omega)
+          (by omega),
       Sym2.eq_swap]
     exact hfar (P.length - 2 - m) (by omega) (by omega)
 
@@ -437,33 +443,8 @@ private theorem CE_diff_eq (Y : Set V) (y : V) :
   rw [extraEdges, Set.union_sdiff_self]
   exact (Set.union_eq_self_of_subset_left (CE_mono (Y \ {y}) Y Set.sdiff_subset)).symm
 
-private theorem anticonnected_diff_head {Y : Set V} {Q : List V} {u : V}
-    (hp : IsPathList Gᶜ Q) (hhead : Q.head? = some u) (hlen : 1 < Q.length)
-    (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) : AnticonnectedSet G (Y \ {u}) := by
-  have hset : {z : V | z ∈ Q.drop 1} = Y \ {u} := by
-    obtain ⟨t, rfl⟩ : ∃ t : List V, Q = u :: t := by
-      cases Q with
-      | nil => simp at hhead
-      | cons a t => exact ⟨t, by rw [Option.some.inj hhead]⟩
-    have hnd := hp.nodup
-    have hut : u ∉ t := by simpa using (List.nodup_cons.mp hnd).1
-    ext z
-    simp only [List.drop_succ_cons, List.drop_zero, Set.mem_ofPred_eq, Set.mem_sdiff,
-      Set.mem_singleton_iff]
-    constructor
-    · intro hz
-      exact ⟨(hQY z).mp (List.mem_cons_of_mem _ hz), fun h => hut (h ▸ hz)⟩
-    · rintro ⟨hzY, hzu⟩
-      rcases List.mem_cons.mp ((hQY z).mpr hzY) with h | h
-      · exact absurd h hzu
-      · exact h
-  have := connectedSet_setOf_mem_of_isPathList
-    (G := Gᶜ) (isPathList_drop hp (k := 1) hlen)
-  rw [hset] at this
-  exact this
-
 /-- Three distinct neighbours make a branch-vertex. -/
-private theorem branchVertex_of_three {v a b c : Fin n} (ha : H.Adj v a) (hb : H.Adj v b)
+theorem mem_branchVertices_of_three_adj {v a b c : Fin n} (ha : H.Adj v a) (hb : H.Adj v b)
     (hc : H.Adj v c) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : v ∈ branchVertices H := by
   have hsub : ({a, b, c} : Set (Fin n)) ⊆ H.neighborSet v := by
     intro x hx
@@ -477,20 +458,6 @@ private theorem branchVertex_of_three {v a b c : Fin n} (ha : H.Adj v a) (hb : H
       Set.ncard_insert_of_notMem (by simp [hbc]), Set.ncard_singleton]
   have := Set.ncard_le_ncard hsub (Set.toFinite _)
   simpa [mem_branchVertices_iff, hcard] using hcard ▸ this
-
-/-- A four-vertex induced path, from its six adjacency facts. -/
-private theorem isPathList_quad {W : Type*} {D : SimpleGraph W} {a b c d : W}
-    (hab : D.Adj a b) (hbc : D.Adj b c) (hcd : D.Adj c d)
-    (hac : ¬ D.Adj a c) (had : ¬ D.Adj a d) (hbd : ¬ D.Adj b d)
-    (hnd : [a, b, c, d].Nodup) : IsPathList D [a, b, c, d] := by
-  refine ⟨by simp, hnd, ?_⟩
-  intro i j hi hj
-  simp only [List.length_cons, List.length_nil] at hi hj
-  have hca : ¬ D.Adj c a := fun h => hac h.symm
-  have hda : ¬ D.Adj d a := fun h => had h.symm
-  have hdb : ¬ D.Adj d b := fun h => hbd h.symm
-  interval_cases i <;> interval_cases j <;>
-    simp [hab, hbc, hcd, hac, had, hbd, hca, hda, hdb, hab.symm, hbc.symm, hcd.symm]
 
 /-! ### The track has exactly four edges -/
 
@@ -577,10 +544,11 @@ private theorem four_vertex_antipath_of_len_five
   have hD03 : z0 ≠ z3 := hzneq _ _ he0e he3e (hneE 0 3 (by omega) (by omega) (by omega))
   have hD01 : z0 ≠ z1 := hzneq _ _ he0e he1e (hneE 0 1 (by omega) (by omega) (by omega))
   have hD31 : z3 ≠ z1 := hzneq _ _ he3e he1e (hneE 3 1 (by omega) (by omega) (by omega))
-  refine ⟨⟨isPathList_quad ((G.compl_adj _ _).mpr ⟨hD20, hN20⟩)
-    ((G.compl_adj _ _).mpr ⟨hD03, hN03⟩) ((G.compl_adj _ _).mpr ⟨hD31, hN31⟩)
+  refine ⟨⟨isPathList_four (by simp [hD20, hD23, hD21, hD03, hD01, hD31])
+    ((G.compl_adj _ _).mpr ⟨hD20, hN20⟩) ((G.compl_adj _ _).mpr ⟨hD03, hN03⟩)
+    ((G.compl_adj _ _).mpr ⟨hD31, hN31⟩)
     (fun h => ((G.compl_adj _ _).mp h).2 hA23) (fun h => ((G.compl_adj _ _).mp h).2 hA21)
-    (fun h => ((G.compl_adj _ _).mp h).2 hA01) (by simp [hD20, hD23, hD21, hD03, hD01, hD31]),
+    (fun h => ((G.compl_adj _ _).mp h).2 hA01),
     rfl, rfl⟩, hD20, hD23, hD21, hD03, hD01, hD31⟩
 
 /-- A five-vertex track whose outer edges are `Y`-complete and inner edges lie in `X₁` and `X₂`
@@ -689,7 +657,8 @@ private theorem endgame_contra [Finite V] (hG : IsBerge G)
     · intro m hm1 hm2 hmeet
       have hmeet' : MeetEdges (s(P[P.length - 2]'(by omega), P[(P.length - 2) + 1]'(by omega)))
           (s(P[m]'(by omega), P[m + 1]'(by omega))) := by
-        rw [geq P (show (P.length - 2) + 1 = P.length - 1 by omega) (by omega) (by omega)]
+        rw [getElem_eq_of_index_eq P (show (P.length - 2) + 1 = P.length - 1 by omega) (by omega)
+            (by omega)]
         exact hmeet
       have := meet_indices hnd (show P.length - 2 + 1 < P.length by omega)
         (show m + 1 < P.length by omega) hmeet'; omega
@@ -703,7 +672,7 @@ private theorem endgame_contra [Finite V] (hG : IsBerge G)
       · exact hint m (by omega) (by omega) h
       · have hmeet' : MeetEdges (s(P[c - 1]'(by omega), P[(c - 1) + 1]'(by omega)))
             (s(P[m]'(by omega), P[m + 1]'(by omega))) := by
-          rw [geq P (show (c - 1) + 1 = c by omega) (by omega) (by omega)]
+          rw [getElem_eq_of_index_eq P (show (c - 1) + 1 = c by omega) (by omega) (by omega)]
           exact h8 _ _ hem h
         have := meet_indices hnd (show c - 1 + 1 < P.length by omega)
           (show m + 1 < P.length by omega) hmeet'; omega
@@ -711,12 +680,13 @@ private theorem endgame_contra [Finite V] (hG : IsBerge G)
       have := meet_indices hnd (show 0 + 1 < P.length by omega)
         (show m + 1 < P.length by omega) hmeet; omega
   refine false_of_len_five_extra_edges hG hYK hQ hQY hQeven hnd hlen5 he0 ?_ ?_ ?_
-  · rw [geq P (show (1 : ℕ) = c - 1 by omega) (by omega) (by omega),
-      geq P (show (2 : ℕ) = c by omega) (by omega) (by omega)]; exact hem
-  · rw [geq P (show (2 : ℕ) = c by omega) (by omega) (by omega),
-      geq P (show (3 : ℕ) = c + 1 by omega) (by omega) (by omega)]; exact hep
-  · rw [geq P (show (3 : ℕ) = P.length - 2 by omega) (by omega) (by omega),
-      geq P (show (4 : ℕ) = P.length - 1 by omega) (by omega) (by omega)]; exact hel
+  · rw [getElem_eq_of_index_eq P (show (1 : ℕ) = c - 1 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show (2 : ℕ) = c by omega) (by omega) (by omega)]; exact hem
+  · rw [getElem_eq_of_index_eq P (show (2 : ℕ) = c by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show (3 : ℕ) = c + 1 by omega) (by omega) (by omega)]; exact hep
+  · rw [getElem_eq_of_index_eq P (show (3 : ℕ) = P.length - 2 by omega) (by omega) (by omega),
+      getElem_eq_of_index_eq P (show (4 : ℕ) = P.length - 1 by omega) (by omega) (by omega)];
+          exact hel
 
 /-- If `a ∈ e` for an unordered pair `e`, then `e = s(a, b)` for some `b`. -/
 private theorem sym2_mem_split {W : Type*} (a : W) (e : Sym2 W) : a ∈ e → ∃ b, e = s(a, b) := by
@@ -791,14 +761,14 @@ private theorem false_of_pending_edge_on_track [Finite V] (hG : IsBerge G)
   have hep0 : s(P[c]'hclt, P[c + 1]'(by omega)) ∉ completeEdges G H K φ Y' :=
     hint c (by omega) (by omega)
   have hem1 : s(P[c - 1]'(by omega), P[c]'hclt) ∉ completeEdges G H K φ Y' := by
-    rw [geq P (show c = (c - 1) + 1 by omega) hclt (by omega)]
+    rw [getElem_eq_of_index_eq P (show c = (c - 1) + 1 by omega) hclt (by omega)]
     exact hint (c - 1) (by omega) (by omega)
   have hadjm : H.Adj (P[c - 1]'(by omega)) (P[c]'hclt) := by
     have := hP.adj (c - 1) (by omega)
-    rwa [geq P (show (c - 1) + 1 = c by omega) (by omega) hclt] at this
+    rwa [getElem_eq_of_index_eq P (show (c - 1) + 1 = c by omega) (by omega) hclt] at this
   have hadjp : H.Adj (P[c]'hclt) (P[c + 1]'(by omega)) := hP.adj c (by omega)
   have hbranch : (P[c]'hclt) ∈ branchVertices H :=
-    branchVertex_of_three hadjm.symm hadjp hadjz
+    mem_branchVertices_of_three_adj hadjm.symm hadjp hadjz
       (fun h => by have := idx_eq hnd (show c - 1 < P.length by omega)
                      (show c + 1 < P.length by omega) h; omega)
       (fun h => hzne (c - 1) (by omega) h) (fun h => hzne (c + 1) (by omega) h)

@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -76,7 +78,7 @@ private theorem vertexComplete_z_of_hat_odd_path [Finite V] {G : SimpleGraph V} 
     not_mem_wheelSystemA_of_mem_hub hVC (by omega) hy (hFsub hm)
   by_contra hznc
   have hXanti : AnticonnectedSet G (Y ∪ {z}) :=
-    anticonnectedSet_union_singleton_of_not_complete hYanti hzY hznc
+    anticonnectedSet_union_singleton hYanti hznc
   have hXP : (Y ∪ {z}) ⊆ {v : V | v ∈ (h :: P)}ᶜ := by
     rintro v (hv | hv) hm
     · rcases List.mem_cons.mp hm with hq | hq
@@ -695,7 +697,8 @@ private theorem false_of_catches_triangle_c0_c1 [Finite V] {G : SimpleGraph V}
       ({c0, c1, x (t - 1)} : Set V) htri F hcatch with hrefl | ⟨f, hfF, hfcard⟩
   · obtain ⟨a₁, a₂, a₃, b₁, b₂, b₃, hAeq, hBF, hRfl⟩ := hrefl
     obtain ⟨bu, hbu, bv, hbv, hadju, hadjv, hadjuv⟩ :=
-      reflection_pair hRfl (by rw [← hAeq]; simp) (by rw [← hAeq]; simp) (Ne.symm hne1x)
+      IsReflectionOfTriangle.exists_adj_pair hRfl (by rw [← hAeq]; simp) (by rw [← hAeq]; simp)
+          (Ne.symm hne1x)
     have hbuz : bu = z := by
       rcases hBF hbu with ((hf | hf) | hf) | hf
       · exact absurd hadju (hx1noS' bu hf)
@@ -892,11 +895,23 @@ private theorem exists_adj_prev_A3_of_minimal [Finite V] {G : SimpleGraph V} (hG
     exact hcontra (exists_wheel_of_no_adj_set hG hframe hd ht hqA2 hqt hqt1
       hSRconn hSRsub Set.subset_union_left hqSR hx1 hQ hQint hQeven)
 
-/-- Combines the common-neighbour path selection with the case split on whether `x (t - 1)` sees
-`A_{t-3}` to obtain a wheel with hub `Y`. -/
-private theorem assembly [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ} {Y : Set V}
-    (hd : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
+end PaperLib.PerfectGraph
+
+namespace PaperLib.PerfectGraph
+
+open PaperLib.SimpleGraph (IsBerge)
+
+variable {V : Type*}
+
+/-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, let `Y` be a nonempty anticonnected set avoiding
+`A₀ ∪ {z}`, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥ 4`. Suppose no anticonnected `Y' ⊇ Y`
+has a `Y'`-diamond or `Y'`-square of height `t − 1` or a polished `Y'`-diamond of height `t`. Then
+`z` is `Y`-complete and there is a wheel with hub `Y`. This is statement 20.3 of Chudnovsky,
+Robertson, Seymour and Thomas (2006). -/
+theorem exists_wheel_of_yDiamond_of_no_smaller [Finite V] (G : SimpleGraph V) (hG : InF7 G)
+    (z : V) (A₀ : Set V) (hframe : IsFrame G z A₀)
+    (Y : Set V)
+    (x : ℕ → V) (t : ℕ) (hdiam : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
     (hnone : ¬ ∃ Y' : Set V, AnticonnectedSet G Y' ∧ Y ⊆ Y' ∧
       ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y') ∨
        (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
@@ -913,12 +928,12 @@ private theorem assembly [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A
   have step1 : ¬ ((∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x t) a) ∧
       (∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)) := by
     rintro ⟨h1, h2⟩
-    obtain ⟨Y', hY'a, hY'sub, x', hx'⟩ := exists_yDiamond_of_both_adj hframe hd ht h1 h2
+    obtain ⟨Y', hY'a, hY'sub, x', hx'⟩ := exists_yDiamond_of_both_adj hframe hdiam ht h1 h2
     exact hnone ⟨Y', hY'a, hY'sub, Or.inl ⟨x', hx'⟩⟩
   by_contra hcontra
   have hex : ∃ n : ℕ, ∃ (q : V) (R : List V) (rn : V),
       IsCommonNeighbourPath G z A₀ x t q R rn ∧ R.length = n := by
-    obtain ⟨q, R, rn, hc⟩ := step2 hG hframe hd ht step1 hcontra
+    obtain ⟨q, R, rn, hc⟩ := step2 hG hframe hdiam ht step1 hcontra
     exact ⟨R.length, q, R, rn, hc, rfl⟩
   obtain ⟨q, R, rn, hc, hlen⟩ := Nat.find_spec hex
   have hmin : ∀ (q' : V) (R' : List V) (rn' : V),
@@ -946,7 +961,7 @@ private theorem assembly [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A
         exact step1 ⟨⟨s, hsub hs, hsa⟩, ⟨s', hsub hs', hs'a⟩⟩
     simpa using hmin q [q, a] a hc2
   obtain ⟨a1, ha1A3, ha1adj⟩ :=
-    exists_adj_prev_A3_of_minimal hG hframe hd ht hc hqmin hnone_sq hcontra
+    exists_adj_prev_A3_of_minimal hG hframe hdiam ht hc hqmin hnone_sq hcontra
   have hnbr1 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a := ⟨a1, ha1A3, ha1adj⟩
   have hxtSR : ∀ s ∈ unionPathTail (wheelSystemA G z A₀ x (t - 3)) R, ¬ G.Adj (x t) s :=
     fun s hs hadj => hnotboth ⟨⟨s, hs, hadj⟩, ⟨a1, Or.inl ha1A3, ha1adj⟩⟩
@@ -958,38 +973,13 @@ private theorem assembly [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A
   have hqSR : ∃ s ∈ unionPathTail (wheelSystemA G z A₀ x (t - 3)) R, G.Adj q s :=
     ⟨s0, Or.inr hs0, hs0adj⟩
   have hqnbr : ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q b :=
-    exists_adj_mem_wheelSystemA_of_common_neighbour hG hframe hd ht hqA2 hqt hqt1
+    exists_adj_mem_wheelSystemA_of_common_neighbour hG hframe hdiam ht hqA2 hqt hqt1
       hSRconn hSRsub Set.subset_union_left hqSR hxtSR hnbr1
   obtain ⟨Y', hY'a, hY'sub, hdisj⟩ :=
-    exists_yDiamond_or_polished hd ht (fun a ha => hxtSR a (Or.inl ha)) hnbr1
+    exists_yDiamond_or_polished hdiam ht (fun a ha => hxtSR a (Or.inl ha)) hnbr1
       ⟨q, hqA2, hqt, hqt1, hqnbr⟩
   rcases hdisj with h | h
   · exact hnone ⟨Y', hY'a, hY'sub, Or.inl h⟩
   · exact hnone ⟨Y', hY'a, hY'sub, Or.inr (Or.inr h)⟩
-
-end PaperLib.PerfectGraph
-
-namespace PaperLib.PerfectGraph
-
-open PaperLib.SimpleGraph (IsBerge)
-
-variable {V : Type*}
-
-/-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, let `Y` be a nonempty anticonnected set avoiding
-`A₀ ∪ {z}`, and let `x₀, …, x_t` be a `Y`-diamond with `t ≥ 4`. Suppose no anticonnected `Y' ⊇ Y`
-has a `Y'`-diamond or `Y'`-square of height `t − 1` or a polished `Y'`-diamond of height `t`. Then
-`z` is `Y`-complete and there is a wheel with hub `Y`. This is statement 20.3 of Chudnovsky,
-Robertson, Seymour and Thomas (2006). -/
-theorem exists_wheel_of_yDiamond_of_no_smaller [Finite V] (G : SimpleGraph V) (hG : InF7 G)
-    (z : V) (A₀ : Set V) (hframe : IsFrame G z A₀)
-    (Y : Set V)
-    (x : ℕ → V) (t : ℕ) (hdiam : IsYDiamond G z A₀ x t Y) (ht : 4 ≤ t)
-    (hnone : ¬ ∃ Y' : Set V, AnticonnectedSet G Y' ∧ Y ⊆ Y' ∧
-      ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y') ∨
-       (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
-       (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y'))) :
-    VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
-  classical
-  exact assembly hG hframe hdiam ht hnone
 
 end PaperLib.PerfectGraph

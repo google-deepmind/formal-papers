@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CoverVerticesParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeletePairConnected
@@ -92,34 +93,6 @@ private theorem connectivityFacts_gap [Finite W] (H : SimpleGraph W)
       H hc3 c₁ c₂ hnoBranch
   · exact connectedSet_compl_ends_of_mem_edgeSet H hc3
 
-/-- Two vertices covering `X` whose complement is connected lie on opposite sides of the
-bipartition. -/
-private theorem coverCentresDifferentBiparity_gap (H : SimpleGraph W)
-    (hbip : H.IsBipartite)
-    (X : Set (Sym2 W)) (hnotrack : NoEvenTrackBetweenEdges H X)
-    (c₁ c₂ : W) (hconn : ConnectedSet H (({c₁, c₂} : Set W)ᶜ))
-    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
-    (hdisj : TwoDisjointEdges X) :
-    DifferentBiparity H c₁ c₂ := by
-  classical
-  exact differentBiparity_of_two_vertex_cover
-    H hbip X hnotrack c₁ c₂ hconn hcover hdisj
-
-/-- An unordered pair containing two distinct elements equals their pair. -/
-private theorem sym2_eq_of_mem_of_mem {a b : W} {e : Sym2 W}
-    (ha : a ∈ e) (hb : b ∈ e) (hab : a ≠ b) : e = s(a, b) := by
-  exact (Sym2.mem_and_mem_iff hab).mp ⟨ha, hb⟩
-
-/-- The last element of a nonempty list equals its `getLast?` value. -/
-private theorem last_getElem' {l : List W} {b : W} (h : l.getLast? = some b)
-    (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = b := by
-  have hne : l ≠ [] := by intro hc; subst hc; simp at h0
-  have h1 := List.getLast?_eq_some_getLast hne
-  rw [h] at h1
-  have h2 : b = l.getLast hne := Option.some_injective _ h1
-  rw [h2]
-  exact (List.getLast_eq_getElem hne).symm
-
 /-- Two disjoint edges covered by `c₁` and `c₂` assign one edge to each centre. -/
 private theorem allocate_disjoint_edges (H : SimpleGraph W) (X : Set (Sym2 W))
     (c₁ c₂ : W) (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
@@ -160,9 +133,9 @@ private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
   have hq1c : q[1]'(by omega) = c₁ := by
     by_contra hne
     have hfirstEq : s(q[0], q[1]) = s(q[1], c₁) :=
-      sym2_eq_of_mem_of_mem (by simp) hfirst.1.2 hne
+      eq_sym2_of_mem_mem hne (by simp) hfirst.1.2
     have hsecondEq : s(q[1], q[2]) = s(q[1], c₁) :=
-      sym2_eq_of_mem_of_mem (by simp) hsecond.1.2 hne
+      eq_sym2_of_mem_mem hne (by simp) hsecond.1.2
     apply hsecond.2
     rw [hsecondEq, ← hfirstEq]
     exact hfirst
@@ -218,7 +191,7 @@ private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
       subst i
       exact heFirst rfl
   · have hlastElem : q[q.length - 1]'(by omega) = c₂ :=
-      last_getElem' hlastv (by omega)
+      getElem_last_of_getLast? hlastv (by omega)
     rcases Sym2.mem_iff.mp hc2.2 with hic | hic
     · have hii : i = q.length - 1 := hq.2.1.getElem_inj_iff.mp
         (hic.symm.trans hlastElem.symm)
@@ -243,7 +216,7 @@ private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : 
   classical
   obtain ⟨hnadj, hconn, hEdgeConn⟩ := connectivityFacts_gap H hc3 c₁ c₂ hnoBranch
   have hdiff : DifferentBiparity H c₁ c₂ :=
-    coverCentresDifferentBiparity_gap H hbip X hnotrack c₁ c₂ hconn hcover hdisj
+    differentBiparity_of_two_vertex_cover H hbip X hnotrack c₁ c₂ hconn hcover hdisj
   let A₁ : Set (Sym2 W) := H.incidenceSet c₁ ∩ X
   let B₁ : Set (Sym2 W) := H.incidenceSet c₁ \ A₁
   let A₂ : Set (Sym2 W) := H.incidenceSet c₂ ∩ X

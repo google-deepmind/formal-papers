@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.TriadBranchChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.AdjacentFarEndsTriads
@@ -366,7 +367,7 @@ theorem fourth_branch_closes_k4
     · exact Or.inl h1
     by_cases h2 : e = e₂
     · exact Or.inr (Or.inl h2)
-    obtain ⟨C, c, hC, heC, hCfrom⟩ := branch_from_incident hJ hsub.1 hbV he
+    obtain ⟨C, c, hC, heC, hCfrom⟩ := exists_branch_of_incident_edge hJ hsub.1 hbV he
     have he₂B₂again : e₂ ∈ trackEdges B₂ := by
       rw [trackEdges_eq_singleton_of_length_one hfrom₂ hshort, he₂eq]
       rfl

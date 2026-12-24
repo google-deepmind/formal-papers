@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.CyclicPositions
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.PathConfiguration
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
@@ -51,25 +52,6 @@ attribute [local instance] Classical.propDecidable
 
 variable {V : Type*}
 
-/-! ### A hole has no triangle -/
-
-/-- Three pairwise-adjacent vertices of a hole are impossible. -/
-private theorem hole_no_triangle_mem {G : SimpleGraph V} {C : List V} (hC : IsHoleList G C)
-    {u v w : V}
-    (hu : u ∈ C) (hv : v ∈ C) (hw : w ∈ C)
-    (huv : G.Adj u v) (huw : G.Adj u w) (hvw : G.Adj v w) : False := by
-  have hn4 : 4 ≤ C.length := hC.1
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hu
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
-  obtain ⟨l, hl, rfl⟩ := List.getElem_of_mem hw
-  have d1 : i ≠ j := by rintro rfl; exact G.irrefl huv
-  have d2 : i ≠ l := by rintro rfl; exact G.irrefl huw
-  have d3 : j ≠ l := by rintro rfl; exact G.irrefl hvw
-  have e1 := hole_adj_index hC hi hj huv
-  have e2 := hole_adj_index hC hi hl huw
-  have e3 := hole_adj_index hC hj hl hvw
-  omega
-
 /-! ### Mixed attachment sets are single rim edges -/
 
 /-- Let `Z` be a set of rim vertices with two vertices of opposite wheel parity but no two
@@ -92,9 +74,8 @@ theorem eq_pair_of_hasOppositeParityPair {G : SimpleGraph V} {C : List V} {Y : S
   intro z hz
   by_contra hcon
   push Not at hcon
-  exact hole_no_triangle_mem hC (hZC z hz) (hZC u hu) (hZC v hv)
-    (hadjall z hz u hu hcon.1) (hadjall z hz v hv hcon.2)
-    (hadjall u hu v hv hopuv.ne)
+  exact hole_no_triangle hC (hZC z hz) (hZC u hu) (hZC v hv) (hadjall z hz u hu hcon.1)
+    (hadjall u hu v hv hopuv.ne) (hadjall z hz v hv hcon.2)
 
 /-! ### The two rim edges are disjoint -/
 

@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -69,21 +69,6 @@ private theorem anticomplete_compl_iff {G : SimpleGraph V} {P Q : Set V} (h : Di
     exact hadj.2 (hc hx hy)
 
 /-! ### Vertex-set bookkeeping -/
-
-/-- Every vertex on a rung of `R` belongs to the vertex set of `R`. -/
-private theorem mem_stripVertices_of_isSRung {H : SimpleGraph V} {R : Set V × Set V × Set V}
-    {p : List V} (hR : IsSRung H R p) {x : V} (hx : x ∈ p) : x ∈ stripVertices R := by
-  obtain ⟨A, C, B⟩ := R
-  obtain ⟨a, b, hpath, haA, hbB, -, -, hint⟩ := hR
-  dsimp only [stripVertices]
-  by_cases hxa : x = a
-  · subst hxa
-    exact Set.mem_union_left _ (Set.mem_union_left _ haA)
-  · by_cases hxb : x = b
-    · subst hxb
-      exact Set.mem_union_left _ (Set.mem_union_right _ hbB)
-    · exact Set.mem_union_right _
-        (hint x ((mem_interior_iff_of_pathFrom hpath).mpr ⟨hx, hxa, hxb⟩))
 
 /-- `V(Sᵢ) ⊆ V(L)`. -/
 theorem stripVertices_S_subset {m n : ℕ} (S : Fin m → Set V × Set V × Set V)

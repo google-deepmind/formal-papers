@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
@@ -39,23 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- A three-element set has pairwise distinct elements. -/
-private theorem triple_distinct {a b c : V} (h : ({a, b, c} : Set V).ncard = 3) :
-    a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-  have key : ∀ x y : V, ({x, y} : Set V).ncard ≤ 2 := by
-    intro x y
-    calc
-      ({x, y} : Set V).ncard ≤ ({y} : Set V).ncard + 1 := Set.ncard_insert_le _ _
-      _ = 2 := by simp
-  refine ⟨?_, ?_, ?_⟩ <;> rintro rfl
-  · have he : ({a, a, c} : Set V) = {a, c} := by ext; simp
-    rw [he] at h; exact (by have := key a c; omega)
-  · have he : ({a, b, a} : Set V) = {a, b} := by
-      ext; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [he] at h; exact (by have := key a b; omega)
-  · have he : ({a, b, b} : Set V) = {a, b} := by ext; simp
-    rw [he] at h; exact (by have := key a b; omega)
 
 /-- Swapping the first two entries preserves triangle reflections. -/
 private theorem reflection_swap12 {G : SimpleGraph V} {a b c x y z : V}
@@ -152,7 +136,7 @@ private theorem reflection_ordered_of_perm {G : SimpleGraph V} {F : Set V}
   have hmem : ∀ a ∈ ({a₁, a₂, a₃} : Set V), a = p₁ ∨ a = p₃ ∨ a = p₅ := fun a ha => by
     have : a ∈ ({p₁, p₃, p₅} : Set V) := hAeq.symm ▸ ha
     simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using this
-  obtain ⟨ha12, ha13, ha23⟩ := triple_distinct href.1.1
+  obtain ⟨ha12, ha13, ha23⟩ := ne_of_ncard_triple_eq_three href.1.1
   have hperm := triple_perm_cases (hmem a₁ (by simp)) (hmem a₂ (by simp)) (hmem a₃ (by simp))
     ha12 ha13 ha23
   rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
@@ -376,10 +360,10 @@ private theorem false_of_five_track_reflection {G : SimpleGraph V} (hG : InF7 G)
     · exact Or.inl hcY
     · exact Or.inr hc2
     · exact absurd hp45.symm hp5c5c.2
-  have hc135 := triple_distinct hBtri'.1
+  have hc135 := ne_of_ncard_triple_eq_three hBtri'.1
   have hc1c5c : Gᶜ.Adj c₁ c₅ := hBtri'.2 c₁ (by simp) c₅ (by simp) hc135.2.1
   have hc5eq : c₅ = p₂ := hc5case.elim (fun hc5Y => absurd (hY4 c₅ hc5Y) (hc1eq ▸ hc1c5c).2) id
-  have hp135 := triple_distinct hAtri'.1
+  have hp135 := ne_of_ncard_triple_eq_three hAtri'.1
   have hp1c3c : ¬ Gᶜ.Adj p₁ c₃ := by
     rw [hcross p₁ (by simp) c₃ (by simp)]
     rintro (⟨-, h31⟩ | ⟨h13', -⟩ | ⟨h15', -⟩)

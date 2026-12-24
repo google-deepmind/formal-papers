@@ -9,11 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePair.AuxiliaryGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleMinusVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.RestrictTo
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Tactic.TypeStar
 
@@ -46,20 +49,13 @@ section Aux
 
 variable {V : Type*}
 
-private def bW (c : List V) (X : Set V) : Set V := {w | w ∈ c} ∪ X
-
-/-- `G₁ = G|(V(C) ∪ X)`, realised by isolating rather than deleting. -/
-private def bG1 (G : SimpleGraph V) (c : List V) (X : Set V) : SimpleGraph V :=
-  restrictTo G (bW c X)
-
 /-- `G₂ = G₁ \ e`. -/
 private def bG2 (G : SimpleGraph V) (c : List V) (X : Set V) (u v : V) : SimpleGraph V :=
-  (bG1 G c X).deleteEdges {s(u, v)}
-
-private theorem mem_bW {c : List V} {X : Set V} {a : V} : a ∈ bW c X ↔ (a ∈ c ∨ a ∈ X) := Iff.rfl
+  (completePairRestrict G c X).deleteEdges {s(u, v)}
 
 private theorem bG1_adj {G : SimpleGraph V} {c : List V} {X : Set V} (x y : V) :
-    (bG1 G c X).Adj x y ↔ (G.Adj x y ∧ (x ∈ c ∨ x ∈ X) ∧ (y ∈ c ∨ y ∈ X)) := Iff.rfl
+    (completePairRestrict G c X).Adj x y ↔ (G.Adj x y ∧ (x ∈ c ∨ x ∈ X) ∧ (y ∈ c ∨ y ∈ X)) :=
+        Iff.rfl
 
 private theorem bG2_adj {G : SimpleGraph V} {c : List V} {X : Set V} {u v : V} (x y : V) :
     (bG2 G c X u v).Adj x y ↔
@@ -92,9 +88,6 @@ private theorem bG2_isolated {G : SimpleGraph V} {c : List V} {X : Set V} {u v :
     (hz : ¬ (z ∈ c ∨ z ∈ X)) : ∀ w, ¬ (bG2 G c X u v).Adj z w := by
   intro w hadj
   exact hz (bG2_adj z w |>.mp hadj).1.2.1
-
-private theorem getElem_congr_idx' {α : Type*} (l : List α) {a b : ℕ} (ha : a < l.length)
-    (hb : b < l.length) (h : a = b) : (l[a]'ha) = (l[b]'hb) := by subst h; rfl
 
 /-- `IsHatForHole` is symmetric in the two ends of the deleted edge. -/
 private theorem hat_symm {G : SimpleGraph V} {c : List V} {u v h : V}
@@ -186,28 +179,6 @@ section Branch2
 
 variable {V : Type*}
 
-/-- On a hole of length `≥ 6`: if `st` is an edge, `z` a neighbour of `s` other than `t`, and
-`z'` a neighbour of `t` other than `s`, then `z` and `z'` are at cyclic distance `3`, hence
-nonadjacent.  This is the arithmetic behind the case `n ≥ 6`. -/
-private theorem hole_no_short_chord {n a b e f : ℕ} (hn6 : 6 ≤ n) (ha : a < n) (hb : b < n)
-    (he : e < n) (hf : f < n)
-    (hst : b = (a + 1) % n ∨ a = (b + 1) % n)
-    (hsz : e = (a + 1) % n ∨ a = (e + 1) % n) (heb : e ≠ b)
-    (htz : f = (b + 1) % n ∨ b = (f + 1) % n) (hfa : f ≠ a) :
-    ¬ (f = (e + 1) % n ∨ e = (f + 1) % n) := by
-  simp only [succ_mod_eq ha, succ_mod_eq hb, succ_mod_eq he,
-    succ_mod_eq hf] at hst hsz htz ⊢
-  split_ifs at hst hsz htz ⊢ <;> omega
-
-/-- `(m - 1 + b) % m = a` when `b` is the cyclic successor of `a`. -/
-private theorem rot_last {m a b : ℕ} (ha : a < m) (h : b = (a + 1) % m) : (m - 1 + b) % m = a := by
-  rcases (by omega : a + 1 < m ∨ a + 1 = m) with h1 | h1
-  · rw [Nat.mod_eq_of_lt h1] at h; subst h
-    have heq : m - 1 + (a + 1) = m + a := by omega
-    rw [heq, Nat.add_mod_left, Nat.mod_eq_of_lt ha]
-  · rw [h1, Nat.mod_self] at h; subst h
-    rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]; omega
-
 /-- A complement hole of length at least five in `bG2` with adjacent `X`-complete vertices
 `s, t ∈ c` at positions `0` and `last` creates a chord on `c`, impossible when `c.length ≥ 6`. -/
 private theorem false_of_rotated_antihole_bG2 {G : SimpleGraph V} {X : Set V}
@@ -261,7 +232,7 @@ private theorem false_of_rotated_antihole_bG2 {G : SimpleGraph V} {X : Set V}
   obtain ⟨ib, hib, hibeq⟩ := List.getElem_of_mem htc
   obtain ⟨ie, hie, hieeq⟩ := List.getElem_of_mem h2c
   obtain ⟨ifx, hif, hifeq⟩ := List.getElem_of_mem h1c
-  exact hole_no_short_chord hn6 hia hib hie hif
+  exact hole_index_no_short_chord hn6 hia hib hie hif
     ((hc.adj_iff hia hib).mp (by rw [hiaeq, hibeq]; exact hst))
     ((hc.adj_iff hia hie).mp (by rw [hiaeq, hieeq]; exact hsz))
     (fun h => hznet (by rw [← hieeq, ← hibeq]; exact hc.nodup.getElem_inj_iff.mpr h))
@@ -284,7 +255,7 @@ private theorem no_odd_antihole {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     by_contra fun hzz => notMem_compl_hole_of_isolated hD (bG2_isolated hzz) hz
   have hmiss : (∀ x ∈ D, ∀ y ∈ D, s(x, y) ≠ s(u, v)) → False := by
     intro hsne
-    have h1 : IsHoleList (bG1 G c X)ᶜ D := by
+    have h1 : IsHoleList (completePairRestrict G c X)ᶜ D := by
       obtain ⟨ha, hnd, hadj⟩ := hD
       refine ⟨ha, hnd, fun i j hi hj => ?_⟩
       have hs := hsne _ (List.getElem_mem hi) _ (List.getElem_mem hj)
@@ -308,10 +279,10 @@ private theorem no_odd_antihole {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     intro p q hp hq hpq
     refine ⟨?_, ?_⟩
     · rw [List.getElem_rotate]
-      exact getElem_congr_idx' D (Nat.mod_lt _ (by omega)) hq
-        (by rw [Nat.zero_add, Nat.mod_eq_of_lt hq])
+      exact getElem_eq_of_index_eq D (by rw [Nat.zero_add, Nat.mod_eq_of_lt hq]) (Nat.mod_lt _ (by
+          omega)) hq
     · simp only [List.length_rotate, List.getElem_rotate]
-      exact getElem_congr_idx' D (Nat.mod_lt _ (by omega)) hp (rot_last hp hpq)
+      exact getElem_eq_of_index_eq D (pred_add_succ_mod_eq hp hpq) (Nat.mod_lt _ (by omega)) hp
   rcases hcyc with hcyc | hcyc
   · obtain ⟨e1, e2⟩ := hrot ia ib hia hib hcyc
     exact false_of_rotated_antihole_bG2 hc hcX hn6 hu hv hv hu huv.symm hcv hcu
@@ -327,18 +298,6 @@ end Branch2
 section Branch3
 
 variable {V : Type*}
-
-/-- Every vertex of `X` is adjacent to both `p₁` and `pₙ`, so at most one vertex of `X` is in
-`D`. Two common neighbours of two distinct non-adjacent hole vertices
-force the hole to have length `4`. -/
-private theorem two_common_nbrs {m a b e f : ℕ} (h5 : 5 ≤ m) (ha : a < m) (hb : b < m)
-    (he : e < m) (hf : f < m) (hab : a ≠ b) (hef : e ≠ f)
-    (h1 : e = (a + 1) % m ∨ a = (e + 1) % m) (h2 : e = (b + 1) % m ∨ b = (e + 1) % m)
-    (h3 : f = (a + 1) % m ∨ a = (f + 1) % m) (h4 : f = (b + 1) % m ∨ b = (f + 1) % m) :
-    False := by
-  simp only [succ_mod_eq ha, succ_mod_eq hb, succ_mod_eq he,
-    succ_mod_eq hf] at h1 h2 h3 h4
-  split_ifs at h1 h2 h3 h4 <;> omega
 
 /-- An odd hole `D` of `bG2` contains both `u` and `v`, and meets `X` in a unique vertex `x`. -/
 private theorem exists_unique_X_in_odd_hole_bG2 {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
@@ -358,7 +317,7 @@ private theorem exists_unique_X_in_odd_hole_bG2 {G : SimpleGraph V} (hG : IsBerg
     · exact hcX u hu (h2 ▸ hx)
   have hmiss : (∀ x ∈ D, ∀ y ∈ D, s(x, y) ≠ s(u, v)) → False := by
     intro hsne
-    have h1 : IsHoleList (bG1 G c X) D := by
+    have h1 : IsHoleList (completePairRestrict G c X) D := by
       obtain ⟨ha, hnd, hadj⟩ := hD
       refine ⟨ha, hnd, fun i j hi hj => ?_⟩
       have hs := hsne _ (List.getElem_mem hi) _ (List.getElem_mem hj)
@@ -420,14 +379,14 @@ private theorem not_adj_hole_other_of_odd_hole_bG2 {G : SimpleGraph V} {X : Set 
   have hE5 : 5 ≤ E.length := by omega
   have hEx : E[0]'(by omega) = x := by
     rw [List.getElem_rotate]
-    exact (getElem_congr_idx' D (Nat.mod_lt _ (by omega)) hj
-      (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj])).trans hjx
+    exact (getElem_eq_of_index_eq D (by rw [Nat.zero_add, Nat.mod_eq_of_lt hj]) (Nat.mod_lt _ (by
+        omega)) hj).trans hjx
   have hEnbr : ∀ z ∈ E, (bG2 G c X u v).Adj x z →
       z = E[1]'(by omega) ∨ z = E[E.length - 1]'(by omega) := by
     intro z hz hadj; obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem hz
     rcases (hole_adj_head_iff hE hE5 hk).mp (by rw [hEx, hkeq]; exact hadj) with h | h
-    · exact Or.inl (hkeq.symm.trans (getElem_congr_idx' E hk (by omega) h))
-    · exact Or.inr (hkeq.symm.trans (getElem_congr_idx' E hk (by omega) h))
+    · exact Or.inl (hkeq.symm.trans (getElem_eq_of_index_eq E h hk (by omega)))
+    · exact Or.inr (hkeq.symm.trans (getElem_eq_of_index_eq E h hk (by omega)))
   have hQ := isPathFrom_tail_of_isHoleList hE hE5
   have hQlen : E.tail.length = E.length - 1 := List.length_tail
   have hQsub : ∀ z ∈ E.tail, z ∈ c.rotate l := by
@@ -475,7 +434,7 @@ private theorem not_adj_hole_other_of_odd_hole_bG2 {G : SimpleGraph V} {X : Set 
     (by simp only [Finset.card_range]; omega) k (Finset.mem_range.mpr (by omega))
   have halt : a < E.tail.length := Finset.mem_range.mp ha
   have hzD : z ∈ E := List.mem_of_mem_tail (by
-    rw [← hkeq, getElem_congr_idx' (c.rotate l) hk (hf1 a halt) hae, hf2 a halt (hf1 a halt)]
+    rw [← hkeq, getElem_eq_of_index_eq (c.rotate l) hae hk (hf1 a halt), hf2 a halt (hf1 a halt)]
     exact List.getElem_mem halt)
   have hb2 : (bG2 G c X u v).Adj x z := by
     rw [bG2_adj_of_mem (Or.inr hxX) (Or.inl hzc), SimpleGraph.deleteEdges_adj,
@@ -510,7 +469,7 @@ private theorem hole_gives_hat {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
     exact hadj i j hi hj
   have hP0 : (c.rotate l)[0]'(by omega) = v := getElem_zero_of_head? hhead (by omega)
   have hPl : (c.rotate l)[c.length - 1]'(by omega) = u :=
-    (getElem_congr_idx' (c.rotate l) (by omega) (by omega) (by omega)).trans
+    (getElem_eq_of_index_eq (c.rotate l) (by omega) (by omega) (by omega)).trans
       (getElem_last_of_getLast? hlast (by omega))
   obtain ⟨huD, hvD, x, hxX, hxD, hXuniq⟩ :=
     exists_unique_X_in_odd_hole_bG2 hG hcX hu hv huv hcu hcv hP2l hD hDodd h5
@@ -523,23 +482,6 @@ end Branch3
 section Main
 
 variable {V : Type*}
-
-/-- Rotating `L` to the cyclic successor `b` of `a` puts `L[b]` at the head and `L[a]` at the
-end. -/
-private theorem rot_head_last {α : Type*} (L : List α) {a b : ℕ} (ha : a < L.length)
-    (hb : b < L.length) (h : b = (a + 1) % L.length) :
-    (L.rotate b).head? = some ((L)[b]'hb) ∧ (L.rotate b).getLast? = some ((L)[a]'ha) := by
-  have hlen : (L.rotate b).length = L.length := List.length_rotate ..
-  have hpos : 0 < (L.rotate b).length := by omega
-  have hlastlt : (L.rotate b).length - 1 < (L.rotate b).length := by omega
-  constructor
-  · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos]
-    congr 1; rw [List.getElem_rotate]
-    exact getElem_congr_idx' L (Nat.mod_lt _ (by omega)) hb
-      (by rw [Nat.zero_add, Nat.mod_eq_of_lt hb])
-  · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem hlastlt]
-    congr 1; simp only [List.getElem_rotate, List.length_rotate]
-    exact getElem_congr_idx' L (Nat.mod_lt _ (by omega)) ha (rot_last ha h)
 
 /-- The whole argument for one orientation of the edge `uv`. -/
 private theorem core [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
@@ -589,13 +531,13 @@ theorem hat_or_leap_of_complete_edge [Finite V] (G : SimpleGraph V) (hG : IsBerg
   have hcyc : b = (a + 1) % c.length ∨ a = (b + 1) % c.length :=
     (hc.adj_iff ha hb).mp (by rw [haeq, hbeq]; exact huv)
   rcases hcyc with hcyc | hcyc
-  · obtain ⟨e1, e2⟩ := rot_head_last c ha hb hcyc
+  · obtain ⟨e1, e2⟩ := head?_getLast?_rotate_succ c ha hb hcyc
     rw [hbeq] at e1
     rw [haeq] at e2
     rcases core hG hX hc hcX hn6 hu hv huv hcu hcv honly e1 e2 with h | ⟨p, hp, q, hq, hl⟩
     · exact Or.inl h
     · exact Or.inr ⟨p, hp, q, hq, Or.inl hl⟩
-  · obtain ⟨e1, e2⟩ := rot_head_last c hb ha hcyc
+  · obtain ⟨e1, e2⟩ := head?_getLast?_rotate_succ c hb ha hcyc
     rw [haeq] at e1
     rw [hbeq] at e2
     rcases core hG hX hc hcX hn6 hv hu huv.symm hcv hcu

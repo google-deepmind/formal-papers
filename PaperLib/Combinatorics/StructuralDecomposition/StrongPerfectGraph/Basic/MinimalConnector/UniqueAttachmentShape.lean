@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.MinimalConnector.Shapes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.MinimalConnector.UniqueWitness
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -74,28 +75,6 @@ private theorem pathSet_sdiff_last
   have hr := isPathFrom_reverse hp
   have hc := pathSet_sdiff_first hr (by simpa using hlen)
   simpa using hc
-
-private theorem pathFrom_dropLast
-    {V : Type*} {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) (hlen : 2 ≤ p.length) :
-    IsPathFrom G p.dropLast a (p[p.length - 2]'(by omega)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [List.dropLast_eq_take]
-    exact isPathList_take hp.1 (by omega)
-  · have h0 : p[0]'(by omega) = a :=
-      getElem_zero_of_head? hp.2.1 (by omega)
-    have hh := head?_slice p
-      (i := 0) (j := p.length - 2) (by omega) (by omega)
-    rw [List.dropLast_eq_take]
-    have he : p.length - 2 - 0 + 1 = p.length - 1 := by omega
-    rw [he] at hh
-    simpa [h0] using hh
-  · have hl := getLast?_slice p
-      (i := 0) (j := p.length - 2) (by omega) (by omega)
-    rw [List.dropLast_eq_take]
-    have he : p.length - 2 - 0 + 1 = p.length - 1 := by omega
-    rw [he] at hl
-    exact hl
 
 /-- An end case of `spider_or_throughPath_of_unique_attachment`. Suppose `R` without its last
 vertex reaches `Q'` only at the first vertex `v k` of `Q'`, where `Q'` is a path from `v k` to `v j`
@@ -414,7 +393,7 @@ theorem spider_or_throughPath_of_unique_attachment
     exact hne (e0.symm.trans e1)
   have hRz : R[R.length - 1]'(by omega) = z :=
     getElem_last_of_getLast? hR.2.2 (by omega)
-  have hRpre := pathFrom_dropLast hR hRlen
+  have hRpre := isPathFrom_dropLast hR hRlen
   have hcross : ∀ x ∈ R.dropLast, ∀ y ∈ Q,
       (G.Adj x y ↔ (x = R[R.length - 2]'(by omega) ∧ y = Q[s]'hs)) := by
     intro x hx y hy

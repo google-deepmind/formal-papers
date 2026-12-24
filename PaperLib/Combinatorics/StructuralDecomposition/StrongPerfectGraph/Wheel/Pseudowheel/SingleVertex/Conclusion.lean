@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.CompleteWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
@@ -19,13 +21,11 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.EvenPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.MinimalCounterexample
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.MinimalCounterexample
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.EdgeIndices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.OddLine
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.PenultimateIndex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.AddedVertexParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.CompleteVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.PenultimateVertex
@@ -44,12 +44,12 @@ connected set without a covering subpath has at least two vertices.
 ## Main results
 
 * `vertexHasCoveringSubpath_of_optimalPseudowheel`: every vertex has a covering subpath
-* `two_le_ncard_of_counterexample`: a bad set has two vertices
+* `two_le_ncard_of_not_hasCoveringSubpath`: a set without a covering subpath has two vertices
 
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statement 18.5)
 -/
 
 public section
@@ -905,7 +905,8 @@ private theorem nonx_adj_good [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X Y 
 /-- Let `G` be in `F₇`, and let `(X, Y, P)` be an optimal pseudowheel, where `P` runs from `p₁` to
 `pₙ`. Let `v` be a vertex outside `X ∪ Y` and `P` that is not `Y`-complete. Then `v` has a covering
 subpath: a subpath of `P` that contains all neighbours of `v` in `P`, has no `Y`-complete internal
-vertex, and, if `v` is `X`-complete, either consists of `p₁` alone or contains `pₙ`. -/
+vertex, and, if `v` is `X`-complete, either consists of `p₁` alone or contains `pₙ`. This is
+statement 18.5 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem vertexHasCoveringSubpath_of_optimalPseudowheel [Finite V] (G : SimpleGraph V) (hG : InF7 G)
     (X Y : Set V)
     (P : List V) (p₁ pₙ v : V) (hopt : OptimalPseudowheel G X Y P)
@@ -938,7 +939,7 @@ theorem vertexHasCoveringSubpath_of_optimalPseudowheel [Finite V] (G : SimpleGra
 /-- Let `G` be in `F₇`, and let `(X, Y, P)` be an optimal pseudowheel, where `P` runs from `p₁` to
 `pₙ`. If a connected set `F` off `X ∪ Y` and `P`, with no `Y`-complete vertex, has no covering
 subpath, then `F` has at least two vertices. -/
-private theorem two_le_ncard_of_counterexample [Finite V] (G : SimpleGraph V) (hG : InF7 G)
+theorem two_le_ncard_of_not_hasCoveringSubpath [Finite V] (G : SimpleGraph V) (hG : InF7 G)
     (X Y : Set V)
     (P : List V) (p₁ pₙ : V) (hopt : OptimalPseudowheel G X Y P)
     (hhead : P.head? = some p₁) (hlast : P.getLast? = some pₙ)

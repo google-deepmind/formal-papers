@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MinimalWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExternalEdge
@@ -39,17 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-- A subtrack uses only edges of the original track. -/
-private theorem trackEdges_slice_subset (B : List W) {i j : ℕ} (hj : j < B.length) (hij : i ≤ j) :
-    trackEdges ((B.drop i).take (j - i + 1)) ⊆ trackEdges B := by
-  rintro e ⟨k, hk, rfl⟩
-  have hlen := length_slice B hij hj
-  have hk' : k < ((B.drop i).take (j - i + 1)).length := by omega
-  refine ⟨i + k, by omega, ?_⟩
-  have hidx : i + (k + 1) = i + k + 1 := by omega
-  rw [getElem_slice B hk', getElem_slice B hk,
-    getElem_eq_of_index_eq B hidx _ _]
 
 /-- A branch with at least one edge, named from its first to its last vertex. -/
 theorem branch_from_ends {H : SimpleGraph W} {B : List W} (hB : IsBranch H B)

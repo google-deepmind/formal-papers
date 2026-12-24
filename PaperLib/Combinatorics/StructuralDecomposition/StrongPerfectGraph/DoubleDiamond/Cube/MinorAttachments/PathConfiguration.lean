@@ -9,6 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SquareConnectedAdjoin
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.CyclicHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
@@ -62,32 +66,12 @@ private theorem isSquare_mono {G : SimpleGraph V} {S S' T T' : Set V} {a₁ b₁
     IsSquare G S' T' a₁ b₁ b₂ a₂ :=
   ⟨h.isHoleList, hS h.a₁_mem, hS h.a₂_mem, hT h.b₁_mem, hT h.b₂_mem⟩
 
-/-- A square `a₁-b₁-b₂-a₂-a₁` read backwards is again a square. -/
-theorem isSquare_rev {G : SimpleGraph V} {S T : Set V} {a₁ b₁ b₂ a₂ : V}
-    (h : IsSquare G S T a₁ b₁ b₂ a₂) : IsSquare G S T a₂ b₂ b₁ a₁ := by
-  refine ⟨?_, h.a₂_mem, h.a₁_mem, h.b₂_mem, h.b₁_mem⟩
-  have := isHoleList_reverse h.isHoleList
-  simpa using this
-
 /-- The `T`-side twin: a square of `(S,T)` is a square of `(T,S)` after rotating by two. -/
 private theorem isSquare_swap {G : SimpleGraph V} {S T : Set V} {a₁ b₁ b₂ a₂ : V}
     (h : IsSquare G S T a₁ b₁ b₂ a₂) : IsSquare G T S b₂ a₂ a₁ b₁ := by
   refine ⟨?_, h.b₂_mem, h.b₁_mem, h.a₂_mem, h.a₁_mem⟩
   have := isHoleList_rotate h.isHoleList 2
   simpa [List.rotate_eq_drop_append_take] using this
-
-private theorem squareConnected_symm {G : SimpleGraph V} {S T : Set V}
-    (h : SquareConnected G S T) : SquareConnected G T S := by
-  obtain ⟨⟨hS, hT⟩, hA, hB⟩ := h
-  refine ⟨⟨hT, hS⟩, ?_, ?_⟩
-  · intro X Y hXY hdisj hX hY
-    obtain ⟨a₁, b₁, b₂, a₂, hsq, hb₁, hb₂⟩ :=
-      hB Y X (by rw [Set.union_comm]; exact hXY) hdisj.symm hY hX
-    exact ⟨b₂, a₂, a₁, b₁, isSquare_swap hsq, hb₂, hb₁⟩
-  · intro X Y hXY hdisj hX hY
-    obtain ⟨a₁, b₁, b₂, a₂, hsq, ha₁, ha₂⟩ :=
-      hA Y X (by rw [Set.union_comm]; exact hXY) hdisj.symm hY hX
-    exact ⟨b₂, a₂, a₁, b₁, isSquare_swap hsq, ha₂, ha₁⟩
 
 /-- A partition of `S` into `P ∩ S` and `S \ P` yields a square crossing it. -/
 theorem exists_square_cross_left {G : SimpleGraph V} {S T : Set V}
@@ -215,27 +199,18 @@ theorem squareConnected_adjoin_both {G : SimpleGraph V} {S T : Set V} {x y : V}
       · exact ⟨da₁, y, db₂, da₂, hcT, hyX, hTY hdb₂⟩
     · exact ⟨da₂, db₂, y, da₁, isSquare_rev hcT, hTX hdb₂, hyY⟩
 
-/-! ## Elementary complement bookkeeping -/
-
 /-! ## The `(A,B,C,D) ↦ (B,A,D,C)` symmetry of a cube -/
 
 /-- The union `B ∪ A ∪ D ∪ C` equals `A ∪ B ∪ C ∪ D`. -/
 theorem union4_swap (A B C D : Set V) : B ∪ A ∪ D ∪ C = A ∪ B ∪ C ∪ D := by
   ext u; simp only [Set.mem_union]; tauto
 
-private theorem cube_swap {G : SimpleGraph V} {A B C D : Set V} (h : IsCube G A B C D) :
-    IsCube G B A D C := by
-  obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, nA, nB, nC, nD⟩,
-    ⟨cAC, cBD, aAD, aBC⟩, sAB, sCD⟩ := h
-  exact ⟨⟨⟨dAB.symm, dBD, dBC, dAD, dAC, dCD.symm⟩, nB, nA, nD, nC⟩,
-    ⟨cBD, cAC, aBC, aAD⟩, squareConnected_symm sAB, squareConnected_symm sCD⟩
-
 /-- If `(A, B, C, D)` is a maximal cube, so is `(B, A, D, C)`. -/
 theorem maximalCube_swap_pairs {G : SimpleGraph V} {A B C D : Set V} (h : MaximalCube G A B C D) :
     MaximalCube G B A D C := by
-  refine ⟨cube_swap h.1, ?_⟩
+  refine ⟨isCube_swap h.1, ?_⟩
   intro A' B' C' D' hcube hBA' hAB' hDC' hCD'
-  obtain ⟨e1, e2, e3, e4⟩ := h.2 B' A' D' C' (cube_swap hcube) hAB' hBA' hCD' hDC'
+  obtain ⟨e1, e2, e3, e4⟩ := h.2 B' A' D' C' (isCube_swap hcube) hAB' hBA' hCD' hDC'
   exact ⟨e2, e1, e4, e3⟩
 
 /-- A minor vertex for `(A, B, C, D)` is minor for `(B, A, D, C)`. -/
@@ -362,30 +337,6 @@ theorem mem_dropLast_iff_exists_getElem {l : List V} {x : V} :
   · rintro ⟨i, hi, hi2, rfl⟩
     exact ⟨i, by simp only [List.length_dropLast]; omega, by simp⟩
 
-/-- A vertex lies in `l.tail` exactly when it is `l[i]` for some `i ≥ 1`. -/
-theorem mem_tail_iff_exists_getElem {l : List V} {x : V} :
-    x ∈ l.tail ↔ ∃ (i : ℕ) (h : i < l.length), 1 ≤ i ∧ l[i]'h = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    have hl : l.tail.length = l.length - 1 := by simp
-    rw [hl] at hi
-    exact ⟨i + 1, by omega, by omega, by simp⟩
-  · rintro ⟨i, hi, hi1, rfl⟩
-    obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-    exact ⟨j, by simp only [List.length_tail]; omega, by simp⟩
-
-private theorem mem_drop_iff {l : List V} {m : ℕ} {x : V} :
-    x ∈ l.drop m ↔ ∃ (i : ℕ) (h : i < l.length), m ≤ i ∧ l[i]'h = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    simp only [List.length_drop] at hi
-    exact ⟨m + i, by omega, by omega, by simp⟩
-  · rintro ⟨i, hi, hmi, rfl⟩
-    obtain ⟨j, rfl⟩ : ∃ j, i = m + j := ⟨i - m, by omega⟩
-    exact ⟨j, by simp only [List.length_drop]; omega, by simp⟩
-
 /-- If `i + 1 < l.length`, then `l[i]` lies in `l.dropLast`. -/
 theorem getElem_mem_dropLast {l : List V} {i : ℕ} (h : i < l.length) (h2 : i + 1 < l.length) :
     l[i]'h ∈ l.dropLast := mem_dropLast_iff_exists_getElem.mpr ⟨i, h, h2, rfl⟩
@@ -475,7 +426,7 @@ private theorem pathConfig_uniqA {G : SimpleGraph V} {A B C D : Set V} {d : V} (
     fun z hz => List.drop_subset _ _ hz
   have hnotmem : (f[0]'(by omega)) ∉ f.drop i := by
     intro hmem
-    obtain ⟨j, hj, hij, hje⟩ := mem_drop_iff.mp hmem
+    obtain ⟨j, hj, hij, hje⟩ := mem_drop_iff_exists_le_getElem.mp hmem
     have := (List.Nodup.getElem_inj_iff hfnd).mp hje
     omega
   have hne' : {z : V | z ∈ f.drop i} ≠ {z : V | z ∈ f} :=
@@ -484,10 +435,11 @@ private theorem pathConfig_uniqA {G : SimpleGraph V} {A B C D : Set V} {d : V} (
     connectedSet_setOf_mem_of_isPathList
       (isPathList_drop hfpath hi)
   have hxatt : x ∈ attachments G {z : V | z ∈ f.drop i} (A ∪ B ∪ C ∪ D) :=
-    ⟨Or.inl (Or.inl (Or.inl hxA)), f[i]'hi, mem_drop_iff.mpr ⟨i, hi, le_refl i, rfl⟩, hxadj⟩
+    ⟨Or.inl (Or.inl (Or.inl hxA)), f[i]'hi, mem_drop_iff_exists_le_getElem.mpr ⟨i, hi, le_refl i,
+        rfl⟩, hxadj⟩
   have hdatt' : d ∈ attachments G {z : V | z ∈ f.drop i} (A ∪ B ∪ C ∪ D) :=
     ⟨Or.inr hdD, f[f.length - 1]'(by omega),
-      mem_drop_iff.mpr ⟨f.length - 1, by omega, by omega, rfl⟩,
+      mem_drop_iff_exists_le_getElem.mpr ⟨f.length - 1, by omega, by omega, rfl⟩,
       (hadjD (f.length - 1) (by omega)).mpr rfl⟩
   -- `x ∈ A` and `d ∈ D` make the attachment set non-local
   exact not_local_of_mem_A_of_mem_D dAB dAC dAD dBD dCD hxatt hdatt' hxA hdD
@@ -779,12 +731,6 @@ theorem isPathFrom_self {G : SimpleGraph V} {l : List V} (h : IsPathList G l)
   refine ⟨h, ?_, ?_⟩
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos]
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (show l.length - 1 < l.length by omega)]
-
-/-- The first `m + 1` vertices of a path form a path from its first vertex to its `m`-th vertex. -/
-theorem isPathFrom_take {G : SimpleGraph V} {l : List V} (h : IsPathList G l) {m : ℕ}
-    (hm : 0 < m) (hml : m < l.length) :
-    IsPathFrom G (l.take (m + 1)) (l[0]'(by omega)) (l[m]'hml) := by
-  simpa using isPathFrom_slice h hm hml
 
 /-- The only edges between the sides `[a₁, b₁]` and `[a₂, b₂]` of a square `a₁ b₁ b₂ a₂` are `a₁a₂`
 and `b₁b₂`. -/

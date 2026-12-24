@@ -53,12 +53,6 @@ private theorem second_vertex_cases {t : List W} (h2 : 2 ≤ t.length) :
     congr 1
     omega
 
-/-- A vertex of an edge of a track is a vertex of the track. -/
-private theorem mem_of_mem_edge {t : List W} {g : Sym2 W} (hg : g ∈ trackEdges t) {w : W}
-    (hw : w ∈ g) : w ∈ t := by
-  obtain ⟨i, hi, rfl⟩ := hg
-  rcases Sym2.mem_iff.mp hw with hh | hh <;> rw [hh] <;> exact List.getElem_mem _
-
 /-- An edge of `H` at one end of a branch, which is not an edge of that branch, does not
 contain the other end.  (In a subdivision, two branch-vertices are joined by at most one
 branch, because `J` is simple.) -/
@@ -86,7 +80,7 @@ theorem end_not_mem_edge [Finite U] [Finite W] {J : SimpleGraph U} {H : SimpleGr
   obtain ⟨ξ, hαξ, heT⟩ :=
     edge_at_embedded_vertex hS hedges he hce
   intro hve
-  have hvT : ι β ∈ T α ξ := mem_of_mem_edge heT hve
+  have hvT : ι β ∈ T α ξ := ends_mem_of_mem_trackEdges heT hve
   have hvint : ι β ∉ interior (T α ξ) := fun hh => hnew α ξ hαξ _ hh ⟨β, rfl⟩
   rcases mem_ends_of_mem (hS.track_head? hαξ) (hS.track_getLast? hαξ) hvT hvint with hh | hh
   · exact hαβ.ne' (hι hh)
@@ -216,7 +210,7 @@ private theorem expandTracks_tail_avoids_edge {J : SimpleGraph U} {H : SimpleGra
       · exact hS.new x y hadjxy _ hzint ⟨ξf, (hlz.trans hlastf).symm⟩
   intro g hgt hge w hwg hwf
   rw [hfz] at hwf
-  have hwt : w ∈ t := mem_of_mem_edge hgt hwg
+  have hwt : w ∈ t := ends_mem_of_mem_trackEdges hgt hwg
   have hwα : w = ι α := by
     rcases Sym2.mem_iff.mp hwf with hh | hh
     · exact hh

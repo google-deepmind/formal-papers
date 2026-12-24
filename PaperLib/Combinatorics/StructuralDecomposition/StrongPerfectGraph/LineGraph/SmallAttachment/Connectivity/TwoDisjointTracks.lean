@@ -8,7 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.TrackConcat
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -57,15 +58,6 @@ private theorem exists_track_avoiding (h2 : NoCutvertex Γ) {z p r : W}
   obtain ⟨wlk, hwlk⟩ := walk_of_reachableIn (h2 z p r hp hr)
   obtain ⟨R, hR, hRsupp, -⟩ := exists_track_of_walk wlk
   exact ⟨R, hR, fun hmem => (hwlk z (hRsupp z hmem)) rfl⟩
-
-/-- The elements of a track are its two ends and its internal vertices. -/
-private theorem mem_track_cases {t : List W} {a b x : W} (ht : IsTrackFrom Γ t a b)
-    (hx : x ∈ t) (hxa : x ≠ a) (hxb : x ≠ b) : x ∈ interior t := by
-  classical
-  by_contra hc
-  rcases mem_ends_of_mem ht.head?_eq ht.getLast?_eq hx hc with h | h
-  · exact hxa h
-  · exact hxb h
 
 /-- **The rerouting step.**  Two tracks from `u` to `w` meeting only at their ends, a neighbour
 `v` of `w` off the second track, and a track from `v` to a vertex `z ≠ w` of the first track
@@ -213,7 +205,7 @@ private theorem two_tracks_of_reroute {W : Type*} {Γ : SimpleGraph W} (h2 : NoC
       · exact absurd hh hvP
       · exact absurd hh hvR
     exact absurd (show x ∈ {y : W | y ∈ P₀ ∨ y ∈ R₀} from hx)
-      (hS'clean x (mem_track_cases hS' hx' hxv hxz)).2
+      (hS'clean x (((mem_track_cases hS' hx').resolve_left hxv).resolve_left hxz)).2
   rcases hzB with hzP | hzR
   · exact step hP₀ hR₀ hd₀ hwv hvR hS' hzP hzw
       (fun x hx hx' => hmeet x (Or.inl hx) hx')

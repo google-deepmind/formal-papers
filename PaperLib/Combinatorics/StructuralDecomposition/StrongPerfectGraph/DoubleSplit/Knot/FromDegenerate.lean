@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Model.Host
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.Lemma
@@ -79,29 +81,7 @@ end RangeMap
 
 /-! ### Two elementary facts -/
 
-/-- Two edges of a graph, written as unordered pairs, meet exactly when one of the four
-pairings of their endpoints coincides. -/
-private theorem sym2_meet_iff {W : Type*} (a b c d : W) :
-    (∃ v, v ∈ s(a, b) ∧ v ∈ s(c, d)) ↔ (a = c ∨ a = d ∨ b = c ∨ b = d) := by
-  simp only [Sym2.mem_iff]
-  constructor
-  · rintro ⟨v, (rfl | rfl), (h | h)⟩ <;> simp [h]
-  · rintro (rfl | rfl | rfl | rfl)
-    exacts [⟨_, Or.inl rfl, Or.inl rfl⟩, ⟨_, Or.inl rfl, Or.inr rfl⟩,
-            ⟨_, Or.inr rfl, Or.inl rfl⟩, ⟨_, Or.inr rfl, Or.inr rfl⟩]
-
 variable {V : Type*}
-
-/-- A two-vertex list of adjacent distinct vertices is a path of length one. -/
-private theorem isPathFrom_pair {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (hadj : G.Adj u v) :
-    IsPathFrom G [u, v] u v := by
-  refine ⟨⟨by simp, by simp [hne], ?_⟩, by simp, by simp⟩
-  intro i j hi hj
-  simp only [List.length_cons, List.length_nil] at hi hj
-  have hi2 : i = 0 ∨ i = 1 := by omega
-  have hj2 : j = 0 ∨ j = 1 := by omega
-  rcases hi2 with rfl | rfl <;> rcases hj2 with rfl | rfl <;>
-    simp [hadj, hadj.symm, SimpleGraph.irrefl]
 
 /-! ### The combinatorial core -/
 
@@ -241,9 +221,9 @@ private lemma lineGraph_edge_map {W : Type*} {G : SimpleGraph V} {H : SimpleGrap
     rw [h1, SimpleGraph.lineGraph_adj_iff_exists]
     constructor
     · rintro ⟨hne, v, hv1, hv2⟩
-      exact ⟨fun h => hne (Subtype.ext h), (sym2_meet_iff a b c d).mp ⟨v, hv1, hv2⟩⟩
+      exact ⟨fun h => hne (Subtype.ext h), (sym2_meet a b c d).mp ⟨v, hv1, hv2⟩⟩
     · rintro ⟨hne, hm⟩
-      obtain ⟨v, hv1, hv2⟩ := (sym2_meet_iff a b c d).mpr hm
+      obtain ⟨v, hv1, hv2⟩ := (sym2_meet a b c d).mpr hm
       exact ⟨fun h => hne (congrArg Subtype.val h), v, hv1, hv2⟩
   · intro a b c d hab hcd
     simp only [dite_eq_left hab, dite_eq_left hcd]
@@ -487,8 +467,8 @@ private theorem knot_of_index_data {W : Type*} {G : SimpleGraph V} {H : SimpleGr
     by simpa only [pathLength, length_rangeMap, Nat.add_sub_cancel] using hLo⟩
   refine ⟨gp 0, gp M, gq 0, gq L, x₁, y₁, x₂, y₂,
     isPathFrom_rangeMap egp apP, isPathFrom_rangeMap egq aqQ,
-    isPathFrom_pair hx1y1 ((SimpleGraph.compl_adj G _ _).mpr ⟨hx1y1, nx1y1⟩),
-    isPathFrom_pair hx2y2 ((SimpleGraph.compl_adj G _ _).mpr ⟨hx2y2, nx2y2⟩),
+    isPathFrom_pair ((SimpleGraph.compl_adj G _ _).mpr ⟨hx1y1, nx1y1⟩),
+    isPathFrom_pair ((SimpleGraph.compl_adj G _ _).mpr ⟨hx2y2, nx2y2⟩),
     hPdisj,
     disjoint_rangeMap_pair (fun i hi => eqPX i 0 0 hi (by omega) c1)
       (fun i hi => eqPX i (M + 1) (L + 1) hi (by omega) c4),

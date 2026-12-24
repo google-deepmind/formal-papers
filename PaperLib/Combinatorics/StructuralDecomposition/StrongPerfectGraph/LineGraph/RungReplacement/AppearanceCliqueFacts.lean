@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.AppearanceTransport
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
@@ -120,53 +121,15 @@ theorem nset_two [Finite W] (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
   have := phi_inj φ he₁ he₂ hcon
   exact hne (Sym2.congr_right.mp this)
 
-/-! ### Bipartite parity along a track -/
-
-/-- Along a track of a bipartite graph the colour alternates. -/
-private theorem track_colour {H : SimpleGraph W} (col : H.Coloring (Fin 2)) {q : List W}
-    (hq : IsTrackList H q) :
-    ∀ (i : ℕ) (hi : i < q.length) (h0 : 0 < q.length),
-      ((col (q[i]'hi) : ℕ) + i) % 2 = ((col (q[0]'h0) : ℕ)) % 2 := by
-  intro i
-  induction i with
-  | zero => intro hi h0; simp
-  | succ n ih =>
-    intro hi h0
-    have hn : n < q.length := by omega
-    have hprev := ih hn h0
-    have hadj : H.Adj (q[n]'hn) (q[n + 1]'hi) := hq.adj n (by omega)
-    have hcol : col (q[n]'hn) ≠ col (q[n + 1]'hi) := col.valid hadj
-    have hne : ((col (q[n]'hn) : ℕ)) ≠ ((col (q[n + 1]'hi) : ℕ)) := fun h => hcol (Fin.ext h)
-    have b1 : ((col (q[n]'hn) : ℕ)) < 2 := (col (q[n]'hn)).isLt
-    have b2 : ((col (q[n + 1]'hi) : ℕ)) < 2 := (col (q[n + 1]'hi)).isLt
-    omega
-
-/-! ### List end lemmas -/
-
-private theorem head_getElem' {α : Type*} {l : List α} {a : α} (h : l.head? = some a)
-    (h0 : 0 < l.length) : l[0]'h0 = a := by
-  cases l with
-  | nil => simp at h0
-  | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
-
-private theorem last_getElem' {α : Type*} {l : List α} {b : α} (h : l.getLast? = some b)
-    (h0 : 0 < l.length) : l[l.length - 1]'(by omega) = b := by
-  have hne : l ≠ [] := by intro hc; subst hc; simp at h0
-  have h1 : l.getLast? = some (l.getLast hne) := List.getLast?_eq_some_getLast hne
-  rw [h] at h1
-  have h2 : b = l.getLast hne := Option.some_injective _ h1
-  rw [h2]
-  exact (List.getLast_eq_getElem hne).symm
-
 /-! ### Parity of a track in a bipartite host -/
 
 private theorem colour_ends {H : SimpleGraph W} (col : H.Coloring (Fin 2)) {q : List W} {a b : W}
     (hfrom : IsTrackFrom H q a b) :
     ((col b : ℕ) + pathLength q) % 2 = ((col a : ℕ)) % 2 := by
   have h0 : 0 < q.length := List.length_pos_iff.mpr hfrom.ne_nil
-  have ha : q[0]'h0 = a := head_getElem' hfrom.head?_eq h0
-  have hb : q[q.length - 1]'(by omega) = b := last_getElem' hfrom.getLast?_eq h0
-  have hcol := track_colour col hfrom.isTrackList (q.length - 1) (by omega) h0
+  have ha : q[0]'h0 = a := getElem_zero_of_head? hfrom.head?_eq h0
+  have hb : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hfrom.getLast?_eq h0
+  have hcol := track_color col hfrom.isTrackList (q.length - 1) (by omega) h0
   rw [ha, hb] at hcol
   simpa [pathLength] using hcol
 
@@ -247,7 +210,7 @@ private theorem trackEdges_eq_first {H : SimpleGraph W} {q : List W} {a b : W}
     e = s(q[0]'(by omega), q[1]'h1) := by
   obtain ⟨i, hi, rfl⟩ := he
   have hnd : q.Nodup := hfrom.nodup
-  have ha : q[0]'(by omega : 0 < q.length) = a := head_getElem' hfrom.head?_eq (by omega)
+  have ha : q[0]'(by omega : 0 < q.length) = a := getElem_zero_of_head? hfrom.head?_eq (by omega)
   have hdisj : a = q[i]'(by omega) ∨ a = q[i + 1]'hi := by simpa using hae
   have hi0 : i = 0 := by
     rcases hdisj with h | h
@@ -265,7 +228,7 @@ private theorem trackEdges_eq_last {H : SimpleGraph W} {q : List W} {a b : W}
     e = s(q[q.length - 2]'(by omega), q[q.length - 1]'(by omega)) := by
   obtain ⟨i, hi, rfl⟩ := he
   have hnd : q.Nodup := hfrom.nodup
-  have hb : q[q.length - 1]'(by omega) = b := last_getElem' hfrom.getLast?_eq (by omega)
+  have hb : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hfrom.getLast?_eq (by omega)
   have hdisj : b = q[i]'(by omega) ∨ b = q[i + 1]'hi := by simpa using hbe
   have hi0 : i = q.length - 2 := by
     rcases hdisj with h | h
@@ -287,7 +250,7 @@ private theorem exists_first_edge {H : SimpleGraph W} {q : List W} {a b : W}
     (hfrom : IsTrackFrom H q a b)
     (h1 : 1 < q.length) : ∃ e, e ∈ trackEdges q ∧ a ∈ e := by
   refine ⟨s(q[0]'(by omega), q[1]'h1), first_edge_mem h1, ?_⟩
-  have ha : q[0]'(by omega : 0 < q.length) = a := head_getElem' hfrom.head?_eq (by omega)
+  have ha : q[0]'(by omega : 0 < q.length) = a := getElem_zero_of_head? hfrom.head?_eq (by omega)
   rw [← ha]
   simp
 
@@ -295,7 +258,7 @@ private theorem exists_last_edge {H : SimpleGraph W} {q : List W} {a b : W}
     (hfrom : IsTrackFrom H q a b)
     (h1 : 1 < q.length) : ∃ e, e ∈ trackEdges q ∧ b ∈ e := by
   refine ⟨s(q[q.length - 2]'(by omega), q[q.length - 1]'(by omega)), last_edge_mem h1, ?_⟩
-  have hb : q[q.length - 1]'(by omega) = b := last_getElem' hfrom.getLast?_eq (by omega)
+  have hb : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hfrom.getLast?_eq (by omega)
   rw [← hb]
   simp
 
@@ -362,7 +325,7 @@ private theorem middle_edge_not_first {H : SimpleGraph W} {q : List W} {a b : W}
     a ∉ s(q[i]'(by omega), q[i + 1]'hi) := by
   intro hmem
   have hnd : q.Nodup := hfrom.nodup
-  have ha : q[0]'(by omega : 0 < q.length) = a := head_getElem' hfrom.head?_eq (by omega)
+  have ha : q[0]'(by omega : 0 < q.length) = a := getElem_zero_of_head? hfrom.head?_eq (by omega)
   have hdisj : a = q[i]'(by omega) ∨ a = q[i + 1]'hi := by simpa using hmem
   rcases hdisj with h | h
   · have hq : q[i]'(by omega) = q[0]'(by omega : 0 < q.length) := by rw [← h, ha]
@@ -376,7 +339,7 @@ private theorem middle_edge_not_last {H : SimpleGraph W} {q : List W} {a b : W}
     b ∉ s(q[i]'(by omega), q[i + 1]'hi) := by
   intro hmem
   have hnd : q.Nodup := hfrom.nodup
-  have hb : q[q.length - 1]'(by omega) = b := last_getElem' hfrom.getLast?_eq (by omega)
+  have hb : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hfrom.getLast?_eq (by omega)
   have hdisj : b = q[i]'(by omega) ∨ b = q[i + 1]'hi := by simpa using hmem
   rcases hdisj with h | h
   · have hq : q[i]'(by omega) = q[q.length - 1]'(by omega : q.length - 1 < q.length) := by
@@ -452,7 +415,7 @@ theorem exists_far_edge {U : Type*} [Finite U] [Finite W] {J : SimpleGraph U}
     have := hlenT _ _ huv; simp only [pathLength] at this; omega
   have hadj01 : H.Adj ((T d (cc : U))[0]'(by omega)) ((T d (cc : U))[1]'(by omega)) :=
     hqfrom.adj 0 (by omega)
-  have h0 : (T d (cc : U))[0]'(by omega) = ι d := head_getElem' hqfrom.head?_eq (by omega)
+  have h0 : (T d (cc : U))[0]'(by omega) = ι d := getElem_zero_of_head? hqfrom.head?_eq (by omega)
   set x : W := (T d (cc : U))[1]'(by omega) with hxdef
   have hg : s(ι d, x) ∈ H.edgeSet := by rw [← h0]; exact hadj01
   -- `x` is not an image of `ι` unless it is `ι (cc)`
@@ -501,25 +464,6 @@ theorem exists_far_edge {U : Type*} [Finite U] [Finite W] {J : SimpleGraph U}
 
 /-! ### A branch of a subdivision is one of the subdivision's tracks -/
 
-private theorem mem_interior_of_not_range {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W}
-    {ι : U → W} {T : U → U → List W}
-    (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
-    {u v : U} (huv : J.Adj u v) {w : W} (hw : w ∈ T u v) (hnr : w ∉ Set.range ι) :
-    w ∈ interior (T u v) := by
-  by_contra hcon
-  rcases mem_ends_of_mem (htrack u v huv).head?_eq
-    (htrack u v huv).getLast?_eq hw hcon with h | h
-  · exact hnr ⟨u, h.symm⟩
-  · exact hnr ⟨v, h.symm⟩
-
-private theorem trackEdges_eq_of_sym2_eq' {U : Type*} {J : SimpleGraph U} {T : U → U → List W}
-    (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
-    {u v u' v' : U} (huv : J.Adj u v) (h : s(u, v) = s(u', v')) :
-    trackEdges (T u' v') = trackEdges (T u v) := by
-  rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · rfl
-  · rw [hrev _ _ huv, trackEdges_reverse]
-
 private theorem branch_eq_track {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W}
     {ι : U → W} {T : U → U → List W}
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
@@ -533,63 +477,8 @@ private theorem branch_eq_track {U : Type*} {J : SimpleGraph U} {H : SimpleGraph
     (hc₁ : c₁ ∈ branchVertices H) (hc₂ : c₂ ∈ branchVertices H) (hne : c₁ ≠ c₂)
     (hlen : 2 ≤ pathLength B) :
     ∃ u v : U, J.Adj u v ∧ ι u = c₁ ∧ ι v = c₂ ∧ trackEdges (T u v) = trackEdges B := by
-  classical
-  have hL : 3 ≤ B.length := by simp only [pathLength] at hlen; omega
-  -- every edge of `B` lies on some track of the subdivision
-  have hlab : ∀ (i : ℕ) (hi : i + 1 < B.length),
-      ∃ u v : U, J.Adj u v ∧ s(B[i]'(by omega), B[i + 1]'hi) ∈ trackEdges (T u v) := by
-    intro i hi
-    have hmem : s(B[i]'(by omega), B[i + 1]'hi) ∈ H.edgeSet := hfrom.adj i hi
-    rw [hedges] at hmem
-    simpa using hmem
-  obtain ⟨u₀, v₀, huv₀, he₀⟩ := hlab 0 (by omega)
-  -- all edges of `B` lie on the same track
-  have hall : ∀ (i : ℕ) (hi : i + 1 < B.length),
-      s(B[i]'(by omega), B[i + 1]'hi) ∈ trackEdges (T u₀ v₀) := by
-    intro i
-    induction i with
-    | zero => intro hi; exact he₀
-    | succ n ih =>
-      intro hi
-      have hn : n + 1 < B.length := by omega
-      have hprev := ih hn
-      obtain ⟨u, v, huv, he⟩ := hlab (n + 1) hi
-      -- the shared vertex `B[n+1]` is internal to `B`, hence not a branch-vertex
-      have hwint : B[n + 1]'hn ∈ interior B :=
-        getElem_succ_mem_interior B n
-            (by omega)
-      have hwnb : B[n + 1]'hn ∉ branchVertices H := hbranch.2.1 _ hwint
-      have hwnr : B[n + 1]'hn ∉ Set.range ι := fun hc => hwnb (hrange hc)
-      have hw₀ : B[n + 1]'hn ∈ T u₀ v₀ := ends_mem_of_mem_trackEdges hprev (by simp)
-      have hw₁ : B[n + 1]'hn ∈ T u v := ends_mem_of_mem_trackEdges he (by simp)
-      have hi₀ : B[n + 1]'hn ∈ interior (T u₀ v₀) :=
-        mem_interior_of_not_range htrack huv₀ hw₀ hwnr
-      have hsame : s(u₀, v₀) = s(u, v) := by
-        by_contra hcon
-        exact hdisj u₀ v₀ u v huv₀ huv hcon _ hi₀ hw₁
-      rw [trackEdges_eq_of_sym2_eq' hrev huv₀ hsame] at he
-      exact he
-  -- hence `trackEdges B ⊆ trackEdges (T u₀ v₀)`, and every vertex of `B` lies on that track
-  have hsubE : trackEdges B ⊆ trackEdges (T u₀ v₀) := by
-    rintro e ⟨i, hi, rfl⟩
-    exact hall i hi
-  have hsubV : ∀ w ∈ B, w ∈ T u₀ v₀ := by
-    intro w hw
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hw
-    by_cases hlast : i + 1 < B.length
-    · exact ends_mem_of_mem_trackEdges (hall i hlast) (by simp)
-    · have hi' : i = B.length - 1 := by omega
-      subst hi'
-      refine ends_mem_of_mem_trackEdges (hall (B.length - 2) (by omega)) ?_
-      have hidx : B.length - 2 + 1 = B.length - 1 := by omega
-      rw [getElem_eq_of_index_eq B hidx
-        (by omega) (by omega)]
-      simp
-  -- maximality of the branch
-  have hTint : ∀ w ∈ interior (T u₀ v₀), w ∉ branchVertices H := fun w hw hcon =>
-    hnew u₀ v₀ huv₀ w hw (hbrsub hcon)
-  have hmax : trackEdges (T u₀ v₀) = trackEdges B :=
-    hbranch.2.2 (T u₀ v₀) (htrack u₀ v₀ huv₀).isTrackList hTint hsubE hsubV
+  obtain ⟨u₀, v₀, huv₀, hmax, hsubV⟩ := exists_track_of_branch htrack hrev hdisj hnew hedges hrange
+    hbrsub hbranch (by simp only [pathLength] at hlen; omega)
   -- identify the two ends
   have hends : ∀ c : W, c ∈ B → c ∈ branchVertices H → c = ι u₀ ∨ c = ι v₀ := by
     intro c hcB hcb
@@ -611,12 +500,6 @@ private theorem branch_eq_track {U : Type*} {J : SimpleGraph U} {H : SimpleGraph
 
 /-! ### Prefixes and suffixes of a track -/
 
-private theorem trackEdges_subset_of_prefix {pre suf : List W} :
-    trackEdges pre ⊆ trackEdges (pre ++ suf) := by
-  rintro e ⟨i, hi, rfl⟩
-  refine ⟨i, by simp only [List.length_append]; omega, ?_⟩
-  rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)]
-
 private theorem trackEdges_subset_of_suffix {pre suf : List W} :
     trackEdges suf ⊆ trackEdges (pre ++ suf) := by
   rintro e ⟨i, hi, rfl⟩
@@ -631,27 +514,6 @@ private theorem trackEdges_subset_of_suffix {pre suf : List W} :
 section Expand
 
 variable {U : Type*} {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
-
-private theorem expandTracks_cons_cons' (hS : SubdivWitness J H ι T) (x y : U) (rest : List U)
-    (hxy : J.Adj x y) (hch : List.IsChain J.Adj (y :: rest)) :
-    expandTracks ι T (x :: y :: rest) = T x y ++ (expandTracks ι T (y :: rest)).tail := by
-  have hlast : (T x y).dropLast ++ [ι y] = T x y :=
-    List.dropLast_append_getLast? (ι y) (hS.track_getLast? hxy)
-  have hhead : (expandTracks ι T (y :: rest)).head? = some (ι y) := by
-    rw [expandTracks_head? hS (y :: rest) hch]; rfl
-  have hsplit : expandTracks ι T (y :: rest) = ι y :: (expandTracks ι T (y :: rest)).tail :=
-    (List.cons_head?_tail hhead).symm
-  calc expandTracks ι T (x :: y :: rest)
-      = (T x y).dropLast ++ expandTracks ι T (y :: rest) := expandTracks_cons_cons x y rest
-    _ = (T x y).dropLast ++ (ι y :: (expandTracks ι T (y :: rest)).tail) := by rw [← hsplit]
-    _ = ((T x y).dropLast ++ [ι y]) ++ (expandTracks ι T (y :: rest)).tail := by simp
-    _ = T x y ++ (expandTracks ι T (y :: rest)).tail := by rw [hlast]
-
-private theorem trackEdges_expand_prefix (hS : SubdivWitness J H ι T) {x y : U} {rest : List U}
-    (hxy : J.Adj x y) (hch : List.IsChain J.Adj (y :: rest)) :
-    trackEdges (T x y) ⊆ trackEdges (expandTracks ι T (x :: y :: rest)) := by
-  rw [expandTracks_cons_cons' hS x y rest hxy hch]
-  exact trackEdges_subset_of_prefix
 
 private theorem trackEdges_expand_suffix (hS : SubdivWitness J H ι T) {q : List U} {z x : U}
     (hz : q.getLast? = some z) (hch : List.IsChain J.Adj (q ++ [x])) (hzx : J.Adj z x) :
@@ -792,7 +654,7 @@ private theorem exists_H_track_pinned [Finite U] (hS : SubdivWitness J H ι T)
   · rw [expandTracks_head? hS _ hchJ, hτJ.head?_eq]; rfl
   · rw [expandTracks_getLast? hS _ hchJ, hτJ.getLast?_eq]; rfl
   · exact two_le_expandTracks_length hS hchJ (by simp)
-  · exact trackEdges_expand_prefix hS hav hchJ.tail
+  · exact trackEdges_expandTracks_prefix hS hav hchJ.tail
   · have hq : (a :: v :: t).getLast? = some w := by
       rw [List.getLast?_cons_of_ne_nil (by simp)]
       exact hlastP
@@ -809,7 +671,7 @@ private theorem exists_H_track_pinned [Finite U] (hS : SubdivWitness J H ι T)
       subst i
       simpa using habe
     have hbaseExpand : expandTracks ι T [a, b] = T a b := by
-      have h := expandTracks_cons_cons' hS a b [] habe (by simp)
+      have h := expandTracks_cons_cons_full hS a b [] habe (by simp)
       simpa using h
     have hmeetJ : ∀ z ∈ [a, b], z ∈ a :: (v :: t ++ [b]) → z = a ∨ z = b := by
       intro z hz _
@@ -1003,9 +865,9 @@ theorem exists_even_rung_path [Finite U] (G : SimpleGraph V) {J : SimpleGraph U}
   have hτthree : 3 ≤ τ.length := by
     by_contra hlt
     have hτtwo : τ.length = 2 := by omega
-    have hfirst : τ[0]'(by omega) = c₁ := head_getElem' hτfrom'.head?_eq (by omega)
+    have hfirst : τ[0]'(by omega) = c₁ := getElem_zero_of_head? hτfrom'.head?_eq (by omega)
     have hlast : τ[1]'(by omega) = c₂ := by
-      have h := last_getElem' hτfrom'.getLast?_eq (by omega)
+      have h := getElem_last_of_getLast? hτfrom'.getLast?_eq (by omega)
       simpa [hτtwo] using h
     exact hnadj (by rw [← hfirst, ← hlast]; exact hτlist.adj 0 (by omega))
   have hBτ' : ∀ z ∈ T a b, z ∈ τ → z = c₁ ∨ z = c₂ := by
@@ -1048,14 +910,6 @@ end EvenPath
 section SetHelpers
 
 variable {V : Type*}
-
-private theorem reachable_of_subset (Γ : SimpleGraph V) {S S' : Set V} (hSS' : S ⊆ S')
-    (hS : ConnectedSet Γ S) {a b : V} (ha : a ∈ S) (hb : b ∈ S)
-    (ha' : a ∈ S') (hb' : b ∈ S') :
-    (Γ.induce S').Reachable ⟨a, ha'⟩ ⟨b, hb'⟩ := by
-  exact (hS ⟨a, ha⟩ ⟨b, hb⟩).map
-    ({ toFun := fun z => ⟨(z : V), hSS' z.property⟩, map_rel' := fun h => h } :
-      Γ.induce S →g Γ.induce S')
 
 /-- A set split into two nonempty mutually anticomplete pieces is not connected. -/
 theorem not_connectedSet_of_split (Γ : SimpleGraph V) (P Q : Set V)

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.MinimalSegment
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
@@ -38,41 +39,6 @@ anticonnected sets `X_t` and `X_t ∪ {x_{t+1}}`, the path `z-y-u₁-⋯-uₙ`, 
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- The set `X_{k+1}` is obtained from `X_k` by adjoining `x (k + 1)`. -/
-private theorem wheelSystemX_succ {V : Type*} (x : ℕ → V) (k : ℕ) :
-    wheelSystemX x (k + 1) = wheelSystemX x k ∪ {x (k + 1)} := by
-  ext v
-  constructor
-  · rintro ⟨j, hj, rfl⟩
-    rcases lt_or_eq_of_le hj with hjlt | rfl
-    · exact Or.inl ⟨j, by omega, rfl⟩
-    · exact Or.inr rfl
-  · rintro (⟨j, hj, rfl⟩ | rfl)
-    · exact ⟨j, by omega, rfl⟩
-    · exact ⟨k + 1, le_rfl, rfl⟩
-
-/-- Every prefix set `X_k` of a wheel system is anticonnected. -/
-private theorem anticonnected_wheelSystemX_prefix
-    {V : Type*}
-    {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {n k : ℕ}
-    (hws : IsWheelSystem G z A₀ x n) (hk : k ≤ n) :
-    AnticonnectedSet G (wheelSystemX x k) := by
-  classical
-  revert hk
-  induction k with
-  | zero =>
-      intro _
-      rw [wheelSystemX_zero]
-      intro a b
-      exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
-  | succ k ih =>
-      intro hk
-      have hanti : AnticonnectedSet G (wheelSystemX x k) := ih (by omega)
-      have hnc : ¬ VertexComplete G (x (k + 1)) (wheelSystemX x k) := by
-        simpa using hws.not_vertexComplete (k + 1) (by omega) hk
-      rw [wheelSystemX_succ]
-      exact anticonnectedSet_union_singleton hanti hnc
 
 /-- The initial prefix `z-y-u₁-⋯-uₙ` of a tail is a path where `z` misses `u` and `y` is adjacent
 only to the first vertex of `u`. -/
@@ -170,7 +136,7 @@ private theorem wheel_system_set_facts {V : Type*} {G : SimpleGraph V}
     obtain ⟨a, ha, hadj⟩ := exists_adj_wheelSystemA_of_witness hA₀B hBconn hBz hBX hBadj
     exact ⟨a, wheelSystemA_mono (by omega) ha, hadj⟩
   have hXqanti : AnticonnectedSet G (wheelSystemX x t ∪ {x (t + 1)}) := by
-    rw [← wheelSystemX_succ x t]; exact anticonnected_wheelSystemX_prefix hws (le_refl _)
+    rw [← wheelSystemX_succ x t]; exact anticonnected_wheelSystemX hws _ (le_refl _)
   have hqX : x (t + 1) ∉ wheelSystemX x t := fun ⟨j, hj, hqeq⟩ => hub_last_ne hhub hj hqeq
   have hzXq : VertexComplete G z (wheelSystemX x t ∪ {x (t + 1)}) := by
     intro v hv
@@ -182,7 +148,7 @@ private theorem wheel_system_set_facts {V : Type*} {G : SimpleGraph V}
       wheelSystemA_no_nbr haA (hhub.vertexComplete_center a (Or.inl haY))
   refine ⟨ht1, hframe, hA₀sub, hAne, connectedSet_wheelSystemA hframe.nonempty,
     fun a ha => wheelSystemA_no_nbr ha, fun a ha => wheelSystemA_no_complete ha, hxNbr,
-    ⟨x 0, self_mem_wheelSystemX x (by omega)⟩, anticonnected_wheelSystemX_prefix hws (by omega),
+    ⟨x 0, self_mem_wheelSystemX x (by omega)⟩, anticonnected_wheelSystemX hws _ (by omega),
     ⟨x (t + 1), Or.inr rfl⟩, hXqanti, hqX, hub_last_notMem hhub,
     by simpa using hws.not_vertexComplete (t + 1) (by omega) (le_refl _),
     hzXq, hhub.vertexComplete_center,

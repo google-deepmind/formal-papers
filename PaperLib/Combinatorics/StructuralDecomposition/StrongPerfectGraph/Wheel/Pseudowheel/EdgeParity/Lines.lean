@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.EdgeIndices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.EvenLine
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.LineCounting
@@ -42,22 +44,13 @@ variable {V : Type*}
 
 /-! ## `Y`-completeness as a predicate on indices -/
 
-/-- Position `k` is in range on `p` and carries a `Y`-complete vertex. -/
-private def YIdx (G : SimpleGraph V) (Y : Set V) (p : List V) (k : ℕ) : Prop :=
-  ∃ h : k < p.length, VertexComplete G (p[k]'h) Y
-
-/-- For an in-range index `k`, `YIdx` holds exactly when `p[k]` is `Y`-complete. -/
+/-- For an in-range index `k`, `CompleteAtIndex G Y p k` holds exactly when `p[k]` is
+`Y`-complete. -/
 private theorem yIdx_iff {G : SimpleGraph V} {Y : Set V} {p : List V} {k : ℕ} (hk : k < p.length) :
-    YIdx G Y p k ↔ VertexComplete G (p[k]'hk) Y :=
+    CompleteAtIndex G Y p k ↔ VertexComplete G (p[k]'hk) Y :=
   ⟨fun h => h.2, fun h => ⟨hk, h⟩⟩
 
 /-! ## Symmetry between the ends of the path -/
-
-/-- Indexing into `p.reverse` at `k` reads `p` at `p.length - 1 - k`. -/
-private theorem getElem_rev (p : List V) (k : ℕ) (hk : k < p.reverse.length)
-    (hk' : p.length - 1 - k < p.length) :
-    (p.reverse[k]'hk) = p[p.length - 1 - k]'hk' := by
-  simp only [List.getElem_reverse]
 
 /-- Let `G` be in `F₇`, and let `X` and `Y` be disjoint anticonnected sets complete to each
 other. Let `P = p₁-⋯-pₙ` be a path off `X ∪ Y` with `n ≥ 5` whose only `X`-complete vertices are
@@ -94,11 +87,11 @@ theorem line_odd_of_first_end_not_YComplete [Finite V]
     (by
       intro k hk hak hkl
       have hk' : p.length - 1 - k < p.length := by omega
-      rw [getElem_rev p k hk hk']
+      rw [getElem_reverse_eq p hk hk']
       exact hint (p.length - 1 - k) hk' (by omega) (by omega))
     (by
       have hk' : p.length - 1 - a < p.length := by omega
-      rw [getElem_rev p a _ hk']
+      rw [getElem_reverse_eq p _ hk']
       have : p.length - 1 - a = j := by omega
       simpa only [this] using hcj)
     hc0
@@ -106,7 +99,7 @@ theorem line_odd_of_first_end_not_YComplete [Finite V]
       obtain ⟨m, hm, hjm, hmY⟩ := hwit
       refine ⟨p.length - 1 - m, by omega, by omega, ?_⟩
       have hk' : p.length - 1 - (p.length - 1 - m) < p.length := by omega
-      rw [getElem_rev p (p.length - 1 - m) _ hk']
+      rw [getElem_reverse_eq p _ hk']
       have heq : p.length - 1 - (p.length - 1 - m) = m := by omega
       simpa only [heq] using hmY)
   have : p.reverse.length - 1 - a = j := by omega
@@ -125,11 +118,11 @@ private theorem second_witness {N : ℕ} {c : ℕ → Prop} [DecidablePred c]
     rw [hall x hx.1 hx.2, hall y hy.1 hy.2]
   omega
 
-/-- At least two `Y`-complete vertices on `p` give at least two indices satisfying `YIdx`. -/
+/-- At least two `Y`-complete vertices on `p` give at least two `Y`-complete positions. -/
 private theorem two_le_yIdx_card {G : SimpleGraph V} {Y : Set V}
-    {p : List V} {p₁ : V} [DecidablePred (YIdx G Y p)]
+    {p : List V} {p₁ : V} [DecidablePred (CompleteAtIndex G Y p)]
     (h2 : 2 ≤ {w : V | w ∈ p ∧ VertexComplete G w Y}.ncard) :
-    2 ≤ ((Finset.range p.length).filter (YIdx G Y p)).card := by
+    2 ≤ ((Finset.range p.length).filter (CompleteAtIndex G Y p)).card := by
   have h1 : 1 < {w : V | w ∈ p ∧ VertexComplete G w Y}.ncard := by omega
   obtain ⟨u, hu, -⟩ := Set.exists_ne_of_one_lt_ncard h1 p₁
   obtain ⟨v, hv, hvu⟩ := Set.exists_ne_of_one_lt_ncard h1 u
@@ -140,7 +133,7 @@ private theorem two_le_yIdx_card {G : SimpleGraph V} {Y : Set V}
   · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hku, ⟨hku, by rw [hkueq]; exact hu.2⟩⟩
   · rintro rfl; exact hvu (hkveq.symm.trans hkueq)
 
-/-- Parity of consecutive `YIdx` pairs in terms of the two endpoints of `p`. -/
+/-- Parity of pairs of consecutive `Y`-complete positions in terms of the two endpoints of `p`. -/
 private theorem yIdx_pair_count_parity [Finite V]
     (G : SimpleGraph V) (hG5 : InF5 G) (X Y : Set V)
     (hXY : Disjoint X Y) (hXa : AnticonnectedSet G X) (hYa : AnticonnectedSet G Y)
@@ -150,17 +143,19 @@ private theorem yIdx_pair_count_parity [Finite V]
     (hhead : p.head? = some p₁) (hlast : p.getLast? = some pₙ)
     (hXuniq : ∀ w ∈ p, (VertexComplete G w X ↔ (w = p₁ ∨ w = pₙ)))
     (hev : Even (pathLength p))
-    [DecidablePred (YIdx G Y p)]
-    (h2' : 2 ≤ ((Finset.range p.length).filter (YIdx G Y p)).card) :
+    [DecidablePred (CompleteAtIndex G Y p)]
+    (h2' : 2 ≤ ((Finset.range p.length).filter (CompleteAtIndex G Y p)).card) :
     ((Finset.range (p.length - 1)).filter
-        (fun k => YIdx G Y p k ∧ YIdx G Y p (k + 1))).card % 2 =
-      ((if YIdx G Y p 0 then 1 else 0) + (if YIdx G Y p (p.length - 1) then 1 else 0)) % 2 := by
+        (fun k => CompleteAtIndex G Y p k ∧ CompleteAtIndex G Y p (k + 1))).card % 2 =
+      ((if CompleteAtIndex G Y p 0 then 1 else 0) + (if CompleteAtIndex G Y p (p.length - 1) then
+          1 else 0)) % 2 := by
   classical
   have h0lt : 0 < p.length := by omega
   have hLlt : p.length - 1 < p.length := by omega
   have hp0 : p[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
   have hpL : p[p.length - 1]'hLlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  refine line_count_parity p.length hn (YIdx G Y p) (by rw [pathLength.eq_1] at hev; exact hev)
+  refine line_count_parity p.length hn (CompleteAtIndex G Y p) (by
+      rw [pathLength.eq_1] at hev; exact hev)
     h2' ?_ ?_ ?_
   · intro i j hij hjN hnone hci hcj
     refine line_even_of_both_ends_YComplete G hG5 X Y hXY hXa hYa hcompl
@@ -230,18 +225,19 @@ theorem completeEdge_count_parity [Finite V]
   have key := yIdx_pair_count_parity G hG5 X Y hXY hXa hYa hcompl p p₁ pₙ hp hpXY hn
     hhead hlast hXuniq hev (two_le_yIdx_card (p₁ := p₁) h2)
   have hLHS : {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G Y u v}
-      = yEdges G Y p := rfl
+      = listCompleteEdges G Y p := rfl
   have hidx : completeEdgeIndices G Y p
       = ↑((Finset.range (p.length - 1)).filter
-          (fun k => YIdx G Y p k ∧ YIdx G Y p (k + 1))) := by
+          (fun k => CompleteAtIndex G Y p k ∧ CompleteAtIndex G Y p (k + 1))) := by
     ext k
     simp only [completeEdgeIndices, Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_range]
     exact ⟨fun ⟨hk, hk1, hk2⟩ => ⟨by omega, ⟨by omega, hk1⟩, ⟨hk, hk2⟩⟩,
       fun ⟨_, ⟨_, hk1⟩, ⟨hk2, hk3⟩⟩ => ⟨hk2, hk1, hk3⟩⟩
   rw [hLHS, ncard_yEdges_eq_ncard_completeEdgeIndices hp, hidx, Set.ncard_coe_finset, key,
     ncard_complete_ends hne]
-  have e0 : YIdx G Y p 0 ↔ VertexComplete G p₁ Y := by rw [yIdx_iff h0lt, hp0]
-  have eL : YIdx G Y p (p.length - 1) ↔ VertexComplete G pₙ Y := by rw [yIdx_iff hLlt, hpL]
+  have e0 : CompleteAtIndex G Y p 0 ↔ VertexComplete G p₁ Y := by rw [yIdx_iff h0lt, hp0]
+  have eL : CompleteAtIndex G Y p (p.length - 1) ↔ VertexComplete G pₙ Y := by
+    rw [yIdx_iff hLlt, hpL]
   by_cases hA : VertexComplete G p₁ Y <;> by_cases hB : VertexComplete G pₙ Y <;>
     simp [e0, eL, hA, hB]
 

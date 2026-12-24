@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -48,16 +48,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- In a height-two wheel system, `x 2` cannot be adjacent to both `x 0` and `x 1`. -/
-private theorem not_adj_x2_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) (hx20 : G.Adj (x 2) (x 0)) : ¬ G.Adj (x 2) (x 1) := by
-  intro hadj
-  refine hws.not_vertexComplete 2 (by omega) (by omega) ?_
-  rw [show (2 : ℕ) - 1 = 1 from rfl, wheelSystemX_one]
-  rintro w (rfl | rfl)
-  · exact hx20
-  · exact hadj
 
 /-- The unique neighbour `fk` of `x 1` in `A` cannot be `Y`-complete when `z` is `Y`-complete. -/
 private theorem not_vertexComplete_last_of_goodSet_path [Finite V] {G : SimpleGraph V} (hG : InF7 G)
@@ -129,7 +119,7 @@ private theorem isHoleList_goodSet_rim [Finite V] {G : SimpleGraph V} (hG : InF7
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
     not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
   have hxz : ∀ j : ℕ, j ≤ 2 → x j ≠ z := fun j hj => (hws.notMem_and_ne j hj).2
@@ -231,7 +221,7 @@ private theorem false_of_leap_endpoints_goodSet [Finite V] {G : SimpleGraph V} (
   have hnoc : ∀ g ∈ A, ¬ (G.Adj (x 0) g ∧ G.Adj (x 1) g) := fun g hg hc =>
     not_adj_both_of_subset_wheelSystemA hAsub g hg ⟨hc.1.symm, hc.2.symm⟩
   have hYA : ∀ w ∈ Y, w ∉ A := fun w hwY hwA => hnoc w hwA ⟨hYx0 w hwY, hYx1 w hwY⟩
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
   have hSmem : ∀ w ∈ (x 2 :: R), w = x 2 ∨ w ∈ A := fun w hw =>
@@ -276,7 +266,7 @@ private theorem false_of_leap_endpoints_goodSet [Finite V] {G : SimpleGraph V} (
     · exact hxA 0 (by omega) h
     · exact hxA 1 (by omega) h
   have hXanti : AnticonnectedSet G ({x 0, x 1} : Set V) :=
-    anticonnectedSet_pair (hxne 0 1 (by omega) (by omega) (by omega)) (x0_not_adj_x1 hws)
+    anticonnectedSet_pair (x0_not_adj_x1 hws)
   have hcomplete : ∀ w ∈ Y, VertexComplete G w ({x 0, x 1} : Set V) := by
     rintro w hwY v (rfl | rfl); exacts [(hYx0 w hwY).symm, (hYx1 w hwY).symm]
   have hnotcomplete : ∀ w ∈ (a :: ((x 2 :: R) ++ [b])),
@@ -328,7 +318,7 @@ theorem false_of_goodSet_path [Finite V] (G : SimpleGraph V) (hG : InF7 G) (z : 
   have hzA : ∀ g ∈ A, ¬ G.Adj z g := fun g hg => wheelSystemA_no_nbr (hAsub hg)
   have hxA : ∀ j : ℕ, j ≤ 2 → x j ∉ A := fun j hj hm => hzA _ hm (hzx j hj)
   have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
-  have hx21 : ¬ G.Adj (x 2) (x 1) := not_adj_x2_x1 hws hx20
+  have hx21 : ¬ G.Adj (x 2) (x 1) := IsWheelSystem.not_adj_two_one hws hx20
   have hxne : ∀ i j : ℕ, i ≤ 2 → j ≤ 2 → i ≠ j → x i ≠ x j := fun i j hi hj hij he =>
     hij (hws.inj i hi j hj he)
   have hxz : ∀ j : ℕ, j ≤ 2 → x j ≠ z := fun j hj => (hws.notMem_and_ne j hj).2

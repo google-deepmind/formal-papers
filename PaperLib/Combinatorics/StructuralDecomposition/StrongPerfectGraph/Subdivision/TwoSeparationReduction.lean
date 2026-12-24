@@ -8,7 +8,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.NoCrossTrack
 import Mathlib.Tactic.TypeStar
 
@@ -33,17 +34,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-- Every end of an edge of a subgraph belongs to its vertex set. -/
-private theorem edge_ends_mem_subgraph {H : SimpleGraph W} (C : H.Subgraph) {e : Sym2 W}
-    (he : e ∈ C.edgeSet) : ∀ w ∈ e, w ∈ C.verts := by
-  induction e using Sym2.ind with
-  | _ u v =>
-      intro w hw
-      have hadj : C.Adj u v := he
-      rcases Sym2.mem_iff.mp hw with rfl | rfl
-      · exact hadj.fst_mem
-      · exact hadj.snd_mem
 
 /-- Every edge of a subgraph is an edge of its host graph. -/
 private theorem edge_mem_host {H : SimpleGraph W} (C : H.Subgraph) {e : Sym2 W}
@@ -177,7 +167,7 @@ theorem side_in_branch_of_separation
       apply hqE
       refine ⟨edge_mem_host C he, ?_⟩
       intro w hw
-      have hwC := edge_ends_mem_subgraph C he w hw
+      have hwC := SimpleGraph.Subgraph.mem_verts_of_mem_edge he hw
       rw [hverts.1] at hwC
       simpa [L, S] using hwC
   · right
@@ -190,7 +180,7 @@ theorem side_in_branch_of_separation
       apply hqE
       refine ⟨edge_mem_host D he, ?_⟩
       intro w hw
-      have hwD := edge_ends_mem_subgraph D he w hw
+      have hwD := SimpleGraph.Subgraph.mem_verts_of_mem_edge he hw
       rw [hverts.2] at hwD
       simpa [R, S] using hwD
 

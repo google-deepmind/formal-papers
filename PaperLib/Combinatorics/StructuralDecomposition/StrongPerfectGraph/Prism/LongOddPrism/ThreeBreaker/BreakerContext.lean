@@ -11,6 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathPrepend
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
@@ -55,26 +57,6 @@ variable {V : Type*}
 
 /-! ### Small facts about a step-connected strip -/
 
-/-- Every `B`-complete vertex lies outside the strip. -/
-private theorem bComplete_not_mem_strip' {G : SimpleGraph V} {A C B : Set V}
-    (hS : StepConnected G A C B) {v : V} (hv : VertexComplete G v B) :
-    v ∉ A ∪ B ∪ C := by
-  obtain ⟨⟨hAB, -, -⟩, -, -, hstep, -⟩ := hS
-  intro hmem
-  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstp, hvin⟩ := hstep v hmem
-  obtain ⟨hr1, hr2, -, hcross⟩ := hstp
-  have hb₁ : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr1.isPathFrom.2.2
-  have hb₂ : b₂ ∈ R₂ := List.mem_of_mem_getLast? hr2.isPathFrom.2.2
-  rcases hvin with hv1 | hv2
-  · have hadj : G.Adj v b₂ := hv b₂ hr2.right_mem
-    rcases (hcross v hv1 b₂ hb₂).mp hadj with ⟨-, hba⟩ | ⟨hvb, -⟩
-    · exact (Set.disjoint_left.mp hAB hr2.left_mem) (hba ▸ hr2.right_mem)
-    · exact G.irrefl (hvb ▸ hv v (hvb ▸ hr1.right_mem))
-  · have hadj : G.Adj b₁ v := (hv b₁ hr1.right_mem).symm
-    rcases (hcross b₁ hb₁ v hv2).mp hadj with ⟨hb1a, -⟩ | ⟨-, hvb⟩
-    · exact (Set.disjoint_left.mp hAB hr1.left_mem) (hb1a ▸ hr1.right_mem)
-    · exact G.irrefl (hvb ▸ hv v (hvb ▸ hr2.right_mem))
-
 /-- The strip of a maximal staircase with its two end classes swapped. -/
 private theorem stepConnected_swap' {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (hK : MaximalStaircase G A C B a₀ R₀ b₀) : StepConnected G B C A :=
@@ -83,7 +65,7 @@ private theorem stepConnected_swap' {G : SimpleGraph V} {A C B : Set V} {a₀ b�
 /-- `A ∪ C` is connected. -/
 private theorem nearSideConnected {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} (hK : MaximalStaircase G A C B a₀ R₀ b₀) : ConnectedSet G (A ∪ C) :=
-  connectedSet_far_side (stepConnected_swap' hK)
+  StepConnected.connectedSet_union_right_middle (stepConnected_swap' hK)
 
 /-- Every vertex of `B` is the far end of some rung. -/
 theorem rung_of_mem_B {G : SimpleGraph V} {A C B : Set V}
@@ -183,95 +165,6 @@ theorem exists_max_rightSequence [Finite V] {G : SimpleGraph V} {A C B : Set V} 
 Following predecessors from the earliest nonneighbour of a vertex in `x` until the first term that
 fails a predicate `LD` yields an antipath. -/
 
-/-- The chain of predecessors starting at `x[i]`, stopped at the first term failing `LD`.
-It is an antipath because each predecessor is the earliest nonneighbour. -/
-private theorem exists_predecessor_chain' {G : SimpleGraph V} {A C B : Set V} {x : List V}
-    (hx : IsRightSequence G A C B x) (LD : V → Prop)
-    (hLD : ∀ w : V, LD w → VertexComplete G w A) :
-    ∀ (i : ℕ) (hi : i < x.length),
-      ∃ (L : List V) (j : ℕ) (hj : j < x.length),
-        IsAntipathFrom G L (x[i]'hi) (x[j]'hj) ∧
-        (∀ w ∈ L, ∃ (k : ℕ) (hk : k < x.length), k ≤ i ∧ x[k]'hk = w) ∧
-        (∀ w ∈ L, w ≠ x[j]'hj → LD w) ∧
-        ¬ LD (x[j]'hj) := by
-  classical
-  obtain ⟨⟨hnd, -⟩, hcompPred, -⟩ := hx
-  intro i
-  induction i using Nat.strong_induction_on with
-  | _ i IH =>
-    intro hi
-    by_cases hLDi : LD (x[i]'hi)
-    · have hcomp : VertexComplete G (x[i]'hi) A := hLD _ hLDi
-      obtain ⟨y, hy, hny⟩ := hcompPred i hi hcomp
-      have hQ : ∃ k : ℕ, ∃ hk : k < x.length, k < i ∧ ¬ G.Adj (x[k]'hk) (x[i]'hi) := by
-        obtain ⟨k, hk, hkval⟩ := List.mem_iff_getElem.mp hy
-        have hklen : k < (x.take i).length := hk
-        rw [List.length_take] at hklen
-        have hkx : k < x.length := by omega
-        refine ⟨k, hkx, by omega, ?_⟩
-        have : (x.take i)[k]'hk = x[k]'hkx := List.getElem_take
-        rw [this] at hkval
-        rw [hkval]
-        exact hny
-      set Q : ℕ → Prop := fun k => ∃ hk : k < x.length, k < i ∧ ¬ G.Adj (x[k]'hk) (x[i]'hi)
-      have hQex : ∃ k, Q k := hQ
-      obtain ⟨hhx, hhi, hhadj⟩ := Nat.find_spec hQex
-      set h := Nat.find hQex
-      have hmin : ∀ k : ℕ, k < h → ∀ hk : k < x.length, G.Adj (x[k]'hk) (x[i]'hi) := by
-        intro k hkh hk
-        have := Nat.find_min hQex hkh
-        by_contra hcon
-        exact this ⟨hk, by omega, hcon⟩
-      obtain ⟨L', j, hj, hL', hidx', hLD', hnLD'⟩ := IH h hhi hhx
-      have hidxlt : ∀ w ∈ L', w ≠ x[h]'hhx →
-          ∃ (k : ℕ) (hk : k < x.length), k < h ∧ x[k]'hk = w := by
-        intro w hw hwne
-        obtain ⟨k, hk, hkh, hkw⟩ := hidx' w hw
-        refine ⟨k, hk, ?_, hkw⟩
-        rcases lt_or_eq_of_le hkh with h1 | h1
-        · exact h1
-        · exfalso
-          apply hwne
-          have heq : x[k]'hk = x[h]'hhx := by subst h1; rfl
-          rw [← hkw, heq]
-      have hxinotL' : (x[i]'hi) ∉ L' := by
-        intro hmem
-        obtain ⟨k, hk, hkh, hkw⟩ := hidx' _ hmem
-        have hne : k ≠ i := by omega
-        exact hne ((List.Nodup.getElem_inj_iff hnd).mp hkw)
-      have hcons : ∀ y ∈ L', (Gᶜ.Adj (x[i]'hi) y ↔ y = x[h]'hhx) := by
-        intro y hy
-        constructor
-        · intro hadj
-          by_contra hyne
-          obtain ⟨k, hk, hkh, hkw⟩ := hidxlt y hy hyne
-          have : G.Adj (x[k]'hk) (x[i]'hi) := hmin k hkh hk
-          rw [hkw] at this
-          exact ((SimpleGraph.compl_adj G _ _).mp hadj).2 this.symm
-        · intro hyh
-          subst hyh
-          refine (SimpleGraph.compl_adj G _ _).mpr ⟨?_, fun hcon => hhadj hcon.symm⟩
-          intro hcon
-          have : i = h := (List.Nodup.getElem_inj_iff hnd).mp hcon
-          omega
-      have hpath : IsPathFrom Gᶜ ((x[i]'hi) :: L') (x[i]'hi) (x[j]'hj) :=
-        isPathFrom_cons_of_unique_adj (G := Gᶜ) hL' hxinotL' hcons
-      refine ⟨(x[i]'hi) :: L', j, hj, hpath, ?_, ?_, hnLD'⟩
-      · intro w hw
-        rcases List.mem_cons.mp hw with rfl | hw
-        · exact ⟨i, hi, le_rfl, rfl⟩
-        · obtain ⟨k, hk, hkh, hkw⟩ := hidx' w hw
-          exact ⟨k, hk, by omega, hkw⟩
-      · intro w hw hwne
-        rcases List.mem_cons.mp hw with rfl | hw
-        · exact hLDi
-        · exact hLD' w hw hwne
-    · exact ⟨[x[i]'hi], i, hi,
-        ⟨isPathList_singleton Gᶜ _, rfl, rfl⟩,
-        fun w hw => ⟨i, hi, le_rfl, (List.mem_singleton.mp hw).symm⟩,
-        fun w hw hwne => absurd (List.mem_singleton.mp hw) hwne,
-        hLDi⟩
-
 /-- For a vertex `v` off the right-sequence and not complete to it, there is an antipath from `v`
 into the right-sequence whose interior consists of terms satisfying `LD` and whose far end is a term
 failing `LD`. -/
@@ -298,7 +191,7 @@ theorem exists_chain_from_vertex {G : SimpleGraph V} {A C B : Set V} {x : List V
     have := Nat.find_min hQex hki
     by_contra hcon
     exact this ⟨hk, hcon⟩
-  obtain ⟨L, j, hj, hL, hidx, hLD', hnLD⟩ := exists_predecessor_chain' hx LD hLD i₀ hi₀x
+  obtain ⟨L, j, hj, hL, hidx, hLD', hnLD⟩ := exists_predecessor_chain hx LD hLD i₀ hi₀x
   have hmemx : ∀ w ∈ L, w ∈ x := by
     intro w hw
     obtain ⟨k, hk, -, hkw⟩ := hidx w hw
@@ -333,61 +226,6 @@ theorem exists_chain_from_vertex {G : SimpleGraph V} {A C B : Set V} {x : List V
   rcases List.mem_cons.mp hwmem with rfl | hwL
   · exact absurd rfl hwv
   · exact ⟨hmemx w hwL, hLD' w hwL hwz⟩
-
-/-- The two ends of a path of length `≥ 2` are nonadjacent. -/
-private theorem ends_not_adj {G : SimpleGraph V} {p : List V} {u v : V} (h : IsPathFrom G p u v)
-    (hlen : 2 ≤ pathLength p) : ¬ G.Adj u v := by
-  have hlen' : 3 ≤ p.length := by
-    have := length_eq_pathLength_add_one h.1; omega
-  have h0 : p[0]'(by omega) = u := getElem_zero_of_head? h.2.1 (by omega)
-  have hl : p[p.length - 1]'(by omega) = v := getElem_last_of_getLast? h.2.2 (by omega)
-  have := path_ends_not_adj h.1 hlen'
-  rwa [h0, hl] at this
-
-/-! ### Where the terms of the right-sequence live -/
-
-/-- A `B`-complete vertex adjacent to `a₀` lies outside the staircase. -/
-private theorem not_mem_staircaseVertices {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
-    {R₀ : List V} (hK : IsStaircase G A C B a₀ R₀ b₀)
-    {v : V} (hvB : VertexComplete G v B) (hva₀ : G.Adj v a₀) :
-    v ∉ staircaseVertices A C B R₀ := by
-  obtain ⟨hSC, hban, hlen⟩ := hK
-  obtain ⟨b, hb⟩ := hSC.nonempty.2
-  rintro (hmem | hmem)
-  · by_cases hva : v = a₀
-    · exact hban.isLeftStar.anticomplete b (Or.inl hb) (hva ▸ hvB b hb)
-    by_cases hvb : v = b₀
-    · exact ends_not_adj hban.isPathFrom (by omega) ((hvb ▸ hva₀ : G.Adj b₀ a₀).symm)
-    · exact hban.interior_anticomplete
-        ((mem_interior_iff_of_pathFrom hban.isPathFrom).mpr ⟨hmem, hva, hvb⟩)
-        (Or.inl (Or.inr hb)) (hvB b hb)
-  · exact bComplete_not_mem_strip' hSC hvB hmem
-
-/-! ### Major vertices -/
-
-/-- A major vertex is not minor. -/
-private theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
-    (hK : IsStaircase G A C B a₀ R₀ b₀) {v : V}
-    (hmaj : MajorForStaircase G A C B R₀ v) :
-    ¬ MinorForStaircase G A C B a₀ R₀ b₀ v := by
-  obtain ⟨hSC, hban, -⟩ := hK
-  obtain ⟨-, ⟨p, hp, hvp⟩, ⟨q, hq, hvq⟩, ⟨r, hr, hvr⟩⟩ := hmaj
-  rintro ⟨-, hloc⟩
-  have hmemp : p ∈ G.neighborSet v ∩ staircaseVertices A C B R₀ :=
-    ⟨hvp, Or.inr (Or.inl (Or.inl hp))⟩
-  have hmemq : q ∈ G.neighborSet v ∩ staircaseVertices A C B R₀ :=
-    ⟨hvq, Or.inr (Or.inl (Or.inr hq))⟩
-  have hmemr : r ∈ G.neighborSet v ∩ staircaseVertices A C B R₀ := ⟨hvr, Or.inl hr⟩
-  have hrS : r ∉ A ∪ B ∪ C := hban.notMem r hr
-  rcases hloc with h | h | h | h
-  · exact hrS (h hmemr)
-  · exact hban.notMem p (h hmemp) (Or.inl (Or.inl hp))
-  · rcases h hmemq with hqA | hqa
-    · exact (Set.disjoint_left.mp hSC.disjoint.1 hqA) hq
-    · exact hban.isLeftStar.notMem (Or.inl (Or.inr ((hqa : q = a₀) ▸ hq)))
-  · rcases h hmemp with hpB | hpb
-    · exact (Set.disjoint_left.mp hSC.disjoint.1 hp) hpB
-    · exact hban.isRightStar.notMem (Or.inl (Or.inl ((hpb : p = b₀) ▸ hp)))
 
 /-! ## Context for a 3-breaker -/
 
@@ -480,7 +318,8 @@ theorem vertexComplete_B (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : �
 /-- No term of the right-sequence is a vertex of the staircase. -/
 theorem x_not_mem_staircase [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) :
     ∀ v ∈ x, v ∉ staircaseVertices A C B R₀ :=
-  fun v hv => not_mem_staircaseVertices c.staircase (c.vertexComplete_B v hv) (c.adj_a₀ v hv)
+  fun v hv =>
+      bComplete_adj_left_not_mem_staircase c.staircase (c.vertexComplete_B v hv) (c.adj_a₀ v hv)
 
 /-- The right-sequence has a term. -/
 theorem X_nonempty (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) : (breakerTerms x).Nonempty := by

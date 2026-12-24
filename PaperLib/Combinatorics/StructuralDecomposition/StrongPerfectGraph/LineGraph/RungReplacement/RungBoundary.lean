@@ -110,16 +110,6 @@ private theorem incident_mem_trackEdges_of_mem_interior [Finite W] {H : SimpleGr
   · refine ⟨k, hk2', ?_⟩
     rw [hspec, hcase, ← hkv]
 
-/-- Every vertex of `K` is the label of an edge of `H`. -/
-private theorem exists_edge_of_mem_K {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
-    (φ : H.lineGraph ≃g G.induce K) {y : V} (hy : y ∈ K) :
-    ∃ (f : Sym2 W) (hf : f ∈ H.edgeSet), y = (↑(φ ⟨f, hf⟩) : V) := by
-  refine ⟨(φ.symm ⟨y, hy⟩ : H.edgeSet).val, (φ.symm ⟨y, hy⟩ : H.edgeSet).property, ?_⟩
-  have : (⟨(φ.symm ⟨y, hy⟩ : H.edgeSet).val, (φ.symm ⟨y, hy⟩ : H.edgeSet).property⟩ : H.edgeSet)
-      = φ.symm ⟨y, hy⟩ := rfl
-  rw [this]
-  simp
-
 /-- **The attachments of a rung inside its own appearance.**
 
 For a branch `t` with ends `b₁, b₂`, a vertex `y` of `K` off the rung of `t` is adjacent to a
@@ -134,7 +124,7 @@ theorem rung_boundary [Finite W] {G : SimpleGraph V} {H : SimpleGraph W} {K : Se
       (x = lastRungVertex φ t ht.1 h2 ∧ y ∈ vertexStar G H K φ b₂)) := by
   classical
   obtain ⟨e, he, het, rfl⟩ := (mem_trackRung_iff φ ht.1).mp hx
-  obtain ⟨f, hf, rfl⟩ := exists_edge_of_mem_K φ hyK
+  obtain ⟨f, hf, rfl⟩ := exists_edge φ hyK
   have hfnot : f ∉ trackEdges t := by
     intro hcon
     exact hy ((mem_trackRung_iff φ ht.1).mpr ⟨f, hf, hcon, rfl⟩)

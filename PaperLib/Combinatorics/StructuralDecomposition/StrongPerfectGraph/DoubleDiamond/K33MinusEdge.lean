@@ -44,21 +44,6 @@ namespace PaperLib.PerfectGraph
 
 /-! ### Generic facts about short tracks -/
 
-/-- A three-vertex track has exactly two edges. -/
-private theorem trackEdges_triple {W : Type*} (a b c : W) :
-    trackEdges [a, b, c] = {s(a, b), s(b, c)} := by
-  ext e
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    have hlen : ([a, b, c] : List W).length = 3 := rfl
-    have hi0 : i = 0 ∨ i = 1 := by omega
-    rcases hi0 with rfl | rfl
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-  · rintro (rfl | rfl)
-    · exact ⟨0, by simp, rfl⟩
-    · exact ⟨1, by simp, rfl⟩
-
 /-- If consecutive entries of `q` are adjacent in `D`, then every edge of the track `q` is an edge
 of `D`. -/
 private theorem trackEdges_subset_edgeSet_of_isChain {W : Type*} {D : SimpleGraph W} {q : List W}

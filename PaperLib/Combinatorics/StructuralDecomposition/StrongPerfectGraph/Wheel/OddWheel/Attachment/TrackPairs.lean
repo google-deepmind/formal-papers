@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
@@ -44,26 +46,6 @@ open PaperLib.SimpleGraph (IsBerge)
 attribute [local instance] Classical.propDecidable
 
 variable {V : Type*}
-
-/-- A single vertex forms a path from itself to itself. -/
-private theorem singleton_path (G : SimpleGraph V) (x : V) : IsPathFrom G [x] x x :=
-  ⟨isPathList_singleton G x, rfl, rfl⟩
-
-/-- A path of length at least two has distinct endpoints. -/
-private theorem path_ends_ne {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (hP2 : 2 ≤ P.length) : a ≠ b := by
-  intro he
-  have h0 : P[0]'(by omega) = a := getElem_zero_of_head? hP.2.1 (by omega)
-  have hl : P[P.length - 1]'(by omega) = b := getElem_last_of_getLast? hP.2.2 (by omega)
-  have hi := (List.Nodup.getElem_inj_iff hP.1.nodup).mp (h0.trans (he.trans hl.symm))
-  omega
-
-/-- The head of the tail of a list of length at least two is its second element. -/
-private theorem tail_head?_getElem {W : Type*} {l : List W} (h : 1 < l.length) :
-    l.tail.head? = some (l[1]'h) := by
-  rw [List.head?_eq_getElem?,
-    List.getElem?_eq_getElem (show 0 < l.tail.length by rw [List.length_tail]; omega)]
-  simp only [List.getElem_tail, Nat.zero_add]
 
 /-- If the head of a path is one end of its unique complete edge, the next path vertex is the
 other end. -/
@@ -116,7 +98,7 @@ private theorem length_two_of_complete_ends {G : SimpleGraph V} {Y : Set V}
     {P : List V} {a b c d : V} (hP : IsPathFrom G P a b) (hP2 : 2 ≤ P.length)
     (hset : {x : V | x ∈ P ∧ VertexComplete G x Y} = {c, d})
     (hadj : G.Adj c d) (ha : VertexComplete G a Y) (hb : VertexComplete G b Y) : P.length = 2 := by
-  have hab : a ≠ b := path_ends_ne hP hP2
+  have hab : a ≠ b := IsPathFrom.ends_ne hP hP2
   have ends : ∀ z : V, z = a ∨ z = b → z = c ∨ z = d := by
     intro z hz
     have hzP : z ∈ P := by
@@ -137,34 +119,6 @@ private theorem length_two_of_complete_ends {G : SimpleGraph V} {Y : Set V}
     simpa only [getElem_zero_of_head? hP.2.1 (by omega),
       getElem_last_of_getLast? hP.2.2 (by omega)] using habadj)
 
-/-- The tail of a path of length at least two is a path from its second vertex to its last. -/
-private theorem pathFrom_tail {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (hP2 : 2 ≤ P.length) :
-    IsPathFrom G P.tail (P[1]'(by omega)) b := by
-  have ht : IsPathList G P.tail := by
-    simpa only [List.drop_one] using isPathList_drop hP.1 (show 1 < P.length by omega)
-  refine ⟨ht, tail_head?_getElem (by omega), ?_⟩
-  rw [List.getLast?_tail, ite_eq_right (by omega), List.getLast?_eq_getElem?,
-    List.getElem?_eq_getElem (show P.length - 1 < P.length by omega)]
-  exact congrArg some (getElem_last_of_getLast? hP.2.2 (by omega))
-
-/-- Dropping the last vertex of a path of length at least two gives a path to the penultimate
-vertex. -/
-private theorem pathFrom_dropLast {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (hP2 : 2 ≤ P.length) :
-    IsPathFrom G P.dropLast a (P[P.length - 2]'(by omega)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [List.dropLast_eq_take]; exact isPathList_take hP.1 (by omega)
-  · have h0 : P[0]'(by omega) = a := getElem_zero_of_head? hP.2.1 (by omega)
-    have hh := head?_slice P (i := 0) (j := P.length - 2) (by omega) (by omega)
-    rw [List.dropLast_eq_take]
-    have he : P.length - 2 - 0 + 1 = P.length - 1 := by omega
-    rw [he] at hh; simpa [h0] using hh
-  · have hl := getLast?_slice P (i := 0) (j := P.length - 2) (by omega) (by omega)
-    rw [List.dropLast_eq_take]
-    have he : P.length - 2 - 0 + 1 = P.length - 1 := by omega
-    rw [he] at hl; exact hl
-
 /-- Two distinct elements of a two-element set exhaust that set. -/
 private theorem exact_pair_of_two_members {W : Type*} {T : Set W} {c d u v : W}
     (hT : T = {c, d}) (hu : u ∈ T) (hv : v ∈ T) (huv : u ≠ v) : T = {u, v} := by
@@ -172,20 +126,10 @@ private theorem exact_pair_of_two_members {W : Type*} {T : Set W} {c d u v : W}
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
   rcases hu with rfl | rfl <;> rcases hv with h | h <;> simp_all [Set.pair_comm]
 
-/-- The start vertex of a path does not appear in its tail. -/
-private theorem start_not_tail {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) : a ∉ P.tail := by
-  cases P with
-  | nil => intro _; exact hP.1.1 rfl
-  | cons x xs =>
-    have hx : x = a := by simpa using hP.2.1
-    subst x
-    exact (List.nodup_cons.mp hP.1.nodup).1
-
 /-- The end vertex of a path does not appear before the last position. -/
 private theorem end_not_dropLast {G : SimpleGraph V} {P : List V} {a b : V}
     (hP : IsPathFrom G P a b) : b ∉ P.dropLast := by
-  have h := start_not_tail (isPathFrom_reverse hP)
+  have h := head_notMem_tail (isPathFrom_reverse hP)
   simpa only [List.tail_reverse, List.mem_reverse] using h
 
 /-- In the same-side track configuration, one bridge edge forces the other by parity of the hole
@@ -204,11 +148,11 @@ private theorem bridge_forces_other_same_side {G : SimpleGraph V} (hBerge : IsBe
     (h11 : G.Adj q₁ r₁) : G.Adj q₂ r₂ := by
   have hfkS := (isPathFrom_ends_mem hS).2
   have hq₁Q := (isPathFrom_ends_mem hQ).1
-  have hf₁fk : f₁ ≠ fk := path_ends_ne hS hS2
+  have hf₁fk : f₁ ≠ fk := IsPathFrom.ends_ne hS hS2
   by_contra h22
   let A : List V := [fk] ++ Q.reverse
   have hA : IsPathFrom G A fk q₁ := by
-    refine glue_path (singleton_path G fk) (isPathFrom_reverse hQ) ?_ ?_
+    refine glue_path (isPathFrom_singleton G fk) (isPathFrom_reverse hQ) ?_ ?_
     · intro x hx hxQ
       have hxf : x = fk := List.mem_singleton.mp hx
       subst x; exact hSQdisj fk hfkS (List.mem_reverse.mp hxQ)
@@ -295,7 +239,7 @@ theorem same_side_tracks_false [Finite V] {G : SimpleGraph V} (hG : InF6 G) {Y :
   have hq₂Q := (isPathFrom_ends_mem hQ).2
   have hr₁R := (isPathFrom_ends_mem hR).1
   have hr₂R := (isPathFrom_ends_mem hR).2
-  have hf₁fk : f₁ ≠ fk := path_ends_ne hS hS2
+  have hf₁fk : f₁ ≠ fk := IsPathFrom.ends_ne hS hS2
   have hbridge : G.Adj q₁ r₁ ∨ G.Adj q₂ r₂ := by
     by_contra hn
     push Not at hn
@@ -325,8 +269,8 @@ theorem same_side_tracks_false [Finite V] {G : SimpleGraph V} (hG : InF6 G) {Y :
       (by simpa only [List.length_reverse] using hReven)
   have h11 : G.Adj q₁ r₁ := hbridge.elim id force_first
   have h22 : G.Adj q₂ r₂ := force_other h11
-  have hqne : q₁ ≠ q₂ := path_ends_ne hQ hQ2
-  have hrne : r₁ ≠ r₂ := path_ends_ne hR hR2
+  have hqne : q₁ ≠ q₂ := IsPathFrom.ends_ne hQ hQ2
+  have hrne : r₁ ≠ r₂ := IsPathFrom.ends_ne hR hR2
   have hQRfull : ∀ x ∈ Q, ∀ y ∈ R,
       (G.Adj x y ↔ (x = q₁ ∧ y = r₁) ∨ (x = q₂ ∧ y = r₂)) := fun x hx y hy => by
     rw [hQR x hx y hy]
@@ -362,7 +306,7 @@ private theorem even_length_of_cross_bridge {G : SimpleGraph V} (hBerge : IsBerg
     (h12 : G.Adj q₁ r₂) (h21 : ¬ G.Adj q₂ r₁) : Even Q.length := by
   have hfkS := (isPathFrom_ends_mem hS).2
   have hr₂R := (isPathFrom_ends_mem hR).2
-  have hfne : f₁ ≠ fk := path_ends_ne hS hS2
+  have hfne : f₁ ≠ fk := IsPathFrom.ends_ne hS hS2
   let AQ : List V := [r₂, fk]
   have hAQ : IsPathFrom G AQ r₂ fk :=
     ⟨isPathList_pair ((hSR fk hfkS r₂ hr₂R).mpr (Or.inr ⟨rfl, rfl⟩)).symm, rfl, rfl⟩
@@ -431,10 +375,10 @@ private theorem lengths_eq_two_of_opposite_tracks [Finite V] {G : SimpleGraph V}
     second_complete_of_pair hQ hQ2 hQc hcdadj hq₁c
   have hr'c : VertexComplete G (R[R.length - 2]'(by omega)) Y :=
     penultimate_complete_of_pair hR hR2 hRc hegadj hr₂c
-  have hq₁notTail : q₁ ∉ Q.tail := start_not_tail hQ
+  have hq₁notTail : q₁ ∉ Q.tail := head_notMem_tail hQ
   have hr₂notDrop : r₂ ∉ R.dropLast := end_not_dropLast hR
-  have hQt := pathFrom_tail hQ hQ2
-  have hRd := pathFrom_dropLast hR hR2
+  have hQt := isPathFrom_tail_of_two_le_length hQ hQ2
+  have hRd := isPathFrom_dropLast hR hR2
   have hq'Tail : Q[1]'(by omega) ∈ Q.tail := (isPathFrom_ends_mem hQt).1
   have hr'Drop : R[R.length - 2]'(by omega) ∈ R.dropLast := (isPathFrom_ends_mem hRd).2
   let U : List V := Q.tail ++ S.reverse
@@ -539,9 +483,9 @@ private theorem yComplete_adj_ends_of_short_opposite [Finite V] {G : SimpleGraph
   have hfkS := (isPathFrom_ends_mem hS).2
   have hq₂Q := (isPathFrom_ends_mem hQ).2
   have hr₁R := (isPathFrom_ends_mem hR).1
-  have hfne : f₁ ≠ fk := path_ends_ne hS (by omega)
-  have hqne : q₁ ≠ q₂ := path_ends_ne hQ (by omega)
-  have hrne : r₁ ≠ r₂ := path_ends_ne hR (by omega)
+  have hfne : f₁ ≠ fk := IsPathFrom.ends_ne hS (by omega)
+  have hqne : q₁ ≠ q₂ := IsPathFrom.ends_ne hQ (by omega)
+  have hrne : r₁ ≠ r₂ := IsPathFrom.ends_ne hR (by omega)
   let T : List V := [r₁, f₁, fk, q₂]
   have hr₁f₁ : G.Adj r₁ f₁ := ((hSR f₁ hf₁S r₁ hr₁R).mpr (Or.inl ⟨rfl, rfl⟩)).symm
   have hf₁fk : G.Adj f₁ fk := isPathFrom_ends_adj_of_length_one hS (by rw [pathLength.eq_1, hSlen])

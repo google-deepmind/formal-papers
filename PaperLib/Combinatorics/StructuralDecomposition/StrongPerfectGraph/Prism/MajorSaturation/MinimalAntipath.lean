@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
@@ -73,26 +74,6 @@ private theorem two_outside_of_triple_ncard_lt_two
       · exact (pair_forces 1 2 (by decide) h1 h2).elim
       · exact ⟨0, 2, by decide, h0, h2⟩
     · exact ⟨0, 1, by decide, h0, h1⟩
-
-/-- A path with distinct ends splits as its start, its interior, and its end. -/
-private theorem eq_cons_interior_append_of_isPathFrom
-    {V : Type*} {G : SimpleGraph V} {p : List V} {u v : V}
-    (h : IsPathFrom G p u v) (huv : u ≠ v) :
-    p = u :: (interior p ++ [v]) := by
-  rcases p with _ | ⟨x, l⟩
-  · exact absurd rfl h.1.1
-  · have hxu : x = u := Option.some_injective _ h.2.1
-    subst x
-    have hlne : l ≠ [] := by
-      intro hl
-      subst l
-      have huv' : u = v := Option.some_injective _ h.2.2
-      exact huv huv'
-    have hlast : l.getLast? = some v := by
-      have hgl := h.2.2
-      rwa [List.getLast?_cons_of_ne_nil hlne] at hgl
-    simp only [interior, List.tail_cons]
-    rw [List.dropLast_append_getLast? v hlast]
 
 /-- Any two distinct vertices of a triple can be moved to indices `0` and `1` by a permutation. -/
 private theorem exists_perm_of_ne_mem_triple {V : Type*} (c : Fin 3 → V) {u v : V}

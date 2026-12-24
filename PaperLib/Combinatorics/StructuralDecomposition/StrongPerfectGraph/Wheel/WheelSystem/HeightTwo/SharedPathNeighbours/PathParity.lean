@@ -9,9 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
@@ -40,48 +37,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- The tail of a path from position `i` is a path from its vertex at position `i` to its last
-vertex. -/
-theorem isPathFrom_drop_getElem {G : SimpleGraph V} {P : List V} (hP : IsPathList G P)
-    {i : ℕ} (hi : i + 1 < P.length) :
-    IsPathFrom G (P.drop i) (P[i]'(by omega)) (P[P.length - 1]'(by omega)) := by
-  have hsl := isPathFrom_slice hP (i := i) (j := P.length - 1) (by omega) (by omega)
-  have he : (P.drop i).take (P.length - 1 - i + 1) = P.drop i := by
-    refine List.take_of_length_le ?_
-    simp only [List.length_drop]
-    omega
-  rwa [he] at hsl
-
-/-- Every vertex of `P.drop i` is `P[k]` for some `k ≥ i`. -/
-theorem mem_drop_index {P : List V} {i : ℕ} {w : V} (hw : w ∈ P.drop i) :
-    ∃ k, ∃ hk : k < P.length, i ≤ k ∧ (P[k]'hk) = w := by
-  obtain ⟨k, hk, hkw⟩ := List.getElem_of_mem hw
-  have hik : i + k < P.length := by
-    simp only [List.length_drop] at hk; omega
-  exact ⟨i + k, hik, by omega, by simpa only [List.getElem_drop] using hkw⟩
-
-/-- Two distinct nonadjacent vertices form an anticonnected set. -/
-theorem anticonnectedSet_pair {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv : ¬ G.Adj u v) :
-    AnticonnectedSet G ({u, v} : Set V) := by
-  have he : ({u, v} : Set V) = {v} ∪ {u} := by rw [Set.union_singleton]
-  rw [AnticonnectedSet, he]
-  exact connectedSet_union_singleton
-    (connectedSet_singleton Gᶜ v) ⟨v, rfl, ⟨hne, huv⟩⟩
-
-/-- The head of a rotation, in `getElem?` form. -/
-private theorem head?_rotate {H : List V} (hn : 0 < H.length) (k : ℕ) :
-    (H.rotate k).head? = H[k % H.length]? := by
-  rw [List.head?_eq_getElem?, List.getElem?_rotate hn, Nat.zero_add]
-
-/-- A rotation of a duplicate-free list is determined by its first entry. -/
-theorem rotate_index {H : List V} (hnd : H.Nodup) {k j : ℕ} (hj : j < H.length)
-    (hhead : (H.rotate k).head? = some (H[j]'hj)) : H.rotate k = H.rotate j := by
-  classical
-  have hn : 0 < H.length := by omega
-  rw [head?_rotate hn, List.getElem?_eq_getElem (Nat.mod_lt _ hn)] at hhead
-  have he := hnd.getElem_inj_iff.mp (Option.some.inj hhead)
-  rw [← List.rotate_mod H k, he]
 
 /-- If the running count of `Y`-complete rim edges strictly increases from `a` to `b`, then there is
 a `Y`-complete rim edge at some position `m` with `a ≤ m < b`. -/

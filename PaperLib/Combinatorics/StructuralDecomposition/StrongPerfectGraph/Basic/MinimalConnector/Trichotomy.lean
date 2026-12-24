@@ -42,11 +42,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private theorem getElem_congr_idx {α : Type*} {l : List α} {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h
-  rfl
-
 /-- Let `F` be connected, meet each of `N 0, N 1, N 2`, and contain no vertex that lies in two of
 them. If no connected subset of `F` with fewer vertices meets all three sets, then `F` is a spider,
 a triangle with legs, or a through-path. -/
@@ -119,7 +114,7 @@ theorem spider_or_triangleLegs_or_throughPath
     rcases hatt with ⟨hsingle, _⟩ | ⟨hdouble, _⟩
     · have hds : d = s := (hsingle d hd).mp hyd
       have hzs : z = Q[s]'hs :=
-        hdz.symm.trans (getElem_congr_idx hd hs hds)
+        hdz.symm.trans (getElem_eq_of_index_eq _ hds hd hs)
       rcases spider_or_throughPath_of_unique_attachment
           G F N v hv hpair hmin Q R z s hQ hQF hR hRF hv2Q hzQ hRlen
           hinter hcover hclean hs hzs hsingle with hspider | hthrough
@@ -132,8 +127,8 @@ theorem spider_or_triangleLegs_or_throughPath
       have hdzs : d = s ∨ d = s + 1 := (hdouble d hd).mp hyd
       have hzlocal : z = Q[s]'(by omega) ∨ z = Q[s + 1]'hsucc := by
         rcases hdzs with hds | hds
-        · exact Or.inl (hdz.symm.trans (getElem_congr_idx hd (by omega) hds))
-        · exact Or.inr (hdz.symm.trans (getElem_congr_idx hd hsucc hds))
+        · exact Or.inl (hdz.symm.trans (getElem_eq_of_index_eq _ hds hd (by omega)))
+        · exact Or.inr (hdz.symm.trans (getElem_eq_of_index_eq _ hds hd hsucc))
       right
       left
       exact ⟨v,

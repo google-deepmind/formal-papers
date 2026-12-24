@@ -62,20 +62,6 @@ private theorem mem_trackEdges_slice {W : Type*} {R : List W} {i j : ℕ} (hj : 
     getElem_slice R (by rw [hlen]; omega)]
   congr 2
 
-/-- The first edge of a slice is the edge of the track at the slice's first index. -/
-private theorem mem_trackEdges_slice_of {W : Type*} {R : List W} {i j u : ℕ} (hj : j < R.length)
-    (hu : u + 1 < R.length) (hiu : i ≤ u) (huj : u < j) :
-    s(R[u]'(by omega), R[u + 1]'hu) ∈ trackEdges ((R.drop i).take (j - i + 1)) := by
-  have hij : i ≤ j := by omega
-  have hlen := length_slice R hij hj
-  refine ⟨u - i, by rw [hlen]; omega, ?_⟩
-  rw [getElem_slice R (by rw [hlen]; omega),
-    getElem_slice R (by rw [hlen]; omega)]
-  rw [getElem_eq_of_index_eq R (show i + (u - i) = u by omega)
-      (show i + (u - i) < R.length by omega) (by omega),
-    getElem_eq_of_index_eq R (show i + (u - i + 1) = u + 1 by omega)
-      (show i + (u - i + 1) < R.length by omega) (by omega)]
-
 /-! ### One hole of the branch-end case -/
 
 /-- The completion through `F` of the rung of a track from the star edge `c v₁` to the last branch

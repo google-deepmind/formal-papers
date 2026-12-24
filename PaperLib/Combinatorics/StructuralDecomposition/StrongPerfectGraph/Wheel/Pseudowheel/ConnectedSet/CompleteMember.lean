@@ -10,13 +10,17 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.MinimalCounterexample
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.Conclusion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SubpathSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.TwoVertices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Construction
 import Mathlib.Tactic.TypeStar
 
@@ -45,59 +49,10 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Greatest index below `n` satisfying `Q`. -/
-private theorem exists_greatest {Q : ℕ → Prop} : ∀ n : ℕ, (∃ k, k < n ∧ Q k) →
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < n → Q m → m ≤ k := by
-  classical
-  intro n
-  induction n with
-  | zero => rintro ⟨k, hk, -⟩; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro hex
-    by_cases hQ : Q n
-    · exact ⟨n, by omega, hQ, fun m hm _ => by omega⟩
-    · have hex' : ∃ k, k < n ∧ Q k := by
-        obtain ⟨k, hk, hQk⟩ := hex
-        refine ⟨k, ?_, hQk⟩
-        rcases (by omega : k < n ∨ k = n) with h | h
-        · exact h
-        · exact absurd (h ▸ hQk) hQ
-      obtain ⟨k, hk, hQk, hmax⟩ := ih hex'
-      refine ⟨k, by omega, hQk, ?_⟩
-      intro m hm hQm
-      rcases (by omega : m < n ∨ m = n) with h | h
-      · exact hmax m h hQm
-      · exact absurd (h ▸ hQm) hQ
-
-/-- Every stretch of `p` is a contiguous block of `p`. -/
-private theorem slice_infix' (p : List V) (i m : ℕ) : (p.drop i).take m <:+: p := by
-  refine ⟨p.take i, (p.drop i).drop m, ?_⟩
-  rw [List.append_assoc, List.take_append_drop, List.take_append_drop]
-
 /-- A one-vertex stretch is a contiguous block. -/
 private theorem singleton_infix {W : Type*} {l : List W} {x : W} (h : x ∈ l) : [x] <:+: l := by
   obtain ⟨s, t, hst⟩ := List.append_of_mem h
   exact ⟨s, t, by rw [List.append_assoc, List.singleton_append, hst]⟩
-
-/-- `isPathFrom_slice`, allowing a one-vertex stretch. -/
-private theorem isPathFrom_slice_le' {G : SimpleGraph V} {p : List V} (h : IsPathList G p)
-    {i j : ℕ} (hij : i ≤ j) (hj : j < p.length) :
-    IsPathFrom G ((p.drop i).take (j - i + 1)) (p[i]'(by omega)) (p[j]'hj) := by
-  refine ⟨?_, head?_slice p hij hj, getLast?_slice p hij hj⟩
-  rcases eq_or_lt_of_le hij with heq | hlt
-  · have hlen1 : ((p.drop i).take (j - i + 1)).length = 1 := by
-      rw [length_slice p hij hj]; omega
-    obtain ⟨x, hx⟩ := List.length_eq_one_iff.mp hlen1
-    rw [hx]
-    exact isPathList_singleton G x
-  · exact isPathList_slice h hlt hj
-
-/-- The second entry of a list, read off its tail. -/
-private theorem tail_head?_getElem {W : Type*} {l : List W} (h : 1 < l.length) :
-    l.tail.head? = some (l[1]'h) := by
-  rw [List.head?_eq_getElem?,
-    List.getElem?_eq_getElem (show 0 < l.tail.length by rw [List.length_tail]; omega)]
-  simp only [List.getElem_tail, Nat.zero_add]
 
 /-- A proper connected subset of a minimal uncovered set cannot attach on both sides of a
 `Y`-complete vertex on `P`. -/
@@ -175,7 +130,7 @@ private theorem exists_attachment_path_of_minimal [Finite V] {G : SimpleGraph V}
         (P[k]'hk) ∉ attachments G F {z : V | z ∈ P} := by
     obtain ⟨h1, h2⟩ := Nat.find_spec hAex
     exact ⟨Nat.find hAex, h1, h2, fun k hk hka hm => Nat.find_min hAex hka ⟨hk, hm⟩⟩
-  obtain ⟨c, -, ⟨hclen, hcatt⟩, hcmax⟩ := exists_greatest
+  obtain ⟨c, -, ⟨hclen, hcatt⟩, hcmax⟩ := exists_greatest_index_below
     (Q := fun k => ∃ h : k < P.length, (P[k]'h) ∈ attachments G F {z : V | z ∈ P})
     P.length ⟨a, halen, halen, haatt⟩
   have hac_le : a ≤ c := hcmax a halen ⟨halen, haatt⟩
@@ -197,7 +152,7 @@ private theorem exists_attachment_path_of_minimal [Finite V] {G : SimpleGraph V}
       a < b ∧ b < c ∧ VertexComplete G (P[b]'hb) Y := by
     by_contra hno
     refine hFnoCov ⟨(P.drop a).take (c - a + 1),
-      isPathList_slice hP hac hclen, slice_infix' P a _, ?_, ?_, hthird _⟩
+      isPathList_slice hP hac hclen, slice_infix P a _, ?_, ?_, hthird _⟩
     · intro w hw
       obtain ⟨hwP, hwf⟩ := hw
       obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem (show w ∈ P from hwP)
@@ -267,8 +222,8 @@ private theorem replaced_path_isPathFrom {G : SimpleGraph V} {P Q : List V} {F :
   have hadj_cfk : G.Adj (P[c]'hc) (Q[Q.length - 2]'hQklt) := by
     rw [← hQlast]
     exact (hQl.adj_iff (show Q.length - 1 < Q.length by omega) hQklt).mpr (Or.inr (by omega))
-  have hLfrom := isPathFrom_slice_le' hP (Nat.zero_le a) ha
-  have hRfrom := isPathFrom_slice_le' hP (show c ≤ P.length - 1 by omega) hnlt
+  have hLfrom := isPathFrom_slice' hP (Nat.zero_le a) ha
+  have hRfrom := isPathFrom_slice' hP (show c ≤ P.length - 1 by omega) hnlt
   have hIQ : IsPathFrom G (interior Q) (Q[1]'hQ1lt) (Q[Q.length - 2]'hQklt) :=
     isPathFrom_interior hQl (by omega)
   have hmemL : ∀ x : V, x ∈ (P.drop 0).take (a - 0 + 1) ↔
@@ -470,7 +425,8 @@ private theorem hole_through_interior_absurd [Finite V] {G : SimpleGraph V} (hBe
     (hadj_fka₂ : G.Adj (P[a₂]'ha₂lt) (Q[Q.length - 2]'(by omega)))
     (hloc : ∀ (j : ℕ) (hj : j < P.length), VertexComplete G (P[j]'hj) Y →
       j = 0 ∨ (b₁ ≤ j ∧ j ≤ a₂))
-    (hoddP : Odd (yEdges G Y P).ncard) (h3 : 3 ≤ (yEdges G Y P).ncard) : False := by
+    (hoddP : Odd (listCompleteEdges G Y P).ncard) (h3 : 3 ≤ (listCompleteEdges G Y P).ncard) :
+        False := by
   have hQnd : Q.Nodup := hQl.nodup
   have hnd : P.Nodup := hP.nodup
   have hQ1lt : 1 < Q.length := by omega
@@ -538,7 +494,7 @@ private theorem hole_through_interior_absurd [Finite V] {G : SimpleGraph V} (hBe
       subst hj1; exact hP1Y hjY
     · rw [hHdef, List.mem_append]
       exact Or.inr ((hmemS _).mpr ⟨i, hi, hib.1, hib.2, rfl⟩)
-  have hyeq : yEdges G Y H = yEdges G Y P := by
+  have hyeq : listCompleteEdges G Y H = listCompleteEdges G Y P := by
     have hto : ∀ w ∈ H, VertexComplete G w Y → w ∈ P := fun w hw hwY => by
       rw [hHdef, List.mem_append] at hw
       rcases hw with h | h
@@ -585,7 +541,7 @@ private theorem connectedSet_interior_sdiff_ends {G : SimpleGraph V} {Q : List V
       have hmeq : m = Q.length - 2 := by omega
       subst hmeq
       exact hzne rfl
-    exact hset ▸ connectedSet_interior (isPathFrom_slice hQl (by omega : 0 < Q.length - 2) hQklt)
+    exact hset ▸ connectedSet_interior (isPathFrom_slice hQl (by omega : 0 < Q.length - 2) hQklt).1
   · have hset : {z : V | z ∈ interior ((Q.drop 1).take (Q.length - 1 - 1 + 1))}
         = F \ {Q[1]'hQ1lt} := by
       ext z
@@ -601,10 +557,11 @@ private theorem connectedSet_interior_sdiff_ends {G : SimpleGraph V} {Q : List V
       subst hmeq
       exact hzne rfl
     exact hset ▸ connectedSet_interior (isPathFrom_slice hQl (by omega : 1 < Q.length - 1)
-      (by omega))
+      (by omega)).1
 
 /-- The attachment bounds `b₁ ≤ b ≤ a₂` of the two shortened interiors of `Q` lead to a
-contradiction, either by forcing `yEdges G Y P = ∅` or by yielding a forbidden hole through `F`. -/
+contradiction, either by forcing `P` to have no `Y`-complete edge or by yielding a forbidden hole
+through `F`. -/
 private theorem false_of_attachment_bounds [Finite V] {G : SimpleGraph V} {X Y F : Set V}
     {P Q : List V} {b b₁ a₂ : ℕ}
     (hBerge : IsBerge G) (hYanti : AnticonnectedSet G Y) (hP : IsPathList G P)
@@ -623,7 +580,8 @@ private theorem false_of_attachment_bounds [Finite V] {G : SimpleGraph V} {X Y F
       a₂ ≤ j)
     (hloc : ∀ (j : ℕ) (hj : j < P.length), VertexComplete G (P[j]'hj) Y →
       j = 0 ∨ (b₁ ≤ j ∧ j ≤ a₂))
-    (hoddP : Odd (yEdges G Y P).ncard) (h3 : 3 ≤ (yEdges G Y P).ncard) : False := by
+    (hoddP : Odd (listCompleteEdges G Y P).ncard) (h3 : 3 ≤ (listCompleteEdges G Y P).ncard) :
+        False := by
   have hQ1lt : 1 < Q.length := by omega
   have hQklt : Q.length - 2 < Q.length := by omega
   have hFmem : ∀ z : V, z ∈ F ↔
@@ -640,7 +598,7 @@ private theorem false_of_attachment_bounds [Finite V] {G : SimpleGraph V} {X Y F
         subst hbe
         exact hP1Y hbY
       · exact h
-    have hempty : yEdges G Y P = ∅ := by
+    have hempty : listCompleteEdges G Y P = ∅ := by
       ext e; simp only [Set.mem_empty_iff_false, iff_false]
       rintro ⟨u, hu, v, hv, rfl, hadj, huY, hvY⟩
       obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hu
@@ -732,7 +690,7 @@ theorem exists_xComplete_mem_of_minimal [Finite V] (G : SimpleGraph V) (hG : InF
       by rw [← hQlast]
          exact (hQl.adj_iff (by omega : Q.length - 1 < Q.length) hQklt).mpr
            (Or.inr (by omega))⟩
-  obtain ⟨b₁, -, ⟨hb₁lt, hb₁att⟩, hb₁max⟩ := exists_greatest
+  obtain ⟨b₁, -, ⟨hb₁lt, hb₁att⟩, hb₁max⟩ := exists_greatest_index_below
     (Q := fun k => ∃ h : k < P.length,
       P[k]'h ∈ attachments G (F \ {Q[Q.length - 2]'hQklt}) {z : V | z ∈ P})
     P.length ⟨a, halen, halen, hattA_a⟩

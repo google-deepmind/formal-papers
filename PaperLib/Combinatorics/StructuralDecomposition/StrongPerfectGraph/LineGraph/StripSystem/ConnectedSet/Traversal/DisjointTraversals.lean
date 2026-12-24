@@ -71,18 +71,6 @@ theorem not_two_neighbours [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3
   have := three_le_degree_of_three_connected J hJ u
   omega
 
-/-- In a 3-connected graph every vertex has a neighbour outside any prescribed pair. -/
-theorem exists_adj_ne_two [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3) (a b c : U) :
-    ∃ w : U, J.Adj a w ∧ w ≠ b ∧ w ≠ c := by
-  classical
-  by_contra hcon
-  push Not at hcon
-  refine not_two_neighbours hJ a b c ?_
-  intro w hw
-  by_cases hb : w = b
-  · exact Or.inl hb
-  · exact Or.inr (hcon w hw hb)
-
 /-- Let `ij` be an edge of a 3-connected graph `J`, and let `a` and `b` be two other vertices. If
 every neighbour of `i` is in `{j, a, b}` and every neighbour of `j` is in `{i, a, b}`, then every
 vertex of `J` is one of `i, j, a, b`. Otherwise deleting `a` and `b` would separate `i` and `j` from

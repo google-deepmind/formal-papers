@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.VertexAttachmentTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
@@ -60,20 +61,6 @@ private theorem head_edge_unique' {q : List W} (hq : IsTrackList H q) (h2 : 2 �
     rfl
   · have h' : (0 : ℕ) = i + 1 := hnd.getElem_inj_iff.mp h
     omega
-
-/-- The only edge of a track incident with its last vertex is its last edge. -/
-private theorem last_edge_unique' {q : List W} (hq : IsTrackList H q) (h2 : 2 ≤ q.length)
-    {e : Sym2 W} (he : e ∈ trackEdges q) (hmem : q[q.length - 1]'(by omega) ∈ e) :
-    e = s(q[q.length - 2]'(by omega), q[q.length - 2 + 1]'(by omega)) := by
-  obtain ⟨i, hi, rfl⟩ := he
-  have hnd := hq.nodup
-  rcases Sym2.mem_iff.mp hmem with h | h
-  · have h' : q.length - 1 = i := hnd.getElem_inj_iff.mp h
-    omega
-  · have h' : q.length - 1 = i + 1 := hnd.getElem_inj_iff.mp h
-    have hi0 : i = q.length - 2 := by omega
-    subst hi0
-    rfl
 
 /-- An internal vertex of a track lies on two distinct edges of it. -/
 theorem two_edges_at_interior {q : List W} (hq : IsTrackList H q) {w : W}
@@ -152,7 +139,7 @@ private theorem ends_mem_branchVertices {m : ℕ} {J : SimpleGraph (Fin m)} {n :
       rw [← hidx]
       exact Sym2.mem_mk_right _ _
     · intro e f he hf hme hmf
-      exact (last_edge_unique' hqt hq2 he hme).trans (last_edge_unique' hqt hq2 hf hmf).symm
+      exact (last_edge_unique hqt hq2 he hme).trans (last_edge_unique hqt hq2 hf hmf).symm
 
 /-- A vertex lies on the rung of `q` exactly when it is the image under `φ` of an edge of `q`. -/
 private theorem mem_trackRung_iff_mem_image {V : Type*} {G : SimpleGraph V} {n : ℕ}
@@ -239,7 +226,7 @@ private theorem last_end_inter_trackRung {V : Type*} {G : SimpleGraph V} {n : �
     have hetr' : e ∈ trackEdges q := by rw [hee]; exact hetr
     have hqL : q[q.length - 1]'(by omega) ∈ e := by rw [hb₂q]; exact hein.2
     exact congrArg (fun t : ↥H.edgeSet => (↑(φ t) : V))
-      (Subtype.ext (last_edge_unique' hqt hq2 hetr' hqL))
+      (Subtype.ext (last_edge_unique hqt hq2 hetr' hqL))
   · rintro rfl
     refine ⟨?_, (mem_trackRung_iff_mem_image hq2 _).mpr
       ⟨_, hEl, ⟨q.length - 2, by omega, rfl⟩, rfl⟩⟩
@@ -295,7 +282,7 @@ private theorem adj_of_mem_ends_diff {V : Type*} {G : SimpleGraph V} {n : ℕ}
         apply hx2.2
         have hqL : q[q.length - 1]'(by omega) ∈ e := by rw [hb₂q]; exact hein.2
         exact congrArg (fun t : ↥H.edgeSet => (↑(φ t) : V))
-          (Subtype.ext (last_edge_unique' hqt hq2 hetr hqL))
+          (Subtype.ext (last_edge_unique hqt hq2 hetr hqL))
       · have : e ∈ X \ trackEdges q := by
           rw [hXdiff]; exact ⟨Or.inr hein, hetr⟩
         exact this.1

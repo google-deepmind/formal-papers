@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -35,15 +36,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-- A walk of `H|A` lifts to a walk of `H|B` whenever `A ⊆ B`. -/
-private theorem reachable_induce_mono {H : SimpleGraph V} {A B : Set V}
-    (hAB : A ⊆ B) {x y : V} (hx : x ∈ A) (hy : y ∈ A)
-    (hr : (H.induce A).Reachable ⟨x, hx⟩ ⟨y, hy⟩) :
-    (H.induce B).Reachable ⟨x, hAB hx⟩ ⟨y, hAB hy⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.val, hAB z.property⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
 
 /-- If `P` and `Q` are connected and either meet or have an edge between them, then `P ∪ Q` is
 connected. -/
@@ -81,5 +73,16 @@ theorem connectedSet_union_singleton {P : Set V} {v : V}
   -- a singleton is connected
   intro a b
   exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
+
+/-- If `Y` is anticonnected and `y` is not `Y`-complete, then `Y ∪ {y}` is anticonnected. Here `y`
+may lie in `Y`. -/
+theorem anticonnectedSet_union_singleton {Y : Set V} {y : V} (hY : AnticonnectedSet G Y)
+    (hyc : ¬ VertexComplete G y Y) : AnticonnectedSet G (Y ∪ {y}) := by
+  by_cases hyY : y ∈ Y
+  · rwa [Set.union_eq_self_of_subset_right (Set.singleton_subset_iff.mpr hyY)]
+  · obtain ⟨w, hwY, hnw⟩ : ∃ w ∈ Y, ¬ G.Adj y w := by
+      by_contra! hcon
+      exact hyc hcon
+    exact connectedSet_union_singleton (G := Gᶜ) hY ⟨w, hwY, fun h => hyY (h ▸ hwY), hnw⟩
 
 end PaperLib.PerfectGraph

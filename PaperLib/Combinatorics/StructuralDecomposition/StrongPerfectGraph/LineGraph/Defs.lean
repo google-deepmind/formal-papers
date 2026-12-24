@@ -117,4 +117,16 @@ inside the edge set of some branch of `H`. -/
   v ∉ K ∧
     SaturatesLineGraph H {e : Sym2 W | ∃ he : e ∈ H.edgeSet, G.Adj v (↑(φ ⟨e, he⟩) : V)}
 
+/-- The union of the vertex sets of the chosen rungs `R u v`, over all edges `uv` of `J`. This is
+the set on which a choice of rungs forms a line graph. -/
+@[expose] def rungUnion {V : Type*} {U : Type*} (J : SimpleGraph U) (R : U → U → List V) : Set V :=
+  ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}
+
+/-- Every vertex of an appearance of `H` is the image of an edge of `H`. -/
+theorem exists_edge {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
+    (φ : H.lineGraph ≃g G.induce K) {x : V} (hx : x ∈ K) :
+    ∃ (e : Sym2 W) (he : e ∈ H.edgeSet), x = (φ ⟨e, he⟩ : V) := by
+  refine ⟨(φ.symm ⟨x, hx⟩).val, (φ.symm ⟨x, hx⟩).property, ?_⟩
+  exact (congrArg Subtype.val (φ.apply_symm_apply ⟨x, hx⟩)).symm
+
 end PaperLib.PerfectGraph

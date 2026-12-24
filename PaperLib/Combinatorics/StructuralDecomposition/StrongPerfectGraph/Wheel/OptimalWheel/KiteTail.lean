@@ -12,7 +12,6 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Tactic.IntervalCases
@@ -120,25 +119,6 @@ theorem connectedSet_of_consecutive_adj : ∀ (l : List V),
 
 /-! ## 1. Hole geometry: triangles and four-cycles -/
 
-/-- A hole contains no triangle, so two neighbours of a rim vertex are nonadjacent. -/
-private theorem hole_no_triangle (hC : IsHoleList G C) {a b c : V}
-    (ha : a ∈ C) (hb : b ∈ C) (hc : c ∈ C)
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (h1 : G.Adj a b) (h2 : G.Adj b c) : ¬ G.Adj a c := by
-  intro h3
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hb
-  obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hc
-  have hnd := hC.nodup
-  have h4 : 4 ≤ C.length := hC.1
-  have d1 : i ≠ j := fun e => hab (hnd.getElem_inj_iff.mpr e)
-  have d2 : i ≠ k := fun e => hac (hnd.getElem_inj_iff.mpr e)
-  have d3 : j ≠ k := fun e => hbc (hnd.getElem_inj_iff.mpr e)
-  have c1 := hole_adj_index hC hi hj h1
-  have c2 := hole_adj_index hC hj hk h2
-  have c3 := hole_adj_index hC hi hk h3
-  omega
-
 /-- A hole of length at least five contains no four distinct vertices `a, b, c, d` with the edges
 `ab, bc, cd, da`. -/
 theorem hole_no_four_cycle (hC : IsHoleList G C) (hlen : 5 ≤ C.length) {a b c d : V}
@@ -186,7 +166,7 @@ theorem rimNeighbours_not_adj (hC : IsHoleList G C) (hz : z ∈ C)
     (h : IsRimNeighbours G C z x₀ x₁) : ¬ G.Adj x₀ x₁ := by
   open scoped Classical in
   obtain ⟨hne, hx0, hx1, hz0, hz1, -⟩ := h
-  exact hole_no_triangle hC hx0 hz hx1 hz0.ne' hne hz1.ne hz0.symm hz1
+  exact hole_no_triangle hC hx0 hz hx1 hz0.symm hz1
 
 /-- Two descriptions of the rim neighbours of `z` in `C` agree as unordered pairs. -/
 theorem rimNeighbours_pair_eq (h₁ : IsRimNeighbours G C z x₀ x₁)
@@ -482,26 +462,6 @@ theorem vertexComplete_union_singleton {v : V} (hY : VertexComplete G v Y) (hadj
   · exact hY w hw
   · exact (Set.mem_singleton_iff.mp hw) ▸ hadj
 
-/-- Adding to an anticonnected set `Y` a vertex `y` that is not `Y`-complete gives an anticonnected
-set, since `y` has a nonneighbour in `Y`. -/
-theorem anticonnectedSet_union_singleton (hY : AnticonnectedSet G Y)
-    (hyc : ¬ VertexComplete G y Y) : AnticonnectedSet G (Y ∪ {y}) := by
-  by_cases hyY : y ∈ Y
-  · have he : Y ∪ ({y} : Set V) = Y :=
-      Set.union_eq_self_of_subset_right (Set.singleton_subset_iff.mpr hyY)
-    rw [he]
-    exact hY
-  · have hex : ∃ w ∈ Y, ¬ G.Adj y w := by
-      by_contra hcon
-      exact hyc (by
-        intro w hw
-        by_contra hnw
-        exact hcon ⟨w, hw, hnw⟩)
-    obtain ⟨w, hwY, hnw⟩ := hex
-    have hne : y ≠ w := by rintro rfl; exact hyY hwY
-    exact connectedSet_union_singleton (G := Gᶜ) hY
-      ⟨w, hwY, ⟨hne, hnw⟩⟩
-
 /-- `Y` is a proper subset of `Y ∪ {y}` when `y ∉ Y`. -/
 theorem ssubset_union_singleton (hy : y ∉ Y) : Y ⊂ Y ∪ ({y} : Set V) :=
   (Set.ssubset_iff_of_subset Set.subset_union_left).mpr ⟨y, Or.inr rfl, hy⟩
@@ -592,19 +552,6 @@ theorem isKite_of_triple_and_fourth [Finite V] (hw : IsWheel G C Y) (hyY : y ∉
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   omega
 
-/-- The wheel underlying a kite. -/
-private theorem kite_isWheel (h : IsKite G C Y y) : IsWheel G C Y := h.isWheel
-
-/-- A kite has at least four neighbours on the rim. -/
-private theorem kite_four_le_ncard (h : IsKite G C Y y) :
-    4 ≤ {v : V | v ∈ C ∧ G.Adj y v}.ncard := h.four_le_ncard
-
-/-- A kite is adjacent to three consecutive `Y`-complete rim vertices. -/
-private theorem kite_exists_triple (h : IsKite G C Y y) :
-    ∃ a b c : V, (∃ k : ℕ, [a, b, c] <+: C.rotate k) ∧
-      G.Adj y a ∧ G.Adj y b ∧ G.Adj y c ∧
-      VertexComplete G a Y ∧ VertexComplete G b Y ∧ VertexComplete G c Y := h.exists_consecutive
-
 /-- A kite `y` has a rim vertex `w` with rim neighbours `x₀, x₁` such that `x₀, w, x₁` are
 `Y`-complete and adjacent to `y`. -/
 theorem kite_spec (h : IsKite G C Y y) :
@@ -612,8 +559,8 @@ theorem kite_spec (h : IsKite G C Y y) :
       VertexComplete G x₀ Y ∧ VertexComplete G w Y ∧ VertexComplete G x₁ Y ∧
       G.Adj y x₀ ∧ G.Adj y w ∧ G.Adj y x₁ := by
   classical
-  obtain ⟨a, b, c, hcons, hya, hyb, hyc, haY, hbY, hcY⟩ := kite_exists_triple h
-  obtain ⟨haC, hbC, hcC, hnb⟩ := hole_triple (IsWheel.isHoleList (kite_isWheel h)) hcons
+  obtain ⟨a, b, c, hcons, hya, hyb, hyc, haY, hbY, hcY⟩ := IsKite.exists_consecutive h
+  obtain ⟨haC, hbC, hcC, hnb⟩ := hole_triple (IsWheel.isHoleList (IsKite.isWheel h)) hcons
   exact ⟨a, b, c, hbC, hnb, haY, hbY, hcY, hya, hyb, hyc⟩
 
 /-- A kite has a neighbour on the rim different from any three given vertices, since it has at least
@@ -629,7 +576,7 @@ theorem kite_exists_nbr_outside [Finite V] (h : IsKite G C Y y) (u₁ u₂ u₃ 
     exact hcon ⟨v, hv.1, hv.2, hvS.1, hvS.2.1, hvS.2.2⟩
   have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
   have h3 := ncard_triple_le u₁ u₂ u₃
-  have h4 := kite_four_le_ncard h
+  have h4 := IsKite.four_le_ncard h
   omega
 
 /-! ## 10. Tails: constructors and projections -/
@@ -665,10 +612,6 @@ theorem tail_exists_yEdge (h : IsTail G C Y z x₀ x₁ T) :
       (u ≠ x₀ ∧ u ≠ z ∧ u ≠ x₁) ∧ (v ≠ x₀ ∧ v ≠ z ∧ v ≠ x₁) ∧
       EdgeComplete G Y u v := h.complete.2
 
-/-- The second vertex of a tail is adjacent to both `x₀` and `x₁`. -/
-private theorem tail_shape (h : IsTail G C Y z x₀ x₁ T) :
-    ∃ (u : V) (R : List V), T = z :: u :: R ∧ G.Adj u x₀ ∧ G.Adj u x₁ := h.exists_second
-
 /-- A tail is a path. -/
 theorem tail_isPathList (h : IsTail G C Y z x₀ x₁ T) : IsPathList G T :=
   open scoped Classical in
@@ -682,7 +625,7 @@ theorem tail_snd_spec (h : IsTail G C Y z x₀ x₁ T) :
       u ∉ C ∧ u ≠ z ∧ u ≠ x₀ ∧ u ≠ x₁ ∧
       u ∈ interior T ∧ u ∉ Y ∧ ¬ VertexComplete G u Y := by
   classical
-  obtain ⟨u, R, hTeq, hux₀, hux₁⟩ := tail_shape h
+  obtain ⟨u, R, hTeq, hux₀, hux₁⟩ := IsTail.exists_second h
   obtain ⟨w, hpath, hwC, hwz, hwx₀, hwx₁⟩ := IsTail.exists_end h
   obtain ⟨-, -, -, -, -, hzonly⟩ := tail_rimNeighbours h
   have havoid := IsTail.ne_of_mem h

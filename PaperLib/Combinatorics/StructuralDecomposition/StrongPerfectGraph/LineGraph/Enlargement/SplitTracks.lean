@@ -9,6 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
@@ -54,28 +57,6 @@ namespace PaperLib.PerfectGraph
 variable {U W : Type*}
 
 /-! ### Reading membership in a prefix or a suffix off indices -/
-
-private theorem mem_take_iff {l : List W} {m : ℕ} {w : W} :
-    w ∈ l.take m ↔ ∃ (i : ℕ) (h : i < l.length), i < m ∧ l[i] = w := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨j, hj, rfl⟩
-    rw [List.length_take] at hj
-    exact ⟨j, by omega, by omega, List.getElem_take.symm⟩
-  · rintro ⟨i, hi, him, rfl⟩
-    exact ⟨i, by rw [List.length_take]; omega, List.getElem_take⟩
-
-private theorem mem_drop_iff {l : List W} {m : ℕ} {w : W} :
-    w ∈ l.drop m ↔ ∃ (i : ℕ) (h : i < l.length), m ≤ i ∧ l[i] = w := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨j, hj, rfl⟩
-    rw [List.length_drop] at hj
-    exact ⟨m + j, by omega, by omega, List.getElem_drop.symm⟩
-  · rintro ⟨i, hi, him, rfl⟩
-    refine ⟨i - m, by rw [List.length_drop]; omega, ?_⟩
-    rw [List.getElem_drop]
-    exact getElem_eq_of_index_eq l (by omega) _ _
 
 private theorem mem_interior_take_iff {l : List W} {m : ℕ} (hm : m ≤ l.length) {w : W} :
     w ∈ interior (l.take m) ↔
@@ -282,13 +263,6 @@ end SplitData
 
 /-! ### Prefixes and suffixes of a track are tracks -/
 
-private theorem head?_getElem {l : List W} (h : 0 < l.length) : l.head? = some (l[0]'h) := by
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h]
-
-private theorem getLast?_getElem {l : List W} (h : 0 < l.length) :
-    l.getLast? = some (l[l.length - 1]'(by omega)) := by
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-
 private theorem isTrackList_take {H : SimpleGraph W} {l : List W} (hl : IsTrackList H l) {m : ℕ}
     (hm : 0 < m) : IsTrackList H (l.take m) := by
   have hlen : 0 < l.length := List.length_pos_iff.mpr hl.ne_nil
@@ -341,10 +315,6 @@ theorem isSubdivision_of_fullWitness {J : SimpleGraph U} {H : SimpleGraph W} {ι
     {T : U → U → List W} (h : FullWitness J H ι T) : IsSubdivision J H :=
   ⟨ι, T, h.inj, h.track, h.len, h.rev, h.disj, h.new, h.cover, h.edges⟩
 
-private theorem mem_trackEdges_iff {l : List W} {e : Sym2 W} :
-    e ∈ trackEdges l ↔ ∃ (i : ℕ) (h : i + 1 < l.length), e = s(l[i]'(by omega), l[i + 1]'h) :=
-  Iff.rfl
-
 /-! ### The two halves of a cut track -/
 
 section Split
@@ -370,14 +340,14 @@ private theorem post_getElem (t : Fin k) {i : ℕ} (h : i < (D.post t).length) :
 
 private theorem mem_pre_iff (t : Fin k) {w : W} : w ∈ D.pre t ↔
     ∃ (i : ℕ) (_ : i < (D.line t).length), i ≤ D.pos t ∧ (D.line t)[i] = w := by
-  simp only [SplitData.pre, mem_take_iff]
+  simp only [SplitData.pre, mem_take_iff_exists_getElem]
   constructor
   · rintro ⟨i, hi, h1, h2⟩; exact ⟨i, hi, by omega, h2⟩
   · rintro ⟨i, hi, h1, h2⟩; exact ⟨i, hi, by omega, h2⟩
 
 private theorem mem_post_iff (t : Fin k) {w : W} : w ∈ D.post t ↔
     ∃ (i : ℕ) (_ : i < (D.line t).length), D.pos t ≤ i ∧ (D.line t)[i] = w :=
-  mem_drop_iff
+  mem_drop_iff_exists_le_getElem
 
 private theorem mem_line_interior_iff (t : Fin k) {w : W} : w ∈ interior (D.line t) ↔
     ∃ (i : ℕ) (_ : i < (D.line t).length), 1 ≤ i ∧ i + 1 < (D.line t).length ∧
@@ -494,9 +464,9 @@ private theorem pre_isTrackFrom (t : Fin k) :
   have hp := D.pos_lt_line t
   have hlen : (D.pre t).length = D.pos t + 1 := pre_length D t
   refine ⟨isTrackList_take (line_isTrackFrom hS D t).1 (by omega), ?_, ?_⟩
-  · rw [head?_getElem (by omega), pre_getElem D t (by omega)]
+  · rw [head?_eq_getElem_zero _ (by omega), pre_getElem D t (by omega)]
     exact congrArg some (line_head hS D t)
-  · rw [getLast?_getElem (by omega)]
+  · rw [getLast?_eq_getElem_pred (by omega)]
     refine congrArg some ?_
     rw [pre_getElem D t (by omega)]
     exact getElem_eq_of_index_eq (D.line t) (by omega) _ _
@@ -506,9 +476,9 @@ private theorem post_isTrackFrom (t : Fin k) :
   have hp := D.pos_lt_line t
   have hlen : (D.post t).length = (D.line t).length - D.pos t := post_length D t
   refine ⟨isTrackList_drop (line_isTrackFrom hS D t).1 (by omega), ?_, ?_⟩
-  · rw [head?_getElem (by omega), post_getElem D t (by omega)]
+  · rw [head?_eq_getElem_zero _ (by omega), post_getElem D t (by omega)]
     exact congrArg some (getElem_eq_of_index_eq (D.line t) (by omega) _ _)
-  · rw [getLast?_getElem (by omega)]
+  · rw [getLast?_eq_getElem_pred (by omega)]
     refine congrArg some ?_
     rw [post_getElem D t (by omega)]
     rw [getElem_eq_of_index_eq (D.line t) (show D.pos t + ((D.post t).length - 1)
@@ -519,34 +489,8 @@ end Split
 
 /-! ### Two- and three-vertex tracks -/
 
-private theorem trackEdges_triple {A : Type*} (a b c : A) :
-    trackEdges [a, b, c] = {s(a, b), s(b, c)} := by
-  ext e
-  rw [mem_trackEdges_iff]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    simp only [List.length_cons, List.length_nil] at hi
-    rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
-    · exact Or.inl (by simp)
-    · exact Or.inr (by simp)
-  · rintro (rfl | rfl)
-    · exact ⟨0, by simp, by simp⟩
-    · exact ⟨1, by simp, by simp⟩
-
-private theorem interior_pair {A : Type*} (a b : A) : interior [a, b] = [] := by
-  simp [interior]
-
 private theorem interior_triple {A : Type*} (a b c : A) : interior [a, b, c] = [b] := by
   simp [interior]
-
-private theorem isTrackFrom_triple {A : Type*} {G : SimpleGraph A} {a b c : A} (h1 : G.Adj a b)
-    (h2 : G.Adj b c) (hac : a ≠ c) : IsTrackFrom G [a, b, c] a c := by
-  refine ⟨⟨by simp, by simp [h1.ne, h2.ne, hac], ?_⟩, by simp, by simp⟩
-  intro i hi
-  simp only [List.length_cons, List.length_nil] at hi
-  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
-  · simpa using h1
-  · simpa using h2
 
 /-! ### The refined skeleton is a subdivision of the old skeleton
 
@@ -665,12 +609,6 @@ section Refine
 
 variable {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W} {k : ℕ}
   (hS : FullWitness J H ι T) (D : SplitData J T k)
-
-private theorem mem_of_eq_or_reverse {L M : List W} (h : M = L ∨ M = L.reverse) {w : W} :
-    w ∈ M ↔ w ∈ L := by
-  rcases h with rfl | rfl
-  · exact Iff.rfl
-  · exact List.mem_reverse
 
 private theorem interior_mem_of_eq_or_reverse {L M : List W} (h : M = L ∨ M = L.reverse) {w : W} :
     w ∈ interior M ↔ w ∈ interior L := by
@@ -821,10 +759,10 @@ private theorem tracks_disj (y z y' z' : U ⊕ Fin k) (h : D.graph.Adj y z) (h' 
       (fun hq => hne (hs.trans ((sym2_inl_eq hq).trans hs'.symm))) w hw hmem
   -- unmarked against a first half
   · exact unsplit_interior_notMem_line hS D hij hns t' (ht ▸ hw)
-      (half_subset_line D (Or.inl ((mem_of_eq_or_reverse ht').mp hmem)))
+      (half_subset_line D (Or.inl ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)))
   -- unmarked against a second half
   · exact unsplit_interior_notMem_line hS D hij hns t' (ht ▸ hw)
-      (half_subset_line D (Or.inr ((mem_of_eq_or_reverse ht').mp hmem)))
+      (half_subset_line D (Or.inr ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)))
   -- a first half against unmarked
   · exact line_interior_notMem_unsplit hS D hij' hns' t
       (half_interior_subset_line_interior D
@@ -836,16 +774,16 @@ private theorem tracks_disj (y z y' z' : U ⊕ Fin k) (h : D.graph.Adj y z) (h' 
     · exact line_interior_notMem_line hS D htt
         (half_interior_subset_line_interior D
           (Or.inl ((interior_mem_of_eq_or_reverse ht).mp hw)))
-        (half_subset_line D (Or.inl ((mem_of_eq_or_reverse ht').mp hmem)))
+        (half_subset_line D (Or.inl ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)))
   -- a first half against a second half
   · by_cases htt : t = t'
     · subst htt
       exact pre_interior_notMem_post hS D t ((interior_mem_of_eq_or_reverse ht).mp hw)
-        ((mem_of_eq_or_reverse ht').mp hmem)
+        ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)
     · exact line_interior_notMem_line hS D htt
         (half_interior_subset_line_interior D
           (Or.inl ((interior_mem_of_eq_or_reverse ht).mp hw)))
-        (half_subset_line D (Or.inr ((mem_of_eq_or_reverse ht').mp hmem)))
+        (half_subset_line D (Or.inr ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)))
   -- a second half against unmarked
   · exact line_interior_notMem_unsplit hS D hij' hns' t
       (half_interior_subset_line_interior D
@@ -854,11 +792,11 @@ private theorem tracks_disj (y z y' z' : U ⊕ Fin k) (h : D.graph.Adj y z) (h' 
   · by_cases htt : t = t'
     · subst htt
       exact post_interior_notMem_pre hS D t ((interior_mem_of_eq_or_reverse ht).mp hw)
-        ((mem_of_eq_or_reverse ht').mp hmem)
+        ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)
     · exact line_interior_notMem_line hS D htt
         (half_interior_subset_line_interior D
           (Or.inr ((interior_mem_of_eq_or_reverse ht).mp hw)))
-        (half_subset_line D (Or.inl ((mem_of_eq_or_reverse ht').mp hmem)))
+        (half_subset_line D (Or.inl ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)))
   -- a second half against a second half
   · by_cases htt : t = t'
     · subst htt
@@ -866,7 +804,7 @@ private theorem tracks_disj (y z y' z' : U ⊕ Fin k) (h : D.graph.Adj y z) (h' 
     · exact line_interior_notMem_line hS D htt
         (half_interior_subset_line_interior D
           (Or.inr ((interior_mem_of_eq_or_reverse ht).mp hw)))
-        (half_subset_line D (Or.inr ((mem_of_eq_or_reverse ht').mp hmem)))
+        (half_subset_line D (Or.inr ((mem_iff_mem_of_eq_or_reverse ht' _).mp hmem)))
 
 private theorem tracks_new (y z : U ⊕ Fin k) (h : D.graph.Adj y z) (w : W)
     (hw : w ∈ interior (D.tracks y z)) : w ∉ Set.range (D.emb ι) := by

@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.Lemma
@@ -88,11 +90,12 @@ position `0,1,2` on that path, so `(i,0) = aᵢ`, `(i,1)` is the middle vertex, 
 /-- Adjacency in the nine-vertex prism, where `(i, j)` is the `j`-th vertex of the `i`-th path. Two
 vertices of one path are adjacent when they are consecutive, and vertices of different paths are
 adjacent when both are first or both are last. -/
-private def NinePrismAdj (p q : Fin 3 × Fin 3) : Prop :=
+@[expose] def NinePrismAdj (p q : Fin 3 × Fin 3) : Prop :=
   if p.1 = q.1 then ((p.2 : ℕ) + 1 = (q.2 : ℕ) ∨ (q.2 : ℕ) + 1 = (p.2 : ℕ))
   else (((p.2 : ℕ) = 0 ∧ (q.2 : ℕ) = 0) ∨ ((p.2 : ℕ) = 2 ∧ (q.2 : ℕ) = 2))
 
-private instance : DecidableRel NinePrismAdj := fun p q => by unfold NinePrismAdj; infer_instance
+instance : DecidableRel NinePrismAdj := fun p q =>
+  inferInstanceAs (Decidable (if p.1 = q.1 then _ else _))
 
 /-- The nine-vertex prism. -/
 private def prism9 : SimpleGraph (Fin 3 × Fin 3) where
@@ -142,39 +145,7 @@ private noncomputable def prismIsoLine : prism9 ≃g theta.lineGraph where
 
 variable {V : Type*}
 
-/-- Every vertex of a path with at least two vertices has a neighbour on the path. -/
-theorem exists_adj_mem_of_isPathList {G : SimpleGraph V} {p : List V} (hp : IsPathList G p)
-    (h2 : 2 ≤ p.length) {u : V} (hu : u ∈ p) : ∃ v ∈ p, G.Adj u v := by
-  obtain ⟨k, hk, hku⟩ := List.getElem_of_mem hu
-  by_cases hk1 : k + 1 < p.length
-  · refine ⟨p[k + 1]'hk1, List.getElem_mem _, ?_⟩
-    rw [← hku]
-    exact path_adj_succ hp hk1
-  · have hk0 : 1 ≤ k := by omega
-    refine ⟨p[k - 1]'(by omega), List.getElem_mem _, ?_⟩
-    rw [← hku, SimpleGraph.adj_comm]
-    have := path_adj_succ (i := k - 1) hp (by omega)
-    have he : k - 1 + 1 = k := by omega
-    simpa only [he] using this
-
 /-! ### The lemma -/
-
-/-- Cross-adjacency between any two distinct rungs of a prism. -/
-private lemma prism_cross_adj {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3 → List V}
-    (hform : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j)
-    {u v : V} (hu : u ∈ R i) (hv : v ∈ R j) :
-    G.Adj u v ↔ (u = a i ∧ v = a j) ∨ (u = b i ∧ v = b j) := by
-  obtain ⟨_, _, _, _, _, _, e01, e02, e12⟩ := hform
-  fin_cases i <;> fin_cases j
-  · exact absurd rfl hij
-  · exact e01 u hu v hv
-  · exact e02 u hu v hv
-  · rw [SimpleGraph.adj_comm, e01 v hv u hu]; tauto
-  · exact absurd rfl hij
-  · exact e12 u hu v hv
-  · rw [SimpleGraph.adj_comm, e02 v hv u hu]; tauto
-  · rw [SimpleGraph.adj_comm, e12 v hv u hu]; tauto
-  · exact absurd rfl hij
 
 /-- Distinct rungs of a prism are disjoint and each has length three in a nine-vertex even prism. -/
 private lemma nine_vertex_evenPrism_disjoint_and_length [Finite V] {G : SimpleGraph V}
@@ -208,9 +179,9 @@ private lemma nine_vertex_evenPrism_disjoint_and_length [Finite V] {G : SimpleGr
   have hdisj : ∀ (i j : Fin 3), i ≠ j → ∀ u ∈ R i, u ∉ R j := by
     intro i j hij u hu huj
     obtain ⟨v, hv, hadjv⟩ := exists_adj_mem_of_isPathList (hpath j).1 (hne2 j) huj
-    have h1 := (prism_cross_adj hform0 hij hu hv).mp hadjv
+    have h1 := (formPrism_cross hform0 hij _ hu _ hv).mp hadjv
     obtain ⟨v', hv', hadjv'⟩ := exists_adj_mem_of_isPathList (hpath i).1 (hne2 i) hu
-    have h2 := (prism_cross_adj hform0 hij.symm huj hv').mp hadjv'
+    have h2 := (formPrism_cross hform0 hij.symm _ huj _ hv').mp hadjv'
     rcases h1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rcases h2 with ⟨he, -⟩ | ⟨he, -⟩
     · exact (hAA i j hij).ne he
     · exact hAB i j he
@@ -331,7 +302,7 @@ private noncomputable def isoPrism9OfEvenPrism [Finite V] {G : SimpleGraph V}
       simp only [↓reduceIte]
       exact (hpath i).1.adj_iff _ _
     · rw [ite_eq_right hij,
-        prism_cross_adj heven.1 hij (List.getElem_mem _) (List.getElem_mem _),
+        formPrism_cross heven.1 hij _ (List.getElem_mem _) _ (List.getElem_mem _),
         hA i k, hA j l, hB i k, hB j l]
   exact ⟨Equiv.ofBijective w ⟨hinj, hsurj⟩, fun {p q} ↦ hadj p q⟩
 

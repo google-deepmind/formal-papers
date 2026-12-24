@@ -10,13 +10,14 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteRuns
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FourCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HatOrLeap
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ThreeCompleteEdges
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.TypeStar
@@ -61,75 +62,14 @@ private theorem cycVert_getElem (hn : 0 < C.length) {m : ℕ}
   rw [Option.some_injective _ hu]
   exact huY
 
-private theorem cycEdge_congr {a b : ℕ} (h : a % C.length = b % C.length) :
-    CycEdge G Y C a ↔ CycEdge G Y C b := by
-  simp only [CycEdge, h, Nat.add_mod_eq_add_mod_right 1 h]
-
-private theorem cycVert_of_cycEdge_left {m : ℕ}
-    (h : CycEdge G Y C m) : CycVert G Y C m := by
-  obtain ⟨u, w, hu, hw, hE⟩ := h
-  exact ⟨u, hu, hE.2.1⟩
-
-private theorem cycVert_of_cycEdge_right {m : ℕ}
-    (h : CycEdge G Y C m) : CycVert G Y C (m + 1) := by
-  obtain ⟨u, w, hu, hw, hE⟩ := h
-  exact ⟨w, hw, hE.2.2⟩
-
-private theorem hole_adj_cyc (hC : IsHoleList G C) (hn : 0 < C.length) (m : ℕ) :
-    G.Adj (C[m % C.length]'(Nat.mod_lt _ hn)) (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
-  refine (hC.adj_iff (Nat.mod_lt _ hn) (Nat.mod_lt _ hn)).mpr (Or.inl ?_)
-  rw [Nat.mod_add_mod]
-
 private theorem cycEdge_of_cycVert (hC : IsHoleList G C) (hn : 0 < C.length) {m : ℕ}
     (h1 : CycVert G Y C m) (h2 : CycVert G Y C (m + 1)) :
     CycEdge G Y C m :=
   ⟨_, _, List.getElem?_eq_getElem (Nat.mod_lt _ hn),
     List.getElem?_eq_getElem (Nat.mod_lt _ hn),
-    ⟨hole_adj_cyc hC hn m, cycVert_getElem hn h1, cycVert_getElem hn h2⟩⟩
-
-private theorem succ_mod_inj' {n p q : ℕ} (hp : p < n) (hq : q < n)
-    (h : (p + 1) % n = (q + 1) % n) : p = q := by
-  have e1 : (p + 1) % n = if p + 1 = n then 0 else p + 1 := by
-    by_cases h' : p + 1 = n
-    · simp [h']
-    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
-  have e2 : (q + 1) % n = if q + 1 = n then 0 else q + 1 := by
-    by_cases h' : q + 1 = n
-    · simp [h']
-    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
-  rw [e1, e2] at h
-  split_ifs at h <;> omega
-
-private theorem edgeComplete_of_cycEdge' (hn : 0 < C.length) {m : ℕ}
-    (h : CycEdge G Y C m) :
-    EdgeComplete G Y (C[m % C.length]'(Nat.mod_lt _ hn))
-      (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
-  obtain ⟨u, w, hu, hw, hE⟩ := h
-  rw [List.getElem?_eq_getElem (Nat.mod_lt _ hn)] at hu hw
-  rw [Option.some_injective _ hu, Option.some_injective _ hw]
-  exact hE
+    ⟨adj_of_succ_pos hC hn m, cycVert_getElem hn h1, cycVert_getElem hn h2⟩⟩
 
 /-! ### Pigeonhole -/
-
-private theorem three_not_in_two {x y p q r : V} (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
-    (hp : p = x ∨ p = y) (hq : q = x ∨ q = y) (hr : r = x ∨ r = y) : False := by
-  have hsub : ({p, q, r} : Set V) ⊆ ({x, y} : Set V) := by
-    intro z hz
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz ⊢
-    rcases hz with rfl | rfl | rfl
-    · exact hp
-    · exact hq
-    · exact hr
-  have e1 : p ∉ ({q, r} : Set V) := by simp [hpq, hpr]
-  have e2 : q ∉ ({r} : Set V) := by simp [hqr]
-  have h3 : ({p, q, r} : Set V).ncard = 3 := by
-    rw [Set.ncard_insert_of_notMem e1 (Set.toFinite _),
-      Set.ncard_insert_of_notMem e2 (Set.toFinite _), Set.ncard_singleton]
-  have h2 : ({x, y} : Set V).ncard ≤ 2 := by
-    refine le_trans (Set.ncard_insert_le _ _) ?_
-    rw [Set.ncard_singleton]
-  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
-  omega
 
 private theorem four_not_in_three {z₁ z₂ z₃ p q r s : V}
     (hpq : p ≠ q) (hpr : p ≠ r) (hps : p ≠ s) (hqr : q ≠ r) (hqs : q ≠ s) (hrs : r ≠ s)
@@ -248,8 +188,8 @@ private theorem not_even_cycCount_of_odd_segment
   obtain ⟨hmrange, hcem⟩ := Finset.mem_filter.mp hmmem
   have hmlt : m < C.length := Finset.mem_range.mp hmrange
   have hmm : m % C.length = m := Nat.mod_eq_of_lt hmlt
-  have hcvm : CycVert G W C m := cycVert_of_cycEdge_left hcem
-  have hcvm1 : CycVert G W C (m + 1) := cycVert_of_cycEdge_right hcem
+  have hcvm : CycVert G W C m := cycVert_of_cycEdge hcem
+  have hcvm1 : CycVert G W C (m + 1) := cycVert_succ_of_cycEdge hcem
   have hcase1 : m ≠ (k + 1) % C.length := by
     intro hcon
     refine hnext ((cycVert_congr ?_).mpr hcvm1)
@@ -265,13 +205,13 @@ private theorem not_even_cycCount_of_odd_segment
   have hd2 : (k + 1) % C.length ≠ m := fun h => hcase1 h.symm
   have hd3 : k % C.length ≠ (m + 1) % C.length := fun h => hcase2 h.symm
   have hd4 : (k + 1) % C.length ≠ (m + 1) % C.length := fun hcon =>
-    hd1 (succ_mod_inj' (Nat.mod_lt _ hn) hmlt (by rw [Nat.mod_add_mod]; exact hcon))
+    hd1 (succ_mod_inj (Nat.mod_lt _ hn) hmlt (by rw [Nat.mod_add_mod]; exact hcon))
   refine hnotW ⟨hhole, hlen6, hWne, hWanti, hCW,
     C[k % C.length]'(Nat.mod_lt _ hn), C[(k + 1) % C.length]'(Nat.mod_lt _ hn),
     C[m % C.length]'(Nat.mod_lt _ hn), C[(m + 1) % C.length]'(Nat.mod_lt _ hn),
     List.getElem_mem _, List.getElem_mem _, List.getElem_mem _, List.getElem_mem _,
-    edgeComplete_of_cycEdge' hn hcek,
-    edgeComplete_of_cycEdge' hn hcem, ?_, ?_, ?_, ?_⟩
+    edgeComplete_of_cycEdge hn hcek,
+    edgeComplete_of_cycEdge hn hcem, ?_, ?_, ?_, ?_⟩
   · exact hole_ne_of_ne_index hhole _ _ (by rw [hmm]; exact hd1)
   · exact hole_ne_of_ne_index hhole _ _ hd3
   · exact hole_ne_of_ne_index hhole _ _ (by rw [hmm]; exact hd2)
@@ -319,7 +259,7 @@ private theorem false_of_odd_ext_cycCount [Finite V]
     have hhv : h = v := by
       rcases hhW with hY | hv'
       · obtain ⟨h1, h2, h3, -⟩ := hfour h hY
-        exact False.elim (three_not_in_two hpqne hpr hqr (hnb p hpC h1) (hnb q hqC h2)
+        exact False.elim (false_of_three_ne_of_mem_pair hpqne hpr hqr (hnb p hpC h1) (hnb q hqC h2)
           (hnb r hrC h3))
       · exact Set.mem_singleton_iff.mp hv'
     subst hhv

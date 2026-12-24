@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -50,12 +51,6 @@ N'_v` for every vertex `v`. The relation is not strict. -/
   stripSystemVertices J S ⊆ stripSystemVertices J S' ∧
   (∀ u v : U, J.Adj u v → S' u v ∩ stripSystemVertices J S = S u v) ∧
   (∀ v : U, N v ⊆ N' v)
-
-private theorem strip_subset_vertices {S : U → U → Set V} {u v : U} (huv : J.Adj u v) :
-    S u v ⊆ stripSystemVertices J S := by
-  intro x hx
-  simp only [stripSystemVertices, Set.mem_iUnion]
-  exact ⟨u, v, huv, hx⟩
 
 private theorem enlarges_refl (S : U → U → Set V) (N : U → Set V) : Enlarges J S N S N :=
   ⟨subset_rfl, fun _ _ huv => Set.inter_eq_left.mpr (strip_subset_vertices huv), fun _ =>

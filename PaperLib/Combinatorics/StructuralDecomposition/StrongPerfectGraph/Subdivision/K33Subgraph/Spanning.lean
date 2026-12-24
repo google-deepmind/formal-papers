@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -52,18 +53,6 @@ private theorem exists_common_nbr (a b : Fin 3 ⊕ Fin 3)
           exact ⟨Sum.inl 0, by simp [_root_.completeBipartiteGraph_adj],
             by simp [_root_.completeBipartiteGraph_adj]⟩
 
-/-- A bipartite graph has no triangle. -/
-private theorem no_triangle {W : Type*} {H : SimpleGraph W} (hbip : H.IsBipartite) {x y z : W}
-    (h1 : H.Adj x y) (h2 : H.Adj x z) (h3 : H.Adj y z) : False := by
-  obtain ⟨col⟩ := hbip
-  have v1 := (col x).isLt
-  have v2 := (col y).isLt
-  have v3 := (col z).isLt
-  have n1 : ((col x : ℕ)) ≠ ((col y : ℕ)) := fun h => col.valid h1 (Fin.val_injective h)
-  have n2 : ((col x : ℕ)) ≠ ((col z : ℕ)) := fun h => col.valid h2 (Fin.val_injective h)
-  have n3 : ((col y : ℕ)) ≠ ((col z : ℕ)) := fun h => col.valid h3 (Fin.val_injective h)
-  omega
-
 /-- If `H` is bipartite and has a subgraph with all vertices of `H` that is isomorphic to `K₃,₃`,
 then `H` is isomorphic to `K₃,₃`. -/
 theorem iso_k33_of_spanning {W : Type*} {H : SimpleGraph W} (hbip : H.IsBipartite)
@@ -81,7 +70,7 @@ theorem iso_k33_of_spanning {W : Type*} {H : SimpleGraph W} (hbip : H.IsBipartit
     obtain ⟨z, hz1, hz2⟩ := exists_common_nbr (φ x) (φ y) hφ
     have hxz : J.coe.Adj x (φ.symm z) := by rw [← φ.map_adj_iff]; simpa using hz1
     have hyz : J.coe.Adj y (φ.symm z) := by rw [← φ.map_adj_iff]; simpa using hz2
-    exact no_triangle hbip hxy (J.adj_sub hxz) (J.adj_sub hyz)
+    exact no_triangle_of_bipartite hbip hxy (J.adj_sub hyz) (J.adj_sub hxz)
   -- and it has all of `J`'s vertices, so the inclusion is an isomorphism.
   have einc : H ≃g J.coe := by
     refine ⟨⟨fun w => ⟨w, by rw [hverts]; trivial⟩, Subtype.val, fun _ => rfl, fun _ => rfl⟩, ?_⟩

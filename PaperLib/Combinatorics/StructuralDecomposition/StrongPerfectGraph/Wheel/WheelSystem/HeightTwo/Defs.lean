@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
@@ -46,15 +47,6 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 
 /-! ### Bookkeeping about `wheelSystemA` -/
-
-/-- A walk of `G|A` lifts to a walk of `G|B` whenever `A ⊆ B`. -/
-private theorem reachable_induce_mono {G : SimpleGraph V} {A B : Set V} (hAB : A ⊆ B)
-    {u v : V} (hu : u ∈ A) (hv : v ∈ A)
-    (hr : (G.induce A).Reachable ⟨u, hu⟩ ⟨v, hv⟩) :
-    (G.induce B).Reachable ⟨u, hAB hu⟩ ⟨v, hAB hv⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun w => ⟨w.val, hAB w.property⟩, fun {_ _} h => h⟩ : (G.induce A) →g (G.induce B)) p⟩
 
 /-- Membership in `Aᵢ` exhibits a member of the defining family. -/
 theorem mem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}

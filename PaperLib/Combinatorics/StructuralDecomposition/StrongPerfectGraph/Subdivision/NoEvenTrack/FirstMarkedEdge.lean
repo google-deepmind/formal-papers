@@ -11,7 +11,6 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CleanTrackJoin
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
@@ -84,7 +83,8 @@ theorem exists_initial_clean {H : SimpleGraph W} {X : Set (Sym2 W)}
     intro h
     obtain ⟨l, hl, _, hlk, hlc⟩ := (mem_slice_iff _ (by omega : 0 ≤ k + 1) hk).mp
       (List.mem_reverse.mp h)
-    have hidx := hCnd.getElem_inj_iff.mp (hlc.trans (last_vertex hC).symm)
+    have hidx := hCnd.getElem_inj_iff.mp
+      (hlc.trans (track_getLast hC (List.length_pos_of_ne_nil hC.1.1)).symm)
     omega
   have hfirst : s(P[0]'(by omega), P[1]'(by omega)) = s(C[k + 1]'hk, C[k]'(by omega)) := by
     dsimp only [P]

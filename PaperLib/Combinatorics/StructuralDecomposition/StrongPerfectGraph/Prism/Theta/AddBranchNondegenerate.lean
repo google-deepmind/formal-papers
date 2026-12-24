@@ -8,7 +8,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.PrismLineGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
@@ -37,11 +39,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private theorem mem_of_mem_trackEdges {W : Type*} {q : List W} {e : Sym2 W}
-    (he : e ∈ trackEdges q) {w : W} (hw : w ∈ e) : w ∈ q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
-
 /-- An edge of a theta graph incident with an internal vertex of one constituent track lies
 on that same track. -/
 private theorem theta_edge_on_internal_track {m : ℕ} {Theta : SimpleGraph (Fin m)}
@@ -56,34 +53,7 @@ private theorem theta_edge_on_internal_track {m : ℕ} {Theta : SimpleGraph (Fin
   obtain ⟨j, hj⟩ := he
   by_cases hij : i = j
   · simpa only [hij] using hj
-  · exact (hQdisj i j hij w hw (mem_of_mem_trackEdges hj (Sym2.mem_mk_right v w))).elim
-
-/-- The only track edge incident with its first vertex is its first edge. -/
-private theorem head_edge_unique {W : Type*} {D : SimpleGraph W} {q : List W}
-    (hq : IsTrackList D q) (h2 : 2 ≤ q.length) {e : Sym2 W}
-    (he : e ∈ trackEdges q) (hmem : q[0]'(by omega) ∈ e) :
-    e = s(q[0]'(by omega), q[1]'(by omega)) := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hmem with h | h
-  · have h' : (0 : ℕ) = i := hq.2.1.getElem_inj_iff.mp h
-    subst h'
-    rfl
-  · have h' : (0 : ℕ) = i + 1 := hq.2.1.getElem_inj_iff.mp h
-    omega
-
-/-- The only track edge incident with its last vertex is its last edge. -/
-private theorem last_edge_unique {W : Type*} {D : SimpleGraph W} {q : List W}
-    (hq : IsTrackList D q) (h2 : 2 ≤ q.length) {e : Sym2 W}
-    (he : e ∈ trackEdges q) (hmem : q[q.length - 1]'(by omega) ∈ e) :
-    e = s(q[q.length - 2]'(by omega), q[q.length - 1]'(by omega)) := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hmem with h | h
-  · have h' : q.length - 1 = i := hq.2.1.getElem_inj_iff.mp h
-    omega
-  · have h' : q.length - 1 = i + 1 := hq.2.1.getElem_inj_iff.mp h
-    have hi0 : i = q.length - 2 := by omega
-    subst hi0
-    (congr 2; omega)
+  · exact (hQdisj i j hij w hw (ends_mem_of_mem_trackEdges hj (Sym2.mem_mk_right v w))).elim
 
 /-- In a theta datum, if an internal vertex of one track is adjacent to both common ends,
 that track has exactly three vertices. -/
@@ -115,7 +85,8 @@ private theorem theta_track_len_three_of_adj_ends {m : ℕ}
   have hpenult : (Q i)[(Q i).length - 2]'(by omega) = w := by
     rcases Sym2.eq_iff.mp hfinal with ⟨h1, -⟩ | ⟨h1, -⟩
     · exact h1.symm
-    · exact ((hQends i w hw).2 (h1.trans hlast)).elim
+    · exact ((hQends i w hw).2 (h1.trans ((getElem_eq_of_index_eq (Q i) (by omega)
+      (by omega) (by omega)).trans hlast))).elim
   have hpos : (1 : ℕ) = (Q i).length - 2 := hnd.getElem_inj_iff.mp (hsecond.trans hpenult.symm)
   omega
 
@@ -234,7 +205,7 @@ private theorem theta_adj_of_branchExtension_adj {m m' : ℕ}
   rcases hedge with ⟨e, he, hemap⟩ | hp
   · have heq : e = s(c, d) := Sym2.map.injective hρ (hemap.trans (Sym2.map_mk ρ c d).symm)
     exact (SimpleGraph.mem_edgeSet Θ).mp (heq ▸ he)
-  · have hcp : ρ c ∈ p := mem_of_mem_trackEdges hp (Sym2.mem_mk_left (ρ c) (ρ d))
+  · have hcp : ρ c ∈ p := ends_mem_of_mem_trackEdges hp (Sym2.mem_mk_left (ρ c) (ρ d))
     have hcnot : ρ c ∉ interior p := fun hcint => hpNew (ρ c) hcint ⟨c, rfl⟩
     rcases mem_ends_of_mem hpTrack.2.1 hpTrack.2.2 hcp hcnot with hc | hc
     · exact (hcz (hρ hc)).elim

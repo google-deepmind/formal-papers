@@ -42,11 +42,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
 /-- The union of two legs gives a path that violates the parity result for paths with unique
 complete ends. -/
 private theorem legs_even [Finite V] (G : SimpleGraph V) (hG : InF11 G) (X : Fin 3 → Set V)
@@ -158,7 +153,7 @@ theorem false_of_spider [Finite V] (G : SimpleGraph V) (hG : InF11 G)
     have h0 := getElem_zero_of_head? hp.2.1 hpos
     have hlst := getElem_last_of_getLast? hp.2.2 hpos
     rw [← hlst, ← h0]
-    exact gidx (P l) (by omega) (by omega) hpos
+    exact getElem_eq_of_index_eq (P l) (by omega) (by omega) hpos
   have e01 := legs_even G hG X hXdisj hXanti hXcomp F v u P hv huniq hune hpath hsub hcr
     hlen 0 1 (by decide)
   have e02 := legs_even G hG X hXdisj hXanti hXcomp F v u P hv huniq hune hpath hsub hcr

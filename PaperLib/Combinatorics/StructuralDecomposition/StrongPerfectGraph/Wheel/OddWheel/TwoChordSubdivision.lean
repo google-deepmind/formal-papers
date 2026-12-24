@@ -10,8 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import Aesop.BuiltinRules
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import Mathlib.Tactic.TypeStar
 
 /-!
 # A cycle with two crossing chords
@@ -188,40 +189,6 @@ private theorem arc_chain {n P R Q : ℕ} [NeZero n] (hn : 2 ≤ n) (s len : ℕ
   rw [twoChordArc_getElem, twoChordArc_getElem]
   exact twoChordCycle_adj_succ hn (s + i)
 
-/-! ## Reversal of tracks -/
-
-/-- The reverse of a track is a track. This repeats `isTrackList_reverse`. -/
-private theorem isTrackList_reverse_of_isTrackList {W : Type*} {D : SimpleGraph W} {q : List W}
-    (h : IsTrackList D q) : IsTrackList D q.reverse := by
-  obtain ⟨hne, hnd, hadj⟩ := h
-  refine ⟨?_, List.nodup_reverse.mpr hnd, ?_⟩
-  · intro hc
-    apply hne
-    have : q.reverse.length = 0 := by rw [hc]; rfl
-    simpa using this
-  · intro i hi
-    have hlen : q.reverse.length = q.length := List.length_reverse
-    have hi' : i + 1 < q.length := by rw [← hlen]; exact hi
-    have gidx : ∀ (a b : ℕ) (ha : a < q.length) (hb : b < q.length), a = b →
-        q[a]'ha = q[b]'hb := by rintro a b ha hb rfl; rfl
-    have e1 : q.reverse[i]'(by omega) = q[q.length - 1 - i]'(by omega) :=
-      List.getElem_reverse _
-    have e2 : q.reverse[i + 1]'hi = q[q.length - 1 - (i + 1)]'(by omega) :=
-      List.getElem_reverse _
-    rw [e1, e2, gidx (q.length - 1 - i) ((q.length - 1 - (i + 1)) + 1) (by omega) (by omega)
-      (by omega)]
-    exact (hadj (q.length - 1 - (i + 1)) (by omega)).symm
-
-/-- The reverse of a track from `x` to `y` is a track from `y` to `x`. This repeats
-`isTrackFrom_reverse`. -/
-private theorem isTrackFrom_reverse_of_isTrackFrom {W : Type*} {D : SimpleGraph W} {q : List W}
-    {x y : W}
-    (h : IsTrackFrom D q x y) : IsTrackFrom D q.reverse y x := by
-  obtain ⟨h1, h2, h3⟩ := h
-  refine ⟨isTrackList_reverse_of_isTrackList h1, ?_, ?_⟩
-  · rw [List.head?_reverse]; exact h3
-  · rw [List.getLast?_reverse]; exact h2
-
 /-! ## The four branch vertices, the six tracks -/
 
 section Tracks
@@ -240,9 +207,6 @@ variable {n P R Q : ℕ} [NeZero n]
 @[simp] theorem twoChordPos_two (P R Q : ℕ) : twoChordPos P R Q 2 = P := rfl
 /-- The branch-vertex `3` sits at position `Q`. -/
 @[simp] theorem twoChordPos_three (P R Q : ℕ) : twoChordPos P R Q 3 = Q := rfl
-
-/-- Every element of `Fin 4` is `0`, `1`, `2` or `3`. -/
-theorem fin4_cases : ∀ u : Fin 4, u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 3 := by decide
 
 omit [NeZero n] in
 private theorem bp_lt (h0R : 0 < R) (hRP : R < P) (hPQ : P < Q) (hQn : Q < n) (u : Fin 4) :
@@ -436,8 +400,6 @@ private theorem arc_val_mem (s len e : ℕ) (hs : s < n) (hsl : s + len ≤ n) (
     have hm : (s + t) % n = s + t := Nat.mod_eq_of_lt (by omega)
     rw [hm]; omega
 
-/-! ### Small facts about interiors of `Nodup` lists -/
-
 /-! ### The twelve tracks -/
 
 variable (h0R : 0 < R) (hRP : R < P) (hPQ : P < Q) (hQn : Q < n)
@@ -488,13 +450,13 @@ theorem twoChordTrack_isTrackFrom (u v : Fin 4) (huv : u ≠ v) :
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact hA1
-  · exact isTrackFrom_reverse_of_isTrackFrom hA1
+  · exact isTrackFrom_reverse hA1
   · exact hA2
-  · exact isTrackFrom_reverse_of_isTrackFrom hA2
+  · exact isTrackFrom_reverse hA2
   · exact hA3
-  · exact isTrackFrom_reverse_of_isTrackFrom hA3
+  · exact isTrackFrom_reverse hA3
   · exact hA4
-  · exact isTrackFrom_reverse_of_isTrackFrom hA4
+  · exact isTrackFrom_reverse hA4
   · exact isTrackFrom_twoChordVertex_pair (twoChordCycle_adj_first_chord h0R hRP hPQ hQn)
   · exact isTrackFrom_twoChordVertex_pair (twoChordCycle_adj_first_chord h0R hRP hPQ hQn).symm
   · exact isTrackFrom_twoChordVertex_pair (twoChordCycle_adj_second_chord hRP hPQ hQn)

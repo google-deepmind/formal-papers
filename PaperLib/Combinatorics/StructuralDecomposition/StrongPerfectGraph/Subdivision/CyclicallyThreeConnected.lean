@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -22,10 +23,6 @@ This file shows that deleting one vertex from a cyclically 3-connected graph lea
 a consequence, if `S` has at least two vertices, every nonempty component of the complement of `S`
 has at least two attachments in `S`. This is used for a copy of `K₃,₃` inside a cyclically
 3-connected bipartite graph.
-
-## Main definitions
-
-* `ReachableIn`: two vertices of `X` joined by a walk inside `X`
 
 ## Main results
 
@@ -43,47 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-! ### Reachability inside a prescribed set of vertices -/
-
-/-- `ReachableIn H X a b` says that `a` and `b` lie in `X` and are joined by a walk of `H` whose
-vertices all lie in `X`. -/
-@[expose] def ReachableIn (H : SimpleGraph W) (X : Set W) (a b : W) : Prop :=
-  ∃ (ha : a ∈ X) (hb : b ∈ X), (H.induce X).Reachable ⟨a, ha⟩ ⟨b, hb⟩
-
-section Basic
-
-variable {H : SimpleGraph W} {X : Set W} {a b c : W}
-
-/-- The first vertex lies in `X`. -/
-private theorem ReachableIn.mem_left (h : ReachableIn H X a b) : a ∈ X := by
-  obtain ⟨ha, -, -⟩ := h; exact ha
-
-/-- The second vertex lies in `X`. -/
-theorem ReachableIn.mem_right (h : ReachableIn H X a b) : b ∈ X := by
-  obtain ⟨-, hb, -⟩ := h; exact hb
-
-/-- Every vertex of `X` reaches itself inside `X`. -/
-theorem ReachableIn.refl (ha : a ∈ X) : ReachableIn H X a a :=
-  ⟨ha, ha, SimpleGraph.Reachable.refl _⟩
-
-/-- Reaching inside `X` is symmetric. -/
-theorem ReachableIn.symm (h : ReachableIn H X a b) : ReachableIn H X b a := by
-  obtain ⟨ha, hb, hr⟩ := h
-  exact ⟨hb, ha, hr.symm⟩
-
-/-- Reaching inside `X` is transitive. -/
-theorem ReachableIn.trans (h₁ : ReachableIn H X a b) (h₂ : ReachableIn H X b c) : ReachableIn H X a
-    c := by
-  obtain ⟨ha, hb, hr₁⟩ := h₁
-  obtain ⟨hb', hc, hr₂⟩ := h₂
-  exact ⟨ha, hc, hr₁.trans hr₂⟩
-
-/-- Two adjacent vertices of `X` reach each other inside `X`. -/
-theorem ReachableIn.of_adj (ha : a ∈ X) (hb : b ∈ X) (hadj : H.Adj a b) : ReachableIn H X a b :=
-  ⟨ha, hb, SimpleGraph.Adj.reachable hadj⟩
-
-end Basic
 
 /-! ### Building `ReachableIn` out of chains and walks -/
 
@@ -197,7 +153,7 @@ private theorem branch_avoiding (hJ : IsKConnected J 3) (ι : Fin n → W) (u₀
   have hc : (J.induce (({u₀} : Set (Fin n))ᶜ)).Connected :=
     hJ.connected_induce_compl ({u₀} : Set (Fin n)) (by rw [Set.ncard_singleton]; omega)
   obtain ⟨p⟩ := hc.preconnected ⟨x, hx⟩ ⟨y, hy⟩
-  exact reachableIn_of_walk (H := H) (X := X) (fun z : ↥(({u₀} : Set (Fin n))ᶜ) => ι (z : Fin n))
+  exact reachableIn_of_walk (X := X) (fun z : ↥(({u₀} : Set (Fin n))ᶜ) => ι (z : Fin n))
     (fun z => hmem _ z.property) (fun z w hzw => hedge z.val w.val hzw z.property w.property) p
 
 /-- All branch-vertices are `ReachableIn`-connected, given that every edge of `J` other than `cd`
@@ -327,7 +283,8 @@ private theorem connectedSet_compl_of_subsingleton {H : SimpleGraph W}
   obtain ⟨x, hxr⟩ := hreduce (pp : W) pp.property
   obtain ⟨y, hyr⟩ := hreduce (qq : W) qq.property
   have hfin : ReachableIn H Aᶜ (pp : W) (qq : W) :=
-    hxr.trans ((hbranch x y hxr.mem_right hyr.mem_right).trans hyr.symm)
+    hxr.trans ((hbranch x y hxr.mem_right hyr.mem_right).trans
+        hyr.symm)
   obtain ⟨h1, h2, hr⟩ := hfin
   exact hr
 

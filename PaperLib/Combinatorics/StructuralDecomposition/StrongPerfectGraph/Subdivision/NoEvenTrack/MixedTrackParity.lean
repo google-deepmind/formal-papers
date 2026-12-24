@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MinimalWindow
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -38,18 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-- The two edges on either side of an internal track vertex have only that vertex in common. -/
-private theorem second_vertex_of_incident_edges {H : SimpleGraph W} {q : List W}
-    (hq : IsTrackList H q) (hlen : 3 ≤ q.length) {c : W}
-    (hfirst : c ∈ s(q[0], q[1])) (hsecond : c ∈ s(q[1], q[2])) : q[1] = c := by
-  classical
-  rcases Sym2.mem_iff.mp hfirst with h | h
-  · rcases Sym2.mem_iff.mp hsecond with h' | h'
-    · exact h'.symm
-    · have heq := hq.2.1.getElem_inj_iff.mp (h.symm.trans h')
-      omega
-  · exact h.symm
 
 /-- This is the edge bookkeeping for a track outside `C` between its two ends. -/
 private theorem clean_outside_track {H : SimpleGraph W} {X : Set (Sym2 W)} {C q : List W}
@@ -108,7 +97,7 @@ theorem no_first_second_last_track {H : SimpleGraph W} {X : Set (Sym2 W)}
   obtain ⟨⟨⟨-, hsecond_mem⟩, hsecond_nX⟩, -⟩ := hsecond
   obtain ⟨⟨-, hend_X⟩, -⟩ := hend
   have hc₁ : q[1]'(by omega) = c₁ :=
-    second_vertex_of_incident_edges hq hlen hfirst_mem hsecond_mem
+    second_vertex_eq hq hlen hfirst_mem hsecond_mem
   have hc₂ : q[q.length - 1]'(by omega) = c₂ := by
     rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hlast
     exact Option.some_injective _ hlast

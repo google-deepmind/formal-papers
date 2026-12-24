@@ -9,7 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -37,92 +37,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-private theorem prism_path (G : SimpleGraph V) {a b : Fin 3 → V} {R : Fin 3 → List V}
-    (h : FormPrism G a b (R 0) (R 1) (R 2)) (i : Fin 3) :
-    IsPathFrom G (R i) (a i) (b i) := by
-  obtain ⟨_, _, _, hP0, hP1, hP2, _⟩ := h
-  fin_cases i
-  exacts [hP0, hP1, hP2]
-
-private theorem path_two_le (G : SimpleGraph V) {p : List V} {x y : V}
-    (hp : IsPathFrom G p x y) (hxy : x ≠ y) : 2 ≤ p.length := by
-  cases p with
-  | nil =>
-    exact False.elim (hp.1.1 rfl)
-  | cons z zs =>
-    cases zs with
-    | nil =>
-      exfalso
-      apply hxy
-      have hx : z = x := Option.some.inj hp.2.1
-      have hy : z = y := Option.some.inj hp.2.2
-      exact hx.symm.trans hy
-    | cons z' zs =>
-      simp only [List.length_cons]
-      omega
-
-private theorem path_has_neighbor (G : SimpleGraph V) {p : List V}
-    (hp : IsPathList G p) (h2 : 2 ≤ p.length) {u : V} (hu : u ∈ p) :
-    ∃ w ∈ p, G.Adj u w := by
-  obtain ⟨k, hk, hku⟩ := List.getElem_of_mem hu
-  by_cases hk1 : k + 1 < p.length
-  · refine ⟨p[k + 1]'hk1, List.getElem_mem _, ?_⟩
-    rw [← hku]
-    exact (hp.2.2 k (k + 1) hk hk1).mpr (Or.inl rfl)
-  · have hk0 : 1 ≤ k := by omega
-    refine ⟨p[k - 1]'(by omega), List.getElem_mem _, ?_⟩
-    rw [← hku, SimpleGraph.adj_comm]
-    exact (hp.2.2 (k - 1) k (by omega) hk).mpr (Or.inl (by omega))
-
-private theorem flip_cross (G : SimpleGraph V) {P Q : List V} {a₁ a₂ b₁ b₂ : V}
-    (hc : ∀ u ∈ P, ∀ w ∈ Q,
-      (G.Adj u w ↔ (u = a₁ ∧ w = a₂) ∨ (u = b₁ ∧ w = b₂))) :
-    ∀ u ∈ Q, ∀ w ∈ P,
-      (G.Adj u w ↔ (u = a₂ ∧ w = a₁) ∨ (u = b₂ ∧ w = b₁)) := by
-  intro u hu w hw
-  rw [SimpleGraph.adj_comm, hc w hw u hu]
-  constructor
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h2, h1⟩
-    · exact Or.inr ⟨h2, h1⟩
-  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · exact Or.inl ⟨h2, h1⟩
-    · exact Or.inr ⟨h2, h1⟩
-
-private theorem prism_cross (G : SimpleGraph V) {a b : Fin 3 → V} {R : Fin 3 → List V}
-    (h : FormPrism G a b (R 0) (R 1) (R 2)) {i j : Fin 3} (hij : i ≠ j) :
-    ∀ u ∈ R i, ∀ w ∈ R j,
-      (G.Adj u w ↔ (u = a i ∧ w = a j) ∨ (u = b i ∧ w = b j)) := by
-  obtain ⟨_, _, _, _, _, _, e01, e02, e12⟩ := h
-  fin_cases i <;> fin_cases j
-  · exact (hij rfl).elim
-  · exact e01
-  · exact e02
-  · exact flip_cross G e01
-  · exact (hij rfl).elim
-  · exact e12
-  · exact flip_cross G e02
-  · exact flip_cross G e12
-  · exact (hij rfl).elim
-
-private theorem prism_disjoint (G : SimpleGraph V) {a b : Fin 3 → V}
-    {R : Fin 3 → List V} (h : FormPrism G a b (R 0) (R 1) (R 2))
-    {i j : Fin 3} (hij : i ≠ j) : ∀ u ∈ R i, u ∉ R j := by
-  obtain ⟨hAA, hBB, hAB, _⟩ := id h
-  intro u hu huj
-  obtain ⟨w, hw, hadjw⟩ :=
-    path_has_neighbor G (prism_path G h j).1 (path_two_le G (prism_path G h j) (hAB j j)) huj
-  obtain ⟨w', hw', hadjw'⟩ :=
-    path_has_neighbor G (prism_path G h i).1 (path_two_le G (prism_path G h i) (hAB i i)) hu
-  have h1 := (prism_cross G h hij u hu w hw).mp hadjw
-  have h2 := (prism_cross G h hij.symm u huj w' hw').mp hadjw'
-  rcases h1 with ⟨e1, -⟩ | ⟨e1, -⟩ <;>
-    rcases h2 with ⟨e2, -⟩ | ⟨e2, -⟩
-  · exact (hAA i j hij).ne (e1.symm.trans e2)
-  · exact hAB i j (e1.symm.trans e2)
-  · exact hAB j i (e2.symm.trans e1)
-  · exact (hBB i j hij).ne (e1.symm.trans e2)
 
 /-- **The three paths of a linkage, presented by sectors.**
 
@@ -199,9 +113,9 @@ private theorem canBeLinkedOntoTriangle_of_prism_segments (G : SimpleGraph V)
   · intro i x hx
     exact hx
   · intro i j hij x hx hxj
-    exact prism_disjoint G hprism hij x (hsub i x hx) (hsub j x hxj)
+    exact formPrism_disjoint hprism hij x (hsub i x hx) (hsub j x hxj)
   · intro i j hij x hx y hy hxy
-    rcases (prism_cross G hprism hij x (hsub i x hx) y (hsub j y hy)).mp hxy with ha | hbxy
+    rcases (formPrism_cross hprism hij x (hsub i x hx) y (hsub j y hy)).mp hxy with ha | hbxy
     · exact ha
     · exact False.elim (hb i (hbxy.1 ▸ hx))
   · exact hnbr

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.HubNeighbours
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.LastTerm.OddIndex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -286,16 +287,6 @@ private theorem mem_rev_prefix {x : ℕ → V} {t k : ℕ} {p : List V} {v : V} 
     simp only [List.length_take] at hj
     exact Or.inr ⟨j, by omega, by omega, by rw [← hjv, List.getElem_take]⟩
 
-/-- Every vertex of a path from `u` to `w` is `u`, `w`, or in its interior. -/
-private theorem mem_pathFrom_cases {G : SimpleGraph V} {S : List V} {u w v : V}
-    (hS : IsPathFrom G S u w) (hv : v ∈ S) :
-    v = u ∨ v = w ∨ v ∈ interior S := by
-  rcases eq_or_ne v u with he | h1
-  · exact Or.inl he
-  rcases eq_or_ne v w with he | h2
-  · exact Or.inr (Or.inl he)
-  · exact Or.inr (Or.inr ((mem_interior_iff_of_pathFrom hS).mpr ⟨hv, h1, h2⟩))
-
 /-- On an attaching path `x (t + 1) :: p`, `x (t + 1)` is adjacent to `p[j]` iff `j = 0`. -/
 private theorem adj_last_term_attaching_iff {G : SimpleGraph V} {z : V} {A₀ : Set V}
     {x : ℕ → V} {t : ℕ} {p : List V} (hp : IsAttachingPath G z A₀ x t p)
@@ -315,7 +306,7 @@ private theorem mem_return_path_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ :
     {v : V} (hv : v ∈ S) (hvne : v ≠ x t) :
     v ∈ wheelSystemA G z A₀ x t := by
   classical
-  rcases mem_pathFrom_cases hS hv with he | he | he
+  rcases eq_or_eq_or_mem_interior hS hv with he | he | he
   · exact absurd he hvne
   · exact he ▸ (hp.2.2.1 _ (List.getElem_mem (by omega))).1
   · rcases hSint _ he with hh | hh
@@ -728,7 +719,7 @@ private theorem false_of_hub_vertex_catching_triangle [Finite V] {G : SimpleGrap
   have hxt1noS : ∀ w ∈ S.drop 1, ¬ G.Adj (x (t + 1)) w := by
     intro w hw hadjw
     obtain ⟨hwS, hwne⟩ := hdrop1' w hw
-    rcases mem_pathFrom_cases hS hwS with he | he | he
+    rcases eq_or_eq_or_mem_interior hS hwS with he | he | he
     · exact hwne he
     · exact absurd ((adj_last_term_attaching_iff hp (k - 1) hk1).mp (he ▸ hadjw)) (by omega)
     · rcases hSint _ he with hq | hq
@@ -844,7 +835,7 @@ private theorem false_of_even_return_path_with_complete_interior [Finite V] {G :
   have hnoab : ∀ w : V, (w = a ∨ w = b) → ¬ G.Adj (x (t + 1)) w ∧ ¬ G.Adj (p[0]'hp0) w := by
     intro w hw
     obtain ⟨hwC, hwc⟩ := habmem w hw
-    rcases mem_pathFrom_cases hS (hCcompS w hwC hwc) with he | rfl | he
+    rcases eq_or_eq_or_mem_interior hS (hCcompS w hwC hwc) with he | rfl | he
     · exact absurd he (hxtnab w hw)
     · exact ⟨fun h => absurd ((adj_last_term_attaching_iff hp (k - 1) hk1).mp h) (by omega),
         fun h => by have := (hppath.2.2 0 (k - 1) hp0 hk1).mp h; omega⟩
@@ -915,7 +906,7 @@ private theorem isHoleList_return_and_prefix {G : SimpleGraph V} {Y : Set V} {z 
   have hcross : ∀ a ∈ S, ∀ b ∈ (x (t + 1) :: p.take (k - 1)).reverse,
       (G.Adj a b ↔ (a = p[k - 1]'hk1 ∧ b = p[k - 2]'(by omega)) ∨ (a = x t ∧ b = x (t + 1))) := by
     refine fun a ha b hb => ⟨fun hab => ?_, ?_⟩
-    · rcases mem_pathFrom_cases hS ha with rfl | rfl | hain
+    · rcases eq_or_eq_or_mem_interior hS ha with rfl | rfl | hain
       · rcases mem_rev_prefix hkm hb with rfl | ⟨j, hj, hjk, rfl⟩
         · exact Or.inr ⟨rfl, rfl⟩
         · refine absurd hab (hnone _ ?_)
@@ -944,7 +935,7 @@ private theorem isHoleList_return_and_prefix {G : SimpleGraph V} {Y : Set V} {z 
   have hdisjSR : ∀ a ∈ S, a ∉ (x (t + 1) :: p.take (k - 1)).reverse := by
     intro a ha hb
     rcases mem_rev_prefix hkm hb with he | ⟨j, hj, hjk, hje⟩
-    · rcases mem_pathFrom_cases hS ha with h1 | h1 | h1
+    · rcases eq_or_eq_or_mem_interior hS ha with h1 | h1 | h1
       · have := hws.inj t (by omega) (t + 1) le_rfl (h1.symm.trans he); omega
       · exact x_notMem_wheelSystemA hws (j := t + 1) le_rfl
           (he ▸ h1 ▸ hpA _ (List.getElem_mem hk1))
@@ -952,7 +943,7 @@ private theorem isHoleList_return_and_prefix {G : SimpleGraph V} {Y : Set V} {z 
         · exact x_notMem_wheelSystemA hws (j := t + 1) le_rfl (he ▸ hh)
         · exact x_notMem_wheelSystemA hws (j := t + 1) le_rfl
             (he ▸ hpA _ (List.mem_of_mem_drop hh))
-    · rcases mem_pathFrom_cases hS ha with h1 | h1 | h1
+    · rcases eq_or_eq_or_mem_interior hS ha with h1 | h1 | h1
       · exact hxtA (h1 ▸ hje ▸ hpA _ (List.getElem_mem hj))
       · have := hpnd.getElem_inj_iff.mp (hje.trans h1); omega
       · rcases hSint a h1 with hh | hh
@@ -1045,13 +1036,13 @@ private theorem false_of_adj_last_and_no_prefix_nbr [Finite V] {G : SimpleGraph 
     have huniq : ∀ v ∈ S, VertexComplete G v (wheelSystemX x (t - 1)) ↔ v = p[k - 1]'hk1 := by
       intro v hv
       refine ⟨fun hvc => ?_, fun he => he ▸ hpkc⟩
-      rcases mem_pathFrom_cases hS hv with rfl | he | hin
+      rcases eq_or_eq_or_mem_interior hS hv with rfl | he | hin
       · exact absurd hvc (hws.not_vertexComplete t (by omega) (by omega))
       · exact he
       · exact absurd hvc (hcon v hin)
     have hin : ∀ v ∈ S, v ≠ x t → v ∈ wheelSystemA G z A₀ x (t - 1) ∨ v ∈ p := by
       intro v hv hvne
-      rcases mem_pathFrom_cases hS hv with he | he | hin
+      rcases eq_or_eq_or_mem_interior hS hv with he | he | hin
       · exact absurd he hvne
       · exact Or.inr (he ▸ List.getElem_mem hk1)
       · rcases hSint v hin with hh | hh

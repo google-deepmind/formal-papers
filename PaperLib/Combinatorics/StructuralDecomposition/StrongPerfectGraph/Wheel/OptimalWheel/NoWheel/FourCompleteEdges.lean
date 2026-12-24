@@ -12,7 +12,7 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FewestCompleteEdges
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ThreeCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FourCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
@@ -44,27 +44,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V} {C : List V} {Y : Set V}
 
-/-! ### Three positions of a cycle cannot be pairwise consecutive -/
-
-/-- In the cyclic order on `{0, …, n−1}` with `n ≥ 4`, three distinct positions cannot be
-pairwise cyclically consecutive. -/
-private theorem no_three_cyc_adj {n a b c : ℕ} (hn : 4 ≤ n)
-    (ha : a < n) (hb : b < n) (hc : c < n)
-    (h1 : b = (a + 1) % n ∨ a = (b + 1) % n)
-    (h2 : c = (a + 1) % n ∨ a = (c + 1) % n)
-    (h3 : c = (b + 1) % n ∨ b = (c + 1) % n) : False := by
-  have key : ∀ x : ℕ, x < n →
-      ((x + 1) % n = x + 1 ∧ x + 1 < n) ∨ ((x + 1) % n = 0 ∧ x + 1 = n) := by
-    intro x hx
-    rcases Nat.lt_or_ge (x + 1) n with h | h
-    · exact Or.inl ⟨Nat.mod_eq_of_lt h, h⟩
-    · have he : x + 1 = n := by omega
-      exact Or.inr ⟨by rw [he]; exact Nat.mod_self n, he⟩
-  rcases key a ha with ⟨e1, f1⟩ | ⟨e1, f1⟩ <;>
-    rcases key b hb with ⟨e2, f2⟩ | ⟨e2, f2⟩ <;>
-      rcases key c hc with ⟨e3, f3⟩ | ⟨e3, f3⟩ <;>
-        simp only [e1, e2, e3] at h1 h2 h3 <;> omega
-
 /-! ### Locating a `Y`-complete edge of the rim at a cyclic position -/
 
 /-- Every `Y`-complete edge of a hole occurs at one of its cyclic positions. -/
@@ -88,62 +67,6 @@ theorem exists_pos_of_yEdge (hC : IsHoleList G C) {a b : V} (ha : a ∈ C) (hb :
         by rw [← h, List.getElem?_eq_getElem hi, hia], edgeComplete_symm hE⟩
     · rw [Nat.mod_eq_of_lt hj, List.getElem?_eq_getElem hj, hjb]
     · rw [← h, List.getElem?_eq_getElem hi, hia]
-
-/-! ### Three `Y`-complete edges give two disjoint ones -/
-
-/-- A hole with at least three `Y`-complete edges carries two disjoint `Y`-complete edges. -/
-private theorem exists_disjoint_yEdges (hC : IsHoleList G C)
-    (h3 : 3 ≤ yEdgeCount G Y C) :
-    ∃ a b c d : V, a ∈ C ∧ b ∈ C ∧ c ∈ C ∧ d ∈ C ∧
-      EdgeComplete G Y a b ∧ EdgeComplete G Y c d ∧
-      a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d := by
-  classical
-  have hn4 : 4 ≤ C.length := hC.1
-  have hn : 0 < C.length := by omega
-  rw [yEdgeCount_eq_card hC, cycCount] at h3
-  obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq h3
-  obtain ⟨p, q, r, hpq, hpr, hqr, rfl⟩ := Finset.card_eq_three.mp hTcard
-  have hmem : ∀ x ∈ ({p, q, r} : Finset ℕ), x < C.length ∧ CycEdge G Y C x := by
-    intro x hx
-    have := Finset.mem_filter.mp (hTsub hx)
-    exact ⟨Finset.mem_range.mp this.1, this.2⟩
-  obtain ⟨hp, hpe⟩ := hmem p (by simp)
-  obtain ⟨hq, hqe⟩ := hmem q (by simp)
-  obtain ⟨hr, hre⟩ := hmem r (by simp)
-  have hpair : ∃ i j : ℕ, i < C.length ∧ j < C.length ∧ i ≠ j ∧
-      CycEdge G Y C i ∧ CycEdge G Y C j ∧
-      ¬ (j = (i + 1) % C.length) ∧ ¬ (i = (j + 1) % C.length) := by
-    by_cases h1 : (q = (p + 1) % C.length ∨ p = (q + 1) % C.length)
-    · by_cases h2 : (r = (p + 1) % C.length ∨ p = (r + 1) % C.length)
-      · by_cases h3' : (r = (q + 1) % C.length ∨ q = (r + 1) % C.length)
-        · exact absurd (no_three_cyc_adj hn4 hp hq hr h1 h2 h3') id
-        · exact ⟨q, r, hq, hr, hqr, hqe, hre, fun h => h3' (Or.inl h),
-            fun h => h3' (Or.inr h)⟩
-      · exact ⟨p, r, hp, hr, hpr, hpe, hre, fun h => h2 (Or.inl h), fun h => h2 (Or.inr h)⟩
-    · exact ⟨p, q, hp, hq, hpq, hpe, hqe, fun h => h1 (Or.inl h), fun h => h1 (Or.inr h)⟩
-  obtain ⟨i, j, hi, hj, hij, hie, hje, hnadj1, hnadj2⟩ := hpair
-  refine ⟨C[i % C.length]'(Nat.mod_lt _ hn), C[(i + 1) % C.length]'(Nat.mod_lt _ hn),
-    C[j % C.length]'(Nat.mod_lt _ hn), C[(j + 1) % C.length]'(Nat.mod_lt _ hn),
-    List.getElem_mem _, List.getElem_mem _, List.getElem_mem _, List.getElem_mem _,
-    (cycEdge_iff_getElem hn i).mp hie, (cycEdge_iff_getElem hn j).mp hje, ?_, ?_, ?_, ?_⟩
-  · exact hole_ne_of_ne_index hC _ _ (by
-      rw [Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj]; exact hij)
-  · exact hole_ne_of_ne_index hC _ _ (by
-      rw [Nat.mod_eq_of_lt hi]; exact hnadj2)
-  · exact hole_ne_of_ne_index hC _ _ (by
-      rw [Nat.mod_eq_of_lt hj]; intro h; exact hnadj1 h.symm)
-  · refine hole_ne_of_ne_index hC _ _ ?_
-    intro h
-    have h2 : i % C.length = j % C.length := Nat.ModEq.add_right_cancel' 1 h
-    rw [Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at h2
-    exact hij h2
-
-/-- A hole of length at least six, disjoint from a nonempty anticonnected `Y` and carrying at least
-three `Y`-complete edges, is the rim of a wheel with hub `Y`. -/
-private theorem isWheel_of_three_yEdges' (hC : IsHoleList G C) (hlen : 6 ≤ C.length)
-    (hYne : Y.Nonempty) (hYa : AnticonnectedSet G Y) (hCY : ∀ v ∈ C, v ∉ Y)
-    (h3 : 3 ≤ yEdgeCount G Y C) : IsWheel G C Y :=
-  ⟨hC, hlen, hYne, hYa, hCY, exists_disjoint_yEdges hC h3⟩
 
 /-! ### The lower bound: at least four -/
 
@@ -265,7 +188,7 @@ theorem exactly_four_yEdges [Finite V] (G : SimpleGraph V) (hG : InF8 G)
     by_contra hcon
     have h3 : 3 ≤ yEdgeCount G Y C' := by omega
     have hwheel' : IsWheel G C' Y :=
-      isWheel_of_three_yEdges' hC'hole hC'len hw.nonempty hw.anticonnected hC'Y h3
+      isWheel_of_three_yEdges hC'hole hC'len hw.nonempty hw.anticonnected hC'Y h3
     have := hmin C' hwheel'
     omega
   have hlow : 3 ≤ yEdgeCount G Y C :=

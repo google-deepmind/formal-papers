@@ -10,7 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentOutcome
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.ShortBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.ShortAntipaths.Neighbourhoods
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -41,23 +41,6 @@ neighbours of the ends in the rest of the knot.
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- A track with two distinct ends has at least two vertices. -/
-private theorem two_le_length_of_isTrackFrom_ne {W : Type*} {H : SimpleGraph W} {q : List W} {u
-    v : W}
-    (h : IsTrackFrom H q u v) (huv : u ≠ v) : 2 ≤ q.length := by
-  by_contra hc
-  have h0 : 0 < q.length := by
-    rcases q with _ | ⟨a, l⟩
-    · exact absurd rfl h.1.1
-    · simp
-  have h1 : q.length = 1 := by omega
-  have e0 : q[0]'h0 = u := track_head h h0
-  have e1 : q[q.length - 1]'(by omega) = v :=
-    track_getLast h h0
-  apply huv
-  rw [← e0, ← e1]
-  exact (getElem_eq_of_index_eq q (by omega) _ _).symm
 
 /-- The ends of a track with at least two vertices are distinct. -/
 theorem ends_ne_of_two_le_length {W : Type*} {H : SimpleGraph W} {q : List W} {u v : W}

@@ -9,8 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.LeftStarBanister.MinimalPathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -489,12 +490,8 @@ private theorem exists_path_to_b₁ {G : SimpleGraph V} {A C B : Set V} {F : Set
       exact (hx₁ne hx₁a).elim
     · exact h
   have hj₀adj : G.Adj fk (R₁[j₀]'hj₀) := hj₀x ▸ hfkx₁
-  obtain ⟨j, hj, hjadj, hjmax⟩ := exists_max_adj_on_list fk R₁ j₀ hj₀ hj₀adj
-  have hj1 : 1 ≤ j := by
-    have hle : j₀ ≤ j := by
-      by_contra hc
-      exact hjmax j₀ hj₀ (by omega) hj₀adj
-    omega
+  obtain ⟨j, hj, hle, hjadj, hjmax⟩ := exists_max_adj_on_list _ fk R₁ j₀ hj₀ hj₀adj
+  have hj1 : 1 ≤ j := hj₀1.trans hle
   let T : List V := f.drop 1
   let U : List V := R₁.drop j
   let P₁ : List V := T ++ U
@@ -741,7 +738,7 @@ private theorem false_of_not_adj_b₀_last [Finite V] {G : SimpleGraph V} (hG : 
   have hf₁z : G.Adj f₁ z := hwf₁ ▸ hzw.symm
   obtain ⟨k₀, hk₀, hk₀z⟩ := List.mem_iff_getElem.mp hzR₀
   have hk₀adj : G.Adj f₁ (R₀[k₀]'hk₀) := hk₀z ▸ hf₁z
-  obtain ⟨i, hi, hiadj, himax⟩ := exists_max_adj_on_list f₁ R₀ k₀ hk₀ hk₀adj
+  obtain ⟨i, hi, -, hiadj, himax⟩ := exists_max_adj_on_list _ f₁ R₀ k₀ hk₀ hk₀adj
   have hilast : i < R₀.length - 1 := by
     by_contra hc
     have hie : i = R₀.length - 1 := by omega
@@ -1314,7 +1311,7 @@ private theorem endgame [Finite V]
     apply hw₀ne
     rw [← hk₀w, getElem_eq_of_index_eq f he hk₀ (by omega), hlast]
   have hk₀adj : G.Adj b₀ (f[k₀]'hk₀) := hk₀w ▸ hb₀w₀
-  obtain ⟨i, hi, hbi, himin⟩ := exists_min_adj_on_list b₀ f k₀ hk₀ hk₀adj
+  obtain ⟨i, hi, -, hbi, himin⟩ := exists_min_adj_on_list _ b₀ f k₀ hk₀ hk₀adj
   have hilast : i < f.length - 1 := by
     by_contra hc
     have hklt : k₀ < i := by omega

@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.CrossedPairExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -43,34 +44,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Removing `u` from the side of a partition of `S ∪ {u}` containing `u` gives a partition of `S`.
--/
-private theorem sdiff_singleton_union_eq {S X Y : Set V} {u : V}
-    (huS : u ∉ S) (hXY : X ∪ Y = S ∪ {u}) (hdXY : Disjoint X Y) (huX : u ∈ X) :
-    (X \ {u}) ∪ Y = S := by
-  ext z
-  constructor
-  · rintro (⟨hzX, hzu⟩ | hzY)
-    · exact (hXY.subset (Or.inl hzX)).resolve_right hzu
-    · exact (hXY.subset (Or.inr hzY)).resolve_right fun h =>
-        Set.disjoint_left.mp hdXY huX (h ▸ hzY)
-  · intro hzS
-    rcases hXY.symm.subset (Or.inl hzS) with hzX | hzY
-    · exact Or.inl ⟨hzX, fun h => huS (h ▸ hzS)⟩
-    · exact Or.inr hzY
-
-/-- If `X ∪ Y = S ∪ {u}` with `u ∈ X`, `u ∉ S`, and `v ∈ S`, then either `X \ {u}` is nonempty
-and forms a partition of `S` with `Y`, or `v ∈ Y`. -/
-private theorem sdiff_nonempty_or_mem_right {S X Y : Set V} {u v : V}
-    (huS : u ∉ S) (hvS : v ∈ S) (hXY : X ∪ Y = S ∪ {u}) (hdXY : Disjoint X Y) (huX : u ∈ X) :
-    ((X \ {u}).Nonempty ∧ (X \ {u}) ∪ Y = S) ∨ v ∈ Y := by
-  by_cases hXd : (X \ {u}).Nonempty
-  · exact Or.inl ⟨hXd, sdiff_singleton_union_eq huS hXY hdXY huX⟩
-  · right
-    rcases hXY.symm.subset (Or.inl hvS) with hvX | hvY
-    · exact absurd ⟨v, hvX, fun h => huS (h ▸ hvS)⟩ hXd
-    · exact hvY
 
 /-- Adjoining an outside path as one new rung preserves step-connectedness when that path and one
 old rung form a step. -/

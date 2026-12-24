@@ -10,10 +10,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
@@ -40,14 +40,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- Every singleton set is anticonnected. -/
-private theorem anticonnected_singleton {V : Type*} {G : SimpleGraph V} (c : V) :
-    AnticonnectedSet G ({c} : Set V) := by
-  intro u v
-  have huv : u = v := Subtype.ext (u.property.trans v.property.symm)
-  subst v
-  exact SimpleGraph.Reachable.refl u
 
 /-- A nonempty contiguous sublist of an induced path is an induced path. -/
 private theorem isPathList_infix {V : Type*} {G : SimpleGraph V} {Q P : List V}
@@ -172,7 +164,7 @@ private theorem oddWheel_of_three_colored_path
       (fun q hq h =>
         let hqi := (mem_interior_iff_of_pathFrom hQ).mp hq; hqi.2.2 ((hb q hqi.1).mp h))
   let Y : Set V := {c}
-  have hYanti : AnticonnectedSet G Y := anticonnected_singleton c
+  have hYanti : AnticonnectedSet G Y := anticonnectedSet_singleton c
   have hCY : ∀ w ∈ b :: a :: Q, w ∉ Y := by
     intro w hw; simp only [List.mem_cons, Y, Set.mem_singleton_iff] at hw ⊢
     rintro rfl; rcases hw with h | h | h
@@ -184,15 +176,15 @@ private theorem oddWheel_of_three_colored_path
   obtain ⟨z, hzint, hcz⟩ := hcmid
   have hzQ : z ∈ Q := interior_subset hzint
   have hzY : VertexComplete G z Y := fun d hd => by rw [Set.mem_singleton_iff.mp hd]; exact hcz.symm
-  have he0 : s(a, b) ∈ yEdges G Y (b :: a :: Q) :=
+  have he0 : s(a, b) ∈ listCompleteEdges G Y (b :: a :: Q) :=
     ⟨a, by simp, b, by simp, rfl, hab, haY, hbY⟩
-  have hsecond : ∃ e ∈ yEdges G Y (b :: a :: Q), e ≠ s(a, b) := by
+  have hsecond : ∃ e ∈ listCompleteEdges G Y (b :: a :: Q), e ≠ s(a, b) := by
     rcases (completeEdge_parity G hBerge Y hYanti (b :: a :: Q) hCY).2 hhole
       with heven | ⟨u, v, hpair, -, -⟩
-    · have hpos : 0 < (yEdges G Y (b :: a :: Q)).ncard :=
+    · have hpos : 0 < (listCompleteEdges G Y (b :: a :: Q)).ncard :=
         (Set.ncard_pos (Set.toFinite _)).mpr ⟨s(a, b), he0⟩
-      have heven' : Even (yEdges G Y (b :: a :: Q)).ncard := heven
-      have htwo : 1 < (yEdges G Y (b :: a :: Q)).ncard := by
+      have heven' : Even (listCompleteEdges G Y (b :: a :: Q)).ncard := heven
+      have htwo : 1 < (listCompleteEdges G Y (b :: a :: Q)).ncard := by
         rw [Nat.even_iff] at heven'; omega
       exact Set.exists_ne_of_one_lt_ncard htwo s(a, b)
     · exfalso

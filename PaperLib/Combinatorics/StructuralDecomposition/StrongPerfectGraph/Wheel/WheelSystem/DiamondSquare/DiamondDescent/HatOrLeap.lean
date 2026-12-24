@@ -8,9 +8,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -118,104 +120,11 @@ theorem exists_adj_tail {G : SimpleGraph V} {R : List V} {q rn : V}
       simp only [List.getElem_cons_zero, List.getElem_cons_succ] at h2
       exact ha ▸ h2
 
-/-- For a `Nodup` list, the rotation with a prescribed head is unique.  This is what turns
-`IsLeapForHole`'s existential rotation into the concrete cut of the cycle. -/
-private theorem rotate_eq_of_head {α : Type*} {L : List α} (hnd : L.Nodup)
-    {i j : ℕ} (hj : j < L.length) {v : α}
-    (hi : (L.rotate i).head? = some v) (hjv : L[j]'hj = v) :
-    L.rotate i = L.rotate j := by
-  have hpos : 0 < L.length := by omega
-  have hlenr : (L.rotate i).length = L.length := List.length_rotate ..
-  have hposr : 0 < (L.rotate i).length := by omega
-  have hmod : (0 + i) % L.length < L.length := Nat.mod_lt _ hpos
-  have hg : ((L.rotate i)[0]'hposr) = L[(0 + i) % L.length]'hmod := by
-    simp only [List.getElem_rotate]
-  have hhead : ((L.rotate i)[0]'hposr) = v := by
-    rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hposr] at hi
-    exact Option.some_injective _ hi
-  have heq : L[(0 + i) % L.length]'hmod = L[j]'hj := by rw [← hg, hhead, hjv]
-  have hidx : (0 + i) % L.length = j := (List.Nodup.getElem_inj_iff hnd).mp heq
-  have hij : i % L.length = j := by simpa using hidx
-  rw [← List.rotate_mod L i, hij]
-
-private theorem getLast?_dropLast_getElem {α : Type*} (l : List α) (hl : 2 ≤ l.length) :
-    l.dropLast.getLast? = some (l[l.length - 2]'(by omega)) := by
-  have hd : l.dropLast.length = l.length - 1 := List.length_dropLast
-  rw [List.getLast?_eq_getElem?,
-    List.getElem?_eq_getElem (by omega : l.dropLast.length - 1 < l.dropLast.length)]
-  congr 1
-  rw [List.getElem_dropLast]
-  exact getElem_eq_of_index_eq l (by omega) (by omega) (by omega)
-
-private theorem getLast?_dropLast_dropLast_getElem {α : Type*} (l : List α) (hl : 3 ≤ l.length) :
-    l.dropLast.dropLast.getLast? = some (l[l.length - 3]'(by omega)) := by
-  have hd : l.dropLast.length = l.length - 1 := List.length_dropLast
-  rw [getLast?_dropLast_getElem l.dropLast (by omega)]
-  congr 1
-  rw [List.getElem_dropLast]
-  exact getElem_eq_of_index_eq l (by omega) (by omega) (by omega)
-
 /-- A subset of a singleton has at most one element. -/
 theorem ncard_le_one_of_subset_singleton [Finite V] {S : Set V} {w : V} (h : S ⊆ {w}) : S.ncard ≤
     1 := by
   have := Set.ncard_le_ncard h (Set.finite_singleton w)
   simpa using this
-
-/-- The three named vertices of a triangle written `{b₁,b₂,b₃}` are pairwise distinct. -/
-private theorem triangle_ne {G : SimpleGraph V} {b₁ b₂ b₃ : V}
-    (h : IsTriangle G ({b₁, b₂, b₃} : Set V)) : b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₂ ≠ b₃ := by
-  have hcard : ({b₁, b₂, b₃} : Set V).ncard = 3 := h.1
-  have hne : ∀ u v w : V, ({u, v, w} : Set V).ncard = 3 → u ≠ v := by
-    intro u v w hc he
-    have hset : ({u, v, w} : Set V) = ({v, w} : Set V) := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff, he]; tauto
-    rw [hset] at hc
-    have hle : ({v, w} : Set V).ncard ≤ 2 := by simpa using Set.ncard_insert_le v ({w} : Set V)
-    omega
-  refine ⟨hne b₁ b₂ b₃ hcard, hne b₁ b₃ b₂ ?_, hne b₂ b₃ b₁ ?_⟩
-  · convert hcard using 2; ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-  · convert hcard using 2; ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-
-/-- From a reflection of the triangle `{a₁,a₂,a₃}`: two distinct vertices `u ≠ v` of the
-triangle have *adjacent* partners `bu`, `bv` in the reflecting triangle. -/
-theorem reflection_pair {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂ b₃ : V}
-    (h : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃)
-    {u v : V} (hu : u ∈ ({a₁, a₂, a₃} : Set V)) (hv : v ∈ ({a₁, a₂, a₃} : Set V))
-    (huv : u ≠ v) :
-    ∃ bu ∈ ({b₁, b₂, b₃} : Set V), ∃ bv ∈ ({b₁, b₂, b₃} : Set V),
-      G.Adj u bu ∧ G.Adj v bv ∧ G.Adj bu bv := by
-  classical
-  obtain ⟨hA, hB, hdisj, hiff⟩ := h
-  obtain ⟨hb12, hb13, hb23⟩ := triangle_ne hB
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
-  rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
-  · exact absurd rfl huv
-  · exact ⟨b₁, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hb12⟩
-  · exact ⟨b₁, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hb13⟩
-  · exact ⟨b₂, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) (Ne.symm hb12)⟩
-  · exact absurd rfl huv
-  · exact ⟨b₂, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hb23⟩
-  · exact ⟨b₃, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) (Ne.symm hb13)⟩
-  · exact ⟨b₃, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) (Ne.symm hb23)⟩
-  · exact absurd rfl huv
 
 /-- The vertex `q ∈ A_{t−2}` is adjacent to `x_t` and `x_{t−1}`, and `R` is a path in `A_{t−2}` from
 `q` to `rₙ ∈ A_{t−3}` such that not both `x_t` and `x_{t−1}` have neighbours in `A_{t−3} ∪ V(R \
@@ -228,19 +137,6 @@ q)`. -/
   ¬ ((∃ s ∈ unionPathTail (wheelSystemA G z A₀ x (t - 3)) R, G.Adj (x t) s) ∧
      (∃ s ∈ unionPathTail (wheelSystemA G z A₀ x (t - 3)) R, G.Adj (x (t - 1)) s))
 
-/-- A vertex of a path other than its first vertex lies in the tail. -/
-private theorem mem_tail_of_ne_head {G : SimpleGraph V} {L : List V} {u v : V}
-    (hL : IsPathFrom G L u v) {w : V} (hw : w ∈ L) (hne : w ≠ u) : w ∈ L.tail := by
-  obtain ⟨hp, hh, hl⟩ := hL
-  cases L with
-  | nil => exact absurd rfl hp.1
-  | cons c rest =>
-      have hc : c = u := by simpa using hh
-      simp only [List.tail_cons]
-      rcases List.mem_cons.mp hw with hq | hq
-      · exact absurd (hq.trans hc) hne
-      · exact hq
-
 /-- Each vertex of a reflected triangle is adjacent to its partner. -/
 private theorem reflection_partner {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂ b₃ : V}
     (h : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃)
@@ -252,18 +148,6 @@ private theorem reflection_partner {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂
   · exact ⟨b₁, by simp, (hcross _ (by simp) _ (by simp)).mpr (Or.inl ⟨rfl, rfl⟩)⟩
   · exact ⟨b₂, by simp, (hcross _ (by simp) _ (by simp)).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
   · exact ⟨b₃, by simp, (hcross _ (by simp) _ (by simp)).mpr (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
-
-/-- The first vertex of a path does not lie in its tail. -/
-theorem head_notMem_tail {G : SimpleGraph V} {R : List V} {u v : V}
-    (hR : IsPathFrom G R u v) : u ∉ R.tail := by
-  obtain ⟨hp, hh, hl⟩ := hR
-  cases R with
-  | nil => simp
-  | cons a rest =>
-      have ha : a = u := by simpa using hh
-      simp only [List.tail_cons]
-      rw [← ha]
-      exact (List.nodup_cons.mp hp.nodup).1
 
 /-- Given the odd leap path `W = a :: ((c1 :: Prest) ++ [b])` where `c1` is not adjacent to `z`,
 `z` must be `Y`-complete. -/
@@ -298,7 +182,7 @@ private theorem vertexComplete_z_of_leap_path [Finite V] {G : SimpleGraph V} (hF
     · exact hzY h
     · rw [Set.mem_singleton_iff] at h; exact (hout t le_rfl).2 h.symm
   have hX'anti : AnticonnectedSet G (Y ∪ {x t, z}) := by
-    have h2 := anticonnectedSet_union_singleton_of_not_complete hXanti hzne
+    have h2 := anticonnectedSet_union_singleton hXanti
       (fun hcon => hznc fun y hy => hcon y (Or.inl hy))
     have hset : (Y ∪ {x t}) ∪ {z} = Y ∪ {x t, z} := by
       ext v; simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
@@ -386,7 +270,7 @@ private theorem vertexComplete_c1_and_z_of_leap [Finite V] {G : SimpleGraph V} (
       · exact Or.inr (Or.inl h')
       · exact Or.inr (Or.inr (by simpa using h'))
   have hXanti : AnticonnectedSet G (Y ∪ {x t}) :=
-    anticonnectedSet_union_singleton_of_not_complete hYanti (hxY t le_rfl) hnVC
+    anticonnectedSet_union_singleton hYanti hnVC
   have hxtW : x t ∉ (a :: ((c1 :: Prest) ++ [b])) := fun hm => by
     rcases hWmem _ hm with h | h | h
     · exact hanext h.symm
@@ -562,7 +446,7 @@ private theorem leap_path_from_hole {G : SimpleGraph V} {z : V} {A₀ : Set V}
   have hxjF : ∀ j ≤ t, x j ∉ F := fun j hj hm => x_notMem_wheelSystemA hws hj (hFsub hm)
   obtain ⟨-, i, hhead, _, hlp⟩ := hl
   have hrot : (z :: P).rotate i = P ++ [z] := by
-    rw [rotate_eq_of_head hCnd (j := 1) (by omega) hhead hC1]
+    rw [rotate_eq_rotate_of_head hCnd (j := 1) (by omega) hhead hC1]
     simp [List.rotate_cons_succ]
   rw [hrot] at hlp
   obtain ⟨_, _, hab, hnab, hA, hB⟩ := hlp
@@ -685,7 +569,7 @@ theorem exists_wheel_of_leap [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V
     exfalso
     obtain ⟨-, i, hhead, _, hlp⟩ := hl
     have hrot : (z :: P).rotate i = z :: P := by
-      simpa using rotate_eq_of_head hCnd (j := 0) (by omega) hhead hC0
+      simpa using rotate_eq_rotate_of_head hCnd (j := 0) (by omega) hhead hC0
     rw [hrot] at hlp
     obtain ⟨_, _, _, _, _, hB⟩ := hlp
     have h1 : (1 : ℕ) < (z :: P).length := by omega
@@ -829,8 +713,8 @@ private theorem exists_completeEdge_on_hat_subpath [Finite V] {G : SimpleGraph V
   have hpmem : ∀ w ∈ P_rev, w = x t ∨ w ∈ S.drop i := fun w hw =>
     List.mem_cons.mp (List.mem_reverse.mp hw)
   have hpintF : ∀ w ∈ interior P_rev, w ∈ F := fun w hw => hP'int w (mem_interior_reverse.mp hw)
-  have hpn1 := getLast?_dropLast_getElem P_rev (by omega)
-  have hpn2 := getLast?_dropLast_dropLast_getElem P_rev (by omega)
+  have hpn1 := dropLast_getLast?_eq P_rev (by omega)
+  have hpn2 := dropLast_dropLast_getLast?_eq P_rev (by omega)
   have hpn1int : P_rev[P_rev.length - 2]'(by omega) ∈ interior P_rev :=
     getElem_mem_interior hp.1 (by omega) (by omega) (by omega)
   have hpn2int : P_rev[P_rev.length - 3]'(by omega) ∈ interior P_rev :=
@@ -1011,10 +895,11 @@ private theorem tails_catch_z_h_xt {G : SimpleGraph V}
       · exact hxtnex1 hq.symm
   have hS0 : S[0]'(by omega) = h := getElem_zero_of_head? hS.2.1 (by omega)
   have hP0 : P[0]'(by omega) = x t := getElem_zero_of_head? hP.2.1 (by omega)
-  have hx1Pt : x (t - 1) ∈ P.tail := mem_tail_of_ne_head hP (isPathFrom_ends_mem hP).2 hxtnex1.symm
-  have hS1t : S[1]'(by omega) ∈ S.tail := mem_tail_of_ne_head hS (List.getElem_mem _)
+  have hx1Pt : x (t - 1) ∈ P.tail := mem_tail_of_ne_head (isPathFrom_ends_mem hP).2 hP.2.1
+      hxtnex1.symm
+  have hS1t : S[1]'(by omega) ∈ S.tail := mem_tail_of_ne_head (List.getElem_mem _) hS.2.1
     (hS0 ▸ path_ne_of_ne_index hS.1 (by omega) (by omega) (by omega))
-  have hP1t : P[1]'(by omega) ∈ P.tail := mem_tail_of_ne_head hP (List.getElem_mem _)
+  have hP1t : P[1]'(by omega) ∈ P.tail := mem_tail_of_ne_head (List.getElem_mem _) hP.2.1
     (hP0 ▸ path_ne_of_ne_index hP.1 (by omega) (by omega) (by omega))
   refine ⟨htri, hF'A, htri, hF'conn, Set.disjoint_left.mpr fun v hv hm => hF'A hv hm, ?_⟩
   intro c hc
@@ -1083,8 +968,10 @@ private theorem hat_path_catches_triangle {G : SimpleGraph V}
     exact Or.inr (Or.inr (hSint v ((mem_interior_iff_of_pathFrom hS).mpr ⟨hv, h1, h2⟩)))
   have hSt : IsPathList G S.tail := by simpa using isPathList_drop hS.1 (k := 1) (by omega)
   have hPt : IsPathList G P.tail := by simpa using isPathList_drop hP.1 (k := 1) (by omega)
-  have hx1St : x (t - 1) ∈ S.tail := mem_tail_of_ne_head hS (isPathFrom_ends_mem hS).2 hhnex1.symm
-  have hx1Pt : x (t - 1) ∈ P.tail := mem_tail_of_ne_head hP (isPathFrom_ends_mem hP).2 hxtnex1.symm
+  have hx1St : x (t - 1) ∈ S.tail := mem_tail_of_ne_head (isPathFrom_ends_mem hS).2 hS.2.1
+      hhnex1.symm
+  have hx1Pt : x (t - 1) ∈ P.tail := mem_tail_of_ne_head (isPathFrom_ends_mem hP).2 hP.2.1
+      hxtnex1.symm
   have hF'conn : ConnectedSet G ({v : V | v ∈ S.tail} ∪ {v : V | v ∈ P.tail}) :=
     connectedSet_union (connectedSet_setOf_mem_of_isPathList hSt)
       (connectedSet_setOf_mem_of_isPathList hPt) (Or.inl ⟨x (t - 1), hx1St, hx1Pt⟩)

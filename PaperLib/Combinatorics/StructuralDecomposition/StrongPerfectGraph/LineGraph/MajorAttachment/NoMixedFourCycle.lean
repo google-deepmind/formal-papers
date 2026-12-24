@@ -9,9 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteExtraEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.CompleteEdgeExtraPair
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import Mathlib.Logic.Equiv.PartialEquiv
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -38,52 +39,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- A five-element list with the four consecutive edges present and the six non-consecutive
-pairs absent is a path. -/
-private theorem isPathList_five {G : SimpleGraph V} {a b c d e : V}
-    (hnd : [a, b, c, d, e].Nodup)
-    (h1 : G.Adj a b) (h2 : G.Adj b c) (h3 : G.Adj c d) (h4 : G.Adj d e)
-    (n1 : ¬ G.Adj a c) (n2 : ¬ G.Adj a d) (n3 : ¬ G.Adj a e)
-    (n4 : ¬ G.Adj b d) (n5 : ¬ G.Adj b e) (n6 : ¬ G.Adj c e) :
-    IsPathList G [a, b, c, d, e] := by
-  have key : ∀ i j : ℕ, i < 5 → j < 5 →
-      ∀ (hi : i < [a, b, c, d, e].length) (hj : j < [a, b, c, d, e].length),
-        (G.Adj ([a, b, c, d, e][i]'hi) ([a, b, c, d, e][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi5 hj5
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by decide)
-      | exact iff_of_true h1 (by decide)
-      | exact iff_of_true h2 (by decide)
-      | exact iff_of_true h3 (by decide)
-      | exact iff_of_true h4 (by decide)
-      | exact iff_of_true h1.symm (by decide)
-      | exact iff_of_true h2.symm (by decide)
-      | exact iff_of_true h3.symm (by decide)
-      | exact iff_of_true h4.symm (by decide)
-      | exact iff_of_false n1 (by decide)
-      | exact iff_of_false n2 (by decide)
-      | exact iff_of_false n3 (by decide)
-      | exact iff_of_false n4 (by decide)
-      | exact iff_of_false n5 (by decide)
-      | exact iff_of_false n6 (by decide)
-      | exact iff_of_false (fun h => n1 h.symm) (by decide)
-      | exact iff_of_false (fun h => n2 h.symm) (by decide)
-      | exact iff_of_false (fun h => n3 h.symm) (by decide)
-      | exact iff_of_false (fun h => n4 h.symm) (by decide)
-      | exact iff_of_false (fun h => n5 h.symm) (by decide)
-      | exact iff_of_false (fun h => n6 h.symm) (by decide)
-  exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
-
-/-- Nodupness of a five-element list from the ten pairwise inequalities. -/
-private theorem nodup_five {a b c d e : V} (h1 : a ≠ b) (h2 : a ≠ c) (h3 : a ≠ d) (h4 : a ≠ e)
-    (h5 : b ≠ c) (h6 : b ≠ d) (h7 : b ≠ e) (h8 : c ≠ d) (h9 : c ≠ e) (h10 : d ≠ e) :
-    [a, b, c, d, e].Nodup := by
-  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil, or_false,
-    not_or, and_true]
-  tauto
 
 /-- Two unordered pairs are distinct if an endpoint of the first avoids both of the second. -/
 private theorem sym2_ne_of_not_mem {α : Type*} {a b c d : α}
@@ -120,18 +75,6 @@ private theorem adj_of_common_endpoint {n : ℕ} {H : SimpleGraph (Fin n)} {G : 
     G.Adj (↑(φ ⟨e, he⟩) : V) (↑(φ ⟨e', he'⟩) : V) :=
   φ.map_adj_iff.mpr (SimpleGraph.lineGraph_adj_iff_exists.mpr
     ⟨fun h => hne (congrArg Subtype.val h), z, hz, hz'⟩)
-
-/-- An edge in `extraEdges` for `y` maps to a vertex nonadjacent to `y`. -/
-private theorem not_adj_of_mem_extraEdges {n : ℕ} {H : SimpleGraph (Fin n)} {G : SimpleGraph V}
-    {K : Set V} {φ : H.lineGraph ≃g G.induce K} {Y : Set V} {y : V} {e : Sym2 (Fin n)}
-    (he : e ∈ extraEdges G H K φ Y y) :
-    ¬ G.Adj (↑(φ ⟨e, he.1.1⟩) : V) y := by
-  obtain ⟨⟨heE, hc⟩, hn⟩ := he
-  intro hadj
-  refine hn ⟨heE, fun z hz => ?_⟩
-  by_cases hzy : z = y
-  · exact hzy ▸ hadj
-  · exact hc z ⟨hz, by simpa using hzy⟩
 
 /-- At a branch-vertex `v` of a four-cycle `u-v-w-x` in a bipartite graph, there is a neighbour
 `t` of `v` outside `{u, w, x}`. -/

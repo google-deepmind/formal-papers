@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -36,37 +38,7 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-! ### Membership in the tail of a repetition-free list -/
-
-/-- An element lies in the tail of a duplicate-free list with head `u` if and only if it belongs
-to the list and differs from `u`. -/
-private theorem mem_tail_iff_of_nodup {l : List V} (hnd : l.Nodup) {x u : V}
-    (hh : l.head? = some u) : x ∈ l.tail ↔ (x ∈ l ∧ x ≠ u) := by
-  cases l with
-  | nil => simp at hh
-  | cons a t =>
-    simp only [List.head?_cons, Option.some.injEq] at hh
-    subst hh
-    rw [List.nodup_cons] at hnd
-    simp only [List.tail_cons, List.mem_cons]
-    constructor
-    · intro hx
-      exact ⟨Or.inr hx, fun h => hnd.1 (h ▸ hx)⟩
-    · rintro ⟨h1 | h1, h2⟩
-      · exact absurd h1 h2
-      · exact h1
-
 /-! ### Vertices of a rung -/
-
-/-- Every vertex of a path with named ends is one of the two ends or an interior vertex. -/
-private theorem mem_ends_or_interior {G : SimpleGraph V} {C : Set V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) (hint : ∀ v ∈ interior p, v ∈ C)
-    {u : V} (hu : u ∈ p) : u = a ∨ u = b ∨ u ∈ C := by
-  by_cases h1 : u = a
-  · exact Or.inl h1
-  by_cases h2 : u = b
-  · exact Or.inr (Or.inl h2)
-  exact Or.inr (Or.inr (hint u ((mem_interior_iff_of_pathFrom hp).mpr ⟨hu, h1, h2⟩)))
 
 /-- Repackaging of `IsSRung G (A, C, B) p`: the ends, and the trichotomy every vertex of the
 rung satisfies. -/
@@ -75,7 +47,7 @@ theorem isSRung_trichotomy {G : SimpleGraph V} {A C B : Set V} {p : List V}
     ∃ a b : V, IsPathFrom G p a b ∧ a ∈ A ∧ b ∈ B ∧
       (∀ u ∈ p, u = a ∨ u = b ∨ u ∈ C) := by
   obtain ⟨a, b, hpath, ha, hb, _, _, hint⟩ := h
-  exact ⟨a, b, hpath, ha, hb, fun u hu => mem_ends_or_interior hpath hint hu⟩
+  exact ⟨a, b, hpath, ha, hb, fun u hu => mem_ends_or_mem_of_interior_subset hpath hint hu⟩
 
 /-- **Every vertex of an `S`-rung lies in `V(S)`.** -/
 theorem mem_stripVertices_of_isSRung {G : SimpleGraph V} {S : Set V × Set V × Set V}

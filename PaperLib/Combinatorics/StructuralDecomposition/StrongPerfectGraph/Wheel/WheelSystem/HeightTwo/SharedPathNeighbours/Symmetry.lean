@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SharedPathNeighbours.AdjacentCase.OneSidedResult
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.SwapFirstTwo
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -38,16 +38,11 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Wheel-system bookkeeping used when closing the path through `z`. -/
-private theorem adj_z_x {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : G.Adj z (x j) :=
-  hws.adj j hj
-
-private theorem x_ne_z {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
+theorem IsWheelSystem.ne_z {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) {j : ℕ} (hj : j ≤ t) : x j ≠ z :=
   (hws.notMem_and_ne j hj).2
 
-private theorem z_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
+theorem IsWheelSystem.z_notMem_wheelSystemA_one {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     {t : ℕ} (hws : IsWheelSystem G z A₀ x t) : z ∉ wheelSystemA G z A₀ x 1 := by
   classical
   intro hz
@@ -56,39 +51,8 @@ private theorem z_notMem_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ 
   intro w hw
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
   rcases hw with rfl | rfl
-  · exact adj_z_x hws (Nat.zero_le t)
-  · exact adj_z_x hws hws.one_le
-
-/-- The three wheel-system vertices and `z` lie outside `A₁`, so `z` does not occur on
-an `x₀`–`x₁` path whose interior is in a subset of `A₁`. -/
-private theorem z_notMem_path {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
-    {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
-    (hPint : ∀ w ∈ interior P, w ∈ A) : z ∉ P := by
-  classical
-  intro hz
-  by_cases h0 : z = x 0
-  · exact x_ne_z hws (Nat.zero_le 2) h0.symm
-  by_cases h1 : z = x 1
-  · exact x_ne_z hws (by omega) h1.symm
-  · exact z_notMem_A1 hws
-      (hAsub (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hz, h0, h1⟩)))
-
-/-- The hole obtained by closing such a path through `z`. -/
-private theorem hole_zP {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1)
-    {P : List V} (hP : IsPathFrom G P (x 0) (x 1))
-    (hPint : ∀ w ∈ interior P, w ∈ A) (hPlen : 3 ≤ P.length) :
-    IsHoleList G (z :: P) := by
-  classical
-  refine isHoleList_of_path_add_vertex hP ?_ (adj_z_x hws (Nat.zero_le 2))
-    (adj_z_x hws (by omega)) (z_notMem_path hws hAsub hP hPint) ?_
-  · have := pathLength.eq_1 P
-    omega
-  · intro w hw
-    exact wheelSystemA_no_nbr (hAsub (hPint w hw))
+  · exact IsWheelSystem.adj hws _ (Nat.zero_le t)
+  · exact IsWheelSystem.adj hws _ hws.one_le
 
 /-- Let `G` be in `F₇`, let `x₀, x₁, x₂` be a wheel system for the frame `(z, A₀)`, and let `Y`
 satisfy the hypotheses of the height-two theorem. Assume the theorem holds for every smaller hub,
@@ -149,7 +113,8 @@ theorem not_both_adj_path_interior_of_adj_second [Finite V] (G : SimpleGraph V) 
     · exact Or.inl (by simpa only [swapFirstTwo_two] using hc)
     · refine Or.inr ⟨?_, c, mem_interior_reverse.mpr hcI,
         d, mem_interior_reverse.mpr hdI, hcd, hcY, hdY⟩
-      exact isWheel_congr (hole_zP hwsS hAS.1 hPS hPintS hPlenS)
+      exact isWheel_congr (isHoleList_cons_of_interior_subset_wheelSystemA hwsS hAS.1 hPS hPintS
+          hPlenS)
         (by simp) (fun v => by simp) hw
   have h12S : G.Adj (swapFirstTwo x 0) (swapFirstTwo x 2) := by
     rw [swapFirstTwo_zero, swapFirstTwo_two]

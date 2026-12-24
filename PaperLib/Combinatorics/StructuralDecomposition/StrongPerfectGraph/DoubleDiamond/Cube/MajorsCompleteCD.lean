@@ -10,8 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.FourSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteComponents
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.AttachmentSides
@@ -20,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleD
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.NoAnticomponentAD
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.NoComponentAC
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SidePairAB
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLoose
 import Mathlib.Tactic.TypeStar
 
@@ -50,43 +49,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-! ### The closing step: a balanced skew partition -/
-
-private theorem loose_of_no_neighbour_in_L [Finite V]
-    (hG : IsBerge G) (X Y L R : Set V)
-    (hcover : X ∪ Y ∪ L ∪ R = Set.univ)
-    (hXY : Disjoint X Y) (hXL : Disjoint X L) (hXR : Disjoint X R)
-    (hYL : Disjoint Y L) (hYR : Disjoint Y R) (hLR : Disjoint L R)
-    (hXne : X.Nonempty) (hYne : Y.Nonempty) (hLne : L.Nonempty) (hRne : R.Nonempty)
-    (hnoedge : G.IsAntiCompleteBetween L R) (hcomplete : G.IsCompleteBetween X Y)
-    (v : V) (hv : v ∈ X ∪ Y) (hvL : VertexAnticomplete G v L) :
-    AdmitsBalancedSkewPartition G := by
-  classical
-  have hantiCompl : Gᶜ.IsAntiCompleteBetween X Y := by
-    intro x hx y hy hxy
-    exact hxy.2 (hcomplete hx hy)
-  obtain ⟨hAnconn, A_L, A_R, hALcomp, hALsub, hARcomp, hARsub⟩ :=
-    not_connectedSet_union_and_components_of_anticomplete
-      G L R hLR hLne hRne hnoedge
-  obtain ⟨hBnconn, B_X, B_Y, hBXcomp, hBXsub, hBYcomp, hBYsub⟩ :=
-    not_connectedSet_union_and_components_of_anticomplete
-      Gᶜ X Y hXY hXne hYne hantiCompl
-  have hcoverAB : (L ∪ R) ∪ (X ∪ Y) = Set.univ := by
-    simpa only [Set.union_assoc, Set.union_left_comm, Set.union_comm] using hcover
-  have hdisjAB : Disjoint (L ∪ R) (X ∪ Y) := by
-    rw [Set.disjoint_left]
-    intro z hzA hzB
-    rcases hzA with hzL | hzR <;> rcases hzB with hzX | hzY
-    · exact Set.disjoint_left.1 hXL hzX hzL
-    · exact Set.disjoint_left.1 hYL hzY hzL
-    · exact Set.disjoint_left.1 hXR hzX hzR
-    · exact Set.disjoint_left.1 hYR hzY hzR
-  have hAB : IsSkewPartition G (L ∪ R) (X ∪ Y) := by
-    refine ⟨hcoverAB, hdisjAB, hAnconn, ?_⟩
-    simpa only [AnticonnectedSet] using hBnconn
-  exact balancedSkewPartition_of_loose G hG
-    ⟨L ∪ R, X ∪ Y, hAB, Or.inl ⟨v, hv, A_L, hALcomp, fun a ha => hvL a (hALsub ha)⟩⟩
 
 /-! ### The parts of the skew partition -/
 
@@ -368,9 +330,9 @@ theorem false_of_majors_complete_cd [Finite V] {A B C D F Y : Set V}
       rcases hFatt P hP d₀ hatt with h | h
       · exact Set.disjoint_left.mp dAD h hd₀
       · exact Set.disjoint_left.mp dBD h hd₀
-  refine hno (loose_of_no_neighbour_in_L hG.isBerge XY Y₁ L M
+  refine hno (balancedSkewPartition_of_four_sets G hG.isBerge XY Y₁ L M
     hcover hd₁ hd₂ hd₃ hd₄ hd₅ hd₆ ?_ hY₁ne ?_ ?_ hLM hcompXY
-    d₀ (Or.inl (by rw [hXY]; exact Or.inl (hCDX d₀ (Or.inr hd₀)))) hd₀L)
+    (Or.inl ⟨d₀, Or.inl (by rw [hXY]; exact Or.inl (hCDX d₀ (Or.inr hd₀))), Or.inl hd₀L⟩))
   · -- `XY` is nonempty
     obtain ⟨c₀, hc₀⟩ := hCne
     exact ⟨c₀, by rw [hXY]; exact Or.inl (hCDX c₀ (Or.inl hc₀))⟩

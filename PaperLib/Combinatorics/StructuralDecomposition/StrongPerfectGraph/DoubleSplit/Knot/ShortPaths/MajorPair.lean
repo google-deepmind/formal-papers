@@ -44,28 +44,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- From a two-clause non-adjacency description between an antipath `Q` and `{a, b}`, `a` is
-adjacent to every vertex of `Q` except its unique non-neighbour `z`. -/
-private theorem adj_left_iff_ne {G : SimpleGraph V} {Q : List V} {a b z z' : V} (hab : a ≠ b)
-    (hn : ∀ w ∈ Q, ∀ u ∈ ({a, b} : Set V), ¬ G.Adj w u ↔ (u = a ∧ w = z) ∨ (u = b ∧ w = z')) :
-    ∀ w ∈ Q, G.Adj a w ↔ w ≠ z := by
-  intro w hw
-  have h := hn w hw a (by simp)
-  simp only [true_and, hab, false_and, or_false] at h
-  rw [G.adj_comm]
-  exact not_iff_not.mp (by simpa only [not_not] using h)
-
-/-- From a two-clause non-adjacency description between an antipath `Q` and `{a, b}`, `b` is
-adjacent to every vertex of `Q` except its unique non-neighbour `z'`. -/
-private theorem adj_right_iff_ne {G : SimpleGraph V} {Q : List V} {a b z z' : V} (hab : a ≠ b)
-    (hn : ∀ w ∈ Q, ∀ u ∈ ({a, b} : Set V), ¬ G.Adj w u ↔ (u = a ∧ w = z) ∨ (u = b ∧ w = z')) :
-    ∀ w ∈ Q, G.Adj b w ↔ w ≠ z' := by
-  intro w hw
-  have h := hn w hw b (by simp)
-  simp only [hab.symm, false_and, false_or, true_and] at h
-  rw [G.adj_comm]
-  exact not_iff_not.mp (by simpa only [not_not] using h)
-
 /-- The neighbour pattern that replaces `P₁`: `f₁` behaves like `b₁` and `f₂` like `a₁`. -/
 private theorem pair_first (G : SimpleGraph V) {P₁ P₂ Q₁ Q₂ : List V}
     {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V} {F : Set V}

@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
 import Mathlib.Logic.Equiv.PartialEquiv
@@ -60,7 +60,7 @@ private theorem link_extended {G : SimpleGraph V} {a b : Fin 3 → V} {R : Fin 3
   have ha (i : Fin 3) : a i ∈ R i := List.mem_of_mem_head? (hp i).2.1
   have hb (i : Fin 3) : b i ∈ R i := List.mem_of_mem_getLast? (hp i).2.2
   have hd (i j : Fin 3) (hij : i ≠ j) {x : V} (hi : x ∈ R i) (hj : x ∈ R j) :
-      False := FormPrism.paths_disjoint h hij hi hj
+      False := formPrism_disjoint h hij _ hi hj
   have htrim (x : V) (hx : x ∈ (R 0).dropLast) : x ∈ R 0 ∧ x ≠ b 0 :=
     (mem_dropLast_iff_of_pathFrom (hp 0)).mp hx
   have hlen0 := FormPrism.two_le_length h 0

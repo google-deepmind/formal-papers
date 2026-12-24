@@ -48,16 +48,6 @@ open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 /-! ## The interior of the banister is a connected set -/
 
-/-- The interior of a path is a connected set: it is a stretch of consecutive vertices of the path,
-so consecutive entries are adjacent. -/
-private theorem connectedSet_interior' {G : SimpleGraph V} {R₀ : List V} (h : IsPathList G R₀) :
-    ConnectedSet G {z : V | z ∈ interior R₀} := by
-  have hc : List.IsChain G.Adj R₀ := isChain_of_isPathList h
-  have hc' : List.IsChain G.Adj (interior R₀) := by
-    rw [interior_eq_drop_take]
-    exact (hc.drop 1).take (R₀.length - 2)
-  exact connectedSet_setOf_mem_of_isChain hc'
-
 /-- The interior of a path in `G` is anticonnected in `Gᶜ`. -/
 private theorem anticonnectedSet_compl_interior {G : SimpleGraph V} {R₀ : List V}
     (h : IsPathList G R₀) :
@@ -65,7 +55,7 @@ private theorem anticonnectedSet_compl_interior {G : SimpleGraph V} {R₀ : List
   classical
   unfold AnticonnectedSet
   rw [compl_compl]
-  exact connectedSet_interior' h
+  exact connectedSet_interior h
 
 /-- Extending an odd antipath `u-⋯-v` through `Q` by an adjacent rung pair `b₁, a₁` gives an odd
 antipath `b₁-u-⋯-v-a₁`. -/

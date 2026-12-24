@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.AuxiliaryGraphReach
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -50,11 +51,6 @@ private theorem reach_closed {S : Set W} {u : W} (hu : u ∈ S)
   induction h with
   | refl => exact hu
   | tail _ hbc ih => exact hclosed _ ih _ hbc
-
-/-- Every index is one of three distinct indices of `Fin 3`. -/
-private theorem eq_or_eq_or_eq_of_pairwise_ne :
-    ∀ i j k n : Fin 3, i ≠ j → i ≠ k → j ≠ k → n = i ∨ n = j ∨ n = k := by
-  decide
 
 /-- The facts known about the auxiliary graph `K` on the six ends. Each marked edge `x i` has
 distinct ends `a i` and `b i`, the marked edges are disjoint, the `a`-ends are pairwise nonadjacent
@@ -165,7 +161,7 @@ private theorem kAdj_ai_bj_of_pair (hs : EndGraphFacts H X A x a b)
       · subst hni; exact Or.inr (Or.inr rfl)
       · exact absurd hadj (hs.not_kAdj_a i n (Ne.symm hni))
     · subst hn
-      rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
+      rcases fin3_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
       · subst hn; exact Or.inr (Or.inl rfl)
       · subst hn; exact absurd hadj hno2
       · subst hn
@@ -180,7 +176,7 @@ private theorem kAdj_ai_bj_of_pair (hs : EndGraphFacts H X A x a b)
     · obtain ⟨-, hqT, hadj⟩ := hq
       obtain ⟨n, hn | hn⟩ := terminal_cases hs hqT
       · subst hn
-        rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
+        rcases fin3_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
         · subst hn; exact Or.inr (Or.inr rfl)
         · subst hn
           exact absurd (hs.not_kAdj_both n k i hjk (Ne.symm hij) (Ne.symm hik) (b i) (a n) (a k)
@@ -223,7 +219,7 @@ private theorem exists_config_of_kAdj_pair (hs : EndGraphFacts H X A x a b)
       · subst hnk; exact Or.inl rfl
       · exact absurd hadj (hs.not_kAdj_a k n (Ne.symm hnk))
     · subst hn
-      rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
+      rcases fin3_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
       · subst hn; exact Or.inr rfl
       · subst hn
         exact absurd (hs.not_kAdj_both i n k hij hik hjk (a k) (b i) (b n)
@@ -236,7 +232,7 @@ private theorem exists_config_of_kAdj_pair (hs : EndGraphFacts H X A x a b)
     obtain ⟨-, hqT, hadj⟩ := hq
     obtain ⟨n, hn | hn⟩ := terminal_cases hs hqT
     · subst hn
-      rcases eq_or_eq_or_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
+      rcases fin3_eq_of_pairwise_ne i j k n hij hik hjk with hn | hn | hn
       · subst hn; exact absurd (kAdj_symm hadj) hno
       · subst hn
         exact absurd (hs.not_kAdj_both n k i hjk (Ne.symm hij) (Ne.symm hik) (b i) (a n) (a k)

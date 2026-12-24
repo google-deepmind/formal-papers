@@ -45,11 +45,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
 /-- Deleting the last vertex of a path `R` from `a` to `b` with at least two vertices leaves a path
 `D` from `a` to the second-to-last vertex of `R`. The path `D` has one vertex fewer, and its
 vertices are exactly the entries of `R` at positions up to `R.length - 2`. -/
@@ -63,7 +58,8 @@ theorem exists_isPathFrom_dropLast {K : SimpleGraph V} {R : List V} {a b : V}
   have hR0 : R[0]'hpos = a := getElem_zero_of_head? hR.2.1 hpos
   rcases (show R.length = 2 ∨ 3 ≤ R.length by omega) with h2' | h3
   · -- a two-vertex path truncates to the singleton `[a]`
-    have hae : R[R.length - 2]'hm = a := by rw [← hR0]; exact gidx R (by omega) hm hpos
+    have hae : R[R.length - 2]'hm = a := by
+      rw [← hR0]; exact getElem_eq_of_index_eq R (by omega) hm hpos
     refine ⟨[a], ⟨isPathList_singleton K a, rfl, ?_⟩, by rw [List.length_singleton]; omega, ?_⟩
     · simp [hae]
     · intro y
@@ -72,7 +68,7 @@ theorem exists_isPathFrom_dropLast {K : SimpleGraph V} {R : List V} {a b : V}
       · rintro rfl; exact ⟨0, hpos, by omega, hR0⟩
       · rintro ⟨k, hk, hkm, hky⟩
         rw [← hky, ← hR0]
-        exact gidx R (by omega) hk hpos
+        exact getElem_eq_of_index_eq R (by omega) hk hpos
   · have h0m : 0 < R.length - 2 := by omega
     refine ⟨(R.drop 0).take (R.length - 2 - 0 + 1), ⟨?_, ?_, ?_⟩, ?_, ?_⟩
     · exact isPathList_slice hR.1 h0m hm
@@ -113,7 +109,8 @@ private theorem false_of_two_antipaths_on_three_path {G : SimpleGraph V} (hG : I
     · exact Or.inl (by rw [← hax]; exact hQ0)
     · by_cases haL : a + 1 = Q.length
       · exact Or.inr (Or.inl (by
-          rw [← hax, gidx Q (show a = Q.length - 1 by omega) ha (by omega)]; exact hQl))
+          rw [← hax, getElem_eq_of_index_eq Q (show a = Q.length - 1 by omega) ha (by omega)];
+              exact hQl))
       · exact Or.inr (Or.inr (by
           rw [← hax]; exact hQint _ (getElem_mem_interior hQ'.isPathList ha ha0 (by omega))))
   have hDdec : ∀ y ∈ D, y = p₁ ∨ y ∈ Y := fun y hy => by
@@ -146,7 +143,7 @@ private theorem false_of_two_antipaths_on_three_path {G : SimpleGraph V} (hG : I
     rcases Nat.eq_zero_or_pos a with rfl | ha0
     · rw [hQ0, ← hRl, hR'.isPathList.adj_iff (by omega) hk]; omega
     · by_cases haL : a + 1 = Q.length
-      · rw [gidx Q (show a = Q.length - 1 by omega) ha (by omega), hQl]
+      · rw [getElem_eq_of_index_eq Q (show a = Q.length - 1 by omega) ha (by omega), hQl]
         rcases Nat.eq_zero_or_pos k with rfl | hk0
         · rw [hR0]
           refine iff_of_true ?_ (Or.inl ⟨by omega, rfl⟩)
@@ -187,7 +184,7 @@ theorem even_length_of_unique_ends [Finite V]
   have hlst : p[p.length - 1]'(by omega) = pₙ := getElem_last_of_getLast? hlast hpos
   have hlen2 : 2 ≤ p.length := by
     by_contra hc
-    exact hne (by rw [← h0, ← hlst]; exact gidx p (by omega) hpos (by omega))
+    exact hne (by rw [← h0, ← hlst]; exact getElem_eq_of_index_eq p (by omega) hpos (by omega))
   have heven : Even (pathLength p) := by
     rw [pathLength.eq_1]; obtain ⟨m, hm⟩ := hcon; exact ⟨m, by omega⟩
   have hposL : 0 < pathLength p := by rw [pathLength.eq_1]; omega

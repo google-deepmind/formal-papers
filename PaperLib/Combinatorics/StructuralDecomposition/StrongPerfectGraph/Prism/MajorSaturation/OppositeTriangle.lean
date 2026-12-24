@@ -9,10 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import Mathlib.Tactic.Bound
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -68,21 +70,6 @@ theorem saturation_forbids_two_misses
   rw [Set.ncard_singleton] at hsmall
   omega
 
-/-- The endpoints of an induced path of length at least two are not adjacent. -/
-private theorem path_ends_nonadj_of_length_ge_two
-    {V : Type*} {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (hlen : 2 ≤ pathLength p) : ¬ G.Adj u v := by
-  intro hadj
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have h0 : p[0]'hpos = u := getElem_zero_of_head? hp.2.1 hpos
-  have hlast : p[p.length - 1]'(by omega) = v := getElem_last_of_getLast? hp.2.2 hpos
-  have hadj' : G.Adj (p[0]'hpos) (p[p.length - 1]'(by omega)) := by
-    rw [h0, hlast]
-    exact hadj
-  have hidx := (hp.1.adj_iff hpos (by omega)).mp hadj'
-  rw [pathLength] at hlen
-  omega
-
 /-- An antipath between two triangle vertices with interior in major vertices has at least two
 interior vertices. -/
 private theorem two_le_length_interior_of_major_antipath
@@ -124,6 +111,57 @@ private theorem two_le_length_interior_of_major_antipath
     · simp only [List.length_cons] at hle
       omega
 
+/-- If `beta 0` and `beta 1` each miss a vertex of `q ⊆ Y`, there is a closest pair of misses on
+`q` by two distinct vertices of `beta`, with no vertex of `beta` missing any entry between them. -/
+theorem exists_closest_opposite_misses_of_two
+    {V : Type*} {G : SimpleGraph V} {Y : Set V}
+    {alpha beta : Fin 3 → V} {q : List V}
+    (hYmajor : ∀ y ∈ Y, MajorForPrism G alpha beta y)
+    (hqY : ∀ x ∈ q, x ∈ Y)
+    (hb0notq : ¬ VertexComplete G (beta 0) {x : V | x ∈ q})
+    (hb1notq : ¬ VertexComplete G (beta 1) {x : V | x ∈ q}) :
+    ∃ (i j : Fin 3) (r s : ℕ) (hr : r < q.length) (hs : s < q.length),
+      i ≠ j ∧ r < s ∧ ¬ G.Adj (beta i) (q[r]'hr) ∧ ¬ G.Adj (beta j) (q[s]'hs) ∧
+      ∀ (k : Fin 3) (t : ℕ) (ht : t < q.length),
+        r < t → t < s → G.Adj (beta k) (q[t]'ht) := by
+  classical
+  let Bad : Fin 3 → ℕ → Prop := fun k t => ∃ ht : t < q.length, ¬ G.Adj (beta k) (q[t]'ht)
+  have hbad_of : ∀ k : Fin 3, ¬ VertexComplete G (beta k) {x : V | x ∈ q} → ∃ t, Bad k t := by
+    intro k hk
+    simp only [VertexComplete, Set.mem_ofPred_eq] at hk
+    push Not at hk
+    obtain ⟨x, hxq, hxadj⟩ := hk
+    obtain ⟨t, ht, htx⟩ := List.mem_iff_getElem.mp hxq
+    exact ⟨t, ht, by rwa [htx]⟩
+  have hbad_unique : ∀ (i j : Fin 3) (t : ℕ), i ≠ j → Bad i t → Bad j t → False := by
+    intro i j t hij ⟨ht, hni⟩ ⟨_, hnj⟩
+    exact saturation_forbids_two_misses G beta (q[t]'ht)
+      (hYmajor _ (hqY _ (List.getElem_mem ht))).2 i j hij hni hnj
+  let Pair : ℕ → Prop := fun e =>
+    ∃ (i j : Fin 3) (r s : ℕ), i ≠ j ∧ r < s ∧ s - r = e ∧ Bad i r ∧ Bad j s
+  have hpair_exists : ∃ e : ℕ, Pair e := by
+    obtain ⟨r0, hr0⟩ := hbad_of 0 hb0notq
+    obtain ⟨r1, hr1⟩ := hbad_of 1 hb1notq
+    have h01 : r0 ≠ r1 := fun he => hbad_unique 0 1 r0 (by decide) hr0 (he ▸ hr1)
+    rcases lt_or_gt_of_ne h01 with hlt | hgt
+    · exact ⟨r1 - r0, 0, 1, r0, r1, by decide, hlt, rfl, hr0, hr1⟩
+    · exact ⟨r0 - r1, 1, 0, r1, r0, by decide, hgt, rfl, hr1, hr0⟩
+  let d : ℕ := Nat.find hpair_exists
+  obtain ⟨i, j, r, s, hij, hrs, hdist, ⟨hrlt, hnibr⟩, ⟨hslt, hnibs⟩⟩ := Nat.find_spec hpair_exists
+  have hbr : Bad i r := ⟨hrlt, hnibr⟩
+  have hbs : Bad j s := ⟨hslt, hnibs⟩
+  refine ⟨i, j, r, s, hrlt, hslt, hij, hrs, hnibr, hnibs, ?_⟩
+  intro k t ht hrt hts
+  by_contra hni
+  have hbt : Bad k t := ⟨ht, hni⟩
+  by_cases hki : k = i
+  · subst k
+    have hle := Nat.find_min' hpair_exists ⟨i, j, t, s, hij, hts, rfl, hbt, hbs⟩
+    omega
+  · have hle := Nat.find_min' hpair_exists
+      ⟨i, k, r, t, fun he => hki he.symm, hrt, rfl, hbr, hbt⟩
+    omega
+
 /-- If no vertex of the opposite triangle is complete to `q`, there is a closest pair of misses
 on `q` by two distinct vertices of that triangle, and it cannot span all of `q`. -/
 private theorem exists_closest_opposite_misses
@@ -138,58 +176,28 @@ private theorem exists_closest_opposite_misses
         r < t → t < s → G.Adj (beta k) (q[t]'ht)) ∧
       ¬ (r = 0 ∧ s = q.length - 1) := by
   classical
-  let Bad : Fin 3 → ℕ → Prop := fun k t => ∃ ht : t < q.length, ¬ G.Adj (beta k) (q[t]'ht)
-  have hbad_exists : ∀ k : Fin 3, ∃ t : ℕ, Bad k t := by
-    intro k
-    have hnot : ¬ ∀ x ∈ q, G.Adj (beta k) x := fun hall => hnone k (fun x hx => hall x hx)
-    push Not at hnot
-    obtain ⟨x, hxq, hxadj⟩ := hnot
-    obtain ⟨t, ht, htx⟩ := List.mem_iff_getElem.mp hxq
-    exact ⟨t, ht, by rwa [htx]⟩
-  have hbad_unique : ∀ (i j : Fin 3) (t : ℕ), i ≠ j → Bad i t → Bad j t → False := by
-    intro i j t hij ⟨ht, hni⟩ ⟨_, hnj⟩
-    exact saturation_forbids_two_misses G beta (q[t]'ht)
-      (hYmajor _ (hqY _ (List.getElem_mem ht))).2 i j hij hni hnj
-  let Pair : ℕ → Prop := fun e =>
-    ∃ (i j : Fin 3) (r s : ℕ), i ≠ j ∧ r < s ∧ s - r = e ∧ Bad i r ∧ Bad j s
-  have hpair_exists : ∃ e : ℕ, Pair e := by
-    obtain ⟨r0, hr0⟩ := hbad_exists 0
-    obtain ⟨r1, hr1⟩ := hbad_exists 1
-    have h01 : r0 ≠ r1 := fun h => hbad_unique 0 1 r0 (by decide) hr0 (h ▸ hr1)
-    rcases lt_or_gt_of_ne h01 with hlt | hgt
-    · exact ⟨r1 - r0, 0, 1, r0, r1, by decide, hlt, rfl, hr0, hr1⟩
-    · exact ⟨r0 - r1, 1, 0, r1, r0, by decide, hgt, rfl, hr1, hr0⟩
-  let d : ℕ := Nat.find hpair_exists
-  obtain ⟨i, j, r, s, hij, hrs, hdist, ⟨hrlt, hnibr⟩, ⟨hslt, hnibs⟩⟩ := Nat.find_spec hpair_exists
-  have hbr : Bad i r := ⟨hrlt, hnibr⟩
-  have hbs : Bad j s := ⟨hslt, hnibs⟩
-  have hno_bad : ∀ (k : Fin 3) (t : ℕ), r < t → t < s → ¬ Bad k t := by
-    intro k t hrt hts hbt
-    by_cases hki : k = i
-    · subst k
-      have hle := Nat.find_min' hpair_exists ⟨i, j, t, s, hij, hts, rfl, hbt, hbs⟩
-      omega
-    · have hle := Nat.find_min' hpair_exists
-        ⟨i, k, r, t, fun h => hki h.symm, hrt, rfl, hbr, hbt⟩
-      omega
-  have hthird : ∃ k : Fin 3, k ≠ i ∧ k ≠ j := by
+  obtain ⟨i, j, r, s, hr, hs, hij, hrs, hnir, hnjs, hbetween⟩ :=
+    exists_closest_opposite_misses_of_two hYmajor hqY (hnone 0) (hnone 1)
+  refine ⟨i, j, r, s, hr, hs, hij, hrs, hnir, hnjs, hbetween, ?_⟩
+  rintro ⟨hr0, hsend⟩
+  -- the third vertex of the triangle misses some `q[t]`, and `t` lies strictly between `r` and `s`
+  obtain ⟨k, hki, hkj⟩ : ∃ k : Fin 3, k ≠ i ∧ k ≠ j := by
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide
-  obtain ⟨k, hki, hkj⟩ := hthird
-  obtain ⟨t, htq, hnotkt⟩ := hbad_exists k
-  have hbt : Bad k t := ⟨htq, hnotkt⟩
-  have hproper : ¬ (r = 0 ∧ s = q.length - 1) := by
-    rintro ⟨hr0, hsend⟩
-    have htr : t ≠ r := fun h => hbad_unique k i r hki (h ▸ hbt) hbr
-    have hts : t ≠ s := fun h => hbad_unique k j s hkj (h ▸ hbt) hbs
-    exact hno_bad k t (by omega) (by omega) hbt
-  refine ⟨i, j, r, s, hrlt, hslt, hij, hrs, hnibr, hnibs, ?_, hproper⟩
-  intro k' t' ht' hrt hts
-  by_contra hmiss
-  exact hno_bad k' t' hrt hts ⟨ht', hmiss⟩
+  obtain ⟨t, ht, hkt⟩ : ∃ t, ∃ ht : t < q.length, ¬ G.Adj (beta k) (q[t]'ht) := by
+    by_contra hcon
+    push Not at hcon
+    refine hnone k fun x hx => ?_
+    obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.mp hx
+    exact hcon t ht
+  have hsat := saturation_forbids_two_misses G beta (q[t]'ht)
+    (hYmajor _ (hqY _ (List.getElem_mem ht))).2
+  have htr : t ≠ r := fun h => by subst h; exact hsat k i hki hkt hnir
+  have hts : t ≠ s := fun h => by subst h; exact hsat k j hkj hkt hnjs
+  exact hkt (hbetween k t ht (by omega) (by omega))
 
 /-- A closest pair of misses on `q` by `beta i` and `beta j` yields an antipath between them
 whose interior is the slice of `q` between the two indices. -/
-private theorem isAntipathFrom_slice_of_closest_misses
+theorem isAntipathFrom_slice_of_closest_misses
     {V : Type*} {G : SimpleGraph V} {Y : Set V}
     {alpha beta : Fin 3 → V} {R : Fin 3 → List V} {q Q : List V}
     (hprism : FormPrism G alpha beta (R 0) (R 1) (R 2))
@@ -274,7 +282,7 @@ private theorem nonadj_opposite_of_rungs_gt_one
   · subst j
     intro hadj
     have hlen : 2 ≤ pathLength (R i) := by have := hRlength i; omega
-    exact path_ends_nonadj_of_length_ge_two (formPrism_path hprism i) hlen hadj.symm
+    exact not_adj_of_two_le_pathLength (formPrism_path hprism i) hlen hadj.symm
   · intro hadj
     have hcross := formPrism_cross hprism (i := j) (j := i) (fun h => hij h.symm)
       (alpha j) (isPathFrom_ends_mem (formPrism_path hprism j)).1 (beta i) hbeta_mem

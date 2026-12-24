@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.Reindex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
@@ -177,14 +178,8 @@ theorem middlePart_eq_empty_of_rungs_one {G : SimpleGraph V}
   rw [List.length_eq_zero_iff.mp this] at hzint
   simp at hzint
 
-/-- A twist is unchanged when the two strips are exchanged. -/
-private theorem isTwist_swap {G : SimpleGraph V} {S₁ S₂ T₁ T₂ : Set V × Set V × Set V}
-    (h : IsTwist G S₁ S₂ T₁ T₂) : IsTwist G S₂ S₁ T₁ T₂ := by
-  simp only [IsTwist, AgreeOn] at h ⊢
-  tauto
-
 /-- The row-twist axiom, without an ordering condition on the two row indices. -/
-private theorem exists_twist_of_ne {G : SimpleGraph V} {m n : ℕ}
+theorem exists_twist_of_ne {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
     (hL : IsStriation G S T) {i i' : Fin m} (hii : i ≠ i') :
     ∃ j j' : Fin n, j ≠ j' ∧ IsTwist G (S i) (S i') (T j) (T j') := by
@@ -193,10 +188,10 @@ private theorem exists_twist_of_ne {G : SimpleGraph V} {m n : ℕ}
   · exact htwS i i' h
   · exact absurd h hii
   · obtain ⟨j, j', hjj, ht⟩ := htwS i' i h
-    exact ⟨j, j', hjj, isTwist_swap ht⟩
+    exact ⟨j, j', hjj, isTwist_swap_strips ht⟩
 
 /-- Given two covering predicates `Ag` and `Ds` with one mixed pair, every index has a partner. -/
-private theorem twist_partner_abstract {n : ℕ} (Ag Ds : Fin n → Prop)
+theorem twist_partner_abstract {n : ℕ} (Ag Ds : Fin n → Prop)
     (hcover : ∀ k, Ag k ∨ Ds k) {c d : Fin n} (hcd : c ≠ d)
     (htw : (Ag c ∧ Ds d) ∨ (Ag d ∧ Ds c)) (j : Fin n) :
     ∃ j' : Fin n, j ≠ j' ∧ ((Ag j ∧ Ds j') ∨ (Ag j' ∧ Ds j)) := by
@@ -240,7 +235,7 @@ private theorem twist_partner {G : SimpleGraph V} {m n : ℕ}
   exact ⟨j', hjj, by simpa only [Ag, Ds, IsTwist] using hjtw⟩
 
 /-- Every strip-antistrip corner belongs to a twist. -/
-private theorem exists_twist_at_corner {G : SimpleGraph V} {m n : ℕ}
+theorem exists_twist_through {G : SimpleGraph V} {m n : ℕ}
     {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
     (hL : IsStriation G S T) (i : Fin m) (j : Fin n) :
     ∃ i' : Fin m, ∃ j' : Fin n,
@@ -266,7 +261,7 @@ theorem all_rungs_one_of_long_antirung
     ∀ (i : Fin m) (P : List V), IsSRung G (S i) P → pathLength P = 1 := by
   classical
   intro i P hP
-  obtain ⟨i', j', hii, hjj, htw⟩ := exists_twist_at_corner hL i j
+  obtain ⟨i', j', hii, hjj, htw⟩ := exists_twist_through hL i j
   obtain ⟨P', hP'⟩ := IsStrip.exists_sRung (hL.1 i')
   obtain ⟨Q', hQ'⟩ := IsStrip.exists_sRung (hL.2.1 j')
   obtain ⟨P₁, P₂, Q₁, Q₂, eP₁, eP₂, eQ₁, eQ₂, hknot⟩ :=

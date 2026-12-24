@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import Mathlib.Tactic.TypeStar
 
@@ -38,31 +39,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-private theorem isRightSequence_take {G : SimpleGraph V} {A C B : Set V} {x : List V}
-    (hx : IsRightSequence G A C B x) (m : ℕ) :
-    IsRightSequence G A C B (x.take m) := by
-  classical
-  have hsub : ∀ (i : ℕ) (hi : i < (x.take m).length),
-      ∃ hi' : i < x.length, (x.take m)[i]'hi = x[i]'hi' ∧ (x.take m).take i = x.take i := by
-    intro i hi
-    have hlt : i < min m x.length := by rwa [List.length_take] at hi
-    refine ⟨by omega, List.getElem_take, ?_⟩
-    rw [List.take_take]
-    congr 1
-    omega
-  refine ⟨⟨List.Nodup.sublist (List.take_sublist m x) hx.1.1,
-    fun v hv => hx.1.2 v (List.mem_of_mem_take hv)⟩, ?_, ?_⟩
-  · intro i hi hA
-    obtain ⟨hi', hget, htake⟩ := hsub i hi
-    rw [hget] at hA ⊢
-    obtain ⟨y, hy, hny⟩ := hx.2.1 i hi' hA
-    exact ⟨y, by rw [htake]; exact hy, hny⟩
-  · intro i hi hA
-    obtain ⟨hi', hget, htake⟩ := hsub i hi
-    rw [hget] at hA ⊢
-    obtain ⟨r, R, hban, y, hy, hny⟩ := hx.2.2 i hi' hA
-    exact ⟨r, R, hban, y, by rw [htake]; exact hy, hny⟩
 
 /-- Assume the result for all shorter right-sequences. If `a-R-b₀` is `b₀`-optimal and the birth of
 `a` is not the last term of the right-sequence, then `R` has length one. -/
@@ -104,7 +80,7 @@ theorem optimal_banister_length_one
     have hget : (x.take (j + 1))[j]'hjt = x[j] := List.getElem_take
     exact hget ▸ List.getElem_mem hjt
   -- By the induction hypothesis, every term of the shorter sequence is adjacent to `a`.
-  exact hnon (hIH (x.take (j + 1)) hylen (isRightSequence_take hx (j + 1)) a b R hK'
+  exact hnon (hIH (x.take (j + 1)) hylen (rightSequence_take hx (j + 1)) a b R hK'
     x[j] hmem).symm
 
 end PaperLib.PerfectGraph

@@ -10,12 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.EvenAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTruncation
@@ -264,7 +264,7 @@ private theorem extended_hub_of_polishedYDiamond {G : SimpleGraph V} {z : V}
   obtain ⟨hws, _, hYanti', ⟨hzY, hxY⟩, hVC, hnVC, -, hxt1X1, -⟩ := id hpol.isYDiamond
   have hnadj1t : ¬ G.Adj (x (t + 1)) (x t) := ydiamond_top_nonadj hpol.isYDiamond
   refine ⟨hYne.mono Set.subset_union_left,
-    anticonnectedSet_union_singleton_of_not_complete hYanti' (hxY (t + 1) le_rfl) hnVC,
+    anticonnectedSet_union_singleton hYanti' hnVC,
     ?_, ?_, ?_, ?_, fun h => hnadj1t (h (x (t + 1)) (Or.inr rfl)).symm⟩
   · rintro y (hy | hy)
     · exact hYsub y hy

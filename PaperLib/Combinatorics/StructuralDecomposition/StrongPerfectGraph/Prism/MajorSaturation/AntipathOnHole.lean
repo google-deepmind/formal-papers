@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.MajorSaturation.OppositeTriangle
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.MajorSaturation.ThirdTriangleVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
@@ -305,131 +305,6 @@ private theorem long_prism_forbids_opposite_ends
     · exact hb1nep3 he
     · exact hb1nepm he
 
-/-- If `beta 0` and `beta 1` each miss a vertex of `q ⊆ Y`, there is a closest pair of misses on
-`q` by two distinct vertices of `beta`, with no vertex of `beta` missing any entry between them. -/
-private theorem exists_closest_opposite_misses_of_two
-    {V : Type*} {G : SimpleGraph V} {Y : Set V}
-    {alpha beta : Fin 3 → V} {q : List V}
-    (hYmajor : ∀ y ∈ Y, MajorForPrism G alpha beta y)
-    (hqY : ∀ x ∈ q, x ∈ Y)
-    (hb0notq : ¬ VertexComplete G (beta 0) {x : V | x ∈ q})
-    (hb1notq : ¬ VertexComplete G (beta 1) {x : V | x ∈ q}) :
-    ∃ (i j : Fin 3) (r s : ℕ) (hr : r < q.length) (hs : s < q.length),
-      i ≠ j ∧ r < s ∧ ¬ G.Adj (beta i) (q[r]'hr) ∧ ¬ G.Adj (beta j) (q[s]'hs) ∧
-      ∀ (k : Fin 3) (t : ℕ) (ht : t < q.length),
-        r < t → t < s → G.Adj (beta k) (q[t]'ht) := by
-  classical
-  let Bad : Fin 3 → ℕ → Prop := fun k t => ∃ ht : t < q.length, ¬ G.Adj (beta k) (q[t]'ht)
-  have hbad_of : ∀ k : Fin 3, ¬ VertexComplete G (beta k) {x : V | x ∈ q} → ∃ t, Bad k t := by
-    intro k hk
-    simp only [VertexComplete, Set.mem_ofPred_eq] at hk
-    push Not at hk
-    obtain ⟨x, hxq, hxadj⟩ := hk
-    obtain ⟨t, ht, htx⟩ := List.mem_iff_getElem.mp hxq
-    exact ⟨t, ht, by rwa [htx]⟩
-  have hbad_unique : ∀ (i j : Fin 3) (t : ℕ), i ≠ j → Bad i t → Bad j t → False := by
-    intro i j t hij ⟨ht, hni⟩ ⟨_, hnj⟩
-    exact saturation_forbids_two_misses G beta (q[t]'ht)
-      (hYmajor _ (hqY _ (List.getElem_mem ht))).2 i j hij hni hnj
-  let Pair : ℕ → Prop := fun e =>
-    ∃ (i j : Fin 3) (r s : ℕ), i ≠ j ∧ r < s ∧ s - r = e ∧ Bad i r ∧ Bad j s
-  have hpair_exists : ∃ e : ℕ, Pair e := by
-    obtain ⟨r0, hr0⟩ := hbad_of 0 hb0notq
-    obtain ⟨r1, hr1⟩ := hbad_of 1 hb1notq
-    have h01 : r0 ≠ r1 := fun he => hbad_unique 0 1 r0 (by decide) hr0 (he ▸ hr1)
-    rcases lt_or_gt_of_ne h01 with hlt | hgt
-    · exact ⟨r1 - r0, 0, 1, r0, r1, by decide, hlt, rfl, hr0, hr1⟩
-    · exact ⟨r0 - r1, 1, 0, r1, r0, by decide, hgt, rfl, hr1, hr0⟩
-  let d : ℕ := Nat.find hpair_exists
-  obtain ⟨i, j, r, s, hij, hrs, hdist, ⟨hrlt, hnibr⟩, ⟨hslt, hnibs⟩⟩ := Nat.find_spec hpair_exists
-  have hbr : Bad i r := ⟨hrlt, hnibr⟩
-  have hbs : Bad j s := ⟨hslt, hnibs⟩
-  refine ⟨i, j, r, s, hrlt, hslt, hij, hrs, hnibr, hnibs, ?_⟩
-  intro k t ht hrt hts
-  by_contra hni
-  have hbt : Bad k t := ⟨ht, hni⟩
-  by_cases hki : k = i
-  · subst k
-    have hle := Nat.find_min' hpair_exists ⟨i, j, t, s, hij, hts, rfl, hbt, hbs⟩
-    omega
-  · have hle := Nat.find_min' hpair_exists
-      ⟨i, k, r, t, fun he => hki he.symm, hrt, rfl, hbr, hbt⟩
-    omega
-
-/-- A closest pair of misses on `q` by `beta i` and `beta j` yields an antipath between them
-with interior in `Y`. -/
-private theorem isAntipathFrom_slice_of_closest_pair
-    {V : Type*} {G : SimpleGraph V} {Y : Set V}
-    {alpha beta : Fin 3 → V} {R : Fin 3 → List V} {q Q : List V}
-    (hprism : FormPrism G alpha beta (R 0) (R 1) (R 2))
-    (hRoutside : ∀ i v, v ∈ R i → v ∉ Y)
-    (hYmajor : ∀ y ∈ Y, MajorForPrism G alpha beta y)
-    (hQ : Q = alpha 0 :: (q ++ [alpha 1]))
-    (hQantipath : IsAntipathFrom G Q (alpha 0) (alpha 1))
-    (hqY : ∀ x ∈ q, x ∈ Y)
-    {i j : Fin 3} {r s : ℕ} (hr : r < q.length) (hs : s < q.length)
-    (hij : i ≠ j) (hrs : r < s)
-    (hnibr : ¬ G.Adj (beta i) (q[r]'hr)) (hnibs : ¬ G.Adj (beta j) (q[s]'hs))
-    (hbetween : ∀ (k : Fin 3) (t : ℕ) (ht : t < q.length),
-      r < t → t < s → G.Adj (beta k) (q[t]'ht)) :
-    let sl : List V := (q.drop r).take (s - r + 1)
-    let S : List V := beta i :: (sl ++ [beta j])
-    IsAntipathFrom G S (beta i) (beta j) ∧ ∀ x ∈ interior S, x ∈ Y := by
-  have hbeta_notY : ∀ k : Fin 3, beta k ∉ Y := fun k =>
-    hRoutside k (beta k) (List.mem_of_mem_getLast? (formPrism_path hprism k).2.2)
-  have hqpath : IsPathList Gᶜ q := by
-    have hslice := isPathList_slice hQantipath.1 (i := 1) (j := q.length) (by omega)
-      (by simp only [hQ, List.length_cons, List.length_append, List.length_nil]; omega)
-    have hlen : q.length - 1 + 1 = q.length := by omega
-    rw [hlen] at hslice
-    have hdrop : (Q.drop 1).take q.length = q := by
-      rw [hQ, List.drop_one, List.tail_cons, List.take_left]
-    rwa [hdrop] at hslice
-  let sl : List V := (q.drop r).take (s - r + 1)
-  have hslpath : IsPathFrom Gᶜ sl (q[r]'hr) (q[s]'hs) := isPathFrom_slice hqpath hrs hs
-  have hnot_mem_sl : ∀ k : Fin 3, beta k ∉ sl := by
-    intro k hx
-    obtain ⟨u, hu, -, -, hux⟩ := (mem_slice_iff q (le_of_lt hrs) hs).mp hx
-    exact hbeta_notY k (hux ▸ hqY _ (List.getElem_mem hu))
-  have hS : IsAntipathFrom G (beta i :: (sl ++ [beta j])) (beta i) (beta j) := by
-    unfold IsAntipathFrom
-    refine isPathFrom_cons_concat hslpath ?_ ?_ ?_ (hprism.2.1 i j hij).ne
-      (hnot_mem_sl i) (hnot_mem_sl j) ?_ ?_
-    · exact (G.compl_adj _ _).mpr
-        ⟨fun he => hbeta_notY i (he ▸ hqY _ (List.getElem_mem hr)), hnibr⟩
-    · exact (G.compl_adj _ _).mpr
-        ⟨fun he => hbeta_notY j (he ▸ hqY _ (List.getElem_mem hs)), hnibs⟩
-    · intro hc
-      exact ((G.compl_adj _ _).mp hc).2 (hprism.2.1 i j hij)
-    · intro x hx hxne hcx
-      have hni : ¬ G.Adj (beta i) x := ((G.compl_adj _ _).mp hcx).2
-      obtain ⟨u, hu, hru, hus, hux⟩ := (mem_slice_iff q (le_of_lt hrs) hs).mp hx
-      by_cases hur : u = r
-      · subst u
-        exact hxne hux.symm
-      by_cases hus' : u = s
-      · subst u
-        exact saturation_forbids_two_misses G beta (q[s]'hs)
-          (hYmajor _ (hqY _ (List.getElem_mem hs))).2 i j hij (hux ▸ hni) hnibs
-      · exact hni (hux ▸ hbetween i u hu (by omega) (by omega))
-    · intro x hx hxne hcx
-      have hni : ¬ G.Adj (beta j) x := ((G.compl_adj _ _).mp hcx).2
-      obtain ⟨u, hu, hru, hus, hux⟩ := (mem_slice_iff q (le_of_lt hrs) hs).mp hx
-      by_cases hus' : u = s
-      · subst u
-        exact hxne hux.symm
-      by_cases hur : u = r
-      · subst u
-        exact saturation_forbids_two_misses G beta (q[r]'hr)
-          (hYmajor _ (hqY _ (List.getElem_mem hr))).2 i j hij hnibr (hux ▸ hni)
-      · exact hni (hux ▸ hbetween j u hu (by omega) (by omega))
-  refine ⟨hS, ?_⟩
-  intro x hx
-  have hxsl : x ∈ sl := by
-    simpa only [interior, List.tail_cons, List.dropLast_concat] using hx
-  obtain ⟨u, hu, -, -, hux⟩ := (mem_slice_iff q (le_of_lt hrs) hs).mp hxsl
-  exact hux ▸ hqY _ (List.getElem_mem hu)
-
 /-- Let `G` be Berge with a prism whose rungs have length more than one, and let `Y` be a set of
 major vertices off the rungs. Let `Q` be an antipath from `α 0` to `α 1` with interior `q` in `Y`,
 where neither end is `Y`-complete, and suppose `Q` is a shortest antipath with interior in `Y`
@@ -480,7 +355,7 @@ theorem false_of_shortest_major_antipath_of_hole
     exists_closest_opposite_misses_of_two hYmajor hqY hb0notq hb1notq
   let sl : List V := (q.drop r).take (s - r + 1)
   let S : List V := beta i :: (sl ++ [beta j])
-  obtain ⟨hS, hSint⟩ := isAntipathFrom_slice_of_closest_pair hprism hRoutside hYmajor
+  obtain ⟨hS, hSint⟩ := isAntipathFrom_slice_of_closest_misses hprism hRoutside hYmajor
     hQ hQantipath hqY hrlt hslt hij hrs hnibr hnibs hbetween
   have hbeta_tri : ∀ k : Fin 3, beta k ∈ ({beta 0, beta 1, beta 2} : Set V) := by
     intro k

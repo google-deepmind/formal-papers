@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.NoWheel.NoOppositePair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.OppositeNeighbours
@@ -64,16 +65,6 @@ private theorem four_neighbours [Finite V] {G : SimpleGraph V} {C : List V}
     · exact ⟨hrC, hvr⟩
   rw [← hcard]
   exact Set.ncard_le_ncard hsub (Set.toFinite _)
-
-/-- Every vertex of a consecutive triple on a rotation of `C` belongs to `C`. -/
-private theorem mem_rim_of_block {C : List V} {a b c : V}
-    (hblock : ∃ k : ℕ, [a, b, c] <+: C.rotate k ∨ [c, b, a] <+: C.rotate k) :
-    a ∈ C ∧ b ∈ C ∧ c ∈ C := by
-  obtain ⟨k, h | h⟩ := hblock
-  · exact ⟨List.mem_rotate.mp (h.subset (by simp)),
-      List.mem_rotate.mp (h.subset (by simp)), List.mem_rotate.mp (h.subset (by simp))⟩
-  · exact ⟨List.mem_rotate.mp (h.subset (by simp)),
-      List.mem_rotate.mp (h.subset (by simp)), List.mem_rotate.mp (h.subset (by simp))⟩
 
 /-- In the three-consecutive-complete-neighbours outcome, every rim neighbour of `v` lies in
 `{e, c₂, f}`. -/

@@ -155,22 +155,6 @@ theorem cycEdge_iff_getElem (hn : 0 < C.length) (m : ℕ) :
 theorem edgeComplete_symm {u v : V} (h : EdgeComplete G Y u v) : EdgeComplete G Y v u :=
   ⟨h.1.symm, h.2.2, h.2.1⟩
 
-/-- Index reading of hole-adjacency, with the modular arithmetic already discharged. -/
-theorem hole_adj_index (hC : IsHoleList G C) {i j : ℕ} (hi : i < C.length) (hj : j < C.length)
-    (h : G.Adj (C[i]'hi) (C[j]'hj)) :
-    j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = C.length - 1) ∨ (j = 0 ∧ i = C.length - 1) := by
-  have hres := (hC.adj_iff hi hj).mp h
-  have e1 : (i + 1) % C.length = if i + 1 = C.length then 0 else i + 1 := by
-    by_cases h' : i + 1 = C.length
-    · simp [h']
-    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
-  have e2 : (j + 1) % C.length = if j + 1 = C.length then 0 else j + 1 := by
-    by_cases h' : j + 1 = C.length
-    · simp [h']
-    · rw [ite_eq_right h', Nat.mod_eq_of_lt (by omega)]
-  rw [e1, e2] at hres
-  split_ifs at hres <;> omega
-
 /-! ### Arcs of the hole -/
 
 /-- A proper cyclic arc of a hole is a path. -/

@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Neighbourhood
@@ -51,33 +53,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V U : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
-
-/-! ## Two small utilities -/
-
-/-- A finite set with at least three elements has a member different from any two given elements. -/
-theorem exists_mem_ne_two {α : Type*} [Finite α] {s : Set α} (hs : 3 ≤ s.ncard) (a b : α) :
-    ∃ x ∈ s, x ≠ a ∧ x ≠ b := by
-  by_contra hcon
-  push Not at hcon
-  have hsub : s ⊆ ({a, b} : Set α) := by
-    intro x hx
-    rcases eq_or_ne x a with rfl | hxa
-    · exact Or.inl rfl
-    · exact Or.inr (hcon x hx hxa)
-  have h1 := Set.ncard_le_ncard hsub (Set.toFinite _)
-  have h2 : ({a, b} : Set α).ncard ≤ 2 := by
-    have h3 := Set.ncard_insert_le a ({b} : Set α)
-    rw [Set.ncard_singleton] at h3
-    omega
-  omega
-
-/-- Reachability inside an induced subgraph is monotone in the vertex set. -/
-private theorem reachable_mono {A B : Set V} (hAB : A ⊆ B) {x y : V} (hx : x ∈ A) (hy : y ∈ A)
-    (hr : (G.induce A).Reachable ⟨x, hx⟩ ⟨y, hy⟩) :
-    (G.induce B).Reachable ⟨x, hAB hx⟩ ⟨y, hAB hy⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.val, hAB z.property⟩, fun {_ _} hab => hab⟩ : (G.induce A) →g (G.induce B)) p⟩
 
 /-! ## Attachments inside one end set -/
 
@@ -168,7 +143,7 @@ private theorem connected_and_balanced_strip_complement
         have hxa : x ≠ a := fun hc => hx2.2 ⟨(hs x hxR).mpr hc, hx2.1⟩
         have hxl : x ∈ l := (List.mem_cons.mp hxR).resolve_left hxa
         obtain ⟨z, hzl, hzadj⟩ := hlz (List.ne_nil_of_mem hxl)
-        exact (reachable_mono (A := {y : V | y ∈ l}) (fun y hy => hlK y hy) hxl hzl
+        exact (reachable_induce_mono (S := {y : V | y ∈ l}) (fun y hy => hlK y hy) hxl hzl
           (hlconn ⟨x, hxl⟩ ⟨z, hzl⟩)).trans
           (SimpleGraph.Adj.reachable (show (G.induce K).Adj ⟨z, hlK z hzl⟩ ⟨n₁, hn₁K⟩ from
             hzadj.symm))
@@ -222,7 +197,7 @@ theorem admitsBalancedSkewPartition_of_attachments_in_N [Finite U] [Finite V]
   have hvu₁ : J.Adj v u₁ := hu₁
   have hvu₂ : J.Adj v u₂ := hu₂
   have hdegu₁ : 3 ≤ (J.neighborSet u₁).ncard := three_le_degree_of_three_connected J hJ u₁
-  obtain ⟨w, hw, hwv, hwu₂⟩ := exists_mem_ne_two hdegu₁ v u₂
+  obtain ⟨w, hw, hwv, hwu₂⟩ := exists_mem_ne_pair hdegu₁ v u₂
   have hu₁w : J.Adj u₁ w := hw
   obtain ⟨n₁, hn₁N, hn₁S⟩ := stripSystemNuv_nonempty h hu₁w
   obtain ⟨n₂, hn₂N, hn₂S⟩ := stripSystemNuv_nonempty h hvu₂

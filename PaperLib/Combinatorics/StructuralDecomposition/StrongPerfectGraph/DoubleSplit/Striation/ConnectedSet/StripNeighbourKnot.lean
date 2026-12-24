@@ -11,6 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -35,6 +37,7 @@ minimality its odd path uses all of `F`.
 
 ## Main results
 
+* `false_of_knot_copy_antipath_end`: no vertex of `F` copies an antipath end
 * `oddPath_copying_rung_ends_on_two_antirungs`: the path copies the ends of `P₀` on two antirungs
 
 ## References
@@ -202,10 +205,10 @@ private lemma oddPath_of_knot_both_ends_copy {Gx : SimpleGraph V} {m n : ℕ}
   · exact (hcontraP₂ e4 (e1 ▸ ha₂P) (e2 ▸ hb₂P)).elim
   · exact (hcontraP₂ e4 (e1 ▸ hb₂P) (e2 ▸ ha₂P)).elim
 
-/-- Outcome 4 of the knot attachment theorem cannot occur when `F` cannot meet both `P₁` and
-`P₂`. -/
-private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ Q' : List V}
-    {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ x y f : V} {F : Set V}
+/-- If no vertex of `F` sees both `P₁` and `P₂`, then no vertex of `F` can copy an antipath end of
+the knot on `P₁ ∪ P₂`. -/
+theorem false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ : List V}
+    {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ x y : V} {Q' : List V} {F : Set V} {f : V}
     (hp₁ : IsPathFrom Gx P₁ a₁ b₁) (hp₂ : IsPathFrom Gx P₂ a₂ b₂)
     (hq₁ : IsPathFrom Gxᶜ Q₁ x₁ y₁) (hq₂ : IsPathFrom Gxᶜ Q₂ x₂ y₂)
     (l1 : 1 ≤ pathLength P₁) (l2 : 1 ≤ pathLength P₂)
@@ -218,7 +221,7 @@ private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q�
       (¬ Gx.Adj u w ↔ ((w = a₂ ∧ u = y₁) ∨ (w = b₂ ∧ u = x₁))))
     (N22 : ∀ u ∈ Q₂, ∀ w ∈ ({a₂, b₂} : Set V),
       (¬ Gx.Adj u w ↔ ((w = a₂ ∧ u = x₂) ∨ (w = b₂ ∧ u = y₂))))
-    (key2 : ∀ v ∈ P₁, ∀ w ∈ P₂, (∃ f ∈ F, Gx.Adj v f) → (∃ f ∈ F, Gx.Adj w f) → False)
+    (hkey : ∀ f ∈ F, ∀ u ∈ P₁, ∀ w ∈ P₂, Gx.Adj f u → Gx.Adj f w → False)
     (hfF : f ∈ F)
     (hcase : (x, y, Q') = (x₁, y₁, Q₂) ∨ (x, y, Q') = (y₁, x₁, Q₂) ∨
       (x, y, Q') = (x₂, y₂, Q₁) ∨ (x, y, Q') = (y₂, x₂, Q₁))
@@ -228,11 +231,13 @@ private lemma false_of_knot_copy_antipath_end {Gx : SimpleGraph V} {P₁ P₂ Q�
   obtain ⟨ha₂P, hb₂P⟩ := isPathFrom_ends_mem hp₂
   obtain ⟨hx₁Q, hy₁Q⟩ := isPathFrom_ends_mem hq₁
   obtain ⟨hx₂Q, hy₂Q⟩ := isPathFrom_ends_mem hq₂
-  have hab₁ := isPathFrom_ends_ne hp₁ l1; have hab₂ := isPathFrom_ends_ne hp₂ l2
-  have hxy₁ := isPathFrom_ends_ne hq₁ l3; have hxy₂ := isPathFrom_ends_ne hq₂ l4
-  have step : ∀ v ∈ P₁, ∀ w ∈ P₂, Gx.Adj x v → Gx.Adj x w → False := fun v hv w hw hxv hxw =>
-    key2 v hv w hw ⟨f, hfF, ((hcopy v (Or.inl (Or.inl hv))).mpr hxv).symm⟩
-      ⟨f, hfF, ((hcopy w (Or.inl (Or.inr hw))).mpr hxw).symm⟩
+  have hab₁ := isPathFrom_ends_ne hp₁ l1
+  have hab₂ := isPathFrom_ends_ne hp₂ l2
+  have hxy₁ := isPathFrom_ends_ne hq₁ l3
+  have hxy₂ := isPathFrom_ends_ne hq₂ l4
+  have step : ∀ α ∈ P₁, ∀ β ∈ P₂, Gx.Adj x α → Gx.Adj x β → False := fun α hα β hβ hxα hxβ =>
+    hkey f hfF α hα β hβ
+      ((hcopy α (Or.inl (Or.inl hα))).mpr hxα) ((hcopy β (Or.inl (Or.inr hβ))).mpr hxβ)
   rcases hcase with h | h | h | h <;> simp only [Prod.mk.injEq] at h
   · exact step a₁ ha₁P a₂ ha₂P (h.1 ▸ adj_end_of_knotNonadj hab₁ hxy₁ hx₁Q N11)
       (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₁ hx₁Q N21)
@@ -360,6 +365,7 @@ theorem oddPath_copying_rung_ends_on_two_antirungs [Finite V] {Gx : SimpleGraph 
       l1 l2 l3 hantiP N11 N21 hends hcase hR hRF hodd hcopy₁ hcopy₂ hantiI
   · obtain ⟨x, y, Qo, hcase, f, hfF, hcopy, -⟩ := h4
     exact (false_of_knot_copy_antipath_end hp₁ hp₂ hq₁ hq₂ l1 l2 l3 l4 N11 N12 N21 N22
-      key2 hfF hcase hcopy).elim
+      (fun e he v hv w hw hev hew => key2 v hv w hw ⟨e, he, hev.symm⟩ ⟨e, he, hew.symm⟩)
+      hfF hcase hcopy).elim
 
 end PaperLib.PerfectGraph

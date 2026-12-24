@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
@@ -42,30 +43,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
   {S : U → U → Set V} {N : U → Set V}
-
-/-! ## A connected set inside a union of two anticomplete sets -/
-
-/-- Walking inside `C ⊆ P ∪ Q` from a vertex of `P` can never leave `P`, when `P` is
-anticomplete to `Q`. -/
-private theorem mem_of_walk {P Q C : Set V} (hPQ : G.IsAntiCompleteBetween P Q) (hsub : C ⊆ P ∪ Q) :
-    ∀ {a b : ↥C}, (G.induce C).Walk a b → (a : V) ∈ P → (b : V) ∈ P := by
-  intro a b w
-  induction w with
-  | nil => exact id
-  | @cons x y _ hadj _ ih =>
-      intro hx
-      refine ih ?_
-      have hadj' : G.Adj (x : V) (y : V) := hadj
-      rcases hsub y.property with hy | hy
-      · exact hy
-      · exact absurd hadj' (hPQ hx hy)
-
-/-- **A connected set contained in the union of two anticomplete sets lies inside one of
-them.** -/
-theorem connectedSet_subset_of_anticomplete {P Q C : Set V} (hPQ : G.IsAntiCompleteBetween P Q)
-    (hC : ConnectedSet G C) (hsub : C ⊆ P ∪ Q) {x : V} (hx : x ∈ C) (hxP : x ∈ P) :
-    C ⊆ P :=
-  fun _ hy => mem_of_walk hPQ hsub (hC ⟨x, hx⟩ ⟨_, hy⟩).some hxP
 
 /-! ## `N_v` is the union of the `N_{vw}` -/
 

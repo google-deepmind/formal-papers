@@ -9,11 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePairEvenPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.KiteTail
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.Combined
 import Mathlib.Tactic.TypeStar
@@ -160,21 +160,6 @@ private theorem conclusion_of_no_neighbour (G : SimpleGraph V) (X Y : Set V) (P 
     (path_length_pos hP) ?_ (by omega) (fun _ => Or.inl ⟨rfl, rfl⟩)
   intro t ht hadj
   exact absurd hadj (hno _ (List.getElem_mem ht))
-
-/-- Every contiguous sublist of `P` is a slice `(P.drop a).take r.length`. -/
-theorem infix_eq_slice (r P : List V) (h : r <:+: P) :
-    ∃ a : ℕ, a + r.length ≤ P.length ∧ r = (P.drop a).take r.length := by
-  obtain ⟨s, t, hst⟩ := h
-  refine ⟨s.length, ?_, ?_⟩
-  · have : P.length = s.length + r.length + t.length := by
-      rw [← hst, List.length_append, List.length_append]
-    omega
-  · rw [← hst, List.append_assoc, List.drop_left, List.take_left]
-
-/-- Every slice `(P.drop a).take m` is a contiguous sublist of `P`. -/
-theorem slice_infix (P : List V) (a m : ℕ) : (P.drop a).take m <:+: P := by
-  exact ⟨P.take a, (P.drop a).drop m, by
-    rw [List.append_assoc, List.take_append_drop, List.take_append_drop]⟩
 
 /-- Let `G` be in `F₇` and `(X, Y, P)` a pseudowheel with `P` from `p₁` to `pₙ`. Then `P` is a path
 with at least seven vertices and even length, off `X ∪ Y`, whose only `X`-complete vertices are `p₁`

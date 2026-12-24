@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CycleThroughBranch
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.AvoidingTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchCriterion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
@@ -42,26 +43,8 @@ namespace PaperLib.PerfectGraph
 variable {U W : Type*}
 variable {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
 
-/-- Expanding a list of skeleton vertices never shortens it. -/
-private theorem expandTracks_length_ge (hS : SubdivWitness J H ι T) :
-    ∀ p : List U, List.IsChain J.Adj p → p.length ≤ (expandTracks ι T p).length := by
-  intro p
-  induction p with
-  | nil => intro _; simp [expandTracks]
-  | cons x t ih =>
-    cases t with
-    | nil => intro _; simp [expandTracks]
-    | cons y rest =>
-      intro hch
-      have hxy : J.Adj x y := hch.rel
-      have h2 := two_le_track_length hS hxy
-      have := ih hch.tail
-      rw [expandTracks_cons_cons]
-      simp only [List.length_append, List.length_dropLast, List.length_cons] at *
-      omega
-
 /-- Every skeleton vertex of a list survives into its expansion. -/
-private theorem mem_expandTracks_of_mem (hS : SubdivWitness J H ι T) :
+theorem mem_expandTracks_of_mem (hS : SubdivWitness J H ι T) :
     ∀ p : List U, List.IsChain J.Adj p → ∀ x ∈ p, ι x ∈ expandTracks ι T p := by
   intro p
   induction p with
@@ -83,13 +66,6 @@ private theorem mem_expandTracks_of_mem (hS : SubdivWitness J H ι T) :
         exact List.mem_append_left _ (hmem ▸ List.getElem_mem _)
       · exact List.mem_append_right _ (ih hch.tail x hx')
 
-/-- The last vertex of a track from `a` to `b` is `b`. -/
-private theorem getElem_length_sub_one_of_isTrackFrom {D : List W} {a b : W}
-    (hD : IsTrackFrom H D a b) (hlen : 0 < D.length) : D[D.length - 1] = b := by
-  have h' := hD.getLast?_eq
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h'
-  exact Option.some_injective _ h'
-
 /-- Expanding the one-edge track `[a, b]` gives the track `T a b`. -/
 private theorem expandTracks_pair (hS : SubdivWitness J H ι T) {a b : U} (hab : J.Adj a b) :
     expandTracks ι T [a, b] = T a b := by
@@ -103,7 +79,7 @@ private theorem not_mem_trackEdges_of_meet_ends {D q : List W} {x y : W}
     (hmeet : ∀ z ∈ D, z ∈ q → z = x ∨ z = y) :
     ∀ e ∈ trackEdges D, e ∉ trackEdges q := by
   have hD0 : D[0] = x := track_head hD (by omega)
-  have hDlast : D[D.length - 1] = y := getElem_length_sub_one_of_isTrackFrom hD (by omega)
+  have hDlast : D[D.length - 1] = y := track_getLast hD (by omega)
   obtain ⟨⟨-, hDnd, hDadj⟩, -, -⟩ := hD
   rintro e ⟨i, hi, rfl⟩ heq
   obtain ⟨hxq, hyq⟩ := mem_of_mem_trackEdges heq
@@ -124,7 +100,7 @@ private theorem exists_branchVertex_mem_expandTracks (hS : SubdivWitness J H ι 
     (ht : IsTrackFrom J t a b) (ht3 : 3 ≤ t.length) :
     ∃ z ∈ expandTracks ι T t, z ∈ branchVertices H ∧ z ≠ ι a ∧ z ≠ ι b := by
   have ht0 : t[0] = a := track_head ht (by omega)
-  have htl : t[t.length - 1] = b := getElem_length_sub_one_of_isTrackFrom ht (by omega)
+  have htl : t[t.length - 1] = b := track_getLast ht (by omega)
   obtain ⟨⟨-, htnd, htadj⟩, -, -⟩ := ht
   have hch : List.IsChain J.Adj t := List.isChain_iff_getElem.mpr htadj
   refine ⟨ι t[1], mem_expandTracks_of_mem hS t hch _ (List.getElem_mem _), hrange ⟨t[1], rfl⟩,
@@ -193,7 +169,7 @@ theorem exists_return_track [Finite U] [Finite W] (hJ : IsKConnected J 3) (hsub 
     exact hmeet z hz (by rw [expandTracks_pair hS hab, ← hqT]; exact hzq)
   refine ⟨expandTracks ι T t, hDfrom, fun hmem => ?_, hmeetq,
     not_mem_trackEdges_of_meet_ends hDfrom
-      (le_trans ht3 (expandTracks_length_ge hS t hch)) hmeetq,
+      (le_trans ht3 (length_le_expandTracks hS t hch)) hmeetq,
     exists_branchVertex_mem_expandTracks hS
       (range_subset_branchVertices hι htrack hlen hdisjint hnew hdeg) ht ht3⟩
   rcases mem_expandTracks hS t hch _ hmem with ⟨x, hx, hxe⟩ | ⟨x, y, -, -, hxy, hint⟩

@@ -9,10 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeleteEdgeEndsConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowEdgeStructure
@@ -86,7 +86,8 @@ private theorem reachableIn_diff {H : SimpleGraph W} {X D : Set W} {b : W}
           · have hxb : (x : W) = b := hexit _ hzD _ x.property hxD hadj.symm
             have hres := (ih z y p' hlen hy).1 hzD
             rwa [← hxb] at hres
-          · exact (ReachableIn.of_adj (X := X \ D) ⟨x.property, hxD⟩ ⟨z.property, hzD⟩ hadj).trans
+          · exact (ReachableIn.of_adj (X :=
+              X \ D) ⟨x.property, hxD⟩ ⟨z.property, hzD⟩ hadj).trans
               ((ih z y p' hlen hy).2 hzD)
   exact (key p.length ⟨u, huX⟩ ⟨v, hvX⟩ p le_rfl hv).2 hu
 

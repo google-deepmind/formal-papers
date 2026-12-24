@@ -12,10 +12,9 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.TwoJoinFromStrip
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedAttachments
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLoose
@@ -59,17 +58,6 @@ variable {V : Type*}
 /-- The set of vertices of `G` that are complete to `N₁`. -/
 @[expose] def verticesCompleteTo (G : SimpleGraph V) (N₁ : Set V) : Set V :=
   {v : V | VertexComplete G v N₁}
-
-/-- Any vertex of `X` adjacent to a member of a component `F` of `X` lies in `F`. -/
-private theorem component_add_adjacent {G : SimpleGraph V} {X F : Set V}
-    (hF : IsComponent G X F) {x y : V} (hx : x ∈ F) (hy : y ∈ X)
-    (hxy : G.Adj x y) : y ∈ F := by
-  have hcon : ConnectedSet G (F ∪ {y}) :=
-    connectedSet_union_singleton hF.2.1 ⟨x, hx, hxy.symm⟩
-  have heq := hF.2.2 (F ∪ {y}) Set.subset_union_left
-    (Set.union_subset hF.1 (Set.singleton_subset_iff.mpr hy)) hcon
-  have hy' : y ∈ F ∪ {y} := Or.inr rfl
-  rwa [heq] at hy'
 
 /-- Let `(S, T)` be a striation of `G`. Suppose the complement of `G` is Berge with no appearance of
 a `K₄`-enlargement in `G` or its complement and no overshadowed appearance of `K₄` in either, and

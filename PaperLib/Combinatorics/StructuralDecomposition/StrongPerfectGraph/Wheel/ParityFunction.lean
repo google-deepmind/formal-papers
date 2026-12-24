@@ -99,7 +99,7 @@ theorem cycCount_run (hC : IsHoleList G C) {k L : ℕ}
     have h2 : ¬ CycEdge G Y C (k + M) := by
       intro hce
       refine hnext ?_
-      have hv := cycVert_succ_of_cycEdge hC hce
+      have hv := cycVert_succ_of_cycEdge hce
       rwa [show k + M + 1 = k + (M + 1) by omega] at hv
     rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one,
       ite_eq_right h2]
@@ -178,16 +178,16 @@ theorem sameWheelParity_of_adj_of_not_complete (hC : IsHoleList G C)
   have hpar : cycCount G Y C i % 2 = cycCount G Y C j % 2 := by
     rcases hole_adj_index hC hi hj hadjidx with h | h | ⟨h1, h2⟩ | ⟨h1, h2⟩
     · subst h
-      exact (hstep i (fun hce => hncI (cycVert_of_cycEdge hC hce))).symm
+      exact (hstep i (fun hce => hncI (cycVert_of_cycEdge hce))).symm
     · subst h
-      exact hstep j (fun hce => hncI (cycVert_succ_of_cycEdge hC hce))
+      exact hstep j (fun hce => hncI (cycVert_succ_of_cycEdge hce))
     · subst h1; subst h2
       refine (hwrap (fun hce => hncI ?_)).symm
       refine (cycVert_congr ?_).mp
-        (cycVert_succ_of_cycEdge hC hce)
+        (cycVert_succ_of_cycEdge hce)
       rw [show C.length - 1 + 1 = C.length by omega, Nat.mod_self, Nat.zero_mod]
     · subst h1; subst h2
-      exact hwrap (fun hce => hncI (cycVert_of_cycEdge hC hce))
+      exact hwrap (fun hce => hncI (cycVert_of_cycEdge hce))
   have hsame : SameWheelParity G C Y (C[i]'hi) (C[j]'hj) :=
     (sameWheelParity_iff hC heven hi hj hij).mpr hpar
   rw [hix, hjy] at hsame
@@ -305,7 +305,7 @@ theorem exists_two_nonComplete_opposite [Finite V] {G : SimpleGraph V}
       have hcc2 : cycCount G Y C (k + C.length)
           = cycCount G Y C (k + S.length) + 0 := by
         rw [show k + C.length = (k + S.length) + 1 by omega, cycCount_succ,
-          ite_eq_right (not_cycEdge_at_run_end hhole hfull)]
+          ite_eq_right (not_cycEdge_at_run_end hfull)]
       rw [cycCount_add_length] at hcc2
       obtain ⟨e, he⟩ := hLeven
       obtain ⟨f, hf⟩ := heven
@@ -317,7 +317,7 @@ theorem exists_two_nonComplete_opposite [Finite V] {G : SimpleGraph V}
     have h1 : cycCount G Y C ((k' + (C.length - 1)) + 1)
         = cycCount G Y C (k' + (C.length - 1)) + 0 := by
       rw [cycCount_succ,
-        ite_eq_right (not_cycEdge_at_run_end hhole hprev')]
+        ite_eq_right (not_cycEdge_at_run_end hprev')]
     rw [show (k' + (C.length - 1)) + 1 = k' + C.length by omega,
       cycCount_add_length] at h1
     omega

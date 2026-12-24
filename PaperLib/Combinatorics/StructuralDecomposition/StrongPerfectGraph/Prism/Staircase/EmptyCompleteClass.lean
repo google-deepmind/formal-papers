@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
@@ -40,100 +41,6 @@ prisms.
 public section
 
 namespace PaperLib.PerfectGraph
-
-/-- A walk inside `P ∪ Q` starting in `P` stays in `P` when `P` and `Q` are anticomplete. -/
-private theorem mem_of_walk {V : Type*} {G : SimpleGraph V} {P Q C : Set V}
-    (hPQ : G.IsAntiCompleteBetween P Q) (hsub : C ⊆ P ∪ Q) :
-    ∀ {a b : ↥C}, (G.induce C).Walk a b → (a : V) ∈ P → (b : V) ∈ P := by
-  intro a b w
-  induction w with
-  | nil => exact id
-  | @cons x y _ hadj _ ih =>
-      intro hx
-      refine ih ?_
-      have hadj' : G.Adj (x : V) (y : V) := hadj
-      rcases hsub y.property with hy | hy
-      · exact hy
-      · exact absurd hadj' (hPQ hx hy)
-
-/-- A connected subset of `P ∪ Q` meeting `P` lies inside `P` when `P` and `Q` are anticomplete. -/
-private theorem connectedSet_subset_of_anticomplete'
-    {V : Type*} {G : SimpleGraph V} {P Q C : Set V}
-    (hPQ : G.IsAntiCompleteBetween P Q) (hC : ConnectedSet G C) (hsub : C ⊆ P ∪ Q)
-    {x : V} (hx : x ∈ C) (hxP : x ∈ P) : C ⊆ P :=
-  fun _ hy => mem_of_walk hPQ hsub (hC ⟨x, hx⟩ ⟨_, hy⟩).some hxP
-
-/-- A connected subset of a path containing both endpoints contains the entire path. -/
-private theorem path_subset_of_connected
-    {V : Type*} {G : SimpleGraph V} {p : List V} {a₁ a₂ : V}
-    (hp : IsPathFrom G p a₁ a₂) {C : Set V} (hCsub : C ⊆ {v : V | v ∈ p})
-    (hC : ConnectedSet G C) (h₁ : a₁ ∈ C) (h₂ : a₂ ∈ C) :
-    {v : V | v ∈ p} ⊆ C := by
-  classical
-  have hlen : 0 < p.length := path_length_pos hp.isPathList
-  have hzero : p[0]'hlen = a₁ := getElem_zero_of_head? hp.head?_eq hlen
-  have hlast : p[p.length - 1]'(by omega) = a₂ :=
-    getElem_last_of_getLast? hp.getLast?_eq hlen
-  intro x hx
-  by_contra hxC
-  obtain ⟨i, hi, hxi⟩ := List.mem_iff_getElem.mp hx
-  subst hxi
-  have hi0 : 0 < i := by
-    rcases Nat.eq_zero_or_pos i with rfl | h
-    · exact absurd (hzero ▸ h₁) hxC
-    · exact h
-  have hilast : i < p.length - 1 := by
-    rcases Nat.lt_or_ge i (p.length - 1) with h | h
-    · exact h
-    · have : i = p.length - 1 := by omega
-      subst this
-      exact absurd (hlast ▸ h₂) hxC
-  set P : Set V := {v : V | ∃ j, ∃ _ : j < p.length, j < i ∧ v = p[j]} with hP
-  set Q : Set V := {v : V | ∃ j, ∃ _ : j < p.length, i < j ∧ v = p[j]} with hQ
-  have hPQ : G.IsAntiCompleteBetween P Q := by
-    rintro a ⟨j, hj, hji, rfl⟩ b ⟨k, hk, hik, rfl⟩
-    exact path_not_adj_of_gap hp.isPathList hj hk (by omega) (by omega)
-  have hsub : C ⊆ P ∪ Q := by
-    intro c hc
-    obtain ⟨j, hj, hcj⟩ := List.mem_iff_getElem.mp (hCsub hc)
-    have hji : j ≠ i := fun he => hxC (he ▸ hcj ▸ hc)
-    rcases Nat.lt_or_ge j i with h | h
-    · exact Or.inl ⟨j, hj, h, hcj.symm⟩
-    · exact Or.inr ⟨j, hj, by omega, hcj.symm⟩
-  have ha₁P : a₁ ∈ P := ⟨0, hlen, hi0, hzero.symm⟩
-  have hCP : C ⊆ P := connectedSet_subset_of_anticomplete' hPQ hC hsub h₁ ha₁P
-  obtain ⟨k, hk, hki, hak⟩ := hCP h₂
-  have : k = p.length - 1 := by
-    have hnd := hp.isPathList.nodup
-    have heq : p[k]'hk = p[p.length - 1]'(by omega) := by rw [← hak, hlast]
-    exact hnd.getElem_inj_iff.mp heq
-  omega
-
-/-- Every component of `X` meets `A` if every vertex of `X` lies in a connected subset of `X`
-meeting `A`. -/
-private theorem meet_of_link
-    {V : Type*} {G : SimpleGraph V} {X A : Set V}
-    (hAX : A ⊆ X) (hAne : A.Nonempty)
-    (hlink : ∀ v ∈ X, ∃ S : Set V, S ⊆ X ∧ ConnectedSet G S ∧ v ∈ S ∧ (S ∩ A).Nonempty)
-    {Cc : Set V} (hC : IsComponent G X Cc) : (Cc ∩ A).Nonempty := by
-  obtain ⟨a₀, ha₀⟩ := hAne
-  have hCne : Cc.Nonempty := by
-    by_contra hne
-    rw [Set.not_nonempty_iff_eq_empty] at hne
-    subst hne
-    have hsing := hC.2.2 ({a₀} : Set V) (Set.empty_subset _)
-      (Set.singleton_subset_iff.mpr (hAX ha₀))
-      (connectedSet_singleton G a₀)
-    exact Set.notMem_empty a₀ (hsing.subset (Set.mem_singleton a₀))
-  obtain ⟨v, hv⟩ := hCne
-  obtain ⟨S, hSX, hScon, hvS, hSA⟩ := hlink v (hC.1 hv)
-  have hun : ConnectedSet G (Cc ∪ S) :=
-    connectedSet_union hC.2.1 hScon (Or.inl ⟨v, hv, hvS⟩)
-  have heq : Cc ∪ S = Cc :=
-    hC.2.2 (Cc ∪ S) Set.subset_union_left (Set.union_subset hC.1 hSX) hun
-  obtain ⟨x, hxS, hxA⟩ := hSA
-  have hxC : x ∈ Cc := by rw [← heq]; exact Or.inr hxS
-  exact ⟨x, hxC, hxA⟩
 
 /-- Edges between `X₁ = univ \ X₂` and the component `X₂` of `A₀ ∪ B₀ ∪ M` go only between `A` and
 `A₀ ∩ X₂` or between `B` and `B₀ ∩ X₂`. -/
@@ -420,15 +327,15 @@ theorem admitsProper2Join_of_no_complete_vertex
         (⟨hbB₀, hbX₂⟩ : b₀ ∈ B₂) hAeq hBeq hp hpX
   have hcomp₁ : ∀ Cc : Set V, IsComponent H X₁ Cc →
       (Cc ∩ A).Nonempty ∧ (Cc ∩ B).Nonempty := fun Cc hCc =>
-    ⟨meet_of_link hA_X₁ hAne (fun v hv => by
+    ⟨inter_nonempty_of_isComponent_of_link hA_X₁ hAne (fun v hv => by
         obtain ⟨S, hSX, hSc, hvS, hSA, _⟩ := hlink₁ v hv; exact ⟨S, hSX, hSc, hvS, hSA⟩) hCc,
-     meet_of_link hB_X₁ hBne (fun v hv => by
+     inter_nonempty_of_isComponent_of_link hB_X₁ hBne (fun v hv => by
         obtain ⟨S, hSX, hSc, hvS, _, hSB⟩ := hlink₁ v hv; exact ⟨S, hSX, hSc, hvS, hSB⟩) hCc⟩
   have hcomp₂ : ∀ Cc : Set V, IsComponent H X₂ Cc →
       (Cc ∩ A₂).Nonempty ∧ (Cc ∩ B₂).Nonempty := fun Cc hCc =>
-    ⟨meet_of_link Set.inter_subset_right hA2ne
+    ⟨inter_nonempty_of_isComponent_of_link Set.inter_subset_right hA2ne
         (fun v hv => ⟨X₂, Set.Subset.rfl, hX₂.2.1, hv, ⟨a₀, haX₂, haA₀, haX₂⟩⟩) hCc,
-     meet_of_link Set.inter_subset_right hB2ne
+     inter_nonempty_of_isComponent_of_link Set.inter_subset_right hB2ne
         (fun v hv => ⟨X₂, Set.Subset.rfl, hX₂.2.1, hv, ⟨b₀, hbX₂, hbB₀, hbX₂⟩⟩) hCc⟩
   exact ⟨X₁, X₂, by ext v; simp [X₁], Set.disjoint_left.mpr (fun _ hv h => hv.2 h),
     A, B, A₂, B₂, hA_X₁, hB_X₁, Set.inter_subset_right, Set.inter_subset_right,

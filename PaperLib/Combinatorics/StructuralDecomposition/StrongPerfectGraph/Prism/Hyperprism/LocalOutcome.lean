@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -46,13 +47,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V} {A B C : Fin 3 → Set V}
-
-private theorem dl {X Y : Set V} (h : Disjoint X Y) {x : V} (hx : x ∈ X) : x ∉ Y :=
-  Set.disjoint_left.mp h hx
-
-/-- Three pairwise distinct indices exhaust `Fin 3`. -/
-private theorem fin3_triple : ∀ i j k l : Fin 3, i ≠ j → i ≠ k → j ≠ k →
-    (l = i ∨ l = j ∨ l = k) := by decide
 
 /-- Every index has two distinct companions. -/
 private theorem fin3_other : ∀ i : Fin 3, ∃ j k : Fin 3, i ≠ j ∧ i ≠ k ∧ j ≠ k := by decide
@@ -209,7 +203,7 @@ private theorem sideSet_cover_split [Finite V]
   ext v
   simp only [Set.mem_union, Set.mem_univ, iff_true]
   obtain ⟨l, hl⟩ := exists_mem_sideSet hloc v
-  rcases fin3_triple i j k l hij hik hjk with rfl | rfl | rfl
+  rcases fin3_eq_of_pairwise_ne i j k l hij hik hjk with rfl | rfl | rfl
   exacts [Or.inl hl, Or.inr (Or.inl hl), Or.inr (Or.inr hl)]
 
 /-- Edges between one side set and the union of the other two are exactly the `A`-edges and

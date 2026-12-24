@@ -10,10 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import Mathlib.Tactic.TypeStar
 
@@ -41,33 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-/-- The interior of a path is a connected set of vertices. -/
-private theorem connectedSet_interior {G : SimpleGraph V} {p : List V}
-    (hp : IsPathList G p) : ConnectedSet G {x : V | x ∈ interior p} := by
-  by_cases h3 : 3 ≤ p.length
-  · exact
-        connectedSet_setOf_mem_of_isPathList
-      (isPathFrom_interior hp h3).1
-  · have hnil : interior p = [] := by
-      have hl := length_interior p
-      exact List.eq_nil_of_length_eq_zero (by omega)
-    intro a b
-    rw [hnil] at a
-    exact absurd a.property (by simp)
-
-/-- A connected subset of `A` meeting a component `C` of `A` is contained in `C`. -/
-private theorem subset_component {G : SimpleGraph V} {A S C : Set V}
-    (hS : ConnectedSet G S) (hSA : S ⊆ A) (hC : IsComponent G A C)
-    {x : V} (hxS : x ∈ S) (hxC : x ∈ C) : S ⊆ C := by
-  have hcon : ConnectedSet G (C ∪ S) :=
-    connectedSet_union hC.2.1 hS
-      (Or.inl ⟨x, hxC, hxS⟩)
-  have heq : C ∪ S = C :=
-    hC.2.2 (C ∪ S) Set.subset_union_left (Set.union_subset hC.1 hSA) hcon
-  intro y hy
-  have : y ∈ C ∪ S := Or.inr hy
-  rwa [heq] at this
-
 /-- The path half of the statement, for an arbitrary graph; the antipath half is this
 statement in `Ḡ` with the two sides interchanged. -/
 private theorem clause_one [Finite V] {G : SimpleGraph V} {A B : Set V} (hA : A.Nonempty)

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexPosition
@@ -38,87 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-! ### Encoding infrastructure -/
-
-section Helpers
-
-variable {V : Type*}
-
-/-- A list of length two is a two-element literal. -/
-private theorem length_eq_two' {α : Type*} {l : List α} (h : l.length = 2) :
-    ∃ a b, l = [a, b] := by
-  match l, h with
-  | [a, b], _ => exact ⟨a, b, rfl⟩
-
-/-- A path of length `1` has exactly its two ends as vertices. -/
-private theorem mem_of_pathLength_one' {G : SimpleGraph V} {P : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (h1 : pathLength P = 1) : ∀ x ∈ P, x = a ∨ x = b := by
-  have hlen : P.length = 2 := by
-    have := length_eq_pathLength_add_one hP.isPathList; omega
-  obtain ⟨c, d, rfl⟩ := length_eq_two' hlen
-  have hc : c = a := by simpa using hP.head?_eq
-  have hd : d = b := by simpa using hP.getLast?_eq
-  intro x hx
-  rcases List.mem_cons.mp hx with h | h
-  · exact Or.inl (h.trans hc)
-  · exact Or.inr ((by simpa using h : x = d).trans hd)
-
-/-- Concatenating two disjoint paths whose only cross-edge joins the end of the first to the start
-of the second produces a path. -/
-private theorem glue_path' {G : SimpleGraph V} {R S : List V} {u₀ u₁ w₀ w₁ : V}
-    (hR : IsPathFrom G R u₀ u₁) (hS : IsPathFrom G S w₀ w₁)
-    (hdisj : ∀ x ∈ R, x ∉ S)
-    (hcross : ∀ x ∈ R, ∀ y ∈ S, (G.Adj x y ↔ (x = u₁ ∧ y = w₀))) :
-    IsPathFrom G (R ++ S) u₀ w₁ := by
-  obtain ⟨hRl, hRh, hRt⟩ := hR
-  obtain ⟨hSl, hSh, hSt⟩ := hS
-  have hm : 0 < R.length := path_length_pos hRl
-  have hn : 0 < S.length := path_length_pos hSl
-  have hRne : R ≠ [] := hRl.ne_nil
-  have hSne : S ≠ [] := hSl.ne_nil
-  have hRm : R[R.length - 1]'(by omega) = u₁ := getElem_last_of_getLast? hRt hm
-  have hS0 : S[0]'hn = w₀ := getElem_zero_of_head? hSh hn
-  have hRnd : R.Nodup := hRl.nodup
-  have hSnd : S.Nodup := hSl.nodup
-  have cross : ∀ (i j : ℕ) (hiR : i < R.length) (hjR : R.length ≤ j)
-      (hi : i < (R ++ S).length) (hj : j < (R ++ S).length),
-      (G.Adj ((R ++ S)[i]'hi) ((R ++ S)[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hiR hjR hi hj
-    have hiL : i < R.length + S.length := by simpa using hi
-    have hjL : j < R.length + S.length := by simpa using hj
-    have hjS : j - R.length < S.length := by omega
-    rw [List.getElem_append_left hiR, List.getElem_append_right hjR,
-      hcross (R[i]'hiR) (List.getElem_mem hiR) (S[j - R.length]'hjS) (List.getElem_mem hjS)]
-    have e1 : (R[i]'hiR = u₁) ↔ i = R.length - 1 := by
-      rw [← hRm]; exact hRnd.getElem_inj_iff
-    have e2 : (S[j - R.length]'hjS = w₀) ↔ j - R.length = 0 := by
-      rw [← hS0]; exact hSnd.getElem_inj_iff
-    rw [e1, e2]
-    omega
-  refine ⟨⟨by simp [hRne], ?_, ?_⟩, ?_, ?_⟩
-  · rw [List.nodup_append]
-    exact ⟨hRnd, hSnd, fun a ha b hb => by rintro rfl; exact hdisj a ha hb⟩
-  · intro i j hi hj
-    have hiL : i < R.length + S.length := by simpa using hi
-    have hjL : j < R.length + S.length := by simpa using hj
-    rcases lt_or_ge i R.length with hiR | hiR
-    · rcases lt_or_ge j R.length with hjR | hjR
-      · rw [List.getElem_append_left hiR, List.getElem_append_left hjR,
-          hRl.adj_iff hiR hjR]
-      · exact cross i j hiR hjR hi hj
-    · rcases lt_or_ge j R.length with hjR | hjR
-      · rw [SimpleGraph.adj_comm, cross j i hjR hiR hj hi]
-        constructor <;> (intro h; omega)
-      · have hiS : i - R.length < S.length := by omega
-        have hjS : j - R.length < S.length := by omega
-        rw [List.getElem_append_right hiR, List.getElem_append_right hjR,
-          hSl.adj_iff hiS hjS]
-        omega
-  · rw [List.head?_append, hRh]; rfl
-  · rw [List.getLast?_append_of_ne_nil _ hSne]; exact hSt
-
-end Helpers
 
 /-! ### The contradiction step -/
 
@@ -229,7 +149,7 @@ private theorem long_contra [Finite V] {G : SimpleGraph V} {X : Set V} (hG : IsB
   have ha₂b₂ : a₂ ≠ b₂ := isPathFrom_ends_ne he₂ (by omega)
   have hrev : IsPathFrom G P₁.reverse b₁ a₁ := isPathFrom_reverse he₁
   have hQ : IsPathFrom G (P₁.reverse ++ P₂) b₁ b₂ :=
-    glue_path' hrev he₂ (fun x hx => hd12 x (List.mem_reverse.mp hx))
+    glue_path hrev he₂ (fun x hx => hd12 x (List.mem_reverse.mp hx))
       (fun x hx y hy => hc12 x (List.mem_reverse.mp hx) y hy)
   have hmemQ : ∀ w, w ∈ P₁.reverse ++ P₂ ↔ (w ∈ P₁ ∨ w ∈ P₂) := by
     intro w; simp [List.mem_append]
@@ -297,7 +217,7 @@ private theorem core [Finite V] {G : SimpleGraph V} {X : Set V} (hG : IsBerge G)
   have hb₃P₃ : b₃ ∈ P₃ := (isPathFrom_ends_mem he₃).2
   have hb₃c : VertexComplete G b₃ X := (hu₃ b₃ hb₃P₃).mpr rfl
   have hQ : IsPathFrom G (P₁.reverse ++ P₂) b₁ b₂ :=
-    glue_path' (isPathFrom_reverse he₁) he₂ (fun x hx => hd12 x (List.mem_reverse.mp hx))
+    glue_path (isPathFrom_reverse he₁) he₂ (fun x hx => hd12 x (List.mem_reverse.mp hx))
       (fun x hx y hy => hc12 x (List.mem_reverse.mp hx) y hy)
   have hmemQ : ∀ w, w ∈ P₁.reverse ++ P₂ ↔ (w ∈ P₁ ∨ w ∈ P₂) := by
     intro w; simp [List.mem_append]
@@ -332,10 +252,10 @@ private theorem core [Finite V] {G : SimpleGraph V} {X : Set V} (hG : IsBerge G)
     obtain ⟨w, hwi, hwadj⟩ := h22 v hv
     obtain ⟨hwQ, hwb₁, hwb₂⟩ := (mem_interior_iff_of_pathFrom hQ).mp hwi
     rcases (hmemQ w).mp hwQ with h | h
-    · rcases mem_of_pathLength_one' he₁ h3.1 w h with rfl | rfl
+    · rcases mem_of_pathLength_one he₁ h3.1 w h with rfl | rfl
       · exact Or.inl hwadj
       · exact absurd rfl hwb₁
-    · rcases mem_of_pathLength_one' he₂ h3.2 w h with rfl | rfl
+    · rcases mem_of_pathLength_one he₂ h3.2 w h with rfl | rfl
       · exact Or.inr hwadj
       · exact absurd rfl hwb₂
   exfalso

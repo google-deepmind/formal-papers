@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -42,14 +43,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Dropping `k` vertices from a path yields a path starting at the `k`-th vertex. -/
-private theorem drop_pathFrom {G : SimpleGraph V} {p : List V} {u w : V}
-    (hp : IsPathFrom G p u w) {k : ℕ} (hk : k < p.length) :
-    IsPathFrom G (p.drop k) (p[k]'hk) w :=
-  ⟨isPathList_drop hp.isPathList hk,
-   by rw [List.head?_drop, List.getElem?_eq_getElem hk],
-   by rw [List.getLast?_drop, ite_eq_right (by omega)]; exact hp.getLast?_eq⟩
 
 /-- An index in `[d, d + n)` lies in `(l.drop d).take n`. -/
 private theorem getElem_mem_drop_take {alpha : Type*} (l : List alpha)
@@ -136,7 +129,7 @@ private theorem isPathFrom_suffix_append_rung_reverse
     (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
     {i : ℕ} (hi : i < R₀.length) (ha₀T : a₀ ∉ R₀.drop i) :
     IsPathFrom G (R₀.drop i ++ R₁.reverse) (R₀[i]'hi) a₁ := by
-  have hT : IsPathFrom G (R₀.drop i) (R₀[i]'hi) b₀ := drop_pathFrom hban.isPathFrom hi
+  have hT : IsPathFrom G (R₀.drop i) (R₀[i]'hi) b₀ := isPathFrom_drop hban.isPathFrom hi
   have hR₁rev : IsPathFrom G R₁.reverse b₁ a₁ := isPathFrom_reverse hstep.rung₁.isPathFrom
   obtain ⟨_, _, _, _, _, _, _, hcross₁₀, _⟩ := formPrism_of_banister_and_step hban hstep
   have hTRdisj : ∀ x ∈ R₀.drop i, x ∉ R₁.reverse := by
@@ -303,7 +296,7 @@ private theorem exists_interior_edge_of_left_window
   set T : List V := R₀.drop i
   set p : List V := T ++ R₁.reverse
   set s : ℕ := T.length
-  have hT : IsPathFrom G T t b₀ := drop_pathFrom hban.isPathFrom hi
+  have hT : IsPathFrom G T t b₀ := isPathFrom_drop hban.isPathFrom hi
   have hslt : s < p.length := by omega
   have hsm3lt : s - 3 < p.length := by omega
   have hsm2lt : s - 2 < p.length := by omega
@@ -481,7 +474,7 @@ theorem exists_interior_edge_of_diagonal_antipath [Finite V]
   have hs2 : s ≤ p.length - 2 := by
     simp only [s, p, List.length_append, List.length_reverse]; omega
   have hpSm1 : p[s - 1]'(by omega) = b₀ := by
-    have hT : IsPathFrom G T t b₀ := drop_pathFrom hban.isPathFrom hi
+    have hT : IsPathFrom G T t b₀ := isPathFrom_drop hban.isPathFrom hi
     dsimp [p, s]
     rw [List.getElem_append_left (by omega)]
     exact getElem_last_of_getLast? hT.getLast?_eq (by omega)

@@ -9,13 +9,13 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TwoSidedStrip.OnlyEndNeighbours
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.OddEdgeCount.PenultimateIndex
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -39,12 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- Equal list indices give equal elements. -/
-private theorem gidx {W : Type*} (l : List W) {i j : ℕ}
-    (hij : i = j) (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
-  subst j
-  rfl
 
 /-- A path whose interior starts with `x` decomposes as `a :: (x :: t ++ [b])`. -/
 private theorem path_shape_of_first_interior
@@ -246,7 +240,7 @@ private theorem strip_A_facts {G : SimpleGraph V} {p : List V} {p₁ pn1 pₙ : 
   have hprevAdj : G.Adj (p[p.length - 3]'(by omega)) pn1 := by
     have hadj := path_adj_succ hp (i := p.length - 3) (by omega)
     have hsecond : p[p.length - 3 + 1]'(by omega) = p[p.length - 2]'(by omega) :=
-      gidx p (by omega) _ _
+      getElem_eq_of_index_eq p (by omega) _ _
     rw [hsecond, hpn1idx] at hadj
     exact hadj
   have hpn1notCompA : ¬ VertexComplete Gᶜ pn1 A := fun hc =>
@@ -352,7 +346,7 @@ theorem not_adj_penultimate_first_interior [Finite V] (G : SimpleGraph V) (hG : 
   have hpn1pₙ : G.Adj pn1 pₙ := by
     have hadj := path_adj_succ hp (i := p.length - 2) (by omega)
     have hsecond : p[p.length - 2 + 1]'(by omega) = p[p.length - 1]'(by omega) :=
-      gidx p (by omega) _ _
+      getElem_eq_of_index_eq p (by omega) _ _
     rw [hpn1idx, hsecond, hpₙidx] at hadj
     exact hadj
   obtain ⟨t, hqshape⟩ := path_shape_of_first_interior hq hx₁

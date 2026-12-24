@@ -10,10 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -92,50 +90,6 @@ theorem active_of_rung_end_ne
     refine hcomplete _ ⟨⟨E a w, hEedge a w haw, hinc, rfl⟩, ?_⟩
     simpa using hne
   exact ⟨s, ⟨strip_subset_vertices haw hsS, p, hpF, hadj.symm⟩, hsS⟩
-
-/-- The two ends of a branch of `H` are different.  (A branch has at least two vertices, and a
-track has no repeated vertex.) -/
-theorem branch_ends_ne [Finite U]
-    (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (S : U → U → Set V) (N : U → Set V)
-    (H : SimpleGraph W) (Rchoice : U → U → List V)
-    (hForms : FormsLineGraph G J S N Rchoice H)
-    (b1 b2 : W) (q : List W) (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
-    b1 ≠ b2 := by
-  obtain ⟨iota0, T, hiota0, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ :=
-      hForms.2.isBipartiteSubdivision.1
-  have hdeg : ∀ a : U, 3 ≤ (J.neighborSet a).ncard := fun a =>
-    three_le_degree_of_three_connected J hJ a
-  have hnbr : ∀ w : W, ∃ z : W, H.Adj w z := by
-    intro w
-    rcases hcover w with ⟨a, rfl⟩ | ⟨a, b, hab, hw⟩
-    · obtain ⟨z, hz⟩ : (J.neighborSet a).Nonempty := by
-        rw [← Set.ncard_pos (Set.toFinite _)]
-        have := hdeg a
-        omega
-      have hlen2 : 2 ≤ (T a z).length := by
-        have := hlen a z hz
-        simp only [pathLength] at this
-        omega
-      refine ⟨(T a z)[1]'(by omega), ?_⟩
-      have hadj := (htrack a z hz).1.2.2 0 (by omega)
-      rw [track_head (htrack a z hz) (by omega)] at hadj
-      exact hadj
-    · rw [mem_interior_iff_exists_getElem_succ] at hw
-      obtain ⟨j, hj, rfl⟩ := hw
-      exact ⟨(T a b)[j + 2]'(by omega), (htrack a b hab).1.2.2 (j + 1) (by omega)⟩
-  have hq2 :=
-    two_le_length_of_isBranch_of_forall_exists_adj hnbr hq
-  intro heq
-  have hhead : q[0]'(by omega) = b1 :=
-    track_head hqfrom (by omega)
-  have hlast : q[q.length - 1]'(by omega) = b2 := by
-    have h := hqfrom.getLast?_eq
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
-    exact Option.some_injective _ h
-  have he : q[0]'(by omega) = q[q.length - 1]'(by omega) := by rw [hhead, hlast, heq]
-  have hi := hq.1.2.1.getElem_inj_iff.mp he
-  omega
 
 /-- A vertex of the clique at the branch-vertex `iota aa` is the first end of a rung at `aa`: it
 lies in `N aa` and in the strip `S aa w` for some neighbour `w` of `aa`. -/
@@ -222,7 +176,7 @@ theorem branch_ends_dictionary [Finite U] [Finite W]
     (show r2 ∈ Nc b2 ∩ {x : V | x ∈ Rline} by rw [hr2]; simp).1
   obtain ⟨a1, ha1⟩ : b1 ∈ Set.range iota := by rw [hrange]; exact hb1
   obtain ⟨a2, ha2⟩ : b2 ∈ Set.range iota := by rw [hrange]; exact hb2
-  have hbne : b1 ≠ b2 := branch_ends_ne G J hJ S N H Rchoice hForms b1 b2 q hq hqfrom
+  have hbne : b1 ≠ b2 := branch_ends_ne hJ hForms.2.isBipartiteSubdivision.1 hq hqfrom
   have ha12 : a1 ≠ a2 := by
     intro h; exact hbne (by rw [← ha1, ← ha2, h])
   -- decode `r₁` as the end of a rung at `a₁`

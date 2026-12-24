@@ -80,7 +80,7 @@ private theorem head_branch_edge :
   · -- `r₁` is the vertex of `L(H)` given by the first edge of the branch
     have hr₁K : r₁ ∈ K := StarStarContext.star_subset hc.ctx c₁
         (CommonNeighbourCase.r₁_mem_star₁ hc)
-    obtain ⟨e, he, hre⟩ := exists_edge (φ := φ) hr₁K
+    obtain ⟨e, he, hre⟩ := exists_edge φ hr₁K
     have heq : e ∈ trackEdges q := by
       rw [← CommonNeighbourCase.edge_mem_rung_iff hc he, ← hre]; exact
           CommonNeighbourCase.r₁_mem_rung hc

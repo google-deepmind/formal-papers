@@ -240,12 +240,6 @@ end TwoBreakerSetup
 The setting is symmetric under exchanging `A` with `B`, `a₀` with `b₀` and reversing `R₀`. The
 staircase notions are already known to be symmetric; here the 2-breaker and the setting follow. -/
 
-private theorem staircaseVertices_swap (A C B : Set V) (R₀ : List V) :
-    staircaseVertices B C A R₀.reverse = staircaseVertices A C B R₀ := by
-  ext v
-  simp only [staircaseVertices, Set.mem_union, Set.mem_ofPred_eq, List.mem_reverse]
-  tauto
-
 private theorem isTwoBreaker_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} {Q : Set V} (h : IsTwoBreaker G A C B a₀ R₀ b₀ Q) :
     IsTwoBreaker G B C A b₀ R₀.reverse a₀ Q := by
@@ -253,7 +247,7 @@ private theorem isTwoBreaker_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀
   refine ⟨stronglyMaximalStaircase_swap.mp hsm,
     ⟨?_, hanti⟩, ⟨hB, hA⟩, ⟨hb₀, ha₀⟩, r, by rwa [List.mem_reverse], hrQ⟩
   intro q hq
-  rw [staircaseVertices_swap]
+  rw [staircaseVertices_swap_ends]
   exact hout q hq
 
 /-- Exchanging the two ends of the strip and reversing the banister keeps the setting. -/

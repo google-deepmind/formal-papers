@@ -86,7 +86,7 @@ theorem mem_end_star_of_adj_rung (hstar : ∀ d : Fin n, N d = edgeImage φ
     (hy : y ∈ edgeImage φ (trackEdges q)) (hadj : G.Adj x y) :
     (x ∈ N c₁ ∧ y ∈ N c₁) ∨ (x ∈ N c₂ ∧ y ∈ N c₂) := by
   classical
-  obtain ⟨e, he, rfl⟩ := exists_edge (φ := φ) hxK
+  obtain ⟨e, he, rfl⟩ := exists_edge φ hxK
   obtain ⟨f, hf, hfq, rfl⟩ := hy
   have heq : e ∉ trackEdges q := fun hc => hxR ⟨e, he, hc, rfl⟩
   have hL : H.lineGraph.Adj ⟨e, he⟩ ⟨f, hf⟩ := φ.map_rel_iff.mp hadj

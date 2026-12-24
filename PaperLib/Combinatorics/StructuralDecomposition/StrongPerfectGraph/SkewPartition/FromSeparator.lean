@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -40,33 +41,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-! ### Walks cannot leave a closed set -/
-
-/-- If no edge of `H` leaves `E` inside `D`, a walk of `H|D` starting in `E` stays in `E`. -/
-private theorem walk_stays {H : SimpleGraph V} {D E : Set V}
-    (hclosed : ∀ a ∈ E, ∀ b ∈ D, H.Adj a b → b ∈ E)
-    {x y : ↥D} (p : (H.induce D).Walk x y) (hx : (x : V) ∈ E) : (y : V) ∈ E := by
-  revert hx
-  induction p with
-  | nil => exact id
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
-
-/-- If `D ⊆ S ∪ T`, the sets `S` and `T` are complete to each other, and `D` meets both `S` and `T`,
-then `D` is not anticonnected. In the complement there is no edge from `S` to `T`, so a walk of the
-complement inside `D` that starts in `S` never reaches `T`. -/
-theorem not_anticonnectedSet_of_meets {S T D : Set V}
-    (hsub : D ⊆ S ∪ T) (hc : ∀ s ∈ S, ∀ t ∈ T, G.Adj s t)
-    {a b : V} (haD : a ∈ D) (haS : a ∈ S) (hbD : b ∈ D) (hbT : b ∈ T) :
-    ¬ AnticonnectedSet G D := by
-  intro hconn
-  obtain ⟨p⟩ := hconn ⟨a, haD⟩ ⟨b, hbD⟩
-  have hstay : ∀ u ∈ S, ∀ v ∈ D, Gᶜ.Adj u v → v ∈ S := by
-    intro u hu v hv hadj
-    rcases hsub hv with h | h
-    · exact h
-    · exact absurd (hc u hu v h) hadj.2
-  exact G.irrefl (hc b (walk_stays hstay p haS) b hbT)
 
 /-! ### `X`-complete vertices and the separator `X ∪ {X-complete vertices}` -/
 
@@ -156,7 +130,7 @@ private theorem admitsSkewPartition_of_isolated {X : Set V} {u : V}
       rcases ht with ht | ht
       · exact absurd hadj (hiso t ht)
       · exact ht
-    have hau : a = u := walk_stays hstay p rfl
+    have hau : a = u := mem_of_walk_of_closed hstay p rfl
     rw [hau] at haA
     exact haA huB
   -- `B \ {u}` is not anticonnected: `X` is complete to the remaining `X`-complete vertices

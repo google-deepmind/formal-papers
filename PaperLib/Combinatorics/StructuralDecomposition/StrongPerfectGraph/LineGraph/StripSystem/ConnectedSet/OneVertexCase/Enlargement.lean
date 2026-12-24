@@ -122,11 +122,6 @@ private theorem subpath_not_all (G : SimpleGraph V) (J : SimpleGraph U)
   have : m = k := hP.nodup.getElem_inj_iff.mp hmk
   omega
 
-/-- Rewriting the index of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {W : Type*} (q : List W) {a b : ℕ} (h : a = b)
-    (ha : a < q.length) (hb : b < q.length) : q[a]'ha = q[b]'hb := by
-  subst h; rfl
-
 /-- By the minimality of `F`, there is a path `P` with `V(P) = F` and ends `p₁` and `p₂` such that
 `p₁` is complete to `N_v \ N_vu`, no other vertex of `P` has a neighbour in `N_v \ N_vu`, `p₂` is
 adjacent to `x`, and no other vertex of `P` has a neighbour in `S_uv \ N_v`. -/
@@ -173,10 +168,11 @@ private theorem path_structure
   set p1 : V := p[p.length - 2]'(by omega) with hp1def
   have hxp2 : G.Adj x p2 := by
     have h := path_adj_succ hp.isPathList (by omega : 0 + 1 < p.length)
-    rwa [hp0, gidx p (by omega : 0 + 1 = 1)] at h
+    rwa [hp0, getElem_eq_of_index_eq p (by omega : 0 + 1 = 1)] at h
   have hy0p1 : G.Adj p1 y0 := by
     have h := path_adj_succ hp.isPathList (by omega : p.length - 2 + 1 < p.length)
-    rwa [gidx p (by omega : p.length - 2 + 1 = p.length - 1) (by omega) (by omega), hplast] at h
+    rwa [getElem_eq_of_index_eq p (by omega : p.length - 2 + 1 = p.length - 1) (by omega) (by
+        omega), hplast] at h
   have hPlen : 0 < P.length := path_length_pos hPfrom.isPathList
   have hP0 : P[0]'hPlen = p2 := getElem_zero_of_head? hPfrom.head?_eq hPlen
   have hPlast : P[P.length - 1]'(by omega) = p1 :=
@@ -244,7 +240,7 @@ private theorem exists_enlarged_uvRung_covering_F
     · exact h
     · refine absurd ((ht0 x hxR0).mpr ?_) hxNv
       rw [← hjxx, ← hR0last]
-      exact gidx R0 (by omega) hjx (by omega)
+      exact getElem_eq_of_index_eq R0 (by omega) hjx (by omega)
   have hex : ∃ i, ∃ h : i < R0.length, G.Adj (R0[i]'h) p2 := ⟨jx, hjx, by rw [hjxx]; exact hxp2⟩
   obtain ⟨hklt, hkadj⟩ := Nat.find_spec hex
   set k := Nat.find hex
@@ -277,7 +273,7 @@ private theorem exists_enlarged_uvRung_covering_F
       have hkm : k ≤ m := by
         by_contra hc
         exact hkmin m (by omega) ⟨hm, by rw [hmy, ← hzp2]; exact hadj⟩
-      exact ⟨by rw [← hmy]; exact gidx R0 (by omega) hm hklt, hzp2⟩
+      exact ⟨by rw [← hmy]; exact getElem_eq_of_index_eq R0 (by omega) hm hklt, hzp2⟩
     · rintro ⟨rfl, rfl⟩; exact hkadj
   refine ⟨Rpre ++ P, ⟨huv, R0[0]'hR0len, p1, glue_path hRpre hPfrom hdisj hcross, ?_, ?_, ?_⟩,
     fun z hz => List.mem_append.mpr (Or.inr (by rw [hFP] at hz; exact hz))⟩

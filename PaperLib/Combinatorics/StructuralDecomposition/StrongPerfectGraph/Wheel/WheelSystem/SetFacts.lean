@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
@@ -42,19 +42,18 @@ variable {V : Type*}
 
 /-! ## `Xᵢ` -/
 
-private theorem wheelSystemX_succ (x : ℕ → V) (i : ℕ) :
-    wheelSystemX x (i + 1) = wheelSystemX x i ∪ {x (i + 1)} := by
+/-- The set `X_{k+1}` is obtained from `X_k` by adjoining `x (k + 1)`. -/
+theorem wheelSystemX_succ {V : Type*} (x : ℕ → V) (k : ℕ) :
+    wheelSystemX x (k + 1) = wheelSystemX x k ∪ {x (k + 1)} := by
   ext v
-  simp only [wheelSystemX, Set.mem_ofPred_eq, Set.mem_union, Set.mem_singleton_iff]
   constructor
-  · rintro ⟨k, hk, rfl⟩
-    rcases Nat.lt_or_ge k (i + 1) with h | h
-    · exact Or.inl ⟨k, by omega, rfl⟩
-    · have : k = i + 1 := by omega
-      exact Or.inr (by rw [this])
-  · rintro (⟨k, hk, rfl⟩ | rfl)
-    · exact ⟨k, by omega, rfl⟩
-    · exact ⟨i + 1, le_rfl, rfl⟩
+  · rintro ⟨j, hj, rfl⟩
+    rcases lt_or_eq_of_le hj with hjlt | rfl
+    · exact Or.inl ⟨j, by omega, rfl⟩
+    · exact Or.inr rfl
+  · rintro (⟨j, hj, rfl⟩ | rfl)
+    · exact ⟨j, by omega, rfl⟩
+    · exact ⟨k + 1, le_rfl, rfl⟩
 
 /-- **Every `Xᵢ` is anticonnected.**  Induction on `i`: `X₀ = {x₀}` is a singleton, and
 `xᵢ₊₁` is not `Xᵢ`-complete, so it has a `Ḡ`-neighbour in `Xᵢ`. -/

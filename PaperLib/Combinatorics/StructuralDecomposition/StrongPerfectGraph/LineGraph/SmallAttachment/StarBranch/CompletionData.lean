@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchBetweenStars
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedPathEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -593,7 +594,8 @@ private theorem rung_ends_match_branch {V : Type*} {G : SimpleGraph V} {m n : �
       N c ∩ {x : V | x ∈ R'} = {r} ∧ N b ∩ {x : V | x ∈ R'} = {t} ∧
       r ∈ N c ∧ R'[0]'hR'pos = r ∧ R'[R'.length - 1]'(by omega) = t ∧ r ≠ t := by
   classical
-  obtain ⟨R', r', s', hR'path, hR'set, hNc', hNb'⟩ := rung_intersections h hQfrom hQ2
+  obtain ⟨R', r', s', hR'path, hR'set, hNc', hNb'⟩ :=
+    exists_rung_meeting_stars_once (StarBranchContext.star_eq h) hQfrom hQ2
   have hR'q : {x : V | x ∈ R'} = edgeImage φ (trackEdges q) := by rw [hR'set, hQeq]
   have hsame : ∀ x : V, x ∈ R ↔ x ∈ R' := fun x =>
     ⟨fun hx => (Set.ext_iff.mp (hRset.trans hR'q.symm) x).mp hx,

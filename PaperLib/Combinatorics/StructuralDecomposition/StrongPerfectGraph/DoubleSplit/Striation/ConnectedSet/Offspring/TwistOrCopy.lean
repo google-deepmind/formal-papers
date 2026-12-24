@@ -117,7 +117,7 @@ private theorem thd_nonempty {Tx : Set V × Set V × Set V} (h : IsStrip G Tx) :
   obtain ⟨A, C, B⟩ := Tx; obtain ⟨-, -, -, -, hB, -⟩ := h; exact hB
 
 /-- The vertex set of a strip is nonempty. -/
-private theorem stripVertices_nonempty {Tx : Set V × Set V × Set V} (h : IsStrip G Tx) :
+theorem stripVertices_nonempty {Tx : Set V × Set V × Set V} (h : IsStrip G Tx) :
     (stripVertices Tx).Nonempty := by
   obtain ⟨A, C, B⟩ := Tx
   obtain ⟨-, -, -, ⟨a, ha⟩, -⟩ := h

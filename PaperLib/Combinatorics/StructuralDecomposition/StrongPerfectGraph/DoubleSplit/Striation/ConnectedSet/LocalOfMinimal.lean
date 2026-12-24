@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.MinimalCounterexample
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.StripNeighbourKnot
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -81,46 +83,6 @@ private lemma false_of_knot_both_ends_copy_local {Gx : SimpleGraph V} {m n : ℕ
   · exact hznot ⟨hVQ₁ z hz, r₁, hRF r₁ hr₁R, ((hcopy₁ z (Or.inl (Or.inr hz))).mpr hza.symm).symm⟩
   · exact hznot ⟨hVQ₁ z hz, r₂, hRF r₂ hr₂R, ((hcopy₂ z (Or.inl (Or.inr hz))).mpr hzb.symm).symm⟩
 
-/-- Outcome 4 of the knot attachment theorem contradicts that no vertex of `F` sees both `P₁` and
-`P₂`. -/
-private lemma false_of_knot_copy_antipath_end_local {Gx : SimpleGraph V} {P₁ P₂ Q₁ Q₂ Q' : List V}
-    {a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ x y f : V} {F : Set V}
-    (hp₁ : IsPathFrom Gx P₁ a₁ b₁) (hp₂ : IsPathFrom Gx P₂ a₂ b₂)
-    (hq₁ : IsPathFrom Gxᶜ Q₁ x₁ y₁) (hq₂ : IsPathFrom Gxᶜ Q₂ x₂ y₂)
-    (l1 : 1 ≤ pathLength P₁) (l2 : 1 ≤ pathLength P₂)
-    (l3 : 1 ≤ pathLength Q₁) (l4 : 1 ≤ pathLength Q₂)
-    (N11 : ∀ u ∈ Q₁, ∀ w ∈ ({a₁, b₁} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₁ ∧ u = y₁) ∨ (w = b₁ ∧ u = x₁))))
-    (N12 : ∀ u ∈ Q₂, ∀ w ∈ ({a₁, b₁} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₁ ∧ u = y₂) ∨ (w = b₁ ∧ u = x₂))))
-    (N21 : ∀ u ∈ Q₁, ∀ w ∈ ({a₂, b₂} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₂ ∧ u = y₁) ∨ (w = b₂ ∧ u = x₁))))
-    (N22 : ∀ u ∈ Q₂, ∀ w ∈ ({a₂, b₂} : Set V),
-      (¬ Gx.Adj u w ↔ ((w = a₂ ∧ u = x₂) ∨ (w = b₂ ∧ u = y₂))))
-    (key : ∀ f ∈ F, ∀ v ∈ P₁, ∀ z ∈ P₂, Gx.Adj f v → Gx.Adj f z → False) (hfF : f ∈ F)
-    (hcase : (x, y, Q') = (x₁, y₁, Q₂) ∨ (x, y, Q') = (y₁, x₁, Q₂) ∨
-      (x, y, Q') = (x₂, y₂, Q₁) ∨ (x, y, Q') = (y₂, x₂, Q₁))
-    (hcopy : ∀ z ∈ ({v : V | v ∈ P₁} ∪ {v : V | v ∈ P₂} ∪ {v : V | v ∈ Q'} : Set V),
-      (Gx.Adj f z ↔ Gx.Adj x z)) : False := by
-  obtain ⟨ha₁P, hb₁P⟩ := isPathFrom_ends_mem hp₁; obtain ⟨ha₂P, hb₂P⟩ := isPathFrom_ends_mem hp₂
-  obtain ⟨hx₁Q, hy₁Q⟩ := isPathFrom_ends_mem hq₁; obtain ⟨hx₂Q, hy₂Q⟩ := isPathFrom_ends_mem hq₂
-  have hab₁ := isPathFrom_ends_ne hp₁ l1; have hab₂ := isPathFrom_ends_ne hp₂ l2
-  have hxy₁ := isPathFrom_ends_ne hq₁ l3; have hxy₂ := isPathFrom_ends_ne hq₂ l4
-  have step : ∀ v ∈ P₁, ∀ z ∈ P₂, Gx.Adj x v → Gx.Adj x z → False := fun v hv z hz hxv hxz =>
-    key f hfF v hv z hz ((hcopy v (Or.inl (Or.inl hv))).mpr hxv)
-      ((hcopy z (Or.inl (Or.inr hz))).mpr hxz)
-  rcases hcase with h | h | h | h <;> simp only [Prod.mk.injEq] at h
-  · exact step a₁ ha₁P a₂ ha₂P (h.1 ▸ adj_end_of_knotNonadj hab₁ hxy₁ hx₁Q N11)
-      (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₁ hx₁Q N21)
-  · exact step b₁ hb₁P b₂ hb₂P
-      (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N11))
-      (h.1 ▸ adj_end_of_knotNonadj hab₂.symm hxy₁.symm hy₁Q (knotNonadj_swap_ends N21))
-  · exact step a₁ ha₁P b₂ hb₂P (h.1 ▸ adj_end_of_knotNonadj hab₁ hxy₂ hx₂Q N12)
-      (h.1 ▸ adj_end_of_knotNonadj hab₂.symm hxy₂ hx₂Q (knotNonadj_swap_ends N22))
-  · exact step b₁ hb₁P a₂ ha₂P
-      (h.1 ▸ adj_end_of_knotNonadj hab₁.symm hxy₂.symm hy₂Q (knotNonadj_swap_ends N12))
-      (h.1 ▸ adj_end_of_knotNonadj hab₂ hxy₂.symm hy₂Q N22)
-
 /-- Let `F` satisfy `ConnectedLocalSet` and `SmallerSubsetsLocal` under
 `MaximalStriationHypotheses`, with attachments that are not local. Suppose the attachments of `F`
 meet at most one strip and contain no whole antirung. Then the attachments of `F` on strips are
@@ -191,7 +153,7 @@ private theorem attachments_on_strips_complete_to_antistrips [Finite V] {Gx : Si
     exact false_of_knot_both_ends_copy_local hQ₀ mQ₁ hVQ₁ hanti hp₁ hp₂ hq₁ l1 l2 l3 N11 N21
       hcase hR hRF hcopy₁ hcopy₂
   · obtain ⟨x, y, Q', hcase, f, hfF, hcopy, -⟩ := h4
-    exact false_of_knot_copy_antipath_end_local hp₁ hp₂ hq₁ hq₂ l1 l2 l3 l4 N11 N12 N21 N22
+    exact false_of_knot_copy_antipath_end hp₁ hp₂ hq₁ hq₂ l1 l2 l3 l4 N11 N12 N21 N22
       key hfF hcase hcopy
 
 /-! ### The minimal counterexample cannot exist -/

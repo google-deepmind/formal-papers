@@ -10,12 +10,12 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.HatOrLeap
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -160,7 +160,7 @@ theorem false_of_catches_unique_neighbour [Finite V] {G : SimpleGraph V} (hG : I
       hc with href | htwo
   · obtain ⟨a₁, a₂, a₃, b₁, b₂, b₃, heq, hbF, href⟩ := href
     obtain ⟨bu, hbu, bv, hbv, hubu, hvbv, hbb⟩ :=
-      reflection_pair href (by rwa [← heq]) (by rwa [← heq]) huv
+      IsReflectionOfTriangle.exists_adj_pair href (by rwa [← heq]) (by rwa [← heq]) huv
     have he : bu = z := hunique bu (hbF hbu) hubu
     exact hcommon bv (hbF hbv) (by rwa [← he]) hvbv
   · obtain ⟨w, hw, htwo⟩ := htwo

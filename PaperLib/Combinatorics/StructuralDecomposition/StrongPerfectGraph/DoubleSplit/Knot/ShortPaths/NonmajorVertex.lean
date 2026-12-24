@@ -321,26 +321,6 @@ private theorem union_c41 (a₁ b₁ b₂ x₁ y₂ : V) :
 
 /-! ### Enlargement, copy, and branch outcome helpers -/
 
-/-- A path between two cliques on no common branch yields a `K₄`-enlargement in `D`. -/
-private theorem nonlocal_enlargement_gap [Finite V]
-    (D : SimpleGraph V) (hD : IsBerge D)
-    {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V) (phi : H.lineGraph ≃g D.induce K)
-    (happ : IsAppearance D (⊤ : SimpleGraph (Fin 4)) H K)
-    (N : Fin n → Set V)
-    (hN : ∀ c : Fin n, N c =
-      {v : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ H.incidenceSet c ∧ v = (↑(phi ⟨e, he⟩) : V)})
-    (P : List V) (p₁ p₂ : V) (hP : IsPathFrom D P p₁ p₂)
-    (u₁ u₂ : Fin n)
-    (hnobranch : ¬ ∃ q : List (Fin n), IsBranch H q ∧ u₁ ∈ q ∧ u₂ ∈ q)
-    (hc₁ : ∀ x ∈ N u₁, D.Adj p₁ x) (hc₂ : ∀ x ∈ N u₂, D.Adj p₂ x)
-    (hother : ∀ x ∈ P, ∀ y ∈ K, D.Adj x y → (x = p₁ ∧ y ∈ N u₁) ∨ (x = p₂ ∧ y ∈ N u₂)) :
-    ∃ (m : ℕ) (J' : SimpleGraph (Fin m)),
-      IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ Appears D J' :=
-  open scoped Classical in
-  exists_enlargement_of_clique_attachment_path D hD H K phi happ N hN P p₁ p₂ hP u₁ u₂ hnobranch
-    hc₁ hc₂ hother
-
 /-- A vertex `f ∈ F` copying an antipath end `x` on the rest of the knot either resolves the knot
 or misses another vertex on the antipath of `x`. -/
 private theorem resolves_or_nonneighbour_choice
@@ -764,7 +744,8 @@ theorem knotAttachmentOutcome_of_nonmajor_compl [Finite V]
   rcases houtcome with ⟨u₁, u₂, hnb, hcc₁, hcc₂, hoth⟩ |
       ⟨d₁, d₂, q, R, r₁, r₂, hd₁, hd₂, hqbr, hqfrom, hRlist, hRset, hr₁, hr₂, halt⟩
   · refine absurd ?_ hnoenl
-    obtain ⟨m, J', hJ, hApp⟩ := nonlocal_enlargement_gap Gᶜ hG.compl H K phi happ N hdict.1 P
+    obtain ⟨m, J', hJ, hApp⟩ := exists_enlargement_of_clique_attachment_path Gᶜ hG.compl H K phi
+        happ N hdict.1 P
       p₁ p₂ hPfrom u₁ u₂ hnb hcc₁ hcc₂ hoth
     exact ⟨m, J', hJ, Or.inr hApp⟩
   · exact knotAttachmentOutcome_of_branch_case G hG P₁ P₂ Q₁ Q₂ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.TwoBreaker.MaximalSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -61,56 +62,6 @@ private structure UnguardedPath (G : SimpleGraph V) (A C B Q : Set V) (p : List 
   exists_adj_finish : ∃ z ∈ B ∪ C, G.Adj finish z
   avoids : ∀ w ∈ p, w ∉ Q ∧ ¬ VertexComplete G w Q
 
-/-- Equal list indices give equal elements. -/
-private theorem getElem_idx_eq {W : Type*} {l : List W} {i j : ℕ} (hij : i = j)
-    (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
-  subst hij
-  rfl
-
-/-- A path between distinct endpoints has length at least two. -/
-private theorem two_le_length_of_ne_ends {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (huv : u ≠ v) : 2 ≤ p.length := by
-  have hpos : 0 < p.length := path_length_pos hp.isPathList
-  by_contra hcon
-  have hlen : p.length = 1 := by omega
-  have h0 : p[0]'hpos = u := getElem_zero_of_head? hp.head?_eq hpos
-  have hn : p[p.length - 1]'(by omega) = v := getElem_last_of_getLast? hp.getLast?_eq hpos
-  apply huv
-  rw [← h0, ← hn]
-  exact hp.nodup.getElem_inj_iff.mpr (by omega)
-
-/-- A banister and a rung have only the two expected crossing edges. -/
-private theorem banister_rung_edges {G : SimpleGraph V} {A C B : Set V}
-    {u v a b : V} {p R : List V} (hp : IsBanister G A C B u p v)
-    (hR : IsRungOfStrip G A C B a R b) :
-    ∀ x ∈ p, ∀ y ∈ R,
-      (G.Adj x y ↔ (x = u ∧ y = a) ∨ (x = v ∧ y = b)) := by
-  classical
-  intro x hx y hy
-  have hyS := IsRungOfStrip.mem_strip hR y hy
-  constructor
-  · intro hxy
-    by_cases hxu : x = u
-    · subst x
-      refine Or.inl ⟨rfl, ?_⟩
-      rcases hyS with (hyA | hyB) | hyC
-      · exact hR.eq_left y hy hyA
-      · exact absurd hxy (hp.isLeftStar.anticomplete y (Or.inl hyB))
-      · exact absurd hxy (hp.isLeftStar.anticomplete y (Or.inr hyC))
-    by_cases hxv : x = v
-    · subst x
-      refine Or.inr ⟨rfl, ?_⟩
-      rcases hyS with (hyA | hyB) | hyC
-      · exact absurd hxy (hp.isRightStar.anticomplete y (Or.inl hyA))
-      · exact hR.eq_right y hy hyB
-      · exact absurd hxy (hp.isRightStar.anticomplete y (Or.inr hyC))
-    exact absurd hxy
-      (hp.interior_anticomplete ((mem_interior_iff_of_pathFrom hp.isPathFrom).mpr ⟨hx, hxu,
-          hxv⟩) hyS)
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact hp.isLeftStar.complete _ hR.left_mem
-    · exact hp.isRightStar.complete _ hR.right_mem
-
 /-- Closing a banister through an odd rung gives an even hole, so the
 banister itself has odd length. -/
 private theorem banister_odd {G : SimpleGraph V} (hG : IsBerge G) {A C B : Set V}
@@ -127,15 +78,15 @@ private theorem banister_odd {G : SimpleGraph V} (hG : IsBerge G) {A C B : Set V
   have hab : a ≠ b := by
     intro he
     exact Set.disjoint_left.mp hAB hR.left_mem (he ▸ hR.right_mem)
-  have hp2 : 2 ≤ p.length := two_le_length_of_ne_ends hp.isPathFrom huv
-  have hR2 : 2 ≤ R.length := two_le_length_of_ne_ends hR.isPathFrom hab
+  have hp2 : 2 ≤ p.length := two_le_length_of_ends_ne hp.isPathFrom huv
+  have hR2 : 2 ≤ R.length := two_le_length_of_ends_ne hR.isPathFrom hab
   have hdisj : ∀ x ∈ p, x ∉ R := by
     intro x hxp hxR
     exact hp.notMem x hxp (IsRungOfStrip.mem_strip hR x hxR)
   have hcross : ∀ x ∈ p, ∀ y ∈ R.reverse,
       (G.Adj x y ↔ (x = v ∧ y = b) ∨ (x = u ∧ y = a)) := by
     intro x hx y hy
-    rw [banister_rung_edges hp hR x hx y (List.mem_reverse.mp hy)]
+    rw [banister_rung_adj_iff hp hR x hx y (List.mem_reverse.mp hy)]
     tauto
   have hhole : IsHoleList G (p ++ R.reverse) :=
     glue_hole hp.isPathFrom (isPathFrom_reverse hR.isPathFrom)
@@ -201,7 +152,7 @@ private theorem minimal_unguardedPath_avoids_C {G : SimpleGraph V} {A C B : Set 
   obtain ⟨i, hi, hiw⟩ := List.mem_iff_getElem.mp hw
   have hi0 : 0 < i := by
     by_contra hzero
-    have hwstart : w = u := by rw [← hiw, getElem_idx_eq (by omega) hi hpPos, hp0]
+    have hwstart : w = u := by rw [← hiw, getElem_eq_of_index_eq _ (by omega) hi hpPos, hp0]
     exact bComplete_not_mem_strip (TwoBreakerSetup.swap h).strip_stepConnected
       hp.vertexComplete_start (hwstart ▸ Or.inr hwC)
   let j : ℕ := i - 1
@@ -216,13 +167,13 @@ private theorem minimal_unguardedPath_avoids_C {G : SimpleGraph V} {A C B : Set 
       rw [hrone, hp0]
       refine ⟨isPathList_singleton G u, rfl, ?_⟩
       simp only [List.getLast?_singleton, Option.some.injEq]
-      rw [getElem_idx_eq hj0 hj hpPos, hp0]
+      rw [getElem_eq_of_index_eq _ hj0 hj hpPos, hp0]
     · have hs := isPathFrom_slice hp.path.isPathList (by omega : 0 < j) hj
-      rw [getElem_idx_eq rfl (by omega) hpPos, hp0] at hs
+      rw [getElem_eq_of_index_eq _ rfl (by omega) hpPos, hp0] at hs
       simpa [hrdef] using hs
   have hadj' : G.Adj (p[j]'hj) w := by
     have hs := path_adj_succ hp.path.isPathList (i := j) (by omega)
-    rw [getElem_idx_eq (by omega : j + 1 = i) (by omega) hi] at hs
+    rw [getElem_eq_of_index_eq _ (by omega : j + 1 = i) (by omega) hi] at hs
     rwa [hiw] at hs
   have hrsub : ∀ z ∈ r, z ∈ p := fun z hz => by
     obtain ⟨k, hk, -, -, rfl⟩ := (mem_slice_iff p (by omega) hj).mp hz
@@ -247,11 +198,11 @@ private theorem false_of_leap_on_banister_ext [Finite V] {G : SimpleGraph V} {A 
   have hPRlt : R.length < (a₁ :: (R ++ [b₂])).length := by omega
   have hRpos : 0 < R.length := by omega
   have hP1 : (a₁ :: (R ++ [b₂]))[1]'hP1lt = u := by
-    rw [getElem_idx_eq (by omega : 1 = 0 + 1) hP1lt (by omega),
+    rw [getElem_eq_of_index_eq _ (by omega : 1 = 0 + 1) hP1lt (by omega),
       List.getElem_cons_succ, List.getElem_append_left hRpos,
       getElem_zero_of_head? hban.isPathFrom.head?_eq hRpos]
   have hPv : (a₁ :: (R ++ [b₂]))[R.length]'hPRlt = v := by
-    rw [getElem_idx_eq (by omega : R.length = (R.length - 1) + 1) hPRlt (by omega),
+    rw [getElem_eq_of_index_eq _ (by omega : R.length = (R.length - 1) + 1) hPRlt (by omega),
       List.getElem_cons_succ, List.getElem_append_left (by omega : R.length - 1 < R.length),
       getElem_last_of_getLast? hban.isPathFrom.getLast?_eq hRpos]
   have haau : G.Adj aa u := by
@@ -286,7 +237,7 @@ private theorem false_of_leap_on_banister_ext [Finite V] {G : SimpleGraph V} {A 
     (fun haaR => (hRavoid aa haaR).1 haaQ) (fun haaS => h.Q_not_mem_staircase aa haaQ (Or.inr haaS))
   have hbbK : bb ∉ staircaseVertices A C B R := fun h1 => h1.elim
     (fun hbbR => (hRavoid bb hbbR).1 hbbQ) (fun hbbS => h.Q_not_mem_staircase bb hbbQ (Or.inr hbbS))
-  have hnew := staircase_adjoin_cross_pair G A C B u v R aa bb
+  have hnew := isStaircase_adjoin_complete_pair G A C B u v R aa bb
     ⟨h.strip_stepConnected, hban, hRlen3⟩ haaK hbbK hne hnadj
     haaComp hbbComp haau haav hbbu hbbv haaInt hbbInt
   apply h.staircase_maximal.2
@@ -308,7 +259,7 @@ private theorem false_of_unguarded_banister [Finite V] {G : SimpleGraph V} {A C 
   have huvne : u ≠ v := fun he => by
     obtain ⟨a, ha⟩ := h.strip_stepConnected.nonempty.1
     exact hban.isRightStar.anticomplete a (Or.inl ha) (he ▸ hban.isLeftStar.complete a ha)
-  have hRlen2 : 2 ≤ R.length := two_le_length_of_ne_ends hban.isPathFrom huvne
+  have hRlen2 : 2 ≤ R.length := two_le_length_of_ends_ne hban.isPathFrom huvne
   have hRnotone : pathLength R ≠ 1 := fun hlen =>
     (vertexComplete_or_of_adj_stars h (isPathFrom_ends_adj_of_length_one hban.isPathFrom hlen)
       hban.isLeftStar hban.isRightStar).elim

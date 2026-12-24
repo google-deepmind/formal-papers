@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.TwoBreaker.MaximalSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
@@ -51,59 +52,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-/-! ## Generic bookkeeping -/
-
-/-- A path whose two ends are adjacent has length `1`. -/
-private theorem pathLength_one_of_ends_adj {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathFrom G p a b) (hadj : G.Adj a b) : pathLength p = 1 := by
-  have hpos : 0 < p.length := path_length_pos hp.isPathList
-  have h0 : p[0]'hpos = a := getElem_zero_of_head? hp.head?_eq hpos
-  have hl : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hp.getLast?_eq hpos
-  have hkey := (hp.isPathList.adj_iff hpos (by omega : p.length - 1 < p.length)).mp
-    (by rw [h0, hl]; exact hadj)
-  have := pathLength.eq_1 p
-  omega
-
-/-! ## The antipath `u-q₁-⋯-q_k-v` -/
-
-/-- If `Q` is anticonnected and `u` and `v` each have a nonneighbour in `Q`, then there is an
-antipath from `u` to `v` with interior in `Q`. Here `u` and `v` may lie in `Q`. -/
-theorem exists_antipath_through {G : SimpleGraph V} {Q : Set V} (hQ : AnticonnectedSet G Q)
-    {u v : V} (hu : ∃ x ∈ Q, ¬ G.Adj u x) (hv : ∃ x ∈ Q, ¬ G.Adj v x) :
-    ∃ q : List V, IsAntipathFrom G q u v ∧ ∀ z ∈ interior q, z ∈ Q := by
-  classical
-  have key : ∀ (P : Set V) (w : V), ConnectedSet Gᶜ P → (∃ x ∈ P, ¬ G.Adj w x) →
-      ConnectedSet Gᶜ (P ∪ {w}) := by
-    intro P w hP hw
-    by_cases hwP : w ∈ P
-    · have hPw : P ∪ {w} = P := by
-        ext y
-        simp only [Set.mem_union, Set.mem_singleton_iff]
-        constructor
-        · rintro (hy | rfl); · exact hy
-          · exact hwP
-        · exact Or.inl
-      rw [hPw]; exact hP
-    · obtain ⟨x, hxP, hwx⟩ := hw
-      refine connectedSet_union_singleton hP ⟨x, hxP, ?_⟩
-      rw [SimpleGraph.compl_adj]
-      exact ⟨fun he => hwP (he ▸ hxP), hwx⟩
-  have h1 : ConnectedSet Gᶜ (Q ∪ {u}) := key Q u hQ hu
-  have h2 : ConnectedSet Gᶜ ((Q ∪ {u}) ∪ {v}) := by
-    refine key _ v h1 ?_
-    obtain ⟨x, hxQ, hvx⟩ := hv
-    exact ⟨x, Or.inl hxQ, hvx⟩
-  obtain ⟨q, hq, hqmem⟩ := exists_isPathFrom_of_connected (G := Gᶜ) h2 (Or.inl (Or.inr rfl))
-    (Or.inr rfl)
-  refine ⟨q, hq, ?_⟩
-  intro z hz
-  rw [mem_interior_iff_of_pathFrom hq] at hz
-  obtain ⟨hzq, hzu, hzv⟩ := hz
-  rcases hqmem z hzq with h | h
-  · rcases h with h | h
-    · exact h
-    · exact absurd h hzu
-  · exact absurd h hzv
 
 /-! ## The parity of the antipath -/
 

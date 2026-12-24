@@ -70,72 +70,6 @@ private theorem optimal_traversal_meets {G : SimpleGraph V} {J : SimpleGraph U}
     tauto
   exact htrav.2.2.2 u v huv hnd hxR hfF hadj
 
-/-! ## The `K₄` structure -/
-
-/-- Two different traversal edges `hi` and `jk` force `J` to be `K₄`: the two edges have no common
-end, and each of the four vertices is adjacent to the other three and to nothing else. -/
-private theorem k4_neighbourhoods [Finite U] {G : SimpleGraph V} {J : SimpleGraph U}
-    (hJ : IsKConnected J 3) {S : U → U → Set V} {N : U → Set V}
-    {F : Set V} {f₁ fn : V} (hf₁ : f₁ ∈ F) (hfn : fn ∈ F)
-    {R R' : U → U → List V} {h i j k : U}
-    (hopt : OptimalChoice G J S N (attachments G F (stripSystemVertices J S)) R)
-    (hopt' : OptimalChoice G J S N (attachments G F (stripSystemVertices J S)) R')
-    (htrav : IsTraversal G J N F f₁ fn R h i)
-    (htrav' : IsTraversal G J N F f₁ fn R' j k)
-    (hne : s(h, i) ≠ s(j, k)) :
-    [h, i, j, k].Nodup ∧
-      (∀ w : U, J.Adj h w ↔ (w = i ∨ w = j ∨ w = k)) ∧
-      (∀ w : U, J.Adj i w ↔ (w = h ∨ w = j ∨ w = k)) ∧
-      (∀ w : U, J.Adj j w ↔ (w = h ∨ w = i ∨ w = k)) ∧
-      (∀ w : U, J.Adj k w ↔ (w = h ∨ w = i ∨ w = j)) := by
-  classical
-  have hhi : J.Adj h i := htrav.1
-  have hjk : J.Adj j k := htrav'.1
-  -- every edge at an end of one traversal, other than that traversal, meets the other
-  have hmeet : ∀ w : U, w ≠ i → J.Adj h w → (w = j ∨ w = k ∨ h = j ∨ h = k) := by
-    intro w hw hhw
-    rcases optimal_traversal_meets hopt' htrav' hhw
-      (attachment_at_traversal_end hopt.1.1 hf₁ htrav hw hhw) with
-      hc | hc | hc | hc
-    · exact Or.inr (Or.inr (Or.inl hc))
-    · exact Or.inr (Or.inr (Or.inr hc))
-    · exact Or.inl hc
-    · exact Or.inr (Or.inl hc)
-  have hmeet' : ∀ w : U, w ≠ h → J.Adj i w → (w = j ∨ w = k ∨ i = j ∨ i = k) := by
-    intro w hw hiw
-    have hiw' : J.Adj i w := hiw
-    obtain ⟨r, hrR, hrN, -, -, hadj, -⟩ := htrav.2.2.1 w hw hiw'
-    have hrS : r ∈ S i w := rung_subset_strip (hopt.1.1 i w hiw') r hrR
-    have hKne : (attachments G F (stripSystemVertices J S) ∩ S i w).Nonempty :=
-      ⟨r, ⟨strip_subset_vertices hiw' hrS, fn, hfn, hadj⟩, hrS⟩
-    rcases optimal_traversal_meets hopt' htrav' hiw' hKne with hc | hc | hc | hc
-    · exact Or.inr (Or.inr (Or.inl hc))
-    · exact Or.inr (Or.inr (Or.inr hc))
-    · exact Or.inl hc
-    · exact Or.inr (Or.inl hc)
-  have hmeetj : ∀ w : U, w ≠ k → J.Adj j w → (w = h ∨ w = i ∨ j = h ∨ j = i) := by
-    intro w hw hjw
-    rcases optimal_traversal_meets hopt htrav hjw
-      (attachment_at_traversal_end hopt'.1.1 hf₁ htrav' hw hjw) with
-      hc | hc | hc | hc
-    · exact Or.inr (Or.inr (Or.inl hc))
-    · exact Or.inr (Or.inr (Or.inr hc))
-    · exact Or.inl hc
-    · exact Or.inr (Or.inl hc)
-  have hmeetk : ∀ w : U, w ≠ j → J.Adj k w → (w = h ∨ w = i ∨ k = h ∨ k = i) := by
-    intro w hw hkw
-    have hkw' : J.Adj k w := hkw
-    obtain ⟨r, hrR, hrN, -, -, hadj, -⟩ := htrav'.2.2.1 w hw hkw'
-    have hrS : r ∈ S k w := rung_subset_strip (hopt'.1.1 k w hkw') r hrR
-    have hKne : (attachments G F (stripSystemVertices J S) ∩ S k w).Nonempty :=
-      ⟨r, ⟨strip_subset_vertices hkw' hrS, fn, hfn, hadj⟩, hrS⟩
-    rcases optimal_traversal_meets hopt htrav hkw' hKne with hc | hc | hc | hc
-    · exact Or.inr (Or.inr (Or.inl hc))
-    · exact Or.inr (Or.inr (Or.inr hc))
-    · exact Or.inl hc
-    · exact Or.inr (Or.inl hc)
-  exact k4_of_edges_meet hJ hhi hjk hne hmeet hmeet' hmeetj hmeetk
-
 /-! ## The two steps that remain open -/
 
 private theorem optimal_with_same_traversal [Finite V] [Finite U]
@@ -168,8 +102,9 @@ private theorem optimal_with_same_traversal [Finite V] [Finite U]
   have hA : ∀ {u v : U}, J.Adj u v →
       (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty →
       u = i ∨ u = j ∨ v = i ∨ v = j := fun {u v} huv hK =>
-    attachment_edges_meet_traversal G hG J hJ S N hSN F f₁ fn
-      hallNotSat hbroadUnique hallBroad R hR i j htrav huv hK
+    attachment_edges_meet_traversal G hG J hJ S N hSN F f₁ fn hallNotSat
+      (fun Rc h => (hbroadUnique Rc h).imp fun _ hp => hp.imp fun _ hq => hq.1) hallBroad R hR i j
+          htrav huv hK
   -- choose a rung on `ij` through `X` if there is one
   obtain ⟨L, hL, hLX⟩ : ∃ L : List V, IsUVRung G J S N i j L ∧
       ((attachments G F (stripSystemVertices J S) ∩ S i j).Nonempty →
@@ -317,8 +252,9 @@ private theorem k4_endgame [Finite V] [Finite U]
   have hA2 : ∀ {u v : U}, J.Adj u v →
       (attachments G F (stripSystemVertices J S) ∩ S u v).Nonempty →
       u = p ∨ u = q ∨ v = p ∨ v = q := fun {u v} huv hK =>
-    attachment_edges_meet_traversal G hG J hJ S N hSN F f₁ fn
-      hallNotSat hbroadUnique hallBroad R₂ hR₂ p q htrav₂ huv hK
+    attachment_edges_meet_traversal G hG J hJ S N hSN F f₁ fn hallNotSat
+      (fun Rc h => (hbroadUnique Rc h).imp fun _ hp => hp.imp fun _ hq => hq.1) hallBroad R₂ hR₂ p
+          q htrav₂ huv hK
   have hfour := edge_meeting_four hnd hcover htrav₂.1.ne
     (hA2 hhj (hXh j eij.symm hhj)) (hA2 hhk (hXh k eik.symm hhk))
     (hA2 hijA (hXi j ehj.symm hijA)) (hA2 hik (hXi k ehk.symm hik))
@@ -426,7 +362,9 @@ theorem false_of_hasDifferentTraversals [Finite V] [Finite U]
     rw [hPF]
     exact List.mem_of_getLast? hP.getLast?_eq
   obtain ⟨hnd, hNa, hNb, hNa', hNb'⟩ :=
-    k4_neighbourhoods hJ hf₁F hfnF hopt hopt' htrav htrav' hdiff
+    k4_of_traversals_meet hJ hf₁F hfnF hopt.1 hopt'.1 htrav htrav' hdiff
+      (fun _ _ huv hK => optimal_traversal_meets hopt htrav huv hK)
+      fun _ _ huv hK => optimal_traversal_meets hopt' htrav' huv hK
   exact k4_endgame G hG J hJ S N hSN hK₄ F hallNotSat P f₁ fn hP hPF
     hbroadUnique hallBroad a b a' b' hnd hNa hNb R R' hopt hopt' htrav htrav'
 

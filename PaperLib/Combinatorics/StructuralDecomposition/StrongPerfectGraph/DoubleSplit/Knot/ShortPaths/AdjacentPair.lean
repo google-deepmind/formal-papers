@@ -112,7 +112,7 @@ private theorem adj_iff_ne {G : SimpleGraph V} {K F : Set V} (hF : F ⊆ Kᶜ)
 
 /-- From a two-clause non-adjacency description between an antipath `Q` and a pair of path ends
 `{a, b}`, the vertex `a` is adjacent to every vertex of `Q` except its unique non-neighbour `z`. -/
-private theorem adj_pathEnd_iff_ne {G : SimpleGraph V} {Q : List V} {a b z z' : V} (hab : a ≠ b)
+theorem adj_left_iff_ne {G : SimpleGraph V} {Q : List V} {a b z z' : V} (hab : a ≠ b)
     (hn : ∀ w ∈ Q, ∀ u ∈ ({a, b} : Set V), ¬ G.Adj w u ↔ (u = a ∧ w = z) ∨ (u = b ∧ w = z')) :
     ∀ w ∈ Q, G.Adj a w ↔ w ≠ z := by
   intro w hw
@@ -123,7 +123,7 @@ private theorem adj_pathEnd_iff_ne {G : SimpleGraph V} {Q : List V} {a b z z' : 
 
 /-- From a two-clause non-adjacency description between an antipath `Q` and a pair of path ends
 `{a, b}`, the vertex `b` is adjacent to every vertex of `Q` except its unique non-neighbour `z'`. -/
-private theorem adj_pathEnd_right_iff_ne {G : SimpleGraph V} {Q : List V} {a b z z' : V}
+theorem adj_right_iff_ne {G : SimpleGraph V} {Q : List V} {a b z z' : V}
     (hab : a ≠ b)
     (hn : ∀ w ∈ Q, ∀ u ∈ ({a, b} : Set V), ¬ G.Adj w u ↔ (u = a ∧ w = z) ∨ (u = b ∧ w = z')) :
     ∀ w ∈ Q, G.Adj b w ↔ w ≠ z' := by
@@ -157,14 +157,14 @@ theorem adjacentCopyPair_of_antipathEndPair {G : SimpleGraph V} {P₁ P₂ Q₁ 
   have hfP : ∀ f ∈ F, ∀ w ∈ ({v | v ∈ P₁} ∪ {v | v ∈ P₂} : Set V), ¬ G.Adj f w := by
     intro f hf w hw h
     exact ((hPcommon hw).2 f hf).2 h.symm
-  have hn11a := adj_pathEnd_iff_ne hab1 n11
-  have hn11b := adj_pathEnd_right_iff_ne hab1 n11
-  have hn12a := adj_pathEnd_iff_ne hab1 n12
-  have hn12b := adj_pathEnd_right_iff_ne hab1 n12
-  have hn21a := adj_pathEnd_iff_ne hab2 n21
-  have hn21b := adj_pathEnd_right_iff_ne hab2 n21
-  have hn22a := adj_pathEnd_iff_ne hab2 n22
-  have hn22b := adj_pathEnd_right_iff_ne hab2 n22
+  have hn11a := adj_left_iff_ne hab1 n11
+  have hn11b := adj_right_iff_ne hab1 n11
+  have hn12a := adj_left_iff_ne hab1 n12
+  have hn12b := adj_right_iff_ne hab1 n12
+  have hn21a := adj_left_iff_ne hab2 n21
+  have hn21b := adj_right_iff_ne hab2 n21
+  have hn22a := adj_left_iff_ne hab2 n22
+  have hn22b := adj_right_iff_ne hab2 n22
   obtain ⟨f₁, hf₁, f₂, hf₂, hadj, hq11, hq12, hq2⟩ := hpairs
   have hq11' := adj_iff_ne hF hf₁ hQ1K hq11
   have hq12' := adj_iff_ne hF hf₂ hQ1K hq12

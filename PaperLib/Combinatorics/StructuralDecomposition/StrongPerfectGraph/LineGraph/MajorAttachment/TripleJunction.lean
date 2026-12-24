@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenCaseProperties
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
@@ -36,42 +37,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-! ### Small list utilities -/
-
-section Aux
-
-variable {α : Type*}
-
-/-- Indexing a list at equal indices gives equal elements. -/
-private theorem geq (l : List α) {i j : ℕ} (h : i = j) (hi : i < l.length)
-    (hj : j < l.length) : l[i]'hi = l[j]'hj := by subst h; rfl
-
-/-- The first element of a list equals its `head?` value. -/
-private theorem head_getElem {l : List α} {a : α} (h : l.head? = some a) (h0 : 0 < l.length) :
-    l[0]'h0 = a := by
-  cases l with
-  | nil => simp at h0
-  | cons x t => simpa using h
-
-/-- Equal elements in a duplicate-free list occur at the same index. -/
-private theorem nodup_index_eq {l : List α} (h : l.Nodup) {i j : ℕ} (hi : i < l.length)
-    (hj : j < l.length) (hij : l[i]'hi = l[j]'hj) : i = j := by
-  by_contra hne
-  have := h.getElem_inj_iff (i := i) (j := j) (hi := hi) (hj := hj)
-  exact hne (this.mp hij)
-
-/-- Indexing into a reversed list reverses the index. -/
-private theorem rev_getElem (l : List α) {i : ℕ} (h : i < l.reverse.length)
-    (h' : l.length - 1 - i < l.length) : l.reverse[i]'h = l[l.length - 1 - i]'h' := by
-  simp [List.getElem_reverse]
-
-/-- Indexing into a list tail shifts the index by one. -/
-private theorem tl_getElem (l : List α) {i : ℕ} (h : i < l.tail.length)
-    (h' : i + 1 < l.length) : l.tail[i]'h = l[i + 1]'h' := by
-  simp [List.getElem_tail]
-
-end Aux
 
 /-! ### Truncating a track at its first edge in `X` -/
 
@@ -101,10 +66,10 @@ private theorem truncate {W : Type*} {H : SimpleGraph W} {X : Set (Sym2 W)}
       (hm' : m < P.length), ((P.drop 0).take (k + 1 - 0 + 1))[m]'hm = P[m]'hm' := by
     intro m hm hm'
     rw [getElem_slice P hm]
-    exact geq P (by omega) _ _
+    exact getElem_eq_of_index_eq P (by omega) _ _
   have hfrom : IsTrackFrom H ((P.drop 0).take (k + 1 - 0 + 1)) (P[0]'(by omega))
       (P[k + 1]'hk1) := isTrackFrom_slice hP.isTrackList hk1 (Nat.zero_le (k + 1))
-  have hP0 : P[0]'(show 0 < P.length by omega) = v := head_getElem hP.head?_eq (by omega)
+  have hP0 : P[0]'(show 0 < P.length by omega) = v := getElem_zero_of_head? hP.head?_eq (by omega)
   refine ⟨(P.drop 0).take (k + 1 - 0 + 1), P[k + 1]'hk1, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [← hP0]; exact hfrom
   · omega
@@ -114,14 +79,14 @@ private theorem truncate {W : Type*} {H : SimpleGraph W} {X : Set (Sym2 W)}
   · have e1 : ((P.drop 0).take (k + 1 - 0 + 1))[((P.drop 0).take (k + 1 - 0 + 1)).length - 2]'(by
       omega)
         = P[k]'(by omega) :=
-      (geq ((P.drop 0).take (k + 1 - 0 + 1))
+      (getElem_eq_of_index_eq ((P.drop 0).take (k + 1 - 0 + 1))
           (show ((P.drop 0).take (k + 1 - 0 + 1)).length - 2 = k by omega) _
           (show k < ((P.drop 0).take (k + 1 - 0 + 1)).length by omega)).trans
         (hSget k (by omega) (by omega))
     have e2 : ((P.drop 0).take (k + 1 - 0 + 1))[((P.drop 0).take (k + 1 - 0 + 1)).length - 1]'(by
         omega)
         = P[k + 1]'hk1 :=
-      (geq ((P.drop 0).take (k + 1 - 0 + 1))
+      (getElem_eq_of_index_eq ((P.drop 0).take (k + 1 - 0 + 1))
           (show ((P.drop 0).take (k + 1 - 0 + 1)).length - 1 = k + 1 by omega) _
           (show k + 1 < ((P.drop 0).take (k + 1 - 0 + 1)).length by omega)).trans
         (hSget (k + 1) (by omega) (by omega))
@@ -162,39 +127,40 @@ private theorem glued_track_edges_spec {W : Type*} {X : Set (Sym2 W)}
   have htailLen : B.tail.length = B.length - 1 := List.length_tail
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [List.getElem_append_left (by omega)]
-    exact rev_getElem A _ (by omega)
+    exact getElem_reverse_eq A _ (by omega)
   · rw [List.getElem_append_left (by omega)]
-    exact rev_getElem A _ (by omega)
-  · rw [List.getElem_append_right (by omega), tl_getElem B (by omega) (by omega)]
-    exact geq B (by omega) _ _
+    exact getElem_reverse_eq A _ (by omega)
+  · rw [List.getElem_append_right (by omega), getElem_tail_eq_succ B (by omega) (by omega)]
+    exact getElem_eq_of_index_eq B (by omega) _ _
   · rcases Nat.lt_or_ge ((A.reverse ++ B.tail).length - 2) A.reverse.length with hlt | hge
-    · rw [List.getElem_append_left hlt, rev_getElem A _ (by omega),
-        geq A (j := 0) (by omega) _ (by omega), geq B (j := 0) (by omega) _ (by omega), hA0, hB0]
-    · rw [List.getElem_append_right hge, tl_getElem B (by omega) (by omega)]
-      exact geq B (by omega) _ _
+    · rw [List.getElem_append_left hlt, getElem_reverse_eq A _ (by omega),
+        getElem_eq_of_index_eq A (b := 0) (by omega) _ (by omega), getElem_eq_of_index_eq B (b :=
+            0) (by omega) _ (by omega), hA0, hB0]
+    · rw [List.getElem_append_right hge, getElem_tail_eq_succ B (by omega) (by omega)]
+      exact getElem_eq_of_index_eq B (by omega) _ _
   · intro i hi1 hi
     rcases Nat.lt_or_ge (i + 1) A.length with hcase | hcase
     · have e1 : (A.reverse ++ B.tail)[i]'(by omega) = A[A.length - 2 - i + 1]'(by omega) := by
-        rw [List.getElem_append_left (by omega), rev_getElem A _ (by omega)]
-        exact geq A (by omega) _ _
+        rw [List.getElem_append_left (by omega), getElem_reverse_eq A _ (by omega)]
+        exact getElem_eq_of_index_eq A (by omega) _ _
       have e2 : (A.reverse ++ B.tail)[i + 1]'(by omega) = A[A.length - 2 - i]'(by omega) := by
-        rw [List.getElem_append_left (by omega), rev_getElem A _ (by omega)]
-        exact geq A (by omega) _ _
+        rw [List.getElem_append_left (by omega), getElem_reverse_eq A _ (by omega)]
+        exact getElem_eq_of_index_eq A (by omega) _ _
       rw [e1, e2, Sym2.eq_swap]; exact hAn (A.length - 2 - i) (by omega)
     rcases Nat.lt_or_ge i A.length with hjunc | hjunc
     · have e1 : (A.reverse ++ B.tail)[i]'(by omega) = B[0]'(by omega) := by
-        rw [List.getElem_append_left (by omega), rev_getElem A _ (by omega),
-          geq A (j := 0) (by omega) _ (by omega), hA0, hB0]
+        rw [List.getElem_append_left (by omega), getElem_reverse_eq A _ (by omega),
+          getElem_eq_of_index_eq A (b := 0) (by omega) _ (by omega), hA0, hB0]
       have e2 : (A.reverse ++ B.tail)[i + 1]'(by omega) = B[1]'(by omega) := by
-        rw [List.getElem_append_right (by omega), tl_getElem B (by omega) (by omega)]
-        exact geq B (by omega) _ _
+        rw [List.getElem_append_right (by omega), getElem_tail_eq_succ B (by omega) (by omega)]
+        exact getElem_eq_of_index_eq B (by omega) _ _
       rw [e1, e2]; exact hBn 0 (by omega)
     · have e1 : (A.reverse ++ B.tail)[i]'(by omega) = B[i - A.length + 1]'(by omega) := by
-        rw [List.getElem_append_right (by omega), tl_getElem B (by omega) (by omega)]
-        exact geq B (by omega) _ _
+        rw [List.getElem_append_right (by omega), getElem_tail_eq_succ B (by omega) (by omega)]
+        exact getElem_eq_of_index_eq B (by omega) _ _
       have e2 : (A.reverse ++ B.tail)[i + 1]'(by omega) = B[i - A.length + 1 + 1]'(by omega) := by
-        rw [List.getElem_append_right (by omega), tl_getElem B (by omega) (by omega)]
-        exact geq B (by omega) _ _
+        rw [List.getElem_append_right (by omega), getElem_tail_eq_succ B (by omega) (by omega)]
+        exact getElem_eq_of_index_eq B (by omega) _ _
       rw [e1, e2]; exact hBn (i - A.length + 1) (by omega)
 
 /-- Let `A`, `B` and `C` be three tracks with a common end, each with exactly one edge in `X`, at
@@ -224,27 +190,27 @@ private theorem first_edges_mem_of_same_parity {W : Type*} {H : SimpleGraph W} (
     (s(A[0]'(by omega), A[1]'(by omega)) ∈ X ∧ s(C[0]'(by omega), C[1]'(by omega)) ∈ X) ∨
     (s(B[0]'(by omega), B[1]'(by omega)) ∈ X ∧ s(C[0]'(by omega), C[1]'(by omega)) ∈ X) := by
   simp only [pathLength] at hpar
-  have hA0 : A[0]'(by omega) = v := head_getElem hA.head?_eq (by omega)
-  have hB0 : B[0]'(by omega) = v := head_getElem hB.head?_eq (by omega)
-  have hC0 : C[0]'(by omega) = v := head_getElem hC.head?_eq (by omega)
+  have hA0 : A[0]'(by omega) = v := getElem_zero_of_head? hA.head?_eq (by omega)
+  have hB0 : B[0]'(by omega) = v := getElem_zero_of_head? hB.head?_eq (by omega)
+  have hC0 : C[0]'(by omega) = v := getElem_zero_of_head? hC.head?_eq (by omega)
   have hAdeg : A[A.length - 2]'(by omega) = v → A.length = 2 := fun h => by
-    have := nodup_index_eq hA.nodup (i := A.length - 2) (j := 0) (by omega) (by omega)
+    have := hA.nodup.eq_of_getElem_eq (i := A.length - 2) (j := 0) (by omega) (by omega)
       (by rw [h, hA0]); omega
   have hBdeg : B[B.length - 2]'(by omega) = v → B.length = 2 := fun h => by
-    have := nodup_index_eq hB.nodup (i := B.length - 2) (j := 0) (by omega) (by omega)
+    have := hB.nodup.eq_of_getElem_eq (i := B.length - 2) (j := 0) (by omega) (by omega)
       (by rw [h, hB0]); omega
   have hCdeg : v ∈ s(C[C.length - 2]'(by omega), C[C.length - 1]'(by omega)) → C.length = 2 := by
     intro h
     rcases Sym2.mem_iff.mp h with h' | h'
-    · have := nodup_index_eq hC.nodup (i := C.length - 2) (j := 0) (by omega) (by omega)
+    · have := hC.nodup.eq_of_getElem_eq (i := C.length - 2) (j := 0) (by omega) (by omega)
         (by rw [← h', hC0]); omega
-    · have := nodup_index_eq hC.nodup (i := C.length - 1) (j := 0) (by omega) (by omega)
+    · have := hC.nodup.eq_of_getElem_eq (i := C.length - 1) (j := 0) (by omega) (by omega)
         (by rw [← h', hC0]); omega
   have hfirst : ∀ (L : List W) (hL2 : 2 ≤ L.length),
       s(L[L.length - 2]'(by omega), L[L.length - 1]'(by omega)) ∈ X →
       L.length = 2 → s(L[0]'(by omega), L[1]'(by omega)) ∈ X := fun L hL2 hLl h => by
-    rwa [geq L (i := L.length - 2) (j := 0) (by omega) _ _,
-      geq L (i := L.length - 1) (j := 1) (by omega) _ _] at hLl
+    rwa [getElem_eq_of_index_eq L (a := L.length - 2) (b := 0) (by omega) _ _,
+      getElem_eq_of_index_eq L (a := L.length - 1) (b := 1) (by omega) _ _] at hLl
   have hAr : IsTrackFrom H A.reverse va v := isTrackFrom_reverse hA
   have hcom : ∀ z, z ∈ A.reverse → z ∈ B → z = v := fun z hz hzB =>
     hAB z (List.mem_reverse.mp hz) hzB

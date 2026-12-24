@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.Reduction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.TwistOrCopy
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
@@ -99,13 +100,6 @@ theorem attachments_in_one_strip [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     have hmem := Set.mem_inter hv hi
     rw [hex i] at hmem
     exact hmem.elim
-
-/-- Every strip has a nonempty vertex set. -/
-private theorem stripVertices_nonempty {Gy : SimpleGraph V} {S₀ : Set V × Set V × Set V}
-    (h : IsStrip Gy S₀) : (stripVertices S₀).Nonempty := by
-  obtain ⟨Aa, Cc, Bb⟩ := S₀
-  obtain ⟨-, -, -, ⟨a, ha⟩, -⟩ := h
-  exact ⟨a, Or.inl (Or.inl ha)⟩
 
 /-- A component `M₁` of `M` whose attachments lie in one strip `S i₀` and an anticomponent `N₁` of
 `N` (where `N` is complete to all strips) yield a loose skew partition. -/

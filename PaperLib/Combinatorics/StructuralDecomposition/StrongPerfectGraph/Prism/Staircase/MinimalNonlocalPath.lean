@@ -38,7 +38,7 @@ namespace PaperLib.PerfectGraph
 
 /-- A subset `D` with an attachment in `A ∪ C` and an attachment in `R₀ \ {a₀}` has nonlocal
 attachments for the staircase. -/
-private theorem nonlocal_of_left_obstruction
+theorem nonlocal_of_left_obstruction
     {V : Type*}
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (D : Set V) (hK : IsStaircase G A C B a₀ R₀ b₀)
@@ -83,7 +83,7 @@ private theorem nonlocal_of_left_obstruction
 
 /-- A subset `D` with an attachment in `B ∪ C` and an attachment in `R₀ \ {b₀}` has nonlocal
 attachments for the staircase. -/
-private theorem nonlocal_of_right_obstruction
+theorem nonlocal_of_right_obstruction
     {V : Type*}
     (G : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
     (D : Set V) (hK : IsStaircase G A C B a₀ R₀ b₀)

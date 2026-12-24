@@ -10,9 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.NoDegreeTwo
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.NoLongAntihole.ThreeSets.NeighbourCover
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.CompletePairOutside
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.SetTheory.ZFC.PSet
 import Mathlib.Tactic.TypeStar
 
@@ -45,207 +47,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- In a shortest closed walk `w` of odd length `n`, the vertices
-`w.getVert 0, …, w.getVert (n - 1)` are distinct, and the only edges between them are the edges of
-the walk. A repeated vertex or a chord would split `w` into two shorter closed walks, and one of
-them would have odd length. -/
-private theorem injective_and_chordless_of_shortest_odd {V : Type*} {G : SimpleGraph V} {u : V}
-    (w : G.Walk u u) {n : ℕ} (hwlen : w.length = n) (hpar : n % 2 = 1)
-    (hmin : ∀ (x : V) (q : G.Walk x x), Odd q.length → n ≤ q.length) :
-    (∀ i j : ℕ, i < j → j < n → w.getVert i ≠ w.getVert j) ∧
-      (∀ i j : ℕ, i < j → j < n → G.Adj (w.getVert i) (w.getVert j) →
-        (j = i + 1 ∨ (i = 0 ∧ j = n - 1))) := by
-  -- the two parts of `w` between positions `i ≤ j`
-  have hseg : ∀ i j : ℕ, i ≤ j → j ≤ n →
-      ∃ q : G.Walk (w.getVert i) (w.getVert j), q.length = j - i := by
-    intro i j hij hjn
-    refine ⟨((w.drop i).take (j - i)).copy rfl ?_, ?_⟩
-    · rw [SimpleGraph.Walk.drop_getVert]
-      congr 1
-      omega
-    · rw [SimpleGraph.Walk.length_copy, SimpleGraph.Walk.take_length,
-        SimpleGraph.Walk.drop_length, hwlen]
-      omega
-  have hrest : ∀ i j : ℕ, i ≤ n → j ≤ n →
-      ∃ q : G.Walk (w.getVert j) (w.getVert i), q.length = n - j + i := by
-    intro i j hin hjn
-    refine ⟨(w.drop j).append (w.take i), ?_⟩
-    rw [SimpleGraph.Walk.length_append, SimpleGraph.Walk.drop_length,
-      SimpleGraph.Walk.take_length, hwlen]
-    omega
-  have hinj : ∀ i j : ℕ, i < j → j < n → w.getVert i ≠ w.getVert j := by
-    intro i j hij hjn heq
-    obtain ⟨qa, hqa⟩ := hseg i j (le_of_lt hij) (by omega)
-    obtain ⟨qb, hqb⟩ := hrest i j (by omega) (by omega)
-    have hcase : (j - i) % 2 = 1 ∨ (n - j + i) % 2 = 1 := by omega
-    rcases hcase with h | h
-    · have hle := hmin _ (qa.copy rfl heq.symm)
-        (Nat.odd_iff.mpr (by rw [SimpleGraph.Walk.length_copy, hqa]; exact h))
-      rw [SimpleGraph.Walk.length_copy, hqa] at hle
-      omega
-    · have hle := hmin _ (qb.copy heq.symm rfl)
-        (Nat.odd_iff.mpr (by rw [SimpleGraph.Walk.length_copy, hqb]; exact h))
-      rw [SimpleGraph.Walk.length_copy, hqb] at hle
-      omega
-  have hchord : ∀ i j : ℕ, i < j → j < n → G.Adj (w.getVert i) (w.getVert j) →
-      (j = i + 1 ∨ (i = 0 ∧ j = n - 1)) := by
-    intro i j hij hjn hadj
-    by_contra hcon
-    have hne1 : j ≠ i + 1 := fun h => hcon (Or.inl h)
-    have hne2 : ¬ (i = 0 ∧ j = n - 1) := fun h => hcon (Or.inr h)
-    obtain ⟨qa, hqa⟩ := hseg i j (le_of_lt hij) (by omega)
-    obtain ⟨qb, hqb⟩ := hrest i j (by omega) (by omega)
-    have hcase : (j - i + 1) % 2 = 1 ∨ (n - j + i + 1) % 2 = 1 := by omega
-    rcases hcase with h | h
-    · have hle := hmin _ (qa.concat hadj.symm)
-        (Nat.odd_iff.mpr (by rw [SimpleGraph.Walk.length_concat, hqa]; exact h))
-      rw [SimpleGraph.Walk.length_concat, hqa] at hle
-      omega
-    · have hle := hmin _ (qb.concat hadj)
-        (Nat.odd_iff.mpr (by rw [SimpleGraph.Walk.length_concat, hqb]; exact h))
-      rw [SimpleGraph.Walk.length_concat, hqb] at hle
-      omega
-  exact ⟨hinj, hchord⟩
-
-/-- Let `w` be a closed walk of length `n ≥ 3` whose vertices `w.getVert 0, …, w.getVert (n - 1)`
-are distinct and whose only edges between these vertices are the edges of the walk. Then these
-vertices, in order, form a list without repeats in which two entries are adjacent exactly when they
-are cyclically consecutive. -/
-private theorem exists_cyclic_list_of_chordless {V : Type*} {G : SimpleGraph V} {u : V}
-    (w : G.Walk u u) {n : ℕ} (hwlen : w.length = n) (hn3 : 3 ≤ n)
-    (hinj : ∀ i j : ℕ, i < j → j < n → w.getVert i ≠ w.getVert j)
-    (hchord : ∀ i j : ℕ, i < j → j < n → G.Adj (w.getVert i) (w.getVert j) →
-      (j = i + 1 ∨ (i = 0 ∧ j = n - 1))) :
-    ∃ L : List V, L.length = n ∧ L.Nodup ∧
-      ∀ (i j : ℕ) (hi : i < L.length) (hj : j < L.length),
-        (G.Adj (L[i]'hi) (L[j]'hj) ↔ (j = (i + 1) % L.length ∨ i = (j + 1) % L.length)) := by
-  have hu0 : w.getVert 0 = u := w.getVert_zero
-  have hun : w.getVert n = u := by rw [← hwlen]; exact w.getVert_length
-  have hadjsucc : ∀ i, i < n → G.Adj (w.getVert i) (w.getVert (i + 1)) := by
-    intro i hi
-    exact w.adj_getVert_succ (by omega)
-  have hu0n : w.getVert n = w.getVert 0 := hun.trans hu0.symm
-  have hwrap : G.Adj (w.getVert (n - 1)) (w.getVert 0) := by
-    have h := hadjsucc (n - 1) (by omega)
-    rw [show n - 1 + 1 = n by omega, hu0n] at h
-    exact h
-  have hmod : ∀ k : ℕ, k < n → (k + 1) % n = if k + 1 = n then 0 else k + 1 := by
-    intro k hk
-    by_cases hh : k + 1 = n
-    · simp [hh]
-    · rw [ite_eq_right hh, Nat.mod_eq_of_lt (by omega)]
-  have hLnd0 : ((List.range n).map w.getVert).Nodup := by
-    refine List.Nodup.map_on ?_ List.nodup_range
-    intro x hx y hy hxy
-    simp only [List.mem_range] at hx hy
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact hinj x y h hy hxy
-    · exact hinj y x h hx hxy.symm
-  obtain ⟨L, hclen, hcnd, hcget⟩ : ∃ L : List V, L.length = n ∧ L.Nodup ∧
-      ∀ (i : ℕ) (hi : i < L.length), (L[i]'hi) = w.getVert i :=
-    ⟨(List.range n).map w.getVert, by simp, hLnd0, by intro i hi; simp⟩
-  refine ⟨L, hclen, hcnd, ?_⟩
-  have hcadj : ∀ (i j : ℕ) (hi : i < L.length) (hj : j < L.length),
-      (G.Adj (L[i]'hi) (L[j]'hj) ↔ (j = (i + 1) % L.length ∨ i = (j + 1) % L.length)) := by
-    intro i j hi hj
-    have hi' : i < n := by omega
-    have hj' : j < n := by omega
-    rw [hcget i hi, hcget j hj, hclen, hmod i hi', hmod j hj']
-    constructor
-    · intro hadj
-      have hne : i ≠ j := by
-        rintro rfl
-        exact G.irrefl hadj
-      rcases lt_or_gt_of_ne hne with h | h
-      · rcases hchord i j h hj' hadj with h1 | ⟨h1, h2⟩
-        · left; split_ifs <;> omega
-        · right; split_ifs <;> omega
-      · rcases hchord j i h hi' hadj.symm with h1 | ⟨h1, h2⟩
-        · right; split_ifs <;> omega
-        · left; split_ifs <;> omega
-    · intro hcyc
-      split_ifs at hcyc with h1 h2 h2
-      · -- i + 1 = n and j + 1 = n : impossible (i = j)
-        exfalso; omega
-      · rcases hcyc with h | h
-        · rw [h, show i = n - 1 by omega]; exact hwrap
-        · rw [h]; exact (hadjsucc j hj').symm
-      · rcases hcyc with h | h
-        · rw [h]; exact hadjsucc i hi'
-        · rw [h, show j = n - 1 by omega]; exact hwrap.symm
-      · rcases hcyc with h | h
-        · rw [h]; exact hadjsucc i hi'
-        · rw [h]; exact (hadjsucc j hj').symm
-  exact hcadj
-
-private theorem exists_triangle_of_not_bipartite {V : Type*}
-    (G : SimpleGraph V) (hB : IsBerge G) (hnb : ¬ G.IsBipartite) :
-    ∃ a b c : V, G.Adj a b ∧ G.Adj b c ∧ G.Adj c a := by
-  classical
-  -- 1. a closed walk of odd length exists
-  have hodd : ∃ (x : V) (q : G.Walk x x), Odd q.length := by
-    by_contra hcon
-    push Not at hcon
-    exact hnb (SimpleGraph.isBipartite_iff_forall_walk_even_length.2 hcon)
-  have hexP : ∃ m : ℕ, ∃ (x : V) (q : G.Walk x x), q.length = m ∧ Odd m := by
-    obtain ⟨x, q, hq⟩ := hodd
-    exact ⟨q.length, x, q, rfl, hq⟩
-  obtain ⟨n, ⟨u, w, hwlen, hnodd⟩, hmin⟩ :
-      ∃ n : ℕ, (∃ (x : V) (q : G.Walk x x), q.length = n ∧ Odd n) ∧
-        (∀ (x : V) (q : G.Walk x x), Odd q.length → n ≤ q.length) := by
-    refine ⟨Nat.find hexP, Nat.find_spec hexP, ?_⟩
-    intro x q hq
-    exact Nat.find_min' hexP ⟨x, q, rfl, hq⟩
-  have hpar : n % 2 = 1 := Nat.odd_iff.mp hnodd
-  have hu0 : w.getVert 0 = u := w.getVert_zero
-  have hun : w.getVert n = u := by rw [← hwlen]; exact w.getVert_length
-  have hadjsucc : ∀ i, i < n → G.Adj (w.getVert i) (w.getVert (i + 1)) := by
-    intro i hi
-    exact w.adj_getVert_succ (by omega)
-  -- 2. `n ≥ 3`
-  have hn3 : 3 ≤ n := by
-    by_contra hlt
-    have hn1 : n = 1 := by omega
-    have h1 : G.Adj (w.getVert 0) (w.getVert 1) := hadjsucc 0 (by omega)
-    rw [hu0, show (1 : ℕ) = n from hn1.symm, hun] at h1
-    exact G.irrefl h1
-  -- 3. the vertices of `w` form a chordless cycle
-  obtain ⟨hinj, hchord⟩ := injective_and_chordless_of_shortest_odd w hwlen hpar hmin
-  obtain ⟨L, hclen, hcnd, hcadj⟩ := exists_cyclic_list_of_chordless w hwlen hn3 hinj hchord
-  have hu0n : w.getVert n = w.getVert 0 := hun.trans hu0.symm
-  -- 4. Berge forbids an odd hole, so `n = 3`
-  have hn3' : n = 3 := by
-    by_contra hne
-    have hhole : IsHoleList G L := ⟨by omega, hcnd, hcadj⟩
-    have heven := hB.even_of_isHoleList hhole
-    rw [hclen] at heven
-    rw [Nat.even_iff] at heven
-    omega
-  refine ⟨w.getVert 0, w.getVert 1, w.getVert 2, by simpa using hadjsucc 0 (by omega),
-    by simpa using hadjsucc 1 (by omega), ?_⟩
-  have h := hadjsucc 2 (by omega)
-  rw [show (2 : ℕ) + 1 = n by omega, hu0n] at h
-  exact h
-
-/-- Reachability inside an induced subgraph is inherited by any larger induced subgraph. -/
-private theorem reachable_induce_mono {V : Type*} {H : SimpleGraph V} {A B : Set V}
-    (hAB : A ⊆ B) {x y : V} (hx : x ∈ A) (hy : y ∈ A)
-    (hr : (H.induce A).Reachable ⟨x, hx⟩ ⟨y, hy⟩) :
-    (H.induce B).Reachable ⟨x, hAB hx⟩ ⟨y, hAB hy⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.val, hAB z.property⟩, fun {_ _} hab => hab⟩ : (H.induce A) →g (H.induce B)) p⟩
-
-/-- If no edge of `H` leaves `E` inside `D`, a walk of `H|D` starting in `E` stays in `E`. -/
-private theorem walk_stays {V : Type*} {H : SimpleGraph V} {D E : Set V}
-    (hclosed : ∀ a ∈ E, ∀ b ∈ D, H.Adj a b → b ∈ E)
-    {x y : ↥D} (p : (H.induce D).Walk x y) (hx : (x : V) ∈ E) : (y : V) ∈ E := by
-  revert hx
-  induction p with
-  | nil => exact fun h => h
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
 
 /-- A good family: at least three pairwise disjoint nonempty anticonnected sets that are pairwise
 complete to each other. The proof of statement 24.1 picks a good family with largest union. -/
@@ -422,7 +223,7 @@ private theorem isAnticomponent_of_sUnion_eq_univ {G : SimpleGraph V} {𝒳 : Se
     · exact hEE' ▸ hyE'
     · exact absurd (hcompl E hE E' hE' (Ne.symm hEE') hx hyE') hadj.2
   obtain ⟨p⟩ := hDconn ⟨e, hED he⟩ ⟨z, hz⟩
-  exact walk_stays hclosed p he
+  exact mem_of_walk_of_closed hclosed p he
 
 /-- Among the good families there is one whose union has the most vertices, as these sizes are
 bounded by the number of vertices. -/
@@ -441,20 +242,6 @@ private theorem exists_goodFam_max [Finite V] {G : SimpleGraph V} {𝒳₀ : Set
   rw [hcard]
   exact le_csSup hSbdd ⟨𝒴, h𝒴, rfl⟩
 
-/-- Three distinct objects cannot each be equal to one of two objects `B₁` and `B₂`. -/
-private theorem false_of_three_ne_of_mem_pair {α : Type*} {A B C B₁ B₂ : α} (hABne : A ≠ B)
-    (hACne : A ≠ C) (hBCne : B ≠ C) (h1 : A = B₁ ∨ A = B₂) (h2 : B = B₁ ∨ B = B₂)
-    (h3 : C = B₁ ∨ C = B₂) : False := by
-  rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3
-  · exact hABne (h1.trans h2.symm)
-  · exact hABne (h1.trans h2.symm)
-  · exact hACne (h1.trans h3.symm)
-  · exact hBCne (h2.trans h3.symm)
-  · exact hBCne (h2.trans h3.symm)
-  · exact hACne (h1.trans h3.symm)
-  · exact hABne (h1.trans h2.symm)
-  · exact hABne (h1.trans h2.symm)
-
 /-- Every graph in `F₁₁` is complete or bipartite, or admits a balanced skew partition. This is
 statement 24.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem complete_or_isBipartite_or_admitsBalancedSkewPartition [Finite V] (G : SimpleGraph V) (hG :
@@ -469,7 +256,7 @@ theorem complete_or_isBipartite_or_admitsBalancedSkewPartition [Finite V] (G : S
   have hF6 : InF6 G := hG.inF10.inF9.inF8.inF7.inF6
   have hBerge : IsBerge G := hG.isBerge
   -- if `G` is not bipartite, it has a triangle
-  obtain ⟨a, b, d, hab, hbd, hda⟩ := exists_triangle_of_not_bipartite G hBerge hbip
+  obtain ⟨a, b, d, hab, hbd, hda⟩ := exists_triangle_of_not_isBipartite G hBerge hbip
   have hgood0 := goodFam_of_triangle hab hbd hda
   obtain ⟨𝒳, hgood, hmax⟩ := exists_goodFam_max hgood0
   obtain ⟨A, B, C, hA, hB, hC, hABne, hACne, hBCne⟩ := hgood.1

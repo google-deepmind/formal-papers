@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FewestCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ThreeCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -46,22 +48,6 @@ open PaperLib.SimpleGraph (IsBerge)
 attribute [local instance] Classical.propDecidable
 
 variable {V : Type*} {G : SimpleGraph V} {C : List V} {Y : Set V}
-
-private theorem mod_cancel_add_right {n a b c : ℕ} (h : (a + c) % n = (b + c) % n) :
-    a % n = b % n := Nat.ModEq.add_right_cancel' c h
-
-private theorem mod_cancel_add_left {n a b c : ℕ} (h : (c + a) % n = (c + b) % n) :
-    a % n = b % n := Nat.ModEq.add_left_cancel' c h
-
-/-- A `Y`-complete cyclic edge, read as an `EdgeComplete` fact about its two ends. -/
-private theorem edgeComplete_of_cycEdge {L : List V} (hL : 0 < L.length) {m : ℕ}
-    (h : CycEdge G Y L m) :
-    EdgeComplete G Y (L[m % L.length]'(Nat.mod_lt _ hL))
-      (L[(m + 1) % L.length]'(Nat.mod_lt _ hL)) := by
-  obtain ⟨u, v, hu, hv, hec⟩ := h
-  rw [List.getElem?_eq_getElem (Nat.mod_lt _ hL)] at hu hv
-  rw [Option.some_inj.mp hu, Option.some_inj.mp hv]
-  exact hec
 
 /-- An odd wheel has a maximal run of `Y`-complete rim positions of even length. -/
 private theorem exists_even_run [Finite V] (hBerge : IsBerge G) (hodd : IsOddWheel G C Y) :
@@ -101,7 +87,7 @@ private theorem exists_even_run [Finite V] (hBerge : IsBerge G) (hodd : IsOddWhe
       have hcc2 : cycCount G Y C (k + C.length)
           = cycCount G Y C (k + S.length) + 0 := by
         rw [show k + C.length = (k + S.length) + 1 by omega, cycCount_succ,
-          ite_eq_right (not_cycEdge_at_run_end hC hfull)]
+          ite_eq_right (not_cycEdge_at_run_end hfull)]
       rw [cycCount_add_length] at hcc2
       obtain ⟨e, he⟩ := hLeven
       obtain ⟨f, hf⟩ := heven
@@ -150,7 +136,7 @@ private theorem rim_without_mid_facts
       (C[(a + r) % C.length]'(Nat.mod_lt _ hn)) ≠ (C[(b + r) % C.length]'(Nat.mod_lt _ hn)) := by
     intro a b ha hb hab
     refine hole_ne_of_ne_index hC _ _ (fun h => hab ?_)
-    have h2 : a % C.length = b % C.length := mod_cancel_add_right h
+    have h2 : a % C.length = b % C.length := mod_add_right_cancel h
     rwa [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h2
   have hAlen : A.length = C.length - 1 := by
     simp only [A, List.length_take, List.length_rotate]; omega
@@ -199,10 +185,10 @@ private theorem rim_without_mid_facts
       Nat.mod_add_mod, Nat.mod_add_mod]
     rintro (h | h)
     · rw [show C.length - 2 + r + 1 = (C.length - 2 + 1) + r from by omega] at h
-      have h2 := mod_cancel_add_right h
+      have h2 := mod_add_right_cancel h
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h2; omega
     · rw [show 0 + r + 1 = 1 + r from by omega] at h
-      have h2 := mod_cancel_add_right h
+      have h2 := mod_add_right_cancel h
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h2; omega
   exact ⟨hApath, hAmem, hpos1, hpos2, hpos3, hp13, hnadj13⟩
 
@@ -407,8 +393,8 @@ private theorem cycCount_rebuilt_add_two {E : List V} {r : ℕ}
     · refine hcvE2 (C.length - 1) (by omega) (by omega) ?_
       refine (cycVert_congr (C := E) (a := C.length - 2 + 0 + 1) (b := C.length - 1)
         (by rw [show C.length - 2 + 0 + 1 = C.length - 1 by omega])).mp ?_
-      exact cycVert_succ_of_cycEdge hEhole hce
-    · exact hcvE2 (C.length - 2 + t) (by omega) (by omega) (cycVert_of_cycEdge hEhole hce)
+      exact cycVert_succ_of_cycEdge hce
+    · exact hcvE2 (C.length - 2 + t) (by omega) (by omega) (cycVert_of_cycEdge hce)
   have hEcount : cycCount G Y E E.length = cycCount G Y E (C.length - 2) := by
     have hsplit := cycCount_add (G := G) (Y := Y) (C := E)
       (C.length - 2) (E.length - (C.length - 2))
@@ -474,13 +460,13 @@ private theorem isWheel_of_even_run_and_even_count {E : List V} {σ Λ : ℕ}
     by_contra hcon; rw [ite_eq_right hcon] at htne; exact htne rfl
   have ht1 : 1 ≤ t := by
     rcases Nat.eq_zero_or_pos t with rfl | h
-    · exact absurd (cycVert_of_cycEdge hEhole htce) hEnext
+    · exact absurd (cycVert_of_cycEdge htce) hEnext
     · exact h
   have ht2 : t + 1 < E.length - Λ := by
     rcases Nat.lt_or_ge (t + 1) (E.length - Λ) with h | h
     · exact h
     · exfalso
-      have hcv := cycVert_of_cycEdge hEhole htce
+      have hcv := cycVert_of_cycEdge htce
       exact hEprev (by rwa [show σ + Λ + t = σ + (E.length - 1) from by omega] at hcv)
   have hEpos : 0 < E.length := by omega
   have hcyc0 : CycEdge G Y E σ :=
@@ -489,7 +475,7 @@ private theorem isWheel_of_even_run_and_even_count {E : List V} {σ Λ : ℕ}
     rw [show σ + (Λ + t) = σ + Λ + t from by omega]; exact htce
   have hcancel : ∀ a b : ℕ, a < E.length → b < E.length →
       (σ + a) % E.length = (σ + b) % E.length → a = b := fun a b ha hb h => by
-    have h3 : a % E.length = b % E.length := mod_cancel_add_left h
+    have h3 : a % E.length = b % E.length := mod_add_left_cancel h
     rwa [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h3
   have hvne : ∀ a b : ℕ, a < E.length → b < E.length → a ≠ b →
       (E[(σ + a) % E.length]'(Nat.mod_lt _ hEpos)) ≠

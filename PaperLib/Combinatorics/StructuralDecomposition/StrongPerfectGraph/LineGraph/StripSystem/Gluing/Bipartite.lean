@@ -289,11 +289,6 @@ section Colour
 
 variable {U Wt : Type*}
 
-private theorem getElem_congr_index (q : List Wt) (m m' : ℕ) (hm : m < q.length)
-    (hm' : m' < q.length)
-    (h : m = m') : q[m]'hm = q[m']'hm' := by
-  subst h; rfl
-
 open scoped Classical in
 /-- The colouring of the subdivided graph: a vertex sitting at position `i` of the track
 `T u v` gets the colour `f u + i`. -/
@@ -372,7 +367,7 @@ private theorem gcol_eq_on_diff_edge {U Wt : Type*} {J : SimpleGraph U} {Hs : Si
     intro x y _ k hk hkw hnot
     by_contra hc; push Not at hc; obtain ⟨hc0, hc1⟩ := hc
     have hmem := getElem_succ_mem_interior (T x y) (k - 1) (by omega)
-    rw [getElem_congr_index (T x y) (k - 1 + 1) k (by omega) hk (by omega), hkw] at hmem
+    rw [getElem_eq_of_index_eq (T x y) (by omega) (by omega) hk, hkw] at hmem
     exact hnot hmem
   have hicase := hend u v huv i hilt hiw
     (fun hc => hdisjint u v a b huv hab hdiff w hc (hjw ▸ List.getElem_mem hjlt))

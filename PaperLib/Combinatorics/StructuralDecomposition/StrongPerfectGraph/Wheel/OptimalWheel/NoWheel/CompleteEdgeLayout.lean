@@ -102,11 +102,11 @@ private theorem exists_yEdge_layout_of_three_run (hC : IsHoleList G C) (hn6 : 6 
   have he1 : CycEdge G Y C (k + 1) := cycEdge_of_run hC hall (t := 1) (by omega)
   have hne2 : ¬ CycEdge G Y C (k + 2) := by
     intro h
-    have hv := cycVert_succ_of_cycEdge hC h
+    have hv := cycVert_succ_of_cycEdge h
     rw [show k + 2 + 1 = k + 3 from by omega] at hv
     exact hnext hv
   have hnelast : ¬ CycEdge G Y C (k + (C.length - 1)) :=
-    fun h => hprev (cycVert_of_cycEdge hC h)
+    fun h => hprev (cycVert_of_cycEdge h)
   have hg3 : runningYEdgeCount G Y C k 3 = 2 := by
     have e0 : runningYEdgeCount G Y C k 1 = runningYEdgeCount G Y C k 0 + 1 := by
       have h := hgsucc 0; rw [ite_eq_left he0] at h; exact h
@@ -137,8 +137,8 @@ private theorem exists_yEdge_layout_of_three_run (hC : IsHoleList G C) (hn6 : 6 
   have hgd : runningYEdgeCount G Y C k d = 2 := by
     rw [runningYEdgeCount_eq_of_not_cycEdge (G := G) (Y := Y) (C := C) k 3 d (by omega)
       (fun i h1 h2 => hlow i (by omega) h2), hg3]
-  have hvd : CycVert G Y C (k + d) := cycVert_of_cycEdge hC hde
-  have hvd1 : CycVert G Y C (k + d + 1) := cycVert_succ_of_cycEdge hC hde
+  have hvd : CycVert G Y C (k + d) := cycVert_of_cycEdge hde
+  have hvd1 : CycVert G Y C (k + d + 1) := cycVert_succ_of_cycEdge hde
   have hed1 : CycEdge G Y C (k + (d + 1)) := by
     by_contra hcon
     have hnv2 : ¬ CycVert G Y C (k + d + 2) := by
@@ -244,7 +244,7 @@ theorem exists_yEdge_layout (hC : IsHoleList G C) (hn6 : 6 ≤ C.length)
   have hn : 0 < C.length := by omega
   obtain ⟨j, hj⟩ := exists_not_cycVert hC hn6 h4
   obtain ⟨m, hmlt, hme⟩ := exists_cycEdge (Y := Y) hC (by omega)
-  have hmv : CycVert G Y C m := cycVert_of_cycEdge hC hme
+  have hmv : CycVert G Y C m := cycVert_of_cycEdge hme
   obtain ⟨k, L, hL1, hL2, hLodd, hall, hnext, hprev, t, htL, hteq⟩ :=
     exists_odd_run hC hw hno hmv hj
   have hedge : CycEdge G Y C (k + t) := (cycEdge_congr hteq).mpr hme

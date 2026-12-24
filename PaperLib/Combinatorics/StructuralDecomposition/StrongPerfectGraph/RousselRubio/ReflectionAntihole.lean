@@ -9,7 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
@@ -35,28 +36,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- A three-element set written as a literal triple has pairwise distinct entries. -/
-private theorem triple_distinct {V : Type*} {a b c : V}
-    (h : ({a, b, c} : Set V).ncard = 3) : a ≠ b ∧ a ≠ c ∧ b ≠ c := by
-  have key : ∀ x y : V, ({x, y} : Set V).ncard ≤ 2 := by
-    intro x y
-    calc ({x, y} : Set V).ncard ≤ ({y} : Set V).ncard + 1 := Set.ncard_insert_le _ _
-      _ = 2 := by simp
-  refine ⟨?_, ?_, ?_⟩ <;> rintro rfl
-  · have he : ({a, a, c} : Set V) = {a, c} := by ext x; simp
-    rw [he] at h
-    have := key a c
-    omega
-  · have he : ({a, b, a} : Set V) = {a, b} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [he] at h
-    have := key a b
-    omega
-  · have he : ({a, b, b} : Set V) = {a, b} := by ext x; simp
-    rw [he] at h
-    have := key a b
-    omega
-
 /-- **A reflection of a triangle is an antihole of length 6.**
 
 If `{b₁,b₂,b₃}` is a reflection of the triangle `{a₁,a₂,a₃}` in `G`, then the six vertices,
@@ -67,8 +46,8 @@ theorem isAntiholeList_of_reflection {V : Type*} {G : SimpleGraph V}
         b₃) :
     IsAntiholeList G [a₁, b₂, a₃, b₁, a₂, b₃] := by
   obtain ⟨hTa, hTb, hdisj, hcross⟩ := h
-  obtain ⟨ha12, ha13, ha23⟩ := triple_distinct hTa.1
-  obtain ⟨hb12, hb13, hb23⟩ := triple_distinct hTb.1
+  obtain ⟨ha12, ha13, ha23⟩ := ne_of_ncard_triple_eq_three hTa.1
+  obtain ⟨hb12, hb13, hb23⟩ := ne_of_ncard_triple_eq_three hTb.1
   -- the two triangles are `G`-triangles
   have hGa12 : G.Adj a₁ a₂ := hTa.2 a₁ (by simp) a₂ (by simp) ha12
   have hGa13 : G.Adj a₁ a₃ := hTa.2 a₁ (by simp) a₃ (by simp) ha13

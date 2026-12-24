@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.AttachmentsInEndSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.TwoHubs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ZeroRungOfDegenerate
@@ -46,7 +46,7 @@ private theorem adj_hub_of_subsingleton_outside {U : Type*} [Finite U] {J : Simp
     (hout : {p : U | J.Adj w p ∧ p ≠ b₁ ∧ p ≠ b₂}.Subsingleton) : J.Adj w b₁ := by
   classical
   have hdegw : 3 ≤ (J.neighborSet w).ncard := three_le_degree_of_three_connected J hJ w
-  obtain ⟨p, hwp, hpb₁, hpb₂⟩ := exists_mem_ne_two hdegw b₁ b₂
+  obtain ⟨p, hwp, hpb₁, hpb₂⟩ := exists_mem_ne_pair hdegw b₁ b₂
   by_contra hnot
   have hsub : J.neighborSet w ⊆ ({b₂, p} : Set U) := by
     intro q hwq
@@ -74,7 +74,7 @@ private theorem pathLength_eq_zero_to_hub {V U : Type*} [Finite U] {G : SimpleGr
     pathLength (R w b₁) = 0 := by
   classical
   have hdegw : 3 ≤ (J.neighborSet w).ncard := three_le_degree_of_three_connected J hJ w
-  obtain ⟨p, hwp, hpb₁, hpb₂⟩ := exists_mem_ne_two hdegw b₁ b₂
+  obtain ⟨p, hwp, hpb₁, hpb₂⟩ := exists_mem_ne_pair hdegw b₁ b₂
   have hgood₁ : stripSystemNuv S N w b₁ ⊆ X := by
     by_contra hnot
     exact hpb₁ (hsat w ⟨hwp, hbad w p hwb₁ hwb₂ hpb₁ hpb₂ hwp⟩ ⟨hwb₁adj, hnot⟩)
@@ -146,9 +146,9 @@ theorem degenerateAppearance_of_saturation_in_two_ends
       (fun w' p' h1 h2 h3 h4 hwp => hbad w' p' h2 h1 h4 h3 hwp) hwb₂ hwb₁ (hends w hwb₁ hwb₂).2
   have hK₄ := k4_of_two_hubs J hJ b₁ b₂ hout
   obtain ⟨c, hcb₁, hcb₁ne, hcb₂ne⟩ :=
-    exists_mem_ne_two (three_le_degree_of_three_connected J hJ b₁) b₁ b₂
+    exists_mem_ne_pair (three_le_degree_of_three_connected J hJ b₁) b₁ b₂
   obtain ⟨d, hcd, hdb₁, hdb₂⟩ :=
-    exists_mem_ne_two (three_le_degree_of_three_connected J hJ c) b₁ b₂
+    exists_mem_ne_pair (three_le_degree_of_three_connected J hJ c) b₁ b₂
   have hcdne : c ≠ d := hcd.ne
   obtain ⟨ι, B, hιinj, hrange, hbranch, hdict, -⟩ :=
     exists_branch_dictionary_of_formsLineGraph G J hJ S N hSN H₀ R hforms

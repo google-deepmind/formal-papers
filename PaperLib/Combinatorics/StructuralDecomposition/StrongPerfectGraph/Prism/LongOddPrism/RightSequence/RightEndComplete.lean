@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.OptimalTrajectoryData
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.OptimalBanister
@@ -39,24 +40,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Equal indices give equal list elements. -/
-private theorem getElem_eq_of_index_eq' {l : List V} {i j : ℕ}
-    (hi : i < l.length) (hj : j < l.length) (hij : i = j) :
-    l[i] = l[j] := by
-  subst j
-  rfl
-
-/-- An initial segment of an induced path is an induced path. -/
-private theorem take_pathFrom {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) {k : ℕ} (hk : k < p.length) :
-    IsPathFrom G (p.take (k + 1)) u p[k] := by
-  refine ⟨isPathList_take hp.1 (by omega), ?_, ?_⟩
-  · obtain ⟨y, t, rfl⟩ := List.exists_cons_of_ne_nil hp.1.1
-    rw [List.take_succ_cons]
-    exact hp.2.1
-  · rw [List.getLast?_eq_getElem?, List.length_take, min_eq_left (by omega),
-      Nat.add_sub_cancel, List.getElem?_take_of_lt (by omega), List.getElem?_eq_getElem hk]
 
 /-- A left star other than `a₀` that is adjacent to `b₀` is not a vertex of the staircase. -/
 theorem leftStar_adj_rightEnd_outside
@@ -186,13 +169,13 @@ private theorem not_short_antipath_to_rightEnd [Finite V]
       rw [List.getElem_append_left (by rw [List.length_take, min_eq_left hmle]; omega),
         List.getElem_take]
   have hQpen : Q[Q.length - 2]'(by omega) = wm :=
-    (getElem_eq_of_index_eq' (by omega) (by omega) (by omega)).trans hQm
+    (getElem_eq_of_index_eq _ (by omega) (by omega) (by omega)).trans hQm
   have hQlast : ∀ z ∈ Q, (Gᶜ.Adj z b₀ ↔ z = wm) := by
     intro z hz
     rw [← hQpen]
     exact adj_last_iff_eq_penultimate hQfrom (by omega) hz
   have hLfrom : IsAntipathFrom G L d.r wm := by
-    have ht := take_pathFrom hQfrom (k := m) (by omega)
+    have ht := isPathFrom_take_succ hQfrom (k := m) (by omega)
     have htake : Q.take (m + 1) = L := by
       simp only [Q, L, List.take_succ_cons]
       congr 1

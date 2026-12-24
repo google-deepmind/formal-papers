@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
 import Mathlib.Tactic.Lemma
 import Mathlib.Tactic.TypeStar
@@ -35,56 +36,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- The three paths of a prism are pairwise disjoint. -/
-private lemma prism_rungs_pairwise_disjoint (G : SimpleGraph V) (a b : Fin 3 → V)
-    (R : Fin 3 → List V) (hprism : FormPrism G a b (R 0) (R 1) (R 2)) :
-    ∀ i j : Fin 3, i ≠ j → ∀ x : V, x ∈ R i → x ∈ R j → False := by
-  obtain ⟨hA, hB, hAB, hp, hedge⟩ := formPrism_family.mp hprism
-  have hthird : ∀ i k : Fin 3, i ≠ k → ∃ m : Fin 3, m ≠ i ∧ m ≠ k := by decide
-  have hmemA : ∀ i : Fin 3, a i ∈ R i := fun i ↦ List.mem_of_mem_head? (hp i).2.1
-  have hmemB : ∀ i : Fin 3, b i ∈ R i := fun i ↦ List.mem_of_mem_getLast? (hp i).2.2
-  have haR : ∀ i k : Fin 3, a k ∈ R i → k = i := by
-    intro i k hk
-    by_contra hne
-    obtain ⟨m, hmi, hmk⟩ := hthird i k (fun h ↦ hne h.symm)
-    rcases (hedge i m (Ne.symm hmi) (a k) hk (a m) (hmemA m)).mp (hA k m (Ne.symm hmk)) with
-        ⟨h1, -⟩ | ⟨h1, -⟩
-    · exact G.irrefl (h1 ▸ hA k i hne)
-    · exact hAB k i h1
-  have hbR : ∀ i k : Fin 3, b k ∈ R i → k = i := by
-    intro i k hk
-    by_contra hne
-    obtain ⟨m, hmi, hmk⟩ := hthird i k (fun h ↦ hne h.symm)
-    rcases (hedge i m (Ne.symm hmi) (b k) hk (b m) (hmemB m)).mp (hB k m (Ne.symm hmk)) with
-        ⟨h1, -⟩ | ⟨h1, -⟩
-    · exact hAB i k h1.symm
-    · exact G.irrefl (h1 ▸ hB k i hne)
-  have hlen : ∀ k : Fin 3, 2 ≤ (R k).length := by
-    intro k
-    by_contra hcon
-    have h2 : 0 < (R k).length := List.length_pos_of_ne_nil (hp k).1.1
-    obtain ⟨c, hc⟩ := List.length_eq_one_iff.mp (by omega : (R k).length = 1)
-    have e1 : (R k).head? = some (a k) := (hp k).2.1
-    have e2 : (R k).getLast? = some (b k) := (hp k).2.2
-    rw [hc] at e1 e2
-    simp only [List.head?_cons, List.getLast?_singleton, Option.some.injEq] at e1 e2
-    exact hAB k k (e1.symm.trans e2)
-  intro i j hij x hxi hxj
-  obtain ⟨z, hzj, hxz⟩ : ∃ z : V, z ∈ R j ∧ G.Adj x z := by
-    obtain ⟨t, ht, hxt⟩ := List.getElem_of_mem hxj
-    have hL := hlen j
-    by_cases hc : t + 1 < (R j).length
-    · refine ⟨(R j)[t + 1], List.getElem_mem _, ?_⟩
-      have h := ((hp j).1.adj_iff ht hc).mpr (Or.inl rfl)
-      rwa [hxt] at h
-    · have hlt : t - 1 < (R j).length := by omega
-      refine ⟨(R j)[t - 1], List.getElem_mem _, ?_⟩
-      have h := ((hp j).1.adj_iff ht hlt).mpr (Or.inr (by omega))
-      rwa [hxt] at h
-  rcases (hedge i j hij x hxi z hzj).mp hxz with ⟨h1, -⟩ | ⟨h1, -⟩
-  · exact hij (haR j i (h1 ▸ hxj))
-  · exact hij (hbR j i (h1 ▸ hxj))
-
 /-- Two vertices on distinct paths of a prism that are neither both in the `a`-triangle nor both in
 the `b`-triangle are distinct, nonadjacent, and form a nonlocal pair. -/
 private lemma nonlocal_nonadjacent_pair_of_diff_rungs (G : SimpleGraph V) (a b : Fin 3 → V)
@@ -93,7 +44,7 @@ private lemma nonlocal_nonadjacent_pair_of_diff_rungs (G : SimpleGraph V) (a b :
     (hna : ¬ (x = a i ∧ y = a j)) (hnb : ¬ (x = b i ∧ y = b j)) :
     x ≠ y ∧ ¬ G.Adj x y ∧ ¬ LocalForPrism a b (R 0) (R 1) (R 2) ({x, y} : Set V) := by
   obtain ⟨_, _, _, hp, hedge⟩ := formPrism_family.mp hprism
-  have hdisj := prism_rungs_pairwise_disjoint G a b R hprism
+  have hdisj : ∀ k m : Fin 3, k ≠ m → ∀ v ∈ R k, v ∉ R m := fun _ _ h => formPrism_disjoint hprism h
   have haR : ∀ k m : Fin 3, a m ∈ R k → m = k := fun k m hm ↦ by
     by_contra hne
     exact hdisj m k hne (a m) (List.mem_of_mem_head? (hp m).2.1) hm

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddCompleteEdges.OptimalCounterexample
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import Mathlib.Tactic.TypeStar
@@ -44,10 +45,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- The index `i` is in range for the path `p` and `p[i]` is complete to `X`. -/
-@[expose] def CompleteAtIndex (G : SimpleGraph V) (X : Set V) (p : List V) (i : ℕ) : Prop :=
-  ∃ hi : i < p.length, VertexComplete G (p[i]'hi) X
 
 /-- The interval from index `a` to index `b` is a shortest interval with an `A`-mark at one end and
 a `B`-mark at the other. Indices start at zero. -/

@@ -133,7 +133,7 @@ private theorem exists_hole_of_shortest_odd_walk {V : Type*} {G : SimpleGraph V}
       · rw [h]; exact (hadjsucc j hj').symm
 
 /-- A Berge graph which is not bipartite contains a triangle. -/
-private theorem berge_nonbipartite_has_triangle {V : Type*}
+theorem exists_triangle_of_not_isBipartite {V : Type*}
     (G : SimpleGraph V) (hB : IsBerge G) (hnb : ¬ G.IsBipartite) :
     ∃ a b c : V, G.Adj a b ∧ G.Adj b c ∧ G.Adj c a := by
   classical
@@ -203,7 +203,7 @@ theorem neighborSet_ncard_ne_two
       (by simpa [homega] using hbip)
   have hBerge : IsBerge G :=
     minimumImperfect_berge hG
-  obtain ⟨x, y, z, hxy, hyz, hzx⟩ := berge_nonbipartite_has_triangle G hBerge hnotbip
+  obtain ⟨x, y, z, hxy, hyz, hzx⟩ := exists_triangle_of_not_isBipartite G hBerge hnotbip
   have hthree : 3 ≤ G.cliqueNum := by
     have ht : G.IsNClique 3 ({x, y, z} : Finset V) :=
       SimpleGraph.is3Clique_iff.mpr ⟨x, y, z, hxy, hzx.symm, hyz, rfl⟩

@@ -9,6 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -17,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HatOrLeap
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleReflection
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
 import Mathlib.Algebra.Order.Ring.Star
@@ -57,80 +60,11 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Equal list indices give equal elements. -/
-private theorem gidx {W : Type*} (L : List W) {i j : ℕ} (h : i = j)
-    (hi : i < L.length) (hj : j < L.length) : L[i]'hi = L[j]'hj := by
-  subst j
-  rfl
-
-/-- In a duplicate-free list, a rotation whose head matches `H[j]` equals `H.rotate j`. -/
-private theorem rotate_index_eq {H : List V} (hnd : H.Nodup)
-    {i j : ℕ} (hj : j < H.length) {w : V}
-    (hhead : (H.rotate i).head? = some w) (hjw : H[j]'hj = w) :
-    H.rotate i = H.rotate j := by
-  have hpos : 0 < H.length := by omega
-  have hmod : i % H.length < H.length := Nat.mod_lt _ hpos
-  have hg : (H.rotate i).head? = H[(0 + i) % H.length]? := by
-    rw [List.head?_eq_getElem?, List.getElem?_rotate hpos]
-  rw [hg, Nat.zero_add, List.getElem?_eq_getElem hmod] at hhead
-  have heq : H[i % H.length]'hmod = w := Option.some.inj hhead
-  have hij : i % H.length = j := hnd.getElem_inj_iff.mp (heq.trans hjw.symm)
-  rw [← List.rotate_mod H i, hij]
-
 /-- Three pairwise adjacent vertices are pairwise distinct. -/
 private theorem triangle_ne {G : SimpleGraph V} {x y z : V}
     (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : G.Adj y z) :
     x ≠ y ∧ x ≠ z ∧ y ≠ z :=
   ⟨hxy.ne, hxz.ne, hyz.ne⟩
-
-/-- Two distinct vertices of the first triangle have adjacent partners in a reflection. -/
-private theorem reflection_pair {G : SimpleGraph V} {a₁ a₂ a₃ b₁ b₂ b₃ u v : V}
-    (h : IsReflectionOfTriangle G a₁ a₂ a₃ b₁ b₂ b₃)
-    (hu : u ∈ ({a₁, a₂, a₃} : Set V))
-    (hv : v ∈ ({a₁, a₂, a₃} : Set V)) (huv : u ≠ v) :
-    ∃ bu ∈ ({b₁, b₂, b₃} : Set V), ∃ bv ∈ ({b₁, b₂, b₃} : Set V),
-      G.Adj u bu ∧ G.Adj v bv ∧ G.Adj bu bv := by
-  obtain ⟨hA, hB, -, hiff⟩ := h
-  have hbne : b₁ ≠ b₂ ∧ b₁ ≠ b₃ ∧ b₂ ≠ b₃ := by
-    have hpair : ∀ a b : V, ({a, b} : Set V).ncard ≤ 2 := fun a b => by
-      simpa using Set.ncard_insert_le a ({b} : Set V)
-    have hcard := hB.1
-    refine ⟨?_, ?_, ?_⟩ <;> intro he
-    · have hs : ({b₁, b₂, b₃} : Set V) = ({b₂, b₃} : Set V) := by ext t; simp [he]
-      rw [hs] at hcard; have := hpair b₂ b₃; omega
-    · have hs : ({b₁, b₂, b₃} : Set V) = ({b₂, b₃} : Set V) := by ext t; simp [he]
-      rw [hs] at hcard; have := hpair b₂ b₃; omega
-    · have hs : ({b₁, b₂, b₃} : Set V) = ({b₁, b₃} : Set V) := by ext t; simp [he]
-      rw [hs] at hcard; have := hpair b₁ b₃; omega
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv
-  rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
-  · exact absurd rfl huv
-  · exact ⟨b₁, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.1⟩
-  · exact ⟨b₁, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.2.1⟩
-  · exact ⟨b₂, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) hbne.1.symm⟩
-  · exact absurd rfl huv
-  · exact ⟨b₂, by simp, b₃, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.2.2⟩
-  · exact ⟨b₃, by simp, b₁, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inl ⟨rfl, rfl⟩),
-      hB.2 _ (by simp) _ (by simp) hbne.2.1.symm⟩
-  · exact ⟨b₃, by simp, b₂, by simp,
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inr ⟨rfl, rfl⟩)),
-      (hiff _ (by simp) _ (by simp)).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)),
-      hB.2 _ (by simp) _ (by simp) hbne.2.2.symm⟩
-  · exact absurd rfl huv
 
 /-- The two-vertex bridge `[b₀, a₀]` forms a `Y`-complete segment of the hole `b₀ :: a₀ :: P` when
 `a₀, b₀` are `Y`-complete and the endpoints `a, b` of `P` are not. -/
@@ -180,15 +114,15 @@ private theorem no_complete_on_bridge_path [Finite V]
   intro z hzP hzY
   have ha₀b₀ : G.Adj a₀ b₀ := ((hC.adj_iff (i := 0)
       (j := 1) (by simp) (by simp)).mpr (by simp)).symm
-  have he0 : s(a₀, b₀) ∈ yEdges G Y (b₀ :: a₀ :: P) :=
+  have he0 : s(a₀, b₀) ∈ listCompleteEdges G Y (b₀ :: a₀ :: P) :=
     ⟨a₀, by simp, b₀, by simp, rfl, ha₀b₀, ha₀Y, hb₀Y⟩
   have h23 := (completeEdge_parity G hBerge Y hY (b₀ :: a₀ :: P) hCY).2 hC
-  have hsecond : ∃ e ∈ yEdges G Y (b₀ :: a₀ :: P), e ≠ s(a₀, b₀) := by
+  have hsecond : ∃ e ∈ listCompleteEdges G Y (b₀ :: a₀ :: P), e ≠ s(a₀, b₀) := by
     rcases h23 with heven | ⟨u, v, hpair, -, -⟩
-    · have hpos : 0 < (yEdges G Y (b₀ :: a₀ :: P)).ncard :=
+    · have hpos : 0 < (listCompleteEdges G Y (b₀ :: a₀ :: P)).ncard :=
         (Set.ncard_pos (Set.toFinite _)).2 ⟨s(a₀, b₀), he0⟩
-      have hneone : (yEdges G Y (b₀ :: a₀ :: P)).ncard ≠ 1 := fun hone => by
-        obtain ⟨k, hk⟩ := heven; dsimp only [yEdges] at hone; rw [hone] at hk; omega
+      have hneone : (listCompleteEdges G Y (b₀ :: a₀ :: P)).ncard ≠ 1 := fun hone => by
+        obtain ⟨k, hk⟩ := heven; dsimp only [listCompleteEdges] at hone; rw [hone] at hk; omega
       exact Set.exists_ne_of_one_lt_ncard (by omega) s(a₀, b₀)
     · exfalso
       have hma : a₀ ∈ ({u, v} : Set V) := by rw [← hpair]; exact ⟨by simp, ha₀Y⟩
@@ -287,7 +221,7 @@ private theorem no_hat_on_bridge [Finite V]
   · have ha₀R : a₀ ∈ ({r₁, r₂, r₃} : Set V) := by rw [← hTeq]; simp [T]
     have hb₀R : b₀ ∈ ({r₁, r₂, r₃} : Set V) := by rw [← hTeq]; simp [T]
     obtain ⟨sa, hsaS, sb, hsbS, ha₀sa, hb₀sb, hsasb⟩ :=
-      reflection_pair hrefl ha₀R hb₀R ha₀b₀.ne
+      IsReflectionOfTriangle.exists_adj_pair hrefl ha₀R hb₀R ha₀b₀.ne
     exact hnab ((huniqA sa (hsF hsaS) ha₀sa) ▸ (huniqB sb (hsF hsbS) hb₀sb) ▸ hsasb)
   · have hle : (G.neighborSet f ∩ T).ncard ≤ 1 := by
       refine (Set.ncard_le_one (Set.toFinite _)).2 fun u ⟨hfu, huT⟩ v ⟨hfv, hvT⟩ => ?_
@@ -305,25 +239,13 @@ private theorem no_hat_on_bridge [Finite V]
       · rfl
     omega
 
-/-- Deleting the single edge `s(b₀, a₀)` does not affect adjacencies incident to a vertex different
-from both `a₀` and `b₀`. -/
-private theorem deleteEdges_bridge_adj_iff {G : SimpleGraph V} {a₀ b₀ c w : V}
-    (hca : c ≠ a₀) (hcb : c ≠ b₀) :
-    (G.deleteEdges {s(b₀, a₀)}).Adj c w ↔ G.Adj c w := by
-  rw [SimpleGraph.deleteEdges_adj]
-  refine ⟨fun h => h.1, fun h => ⟨h, ?_⟩⟩
-  simp only [Set.mem_singleton_iff, Sym2.eq_iff]
-  rintro (⟨h1, -⟩ | ⟨h1, -⟩)
-  · exact hcb h1
-  · exact hca h1
-
 /-- A leap on `b₀ :: a₀ :: P` cannot have the reversed orientation `(a₀, b₀)`. -/
 private theorem not_isLeapForHole_reversed_bridge {G : SimpleGraph V} {P : List V}
     {a₀ b₀ x y : V} (hP3 : 3 ≤ P.length) (hC : IsHoleList G (b₀ :: a₀ :: P))
     (hleap : IsLeapForHole G (b₀ :: a₀ :: P) a₀ b₀ x y) : False := by
   obtain ⟨-, i, hhead, hlast, -⟩ := hleap
   have hrot : (b₀ :: a₀ :: P).rotate i = (b₀ :: a₀ :: P).rotate 0 :=
-    rotate_index_eq hC.nodup (j := 0) (by simp) hhead (by simp)
+    rotate_eq_rotate_of_head hC.nodup (j := 0) (by simp) hhead (by simp)
   rw [hrot, List.rotate_zero] at hlast
   have hlen : (b₀ :: a₀ :: P).length = P.length + 2 := by simp
   have hlt : (b₀ :: a₀ :: P).length - 1 < (b₀ :: a₀ :: P).length := by omega
@@ -349,7 +271,7 @@ private theorem leap_on_bridge_ends
   rcases hleap with hleap | hleap
   · obtain ⟨-, i, hhead, _, -, -, _, hnxy, hAdjX, hAdjY⟩ := hleap
     have hrot : (b₀ :: a₀ :: P).rotate i = (b₀ :: a₀ :: P).rotate 1 :=
-      rotate_index_eq hC.nodup (j := 1) (by simp) hhead (by simp)
+      rotate_eq_rotate_of_head hC.nodup (j := 1) (by simp) hhead (by simp)
     have hshape : (b₀ :: a₀ :: P).rotate 1 = a₀ :: (P ++ [b₀]) := by
       rw [List.rotate_cons_succ]; simp
     rw [hrot, hshape] at hAdjX hAdjY
@@ -363,24 +285,24 @@ private theorem leap_on_bridge_ends
       have hi : P.length - 1 < P.length := by omega
       have hj : (P.length - 1) + 1 < R.length := by rw [hRlen]; omega
       calc
-        R[P.length]'hRP = R[(P.length - 1) + 1]'hj := gidx R (by omega) _ _
+        R[P.length]'hRP = R[(P.length - 1) + 1]'hj := getElem_eq_of_index_eq R (by omega) _ _
         _ = P[P.length - 1]'hi := by
           simp only [R, List.getElem_cons_succ]; exact List.getElem_append_left hi
         _ = b := hPlast
-    have hnxyG : ¬ G.Adj x y := fun h => hnxy ((deleteEdges_bridge_adj_iff hxa₀ hxb₀).2 h)
+    have hnxyG : ¬ G.Adj x y := fun h => hnxy ((deleteEdges_adj_iff_of_ne hxb₀ hxa₀).2 h)
     have hxa : G.Adj x a := by
       have hd := (hAdjX 1 (by rw [hRlen]; omega)).2 (Or.inr (Or.inl rfl))
-      rw [hR1] at hd; exact (deleteEdges_bridge_adj_iff hxa₀ hxb₀).1 hd
+      rw [hR1] at hd; exact (deleteEdges_adj_iff_of_ne hxb₀ hxa₀).1 hd
     have hxb : ¬ G.Adj x b := fun h => by
       have hi := (hAdjX P.length hRP).1
-        (hRb.symm ▸ (deleteEdges_bridge_adj_iff hxa₀ hxb₀).2 h)
+        (hRb.symm ▸ (deleteEdges_adj_iff_of_ne hxb₀ hxa₀).2 h)
       omega
     have hyb : G.Adj y b := by
       have hd := (hAdjY P.length hRP).2 (Or.inr (Or.inl (by rw [hRlen]; omega)))
-      rw [hRb] at hd; exact (deleteEdges_bridge_adj_iff hya₀ hyb₀).1 hd
+      rw [hRb] at hd; exact (deleteEdges_adj_iff_of_ne hyb₀ hya₀).1 hd
     have hya : ¬ G.Adj y a := fun h => by
       have hi := (hAdjY 1 (by rw [hRlen]; omega)).1
-        (hR1.symm ▸ (deleteEdges_bridge_adj_iff hya₀ hyb₀).2 h)
+        (hR1.symm ▸ (deleteEdges_adj_iff_of_ne hyb₀ hya₀).2 h)
       omega
     have hxP : ∀ w ∈ P, G.Adj x w ↔ w = a := fun w hw => ⟨fun hxw => by
       obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hw
@@ -388,7 +310,7 @@ private theorem leap_on_bridge_ends
       have helem : R[j + 1]'hRj = P[j]'hj := by
         simp only [R, List.getElem_cons_succ]; exact List.getElem_append_left hj
       have hj0 := (hAdjX (j + 1) hRj).1
-        (helem.symm ▸ (deleteEdges_bridge_adj_iff hxa₀ hxb₀).2 hxw)
+        (helem.symm ▸ (deleteEdges_adj_iff_of_ne hxb₀ hxa₀).2 hxw)
       have : j = 0 := by omega
       subst j; exact hP0, fun h => h ▸ hxa⟩
     have hyP : ∀ w ∈ P, G.Adj y w ↔ w = b := fun w hw => ⟨fun hyw => by
@@ -397,8 +319,8 @@ private theorem leap_on_bridge_ends
       have helem : R[j + 1]'hRj = P[j]'hj := by
         simp only [R, List.getElem_cons_succ]; exact List.getElem_append_left hj
       have hjlast := (hAdjY (j + 1) hRj).1
-        (helem.symm ▸ (deleteEdges_bridge_adj_iff hya₀ hyb₀).2 hyw)
-      exact (gidx P (by omega) hj (by omega)).trans hPlast, fun h => h ▸ hyb⟩
+        (helem.symm ▸ (deleteEdges_adj_iff_of_ne hyb₀ hya₀).2 hyw)
+      exact (getElem_eq_of_index_eq P (by omega) hj (by omega)).trans hPlast, fun h => h ▸ hyb⟩
     exact ⟨hnxyG, hxa, hxb, hyb, hya, hxP, hyP⟩
   · exact absurd hleap (not_isLeapForHole_reversed_bridge hP3 hC)
 
@@ -489,22 +411,6 @@ theorem exists_opposite_end_pair [Finite V]
         (fun he => ha₀ (Or.inr (he ▸ hy₂Y))) (fun he => hb₀ (Or.inr (he ▸ hy₂Y))) hleap
     exact ⟨y₁, hy₁Y, y₂, hy₂Y, hy₁y₂, hy₁a, hy₁b, hy₂b, hy₂a⟩
 
-/-- Two nonadjacent vertices form an anticonnected set. -/
-private theorem anticonnectedSet_pair_of_not_adj {G : SimpleGraph V} {y₁ y₂ : V}
-    (hy₁y₂ : ¬ G.Adj y₁ y₂) : AnticonnectedSet G ({y₁, y₂} : Set V) := by
-  intro u v
-  by_cases huv : u = v
-  · subst v; exact SimpleGraph.Reachable.refl u
-  · refine SimpleGraph.Adj.reachable (SimpleGraph.induce_adj.mpr
-      ((SimpleGraph.compl_adj G u v).2 ⟨fun he => huv (Subtype.ext he), ?_⟩))
-    have huM := u.property; have hvM := v.property
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at huM hvM
-    rcases huM with hu | hu <;> rcases hvM with hv | hv
-    · exact absurd (Subtype.ext (hu.trans hv.symm)) huv
-    · simpa [hu, hv] using hy₁y₂
-    · simpa [hu, hv] using fun h => hy₁y₂ h.symm
-    · exact absurd (Subtype.ext (hu.trans hv.symm)) huv
-
 /-- On the bridge hole `b₀ :: a₀ :: P`, an opposite-end nonadjacent pair `y₁, y₂ ∈ Y` has no
 neighbour in the interior of `P`. -/
 private theorem no_pair_neighbor_in_path_interior [Finite V]
@@ -523,7 +429,7 @@ private theorem no_pair_neighbor_in_path_interior [Finite V]
   classical
   intro hinter
   let Z : Set V := {y₁, y₂}
-  have hZanti : AnticonnectedSet G Z := anticonnectedSet_pair_of_not_adj hy₁y₂
+  have hZanti : AnticonnectedSet G Z := anticonnectedSet_pair hy₁y₂
   have hCZ : ∀ w ∈ b₀ :: a₀ :: P, w ∉ Z := fun w hw hwZ => by
     simp only [Z, Set.mem_insert_iff, Set.mem_singleton_iff] at hwZ
     rcases hwZ with rfl | rfl
@@ -674,7 +580,7 @@ theorem exists_connector_through
   have hbPrev : G.Adj b qprev := by
     have hadj := path_adj_succ hQ.isPathList (i := Q.length - 2) (by omega)
     have hqlen2 : Q.length - 2 + 1 = Q.length - 1 := by omega
-    rw [gidx Q hqlen2 _ (by omega), hlast] at hadj
+    rw [getElem_eq_of_index_eq Q hqlen2 _ (by omega), hlast] at hadj
     exact hadj.symm
   exact ⟨S, hSsub, hSconn, Or.inl hxQD, ⟨R[1]'(by omega), Or.inr hnextR, haNext⟩,
     ⟨qprev, Or.inl hqprevD, hbPrev⟩⟩
@@ -890,7 +796,8 @@ theorem force_end_edge
     have hadj := path_adj_succ hQ.isPathList (i := 0) (by omega)
     have hQ0 : Q[0]'(by omega) = x := getElem_zero_of_head? hQ.head?_eq (by omega)
     have hQ1 : Q[1]'(by omega) = e :=
-      (gidx Q (by omega) _ _).trans (getElem_last_of_getLast? hQ.getLast?_eq (by omega))
+      (getElem_eq_of_index_eq Q (by omega) _ _).trans (getElem_last_of_getLast? hQ.getLast?_eq (by
+          omega))
     rw [hQ0, hQ1] at hadj
     exact hnxe hadj
   exact ⟨hsx, hxeAdj⟩

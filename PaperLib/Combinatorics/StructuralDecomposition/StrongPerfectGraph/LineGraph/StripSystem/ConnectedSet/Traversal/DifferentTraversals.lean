@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.FromBranchOutcome
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.RungChoices
@@ -62,14 +63,6 @@ theorem exists_adj_ne [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3) (a 
   rw [Set.ncard_singleton] at hle
   omega
 
-/-- `[a,b,p,q]` has no repeated entry as soon as the four pairwise distinctions that are not
-already forced by `a ≠ b` and `p ≠ q` hold. -/
-private theorem nodup_four {a b p q : U} (hab : a ≠ b) (hpq : p ≠ q)
-    (h1 : a ≠ p) (h2 : a ≠ q) (h3 : b ≠ p) (h4 : b ≠ q) : [a, b, p, q].Nodup := by
-  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil, and_true,
-    not_or]
-  tauto
-
 /-! ## Reading off the traversal at one rung -/
 
 section Traversal
@@ -122,7 +115,7 @@ private theorem attachment_of_traversal
           exact Or.inr (hcase2 a hap hab.symm (hrev a b hab x hx))
         · -- the two edges are disjoint: the third bullet forbids the edge `xf`
           exfalso
-          have hnd : [a, b, p, q].Nodup := nodup_four hab.ne hpq.ne hap haq hbp hbq
+          have hnd : [a, b, p, q].Nodup := nodup_four hab.ne hap haq hbp hbq hpq.ne
           exact hbullet3 a b hab hnd hx hf hadj
 
 end Traversal

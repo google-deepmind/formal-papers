@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.ConnectedSet.MinimalCounterexample
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
@@ -43,40 +45,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Greatest index below `n` satisfying `Q`. -/
-private theorem exists_greatest {Q : ℕ → Prop} : ∀ n : ℕ, (∃ k, k < n ∧ Q k) →
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < n → Q m → m ≤ k := by
-  classical
-  intro n
-  induction n with
-  | zero => rintro ⟨k, hk, -⟩; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro hex
-    by_cases hQ : Q n
-    · exact ⟨n, by omega, hQ, fun m hm _ => by omega⟩
-    · have hex' : ∃ k, k < n ∧ Q k := by
-        obtain ⟨k, hk, hQk⟩ := hex
-        refine ⟨k, ?_, hQk⟩
-        rcases (by omega : k < n ∨ k = n) with h | h
-        · exact h
-        · exact absurd (h ▸ hQk) hQ
-      obtain ⟨k, hk, hQk, hmax⟩ := ih hex'
-      refine ⟨k, by omega, hQk, ?_⟩
-      intro m hm hQm
-      rcases (by omega : m < n ∨ m = n) with h | h
-      · exact hmax m h hQm
-      · exact absurd (h ▸ hQm) hQ
-
-/-- Equal indices yield equal elements of a list. -/
-private theorem getElem_congr_idx' (l : List V) {a b : ℕ} (h : a = b) (ha : a < l.length)
-    (hb : b < l.length) : (l[a]'ha) = (l[b]'hb) := by
-  subst h; rfl
-
-/-- Every contiguous slice of `p` is an infix of `p`. -/
-private theorem slice_infix (p : List V) (i m : ℕ) : (p.drop i).take m <:+: p := by
-  refine ⟨p.take i, (p.drop i).drop m, ?_⟩
-  rw [List.append_assoc, List.take_append_drop, List.take_append_drop]
 
 /-- When `F` has no covering subpath and no attachment strictly between `0` and `b` (the last
 `Y`-complete index), `p₁` is an attachment of `F` and there is a least attachment at or after `b`.
@@ -132,7 +100,7 @@ private theorem exists_first_and_least_after_complete {G : SimpleGraph V} {X Y F
         · exact absurd ⟨hwP, hwf⟩ (hnoatt_lt k hk hkpos hlt)
         · exfalso
           have hcon' := hcon (k - b) (by omega)
-          rw [getElem_congr_idx' P (by omega : b + (k - b) = k) (by omega) hk] at hcon'
+          rw [getElem_eq_of_index_eq P (by omega : b + (k - b) = k) (by omega) hk] at hcon'
           exact hcon' ⟨hwP, hwf⟩
     · intro w hw; simp [interior] at hw
     · intro _; exact Or.inl (by ext w; simp)
@@ -140,7 +108,7 @@ private theorem exists_first_and_least_after_complete {G : SimpleGraph V} {X Y F
   refine ⟨hp₁att, b + Nat.find hexc, hclen, by omega, hcatt, ?_⟩
   intro k hk h1 h2 hmem
   refine Nat.find_min hexc (m := k - b) (by omega) ⟨by omega, ?_⟩
-  rw [getElem_congr_idx' P (by omega : b + (k - b) = k) (by omega) hk]
+  rw [getElem_eq_of_index_eq P (by omega : b + (k - b) = k) (by omega) hk]
   exact hmem
 
 /-- The `Y`-complete edges of the constructed hole match those of `P`. -/
@@ -148,7 +116,7 @@ private theorem yEdges_hole_eq_yEdges_path {G : SimpleGraph V} {Y F : Set V}
     {P Qp : List V} {b c : ℕ} (hbc : b ≤ c)
     (hbmax : ∀ m (hm : m < P.length), VertexComplete G (P[m]'hm) Y → m ≤ b)
     (hQint : ∀ w ∈ interior Qp, w ∈ F) (hFY : ∀ f ∈ F, ¬ VertexComplete G f Y) :
-    yEdges G Y (P.take (c + 1) ++ (interior Qp).reverse) = yEdges G Y P := by
+    listCompleteEdges G Y (P.take (c + 1) ++ (interior Qp).reverse) = listCompleteEdges G Y P := by
   have hto : ∀ w ∈ P.take (c + 1) ++ (interior Qp).reverse, VertexComplete G w Y → w ∈ P := by
     intro w hw hwY
     rcases List.mem_append.mp hw with h | h
@@ -206,7 +174,7 @@ theorem false_of_minimal_bad_set [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X
   have hm0 : m ≠ 0 := by rintro rfl; exact hvne (by rw [← hmv, hp0])
   have hm1 : m ≠ 1 := by rintro rfl; exact hq₂Y (by rw [← hp1, hmv]; exact hvY)
   obtain ⟨b, hblt, ⟨hb', hbY⟩, hbmax'⟩ :=
-    exists_greatest (Q := fun k => ∃ h : k < P.length, VertexComplete G (P[k]'h) Y)
+    exists_greatest_index_below (Q := fun k => ∃ h : k < P.length, VertexComplete G (P[k]'h) Y)
       P.length ⟨m, hm, hm, by rw [hmv]; exact hvY⟩
   have hbmax : ∀ k (hk : k < P.length), VertexComplete G (P[k]'hk) Y → k ≤ b :=
     fun k hk h => hbmax' k hk ⟨hk, h⟩

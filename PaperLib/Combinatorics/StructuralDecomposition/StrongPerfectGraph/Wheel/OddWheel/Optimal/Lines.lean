@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FewestCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ThreeCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.CompleteEdge
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -282,15 +284,6 @@ private theorem vertexComplete_singleton {u : V} :
     subst hx
     exact h
 
-private theorem vertexComplete_union' {u : V} :
-    VertexComplete G u (Y ∪ {v}) ↔ (VertexComplete G u Y ∧ G.Adj u v) := by
-  constructor
-  · intro h
-    exact ⟨fun x hx => h x (Or.inl hx), h v (Or.inr rfl)⟩
-  · rintro ⟨h1, h2⟩ x (hx | hx)
-    · exact h1 x hx
-    · rw [Set.mem_singleton_iff] at hx; subst hx; exact h2
-
 private theorem nbr_congr {m m' : ℕ} (h : m % C.length = m' % C.length) :
     Nbr G C v m ↔ Nbr G C v m' :=
   cycVert_congr (G := G) (Y := ({v} : Set V)) (C := C) h
@@ -304,10 +297,10 @@ private theorem cycVert_union_iff (m : ℕ) :
       (CycVert G Y C m ∧ Nbr G C v m) := by
   constructor
   · rintro ⟨u, hu, hcu⟩
-    rw [vertexComplete_union'] at hcu
+    rw [vertexComplete_union] at hcu
     exact ⟨⟨u, hu, hcu.1⟩, ⟨u, hu, vertexComplete_singleton.mpr hcu.2⟩⟩
   · rintro ⟨⟨u, hu, hcu⟩, ⟨u', hu', hcu'⟩⟩
-    refine ⟨u, hu, vertexComplete_union'.mpr ⟨hcu, ?_⟩⟩
+    refine ⟨u, hu, vertexComplete_union.mpr ⟨hcu, ?_⟩⟩
     have : u' = u := Option.some_injective _ (hu'.symm.trans hu)
     subst this
     exact vertexComplete_singleton.mp hcu'
@@ -475,16 +468,6 @@ private theorem not_cycVert_of_inSeg_left (hn : 0 < C.length) {kS LS m : ℕ}
 the segment `S`. -/
 private def OnSegH (C : List V) (kS LS c M j : ℕ) : Prop :=
   j % (M + 2) ≠ M + 1 ∧ InSeg C kS LS (c + j % (M + 2))
-
-/-- Reading a `Y`-complete cyclic edge as an `EdgeComplete` fact about the two vertices. -/
-private theorem edgeComplete_of_cycEdge (hn : 0 < C.length) {W : Set V} {m : ℕ}
-    (h : CycEdge G W C m) :
-    EdgeComplete G W (C[m % C.length]'(Nat.mod_lt _ hn))
-      (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by
-  obtain ⟨x, y, hx, hy, hE⟩ := h
-  rw [List.getElem?_eq_getElem (Nat.mod_lt _ hn)] at hx hy
-  rw [Option.some_injective _ hx, Option.some_injective _ hy]
-  exact hE
 
 /-- `pairInd` of the `Y`-completeness predicate is the indicator of a `Y`-complete cyclic
 edge. -/
@@ -763,8 +746,8 @@ private theorem line_length_add_two_le
 private theorem false_of_extEdge_on_line {L : List V} {pp qq x y : V}
     (hLadjv : ∀ u ∈ L, (G.Adj u v ↔ (u = qq ∨ u = pp))) (hpqnadj : ¬ G.Adj pp qq)
     (hxL : x ∈ L) (hyL : y ∈ L) (hExy : EdgeComplete G (Y ∪ {v}) x y) : False := by
-  have hx' := (hLadjv x hxL).mp (vertexComplete_union'.mp hExy.2.1).2
-  have hy' := (hLadjv y hyL).mp (vertexComplete_union'.mp hExy.2.2).2
+  have hx' := (hLadjv x hxL).mp (vertexComplete_union.mp hExy.2.1).2
+  have hy' := (hLadjv y hyL).mp (vertexComplete_union.mp hExy.2.2).2
   have hxyne : x ≠ y := hExy.1.ne
   rcases hx' with rfl | rfl <;> rcases hy' with rfl | rfl
   · exact hxyne rfl
@@ -1137,7 +1120,7 @@ private theorem yEdgeCount_line_hole_lt [Finite V]
       ((C.rotate ia).take ((ib + C.length - ia) % C.length + 1)) hPfrom.1
       ⟨ia, Or.inl (List.take_prefix _ _)⟩ (Or.inl hPfrom)
   have hExyY : EdgeComplete G Y x y :=
-    ⟨hExy.1, (vertexComplete_union'.mp hExy.2.1).1, (vertexComplete_union'.mp hExy.2.2).1⟩
+    ⟨hExy.1, (vertexComplete_union.mp hExy.2.1).1, (vertexComplete_union.mp hExy.2.2).1⟩
   have hsubset :
       {e : Sym2 V | ∃ u ∈ L ++ [v], ∃ w ∈ L ++ [v], e = s(u, w) ∧ EdgeComplete G Y u w}
         ⊆ {e : Sym2 V | ∃ u ∈ C, ∃ w ∈ C, e = s(u, w) ∧ EdgeComplete G Y u w} := by
@@ -1154,8 +1137,8 @@ private theorem yEdgeCount_line_hole_lt [Finite V]
       rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact ⟨h1 ▸ hu, h2 ▸ hw⟩
       · exact ⟨h1 ▸ hw, h2 ▸ hu⟩
-    have hxv : G.Adj x v := (vertexComplete_union'.mp hExy.2.1).2
-    have hyv : G.Adj y v := (vertexComplete_union'.mp hExy.2.2).2
+    have hxv : G.Adj x v := (vertexComplete_union.mp hExy.2.1).2
+    have hyv : G.Adj y v := (vertexComplete_union.mp hExy.2.2).2
     have hxL : x ∈ L := (List.mem_append.mp hxyH.1).elim id
       (fun h => (G.irrefl (List.mem_singleton.mp h ▸ hxv)).elim)
     have hyL : y ∈ L := (List.mem_append.mp hxyH.2).elim id

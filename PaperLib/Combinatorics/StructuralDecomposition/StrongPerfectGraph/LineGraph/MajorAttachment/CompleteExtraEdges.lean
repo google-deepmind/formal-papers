@@ -51,7 +51,7 @@ namespace PaperLib.PerfectGraph
     (φ : H.lineGraph ≃g G.induce K) (Y : Set V) (y : V) : Set (Sym2 W) :=
   completeEdges G H K φ (Y \ {y}) \ completeEdges G H K φ Y
 
-private theorem anticonnected_diff_head {V : Type*} {G : SimpleGraph V} {Y : Set V} {Q : List V}
+theorem anticonnected_diff_head {V : Type*} {G : SimpleGraph V} {Y : Set V} {Q : List V}
     {u : V} (hp : IsPathList Gᶜ Q) (hhead : Q.head? = some u) (hlen : 1 < Q.length)
     (hQY : ∀ v : V, v ∈ Q ↔ v ∈ Y) : AnticonnectedSet G (Y \ {u}) := by
   have hset : {z : V | z ∈ Q.drop 1} = Y \ {u} := by

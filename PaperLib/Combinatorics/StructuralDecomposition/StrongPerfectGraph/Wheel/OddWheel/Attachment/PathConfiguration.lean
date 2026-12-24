@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.RimPath.CompleteEdge
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
@@ -172,7 +174,7 @@ private theorem connectedSet_sdiff_last {G : SimpleGraph V} {P : List V} (hP : I
   rw [sdiff_last_eq hP h4]
   exact connectedSet_interior
     (isPathFrom_slice hP (show (0 : ℕ) < P.length - 2 by omega)
-      (show P.length - 2 < P.length by omega))
+      (show P.length - 2 < P.length by omega)).1
 
 /-- For a path `P` with at least four vertices, the interior of `P` without its first interior
 vertex is connected. -/
@@ -182,7 +184,7 @@ theorem connectedSet_sdiff_first {G : SimpleGraph V} {P : List V} (hP : IsPathLi
   rw [sdiff_first_eq hP h4]
   exact connectedSet_interior
     (isPathFrom_slice hP (show (1 : ℕ) < P.length - 1 by omega)
-      (show P.length - 1 < P.length by omega))
+      (show P.length - 1 < P.length by omega)).1
 
 /-! ### Attachment dichotomy from minimality -/
 
@@ -540,11 +542,6 @@ private theorem cross_parity [Finite V] {G : SimpleGraph V} {C : List V} {Y : Se
       · exact absurd (hdisj w ⟨hwC, g, ⟨hg.1, hgf⟩, hadj⟩ ⟨hwC, g, hg, hadj⟩) not_false
     · rintro ⟨hwC, hadj⟩
       exact ⟨hwC, fk, hfkmem, hadj.symm⟩
-
-/-- Opposite wheel parity is symmetric. -/
-private theorem oppositeWheelParity_symm {G : SimpleGraph V} {C : List V} {Y : Set V} {a b : V}
-    (h : OppositeWheelParity G C Y a b) : OppositeWheelParity G C Y b a :=
-  ⟨h.ne.symm, h.right_mem, h.left_mem, fun hs => h.not_same (sameWheelParity_symm hs)⟩
 
 /-! ### The endgame -/
 

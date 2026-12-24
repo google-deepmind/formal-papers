@@ -23,6 +23,7 @@ bipartite.
 
 ## Main results
 
+* `bipartite_of_branch_extension`: a branch of the right parity keeps the host bipartite
 * `bipartite_of_odd_extension`: an odd branch between vertices of different colours keeps the host
   bipartite
 * `interior_not_branchVertex`: internal vertices of the extension are not branch-vertices
@@ -125,11 +126,12 @@ theorem end_mem_branchVertices (hext : IsBranchExtension Θ z z' H ρ p)
   rw [hcard] at this
   exact mem_branchVertices_iff.mpr this
 
-/-- An odd branch joining a vertex of colour `0` to a vertex of colour `1` keeps the host graph
-bipartite. This is the odd counterpart of `bipartite_of_even_extension`. -/
-theorem bipartite_of_odd_extension (col : Θ.Coloring (Fin 2))
-    (hz : col z = 0) (hz' : col z' = 1)
-    (hext : IsBranchExtension Θ z z' H ρ p) (hodd : Odd (pathLength p)) :
+/-- Let `H` be `Θ` with a new branch `p` from `z` to `z'`, and let `Θ` have a 2-colouring in which
+`z` has colour `0` and the colour of `z'` is the parity of the length of `p`. Then `H` is bipartite.
+The new branch is coloured by the parity of the position. -/
+theorem bipartite_of_branch_extension (col : Θ.Coloring (Fin 2))
+    (hz : col z = 0) (hz' : (col z' : ℕ) = pathLength p % 2)
+    (hext : IsBranchExtension Θ z z' H ρ p) :
     H.IsBipartite := by
   classical
   obtain ⟨hρ, hhom, hp, hplen, hint, hcover, hedges⟩ := hext
@@ -162,12 +164,8 @@ theorem bipartite_of_odd_extension (col : Θ.Coloring (Fin 2))
       rcases hiends with rfl | rfl
       · rw [track_head hp (by omega), hold, hz]
         rfl
-      · rw [hlast, hold, hz']
-        apply Fin.ext
-        have hmod : (p.length - 1) % 2 = 1 := by
-          have := Nat.odd_iff.mp hodd
-          simpa only [pathLength] using this
-        exact hmod.symm
+      · rw [hlast, hold]
+        exact Fin.ext hz'
     · dsimp only [color]
       rw [dite_eq_right hr, hp.1.2.1.idxOf_getElem i hi]
   refine ⟨SimpleGraph.Coloring.mk color ?_⟩
@@ -192,5 +190,13 @@ theorem bipartite_of_odd_extension (col : Θ.Coloring (Fin 2))
       have hm := congrArg Fin.val h
       dsimp only at hm
       omega
+
+/-- An odd branch joining a vertex of colour `0` to a vertex of colour `1` keeps the host graph
+bipartite. -/
+theorem bipartite_of_odd_extension (col : Θ.Coloring (Fin 2))
+    (hz : col z = 0) (hz' : col z' = 1)
+    (hext : IsBranchExtension Θ z z' H ρ p) (hodd : Odd (pathLength p)) :
+    H.IsBipartite :=
+  bipartite_of_branch_extension col hz (by rw [hz', Nat.odd_iff.mp hodd]; rfl) hext
 
 end PaperLib.PerfectGraph

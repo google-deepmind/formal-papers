@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleArc
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -49,43 +51,6 @@ open PaperLib.SimpleGraph (IsBerge)
 variable {V : Type*}
 
 /-! ### Small helpers -/
-
-private theorem anticonnected_singleton {G : SimpleGraph V} (x : V) :
-    AnticonnectedSet G ({x} : Set V) := by
-  intro a b
-  have h : a = b := Subtype.ext (a.property.trans b.property.symm)
-  rw [h]
-
-/-- The first `m` vertices of a hole form an induced path, as long as at least one vertex of the
-hole is left out (so that the wrap-around edge is not among them). -/
-private theorem hole_take_isPathList' {G : SimpleGraph V} {c : List V} (hc : IsHoleList G c)
-    {m : ℕ} (hm2 : 2 ≤ m) (hm : m + 1 ≤ c.length) : IsPathList G (c.take m) := by
-  obtain ⟨hlen4, hnd, hadj⟩ := hc
-  refine ⟨?_, List.Nodup.sublist (List.take_sublist m c) hnd, ?_⟩
-  · intro h
-    have h0 : (c.take m).length = 0 := by rw [h]; rfl
-    rw [List.length_take] at h0
-    omega
-  · intro i j hi hj
-    have hilt : i < min m c.length := by rw [← List.length_take]; exact hi
-    have hjlt : j < min m c.length := by rw [← List.length_take]; exact hj
-    have hi' : i < c.length := by omega
-    have hj' : j < c.length := by omega
-    rw [List.getElem_take, List.getElem_take, hadj i j hi' hj']
-    have e1 : (i + 1) % c.length = i + 1 := Nat.mod_eq_of_lt (by omega)
-    have e2 : (j + 1) % c.length = j + 1 := Nat.mod_eq_of_lt (by omega)
-    rw [e1, e2]
-    omega
-
-/-- Three named vertices at positions `0, 1, 2` of a list form a prefix of it. -/
-private theorem prefix_three' {l : List V} {x y z : V} (h : 3 ≤ l.length)
-    (h0 : l[0]'(by omega) = x) (h1 : l[1]'(by omega) = y) (h2 : l[2]'(by omega) = z) :
-    [x, y, z] <+: l := by
-  subst h0
-  subst h1
-  subst h2
-  match l, h with
-  | (a :: b :: c :: t), _ => exact ⟨t, by simp⟩
 
 variable {V : Type*}
 /-- The end of the proof of `length_eq_four_of_adj_last_two`. Here `u, v` are the last two
@@ -131,7 +96,7 @@ private theorem length_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G) {cy
         ⟨z, u, v, (cyc[0]'(by omega)), ⟨0, ?_⟩, hzu, hzv, hz1⟩
       · rw [List.length_rotate, hHL]; omega
       · rw [List.rotate_zero]
-        refine prefix_three' (by rw [List.length_rotate]; omega) ?_ ?_ ?_
+        refine prefix_three (by rw [List.length_rotate]; omega) ?_ ?_ ?_
         · simp only [List.getElem_rotate]
           exact (hgc _ _ _ _ (by
             rw [Nat.mod_eq_of_lt (show 0 + (M - 2) < cyc.length by omega)]; omega)).trans hu'
@@ -145,7 +110,7 @@ private theorem length_eq_four_of_adj_end {G : SimpleGraph V} (hG : InF11 G) {cy
         ⟨z, (cyc[M - 3]'(by omega)), u, v, ⟨0, ?_⟩, hz2, hzu, hzv⟩
       · rw [List.length_rotate, hHL]; omega
       · rw [List.rotate_zero]
-        refine prefix_three' (by rw [List.length_rotate]; omega) ?_ ?_ ?_
+        refine prefix_three (by rw [List.length_rotate]; omega) ?_ ?_ ?_
         · simp only [List.getElem_rotate]
           exact hgc _ _ _ _ (by
             rw [Nat.mod_eq_of_lt (show 0 + (M - 3) < cyc.length by omega)]; omega)
@@ -222,7 +187,7 @@ private theorem length_eq_four_of_adj_last_two [Finite V] {G : SimpleGraph V} (h
   set M := cyc.length
   have hu' : (cyc[M - 2]'(by omega)) = u := hu (by omega)
   have hv' : (cyc[M - 1]'(by omega)) = v := hv (by omega)
-  have hppath : IsPathList G (cyc.take (M - 2)) := hole_take_isPathList' hc (by omega) (by omega)
+  have hppath : IsPathList G (cyc.take (M - 2)) := hole_take_isPathList hc (by omega) (by omega)
   have hplen : (cyc.take (M - 2)).length = M - 2 := by rw [List.length_take]; omega
   have hpmem : ∀ w ∈ cyc.take (M - 2), ∃ (t : ℕ) (ht : t < cyc.length),
       t < M - 2 ∧ (cyc[t]'ht) = w := fun w hw => by
@@ -244,8 +209,8 @@ private theorem length_eq_four_of_adj_last_two [Finite V] {G : SimpleGraph V} (h
   have hzend : G.Adj z (cyc[0]'(by omega)) ∨ G.Adj z (cyc[M - 3]'(by omega)) := by
     by_contra hcon; push Not at hcon
     refine not_exists_complete_vertex_missing_path_ends G hG hbsp ({v} : Set V) ({u} : Set V)
-      (Set.disjoint_singleton.mpr (Ne.symm hne_uv)) (anticonnected_singleton v)
-      (anticonnected_singleton u)
+      (Set.disjoint_singleton.mpr (Ne.symm hne_uv)) (anticonnectedSet_singleton v)
+      (anticonnectedSet_singleton u)
       (fun x hx y hy => by
         rw [show x = v from hx, show y = u from hy, ← hu', ← hv']
         exact (hc.adj_iff (i := M - 1) (j := M - 2) (by omega) (by omega)).mpr

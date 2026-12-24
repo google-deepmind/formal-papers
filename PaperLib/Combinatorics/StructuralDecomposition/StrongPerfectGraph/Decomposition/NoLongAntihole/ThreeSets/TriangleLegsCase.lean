@@ -55,10 +55,6 @@ section Helpers
 
 variable {V : Type*}
 
-private theorem getElem_congr {α : Type*} (l : List α) {a b : ℕ} (h : a = b)
-    (ha : a < l.length) (hb : b < l.length) : l[a]'ha = l[b]'hb := by
-  subst h; rfl
-
 private theorem ncard_triple {x y z : V} (h1 : x ≠ y) (h2 : x ≠ z) (h3 : y ≠ z) :
     ({x, y, z} : Set V).ncard = 3 := by
   rw [Set.ncard_insert_of_notMem (by simp [h1, h2]), Set.ncard_pair h3]
@@ -128,7 +124,8 @@ private theorem exists_pred_neighbour {G : SimpleGraph V} {p : List V} {x y : V}
   have hlast : p[p.length - 1]'(by omega) = y := getElem_last_of_getLast? h.2.2 hpos
   have hadj : G.Adj (p[p.length - 2]'(by omega)) (p[p.length - 1]'(by omega)) := by
     have := path_adj_succ h.1 (i := p.length - 2) (by omega)
-    rwa [getElem_congr p (show p.length - 2 + 1 = p.length - 1 by omega) (by omega) (by omega)]
+    rwa [getElem_eq_of_index_eq p (show p.length - 2 + 1 = p.length - 1 by omega) (by omega) (by
+        omega)]
       at this
   refine ⟨p[p.length - 2]'(by omega), List.getElem_mem _, ?_, ?_⟩
   · rw [← hlast]

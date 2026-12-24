@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.StarEnds
@@ -40,13 +41,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-private theorem anticonnected_singleton {G : SimpleGraph V} (v : V) :
-    AnticonnectedSet G ({v} : Set V) := by
-  intro a b
-  have hab : a = b := Subtype.ext (a.property.trans b.property.symm)
-  subst b
-  exact SimpleGraph.Reachable.refl a
 
 /-- The first term of a right-sequence not adjacent to `a₀` cannot be left-diagonal. -/
 private theorem not_leftDiagonal_of_first_nonadj [Finite V]
@@ -120,7 +114,7 @@ private theorem not_central_of_nonadj
   obtain ⟨r, hr, hvr⟩ := hvmajor.exists_adj_banister
   apply h2br
   refine ⟨A, C, B, a₀, R₀, b₀, ({v} : Set V),
-    ⟨hK, ⟨?_, anticonnected_singleton v⟩, ?_, ?_, ?_⟩⟩
+    ⟨hK, ⟨?_, anticonnectedSet_singleton v⟩, ?_, ?_, ?_⟩⟩
   · intro q hq
     simpa [Set.mem_singleton_iff.mp hq] using hvout
   · obtain ⟨a, ha⟩ := hStair.stepConnected.nonempty.1

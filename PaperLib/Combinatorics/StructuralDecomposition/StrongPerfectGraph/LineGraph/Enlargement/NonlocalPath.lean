@@ -40,7 +40,7 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-private theorem nondegenerateAppearance_map {A B X : Type*} {J : SimpleGraph X}
+theorem nondegenerateAppearance_map {A B X : Type*} {J : SimpleGraph X}
     {H : SimpleGraph A} {H' : SimpleGraph B} (ψ : H ≃g H')
     (h : NondegenerateAppearance J H) : NondegenerateAppearance J H' := by
   intro hdeg

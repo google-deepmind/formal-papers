@@ -9,8 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.FewestCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -39,13 +40,6 @@ variable {V : Type*}
 
 /-! ### Cyclic-successor arithmetic -/
 
-/-- The cyclic successor of an index below `n`, with the `%` eliminated. -/
-private theorem succ_mod_eq {n i : ℕ} (hi : i < n) :
-    (i + 1) % n = if i + 1 = n then 0 else i + 1 := by
-  by_cases h : i + 1 = n
-  · simp [h]
-  · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-
 /-- Characterizes cyclic succession modulo `n` without the `%` operator. -/
 private theorem succ_iff {n x y : ℕ} (hx : x < n) (hy : y < n) :
     y = (x + 1) % n ↔ (y = x + 1 ∨ (x + 1 = n ∧ y = 0)) := by
@@ -63,12 +57,6 @@ private theorem succ_iff {n x y : ℕ} (hx : x < n) (hy : y < n) :
     · rintro (he | ⟨hcon, -⟩)
       · exact he
       · exact absurd hcon h
-
-/-- The cyclic successor map is injective below `n`. -/
-private theorem succ_mod_inj {n p q : ℕ} (hp : p < n) (hq : q < n)
-    (h : (p + 1) % n = (q + 1) % n) : p = q := by
-  rw [succ_mod_eq hp, succ_mod_eq hq] at h
-  split_ifs at h <;> omega
 
 /-- **The combinatorial core.**  Among three distinct indices of a cycle of length `≥ 4`, two
 are not cyclically consecutive.  (Three pairwise cyclically-consecutive indices would be a
@@ -96,7 +84,7 @@ private theorem exists_far_pair {n a b c : ℕ} (hn : 4 ≤ n)
 
 /-- The cyclic edge `eₘ` of `C`, read as an `EdgeComplete` fact about the two vertices
 `C[m % n]` and `C[(m+1) % n]`. -/
-private theorem edgeComplete_of_cycEdge {G : SimpleGraph V} {Y : Set V} {C : List V}
+theorem edgeComplete_of_cycEdge {G : SimpleGraph V} {Y : Set V} {C : List V}
     (hn : 0 < C.length) {m : ℕ} (h : CycEdge G Y C m) :
     EdgeComplete G Y (C[m % C.length]'(Nat.mod_lt _ hn))
       (C[(m + 1) % C.length]'(Nat.mod_lt _ hn)) := by

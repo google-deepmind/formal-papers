@@ -38,20 +38,6 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 variable {G : SimpleGraph V} {z : V} {c : EvenEdgeCounterexample G z}
 
-/-- Wrapper around `first_other_complete` for the first `X \ {x_s}`-complete vertex after `p₁`. -/
-private theorem gap_first_other_complete [Finite V] (hG : InF7 G) (s : FirstMissBlocks c)
-    (hfirst : ∀ v ∈ c.core.p, (VertexComplete G v c.X ↔ v = c.core.p₁))
-    (ht0 : s.t₀ = 0) (h1 : 1 < c.core.p.length)
-    (hp₂W : VertexComplete G (c.core.p[1]'h1) (FirstMissBlocks.missSet s)) :
-    ∃ k, ∃ hk : k < c.core.p.length, 2 ≤ k ∧ Even k ∧
-      VertexComplete G (c.core.p[k]'hk)
-        (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)}) ∧
-      ∀ i (hi : i < c.core.p.length), 0 < i → i < k →
-        ¬ VertexComplete G (c.core.p[i]'hi)
-          (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)}) := by
-  classical
-  exact first_other_complete hG s hfirst ht0 h1 hp₂W
-
 /-- Deleting the last vertex `xs` of the `X`-antipath leaves an anticonnected set `U` whose union
 with `missSet s` is all of `c.X`. -/
 private theorem anticonnectedSet_diff_last_and_union (s : FirstMissBlocks c) (ht0 : s.t₀ = 0) :
@@ -181,7 +167,7 @@ theorem adjacent_completions [Finite V] (hG : InF7 G) (s : FirstMissBlocks c) (h
       VertexComplete G v
         (c.X \ {s.qX[s.qX.length - 1]'(by have := s.one_lt_length_qX; omega)}) := by
   classical
-  obtain ⟨k, hk, hk2, hkeven, hkV, hkfirst⟩ := gap_first_other_complete hG s hfirst ht0 h1 hp₂W
+  obtain ⟨k, hk, hk2, hkeven, hkV, hkfirst⟩ := first_other_complete hG s hfirst ht0 h1 hp₂W
   have hknotW : ¬ VertexComplete G (c.core.p[k]'hk) (FirstMissBlocks.missSet s) := fun hc => by
     have := hbound k hk hc; rw [Nat.even_iff] at hkeven; omega
   let S : Finset (Fin c.core.p.length) := Finset.univ.filter

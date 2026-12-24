@@ -39,11 +39,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private theorem getElem_idx_eq {W : Type*} (l : List W) {i j : ℕ} (hij : i = j)
-    (hi : i < l.length) (hj : j < l.length) : l[i]'hi = l[j]'hj := by
-  subst hij
-  rfl
-
 /-- An induced path from `xA` to `xB` of length at least three splits as `xA`, its interior, and
 `xB`. -/
 private theorem path_eq_cons_interior_concat {V : Type*} {G : SimpleGraph V} {p : List V}
@@ -115,7 +110,7 @@ private theorem adj_last_iff_of_cons_concat {V : Type*} {G : SimpleGraph V} {f :
     rcases (hfpath.1.adj_iff (by omega) (by omega)).mp hadj' with h | h
     · omega
     · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-      exact congrArg some (getElem_idx_eq f (by omega) (by omega) hk)
+      exact congrArg some (getElem_eq_of_index_eq f (by omega) (by omega) hk)
   · intro hlast
     rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hlast
     have heq : f[f.length - 1]'(by omega) = f[k]'hk := Option.some.inj hlast

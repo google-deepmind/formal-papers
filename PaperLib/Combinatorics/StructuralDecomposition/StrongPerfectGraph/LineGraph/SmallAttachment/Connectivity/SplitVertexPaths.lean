@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.TwoDisjointTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -209,7 +210,8 @@ private theorem split_nocut_delete_extra
       | SplitVertexExtra.src =>
         exact ReachableIn.of_adj (hmemX _ (extra_ne (by decide))) (hXinl u) hsrcu
       | SplitVertexExtra.snk =>
-        exact (ReachableIn.of_adj (hmemX _ (extra_ne (by decide))) (hXinl v₁) hsnk₁).trans
+        exact (ReachableIn.of_adj (hmemX _ (extra_ne (by decide))) (hXinl v₁)
+            hsnk₁).trans
           (step v₁)
   | SplitVertexExtra.src =>
     have huBX : (Sum.inr SplitVertexExtra.uB : SV W) ∈ X := hmemX _ (extra_ne (by decide))
@@ -221,7 +223,8 @@ private theorem split_nocut_delete_extra
       | SplitVertexExtra.uB => exact ReachableIn.refl huBX
       | SplitVertexExtra.src => exact absurd rfl hV
       | SplitVertexExtra.snk =>
-        exact (ReachableIn.of_adj (hmemX _ (extra_ne (by decide))) (hXinl v₁) hsnk₁).trans
+        exact (ReachableIn.of_adj (hmemX _ (extra_ne (by decide))) (hXinl v₁)
+            hsnk₁).trans
           (step_uB huBX v₁)
   | SplitVertexExtra.snk =>
     have huBX : (Sum.inr SplitVertexExtra.uB : SV W) ∈ X := hmemX _ (extra_ne (by decide))

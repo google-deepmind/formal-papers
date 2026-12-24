@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
@@ -124,24 +125,6 @@ private theorem no_odd_path_star {H : SimpleGraph V}
   omega
 
 /-! #### Connectivity bookkeeping -/
-
-/-- An isolated vertex reaches only itself. -/
-private theorem eq_of_reachable_isolated {W : Type*} {H : SimpleGraph W} {a b : W}
-    (hiso : ∀ z, ¬ H.Adj a z) (h : H.Reachable a b) : a = b := by
-  obtain ⟨wk⟩ := h
-  cases wk with
-  | nil => rfl
-  | cons hadj _ => exact absurd hadj (hiso _)
-
-/-- A set containing two distinct vertices one of which has no neighbour inside it is
-not connected. -/
-private theorem not_connectedSet_of_isolated {G : SimpleGraph V} {X : Set V} {x y : V}
-    (hx : x ∈ X) (hy : y ∈ X) (hxy : x ≠ y) (hiso : ∀ z ∈ X, ¬ G.Adj x z) :
-    ¬ ConnectedSet G X := by
-  intro h
-  have h' : (⟨x, hx⟩ : ↥X) = ⟨y, hy⟩ :=
-    eq_of_reachable_isolated (fun z hz => hiso z.val z.property hz) (h ⟨x, hx⟩ ⟨y, hy⟩)
-  exact hxy (congrArg Subtype.val h')
 
 /-- Two adjacent vertices form a connected set. -/
 private theorem connectedSet_pair {G : SimpleGraph V} {a b : V} (hab : G.Adj a b) :
@@ -340,7 +323,7 @@ private theorem finish_edge {G : SimpleGraph V} (A B : Set V) (hdisj : Disjoint 
   · exact disjoint_compl_left
   · exact not_connectedSet_of_isolated (X := ({x, y} : Set V)ᶜ) (hmem a₁ ha₁) (hmem a' ha')
       (Ne.symm hne) (fun z _ => hiso z)
-  · refine not_connectedSet_of_isolated (G := Gᶜ) (X := ({x, y} : Set V))
+  · refine not_connectedSet_of_isolated (H := Gᶜ) (X := ({x, y} : Set V))
       (Or.inl rfl) (Or.inr rfl) hxy.ne ?_
     intro z hz hadjz
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
@@ -427,7 +410,7 @@ private theorem balancedSkewPartition_of_anticomplete_component {G : SimpleGraph
         rcases hz with h | h
         · exact h
         · exact absurd (Set.mem_singleton_iff.mp h) hzw
-      · refine not_connectedSet_of_isolated (G := Gᶜ)
+      · refine not_connectedSet_of_isolated (H := Gᶜ)
           (X := ({z : V | G.Adj a₁ z} ∪ {b₂})) (Or.inr rfl) (Or.inl hn₀N) ?_ ?_
         · intro h; exact hb₂N (h ▸ hn₀N)
         · intro z hz hadjz

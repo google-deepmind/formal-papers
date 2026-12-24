@@ -16,7 +16,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Polynomial.Basic
 import Mathlib.Tactic.TypeStar
 
@@ -48,57 +47,6 @@ open PaperLib.SimpleGraph (IsBerge)
 section Helpers
 
 variable {V : Type*}
-
-/-- The interior of a path on at least three vertices is itself a path, running from the
-second vertex to the second-from-last. -/
-private theorem isPathFrom_interior' {G : SimpleGraph V} {p : List V}
-    (hp : IsPathList G p) (h3 : 3 ≤ p.length) :
-    IsPathFrom G (interior p) (p[1]'(by omega)) (p[p.length - 2]'(by omega)) := by
-  have hd : IsPathList G (p.drop 1) := isPathList_drop hp (by omega)
-  have ht : IsPathList G ((p.drop 1).take (p.length - 2)) :=
-    isPathList_take hd (by omega)
-  have hkey : p.length - 2 - 1 + 1 = p.length - 2 := by omega
-  have hh := head?_slice p (i := 1) (j := p.length - 2) (by omega) (by omega)
-  have hl := getLast?_slice p (i := 1) (j := p.length - 2) (by omega) (by omega)
-  rw [hkey] at hh hl
-  exact ⟨by rw [interior_eq_drop_take]; exact ht,
-    by rw [interior_eq_drop_take]; exact hh,
-    by rw [interior_eq_drop_take]; exact hl⟩
-
-/-- A four-element list with the three consecutive edges present and the three
-non-consecutive pairs absent is a path. -/
-private theorem isPathList_four' {G : SimpleGraph V} {a b c d : V}
-    (hnd : [a, b, c, d].Nodup)
-    (h1 : G.Adj a b) (h2 : G.Adj b c) (h3 : G.Adj c d)
-    (n1 : ¬ G.Adj a c) (n2 : ¬ G.Adj a d) (n3 : ¬ G.Adj b d) :
-    IsPathList G [a, b, c, d] := by
-  have key : ∀ i j : ℕ, i < 4 → j < 4 →
-      ∀ (hi : i < [a, b, c, d].length) (hj : j < [a, b, c, d].length),
-        (G.Adj ([a, b, c, d][i]'hi) ([a, b, c, d][j]'hj) ↔ (i + 1 = j ∨ j + 1 = i)) := by
-    intro i j hi4 hj4
-    interval_cases i <;> interval_cases j <;> intro hi hj <;>
-    simp only [List.getElem_cons_zero, List.getElem_cons_succ] <;>
-    first
-      | exact iff_of_false G.irrefl (by first | omega | tauto)
-      | exact iff_of_true h1 (by first | omega | tauto)
-      | exact iff_of_true h2 (by first | omega | tauto)
-      | exact iff_of_true h3 (by first | omega | tauto)
-      | exact iff_of_true h1.symm (by first | omega | tauto)
-      | exact iff_of_true h2.symm (by first | omega | tauto)
-      | exact iff_of_true h3.symm (by first | omega | tauto)
-      | exact iff_of_false n1 (by omega)
-      | exact iff_of_false n2 (by omega)
-      | exact iff_of_false n3 (by omega)
-      | exact iff_of_false (fun h => n1 h.symm) (by omega)
-      | exact iff_of_false (fun h => n2 h.symm) (by omega)
-      | exact iff_of_false (fun h => n3 h.symm) (by omega)
-  exact ⟨by simp, hnd, fun i j hi hj => key i j (by simpa using hi) (by simpa using hj) hi hj⟩
-
-/-- A list of length four has exactly four elements. -/
-private theorem length_eq_four' {α : Type*} {l : List α} (h : l.length = 4) :
-    ∃ a b c d, l = [a, b, c, d] := by
-  match l, h with
-  | [a, b, c, d], _ => exact ⟨a, b, c, d, rfl⟩
 
 /-- Characterizes complement edges between an antipath `P` with interior in `C` and the reversed
 interior of an antipath `Q` with interior in `B`, when `B` is complete to `C`. -/
@@ -198,7 +146,7 @@ private theorem not_odd_antipath_transfer {G : SimpleGraph V} (hG : IsBerge G)
     exact (isPathFrom_ends_adj_of_length_one hQ (by simp only [pathLength]; omega)).2 huv
   have hR : IsPathFrom Gᶜ (interior Q).reverse
       (Q[Q.length - 2]'(by omega)) (Q[1]'(by omega)) :=
-    isPathFrom_reverse (isPathFrom_interior' hQl (by omega))
+    isPathFrom_reverse (isPathFrom_interior hQl (by omega))
   have hdisj : ∀ x ∈ P, x ∉ (interior Q).reverse := by
     intro x hx hxR
     have hxB : x ∈ B := hQint x (List.mem_reverse.mp hxR)
@@ -229,7 +177,7 @@ private theorem pathLength_ne_three_of_no_odd_antipath {G : SimpleGraph V} {A C 
   have hPl : IsPathList G P := hP.isPathList
   have hl4 : P.length = 4 := by
     have := length_eq_pathLength_add_one hPl; omega
-  obtain ⟨x0, x1, x2, x3, rfl⟩ := length_eq_four' hl4
+  obtain ⟨x0, x1, x2, x3, rfl⟩ := length_eq_four hl4
   have hu0 : x0 = u := by simpa only [List.head?_cons, Option.some.injEq] using hP.head?_eq
   have hv3 : x3 = v := by
     simpa only [List.getLast?_cons_cons, List.getLast?_singleton, Option.some.injEq]
@@ -252,7 +200,7 @@ private theorem pathLength_ne_three_of_no_odd_antipath {G : SimpleGraph V} {A C 
   have d03 : x0 ≠ x3 := fun h => by subst h; simp at hnd
   have d13 : x1 ≠ x3 := fun h => by subst h; simp at hnd
   have hAP : IsAntipathFrom G [x1, x3, x0, x2] x1 x2 := by
-    refine ⟨isPathList_four' hnd' ⟨d13, n13⟩ ⟨Ne.symm d03, fun h => n03 h.symm⟩ ⟨d02, n02⟩
+    refine ⟨isPathList_four hnd' ⟨d13, n13⟩ ⟨Ne.symm d03, fun h => n03 h.symm⟩ ⟨d02, n02⟩
       (fun h => h.2 e01.symm) (fun h => h.2 e12) (fun h => h.2 e23.symm),
       by simp only [List.head?_cons],
       by simp only [List.getLast?_cons_cons, List.getLast?_singleton]⟩
@@ -275,7 +223,7 @@ private theorem false_of_leap_transfer {G : SimpleGraph V} {A B : Set V}
     (hleap : IsLeapForPath G P a b) : False := by
   obtain ⟨-, -, hab, hnab, hAd, hBd⟩ := hleap
   have hIP : IsPathFrom G (interior P) (P[1]'(by omega)) (P[P.length - 2]'(by omega)) :=
-    isPathFrom_interior' hPl hP3
+    isPathFrom_interior hPl hP3
   have hsother : ∀ x ∈ interior P, x ≠ P[1]'(by omega) → ¬ G.Adj a x := by
     intro x hx hxne hadj
     obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hPl hx

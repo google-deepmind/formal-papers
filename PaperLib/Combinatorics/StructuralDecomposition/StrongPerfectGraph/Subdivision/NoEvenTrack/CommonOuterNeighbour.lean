@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.MinimalWindow
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -87,7 +88,7 @@ private theorem outer_neighbors_equal [Finite W] (H : SimpleGraph W)
     by_contra h
     have hlen1 : R.length = 1 := by omega
     have h1 := track_head hR hpos
-    have h2 := last_vertex hR
+    have h2 := track_getLast hR (List.length_pos_of_ne_nil hR.1.1)
     rw [getElem_eq_of_index_eq R (by omega : R.length - 1 = 0) (by omega) (by omega)] at h2
     exact hne (h1.symm.trans h2)
   have hiR : B[i]'(by omega) ∉ R := by

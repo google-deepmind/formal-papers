@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -47,17 +48,7 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V} {A B C : Fin 3 → Set V}
 
-private theorem dl {X Y : Set V} (h : Disjoint X Y) {x : V} (hx : x ∈ X) : x ∉ Y :=
-  Set.disjoint_left.mp h hx
-
 /-! ### Connectivity through a hub -/
-
-private theorem reach_mono {S X : Set V} (hSX : S ⊆ X) {x y : V}
-    (hx : x ∈ S) (hy : y ∈ S) (hr : (G.induce S).Reachable ⟨x, hx⟩ ⟨y, hy⟩) :
-    (G.induce X).Reachable ⟨x, hSX hx⟩ ⟨y, hSX hy⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.val, hSX z.property⟩, fun {_ _} hab => hab⟩ : (G.induce S) →g (G.induce X)) p⟩
 
 /-- A set is connected as soon as every one of its vertices lies in a connected subset that
 also contains one fixed *hub* vertex. -/
@@ -67,14 +58,9 @@ private theorem connectedSet_of_hub {X : Set V} {b : V} (hbX : b ∈ X)
   have key : ∀ u : ↥X, (G.induce X).Reachable u ⟨b, hbX⟩ := by
     rintro ⟨u, hu⟩
     obtain ⟨S, hSX, hS, hwS, hbS⟩ := h u hu
-    exact reach_mono hSX hwS hbS (hS ⟨u, hwS⟩ ⟨b, hbS⟩)
+    exact reachable_induce_mono hSX hwS hbS (hS ⟨u, hwS⟩ ⟨b, hbS⟩)
   intro u v
   exact (key u).trans (key v).symm
-
-private theorem connectedSet_singleton (G : SimpleGraph V) (v : V) :
-    ConnectedSet G ({v} : Set V) := by
-  intro a b
-  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
 
 /-! ### Connectivity of one side with an opposite hub -/
 

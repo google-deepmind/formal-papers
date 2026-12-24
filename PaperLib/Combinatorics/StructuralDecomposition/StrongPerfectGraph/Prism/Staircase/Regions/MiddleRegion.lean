@@ -208,7 +208,7 @@ private theorem false_of_leap_on_extended_banister
     · exact hPN' v (List.mem_cons_of_mem a₁ (List.mem_append_left [b₂] hvR)) hvN'
     · exact Set.disjoint_left.mp hNVS (hN'sub hvN') hvVS
   have hxK := hnotK x hxN'
-  have hnew := staircase_adjoin_cross_pair H A C B a₀ b₀ R₀ x y hstair hxK (hnotK y hyN')
+  have hnew := isStaircase_adjoin_complete_pair H A C B a₀ b₀ R₀ x y hstair hxK (hnotK y hyN')
     hxyne hxy (hN'sub hxN') (hN'sub hyN') hxa₀ hxb₀ hya₀ hyb₀ hxint hyint
   refine hstairs.1.2 ⟨A ∪ {x}, C, B ∪ {y}, a₀, R₀, b₀, hnew,
     Set.subset_union_left, Set.subset_union_left, Set.Subset.rfl, ?_, fun hback =>

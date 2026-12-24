@@ -48,11 +48,6 @@ namely the vertex set of an initial or a final stretch of the path.  `PathBasics
 `(p.drop i).take (j - i + 1)`; what is missing is the translation between membership in a
 stretch and the range of indices it covers. -/
 
-/-- Indexing a list at equal indices yields the same element. -/
-private theorem getElem_eq_of_idx {W : Type*} (p : List W) {i j : ℕ} (hi : i < p.length)
-    (hj : j < p.length) (h : i = j) : (p[i]'hi) = (p[j]'hj) := by
-  subst h; rfl
-
 /-- An element at an index in `[i, j]` belongs to the slice `(p.drop i).take (j - i + 1)`. -/
 private theorem mem_slice {W : Type*} (p : List W) {i j m : ℕ}
     (him : i ≤ m) (hmj : m ≤ j) (hj : j < p.length) (hm : m < p.length) :
@@ -71,11 +66,6 @@ private theorem index_of_mem_slice {W : Type*} (p : List W) {i j : ℕ} (hij : i
   refine ⟨i + k, by omega, by omega, by omega, ?_⟩
   rw [getElem_slice' p hk (by omega) rfl] at hkx
   exact hkx
-
-/-- Every element of a slice belongs to the original list. -/
-private theorem slice_subset {W : Type*} (p : List W) {i j : ℕ} {x : W}
-    (hx : x ∈ (p.drop i).take (j - i + 1)) : x ∈ p :=
-  (List.drop_sublist i p).subset ((List.take_sublist _ _).subset hx)
 
 /-- A set `F` outside `A ∪ B ∪ C` that is connected, contains a left star and has an attachment in
 `B ∪ C`. -/
@@ -100,16 +90,17 @@ private theorem eq_start_of_isLeftStar {V : Type*} {G : SimpleGraph V} {A C B F'
   have hzw : z ≠ w := fun h => hzstar.anticomplete y hyBC (h ▸ hyw.symm)
   have hi0 : 1 ≤ i := by
     rcases Nat.eq_zero_or_pos i with h | h
-    · exact absurd (hpi.symm.trans ((getElem_eq_of_idx p hi hpos h).trans hp0)) hzu
+    · exact absurd (hpi.symm.trans ((getElem_eq_of_index_eq p h hi hpos).trans hp0)) hzu
     · exact h
   have hij : i < p.length - 1 := by
     rcases Nat.lt_or_ge i (p.length - 1) with h | h
     · exact h
-    · exact absurd (hpi.symm.trans ((getElem_eq_of_idx p hi (by omega) (by omega)).trans hplast))
+    · exact absurd (hpi.symm.trans ((getElem_eq_of_index_eq p (by omega) hi (by omega)).trans
+        hplast))
         hzw
   have hslice := isPathList_slice hp.isPathList hij (by omega)
   have hssub : {t : V | t ∈ (p.drop i).take (p.length - 1 - i + 1)} ⊆ F' :=
-    fun t ht => hpF t (slice_subset p ht)
+    fun t ht => hpF t (mem_of_mem_slice ht)
   have hzs : z ∈ (p.drop i).take (p.length - 1 - i + 1) :=
     hpi ▸ mem_slice p (le_refl i) (by omega) (by omega) hi
   have hws : w ∈ (p.drop i).take (p.length - 1 - i + 1) :=
@@ -140,16 +131,17 @@ private theorem eq_end_of_adj_far_side {V : Type*} {G : SimpleGraph V} {A C B F'
   have hzu : z ≠ u := fun h => hu.anticomplete x hxBC (h ▸ hzx)
   have hi0 : 0 < i := by
     rcases Nat.eq_zero_or_pos i with h | h
-    · exact absurd (hpi.symm.trans ((getElem_eq_of_idx p hi hpos h).trans hp0)) hzu
+    · exact absurd (hpi.symm.trans ((getElem_eq_of_index_eq p h hi hpos).trans hp0)) hzu
     · exact h
   have hij : i < p.length - 1 := by
     rcases Nat.lt_or_ge i (p.length - 1) with h | h
     · exact h
-    · exact absurd (hpi.symm.trans ((getElem_eq_of_idx p hi (by omega) (by omega)).trans hplast))
+    · exact absurd (hpi.symm.trans ((getElem_eq_of_index_eq p (by omega) hi (by omega)).trans
+        hplast))
         hzw
   have hslice := isPathList_slice hp.isPathList hi0 hi
   have hssub : {t : V | t ∈ (p.drop 0).take (i - 0 + 1)} ⊆ F' :=
-    fun t ht => hpF t (slice_subset p ht)
+    fun t ht => hpF t (mem_of_mem_slice ht)
   have hus : u ∈ (p.drop 0).take (i - 0 + 1) :=
     hp0 ▸ mem_slice p (le_refl 0) (Nat.zero_le i) hi hpos
   have hzs : z ∈ (p.drop 0).take (i - 0 + 1) :=

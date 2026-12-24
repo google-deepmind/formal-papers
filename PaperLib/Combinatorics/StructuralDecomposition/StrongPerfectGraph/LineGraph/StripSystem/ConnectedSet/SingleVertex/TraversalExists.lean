@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.AvoidingTrack
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndsFromVertices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.NonlocalPath
@@ -19,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGra
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.NonlocalPairTransfer
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.DifferentTraversals
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.FromBranchOutcome
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -81,26 +81,6 @@ private theorem pair_not_local {G : SimpleGraph V} {J : SimpleGraph U} {S : U �
   · exact hedge ((edge_eq_of_mem_strips hSN huv hab (hsub (by simp))
         hx).symm.trans
       (edge_eq_of_mem_strips hSN huv hcd (hsub (by simp)) hy))
-
-/-- In a 3-connected graph every vertex has a neighbour outside any prescribed pair. -/
-private theorem exists_adj_ne₂ [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3) (a b c : U) :
-    ∃ w : U, J.Adj a w ∧ w ≠ b ∧ w ≠ c := by
-  classical
-  have h3 : 3 ≤ (J.neighborSet a).ncard :=
-    three_le_degree_of_three_connected J hJ a
-  by_contra hcon
-  push Not at hcon
-  have hsub : J.neighborSet a ⊆ ({b, c} : Set U) := by
-    intro w hw
-    by_cases hb : w = b
-    · exact Or.inl hb
-    · exact Or.inr (hcon w hw hb)
-  have hle : (J.neighborSet a).ncard ≤ ({b, c} : Set U).ncard :=
-    Set.ncard_le_ncard hsub (Set.toFinite _)
-  have : ({b, c} : Set U).ncard ≤ 2 := by
-    refine le_trans (Set.ncard_insert_le _ _) ?_
-    simp [Set.ncard_singleton]
-  omega
 
 /-- Off the rung `R i j`, the path `Q` attaches in one of two shapes: its ends see the two end sets,
 or its first end sees `Nc b1` and its second end sees a vertex of the rung other than `r1`. -/
@@ -530,7 +510,7 @@ theorem exists_traversal_of_broadChoice [Finite V] [Finite U]
   have hsplit := attachment_shapes_off_rung (K := K) (Nc := Nc) hQ hcases hRlineEq hnr1 hnr2
   have hA1 : ∀ x ∈ Nc b1, x ∉ R i j → G.Adj p1 x := hsplit.elim (fun h => h.1) (fun h => h.1)
   obtain ⟨w, hiw, hwj⟩ := exists_adj_ne hJ i j
-  obtain ⟨w', hjw', hw'i, hw'w⟩ := exists_adj_ne₂ hJ j i w
+  obtain ⟨w', hjw', hw'i, hw'w⟩ := exists_adj_ne_two hJ j i w
   obtain ⟨s1, hs1R, hs1N, hs1Nc⟩ := hhead1 w hiw
   obtain ⟨s2, hs2R, hs2N, hs2Nc⟩ := hhead2 w' hjw'
   have hiwne : s(i, w) ≠ s(i, j) := fun h =>

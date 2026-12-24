@@ -9,10 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.AdjacentNeighbourPairs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
@@ -30,7 +29,6 @@ an adjacent pair in the rung.
 
 ## Main results
 
-* `rung_intersections`: a rung meets each end clique in one vertex
 * `adjacent_pair_star`: two adjacent rung vertices form the clique at an internal vertex
 * `no_outside_triangle`: a vertex off a rung misses one vertex of each adjacent rung pair
 
@@ -74,63 +72,6 @@ theorem orient_incident (hcq : c ∈ q) :
       hfc (by simp only [pathLength, List.length_reverse]; omega)
     exact ⟨_, q.reverse, IsBranch.reverse h.branch, hfc,
       trackEdges_reverse q, hb.2⟩
-
-/-- The first and last edges of a track give the two singleton star intersections. -/
-theorem rung_intersections {Q : List (Fin n)} {a b : Fin n}
-    (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length) :
-    ∃ (R : List V) (r s : V), IsPathFrom G R r s ∧
-      {x : V | x ∈ R} = edgeImage φ (trackEdges Q) ∧
-      N a ∩ {x : V | x ∈ R} = {r} ∧ N b ∩ {x : V | x ∈ R} = {s} := by
-  let r := firstRungVertex φ Q hfrom.isTrackList h2
-  let s := lastRungVertex φ Q hfrom.isTrackList h2
-  have hRset : {x : V | x ∈ trackRung φ Q hfrom.isTrackList} = edgeImage φ (trackEdges Q) :=
-    Set.ext (fun _ => mem_trackRung_iff φ hfrom.isTrackList)
-  refine ⟨trackRung φ Q hfrom.isTrackList, r, s, trackRung_isPathFrom_ends φ hfrom h2,
-    hRset, ?_, ?_⟩
-  · rw [StarBranchContext.star_eq h a, hRset]
-    ext x
-    constructor
-    · rintro ⟨⟨e, he, hea, rfl⟩, heR⟩
-      have heQ := (image_mem_iff he).mp heR
-      exact congrArg (fun e : H.edgeSet => (φ e : V))
-        (Subtype.ext (edge_eq_firstTrackEdge hfrom h2 heQ hea.2))
-    · rintro rfl
-      exact ⟨⟨_, firstTrackEdge_mem hfrom.isTrackList h2,
-        ⟨firstTrackEdge_mem hfrom.isTrackList h2, firstTrackEdge_contains hfrom h2⟩, rfl⟩,
-        ⟨_, firstTrackEdge_mem hfrom.isTrackList h2, firstTrackEdge_mem_trackEdges h2, rfl⟩⟩
-  · rw [StarBranchContext.star_eq h b, hRset]
-    ext x
-    constructor
-    · rintro ⟨⟨e, he, heb, rfl⟩, heR⟩
-      have heQ := (image_mem_iff he).mp heR
-      exact congrArg (fun e : H.edgeSet => (φ e : V))
-        (Subtype.ext (edge_eq_lastTrackEdge hfrom h2 heQ heb.2))
-    · rintro rfl
-      exact ⟨⟨_, lastTrackEdge_mem hfrom.isTrackList h2,
-        ⟨lastTrackEdge_mem hfrom.isTrackList h2, lastTrackEdge_contains hfrom h2⟩, rfl⟩,
-        ⟨_, lastTrackEdge_mem hfrom.isTrackList h2, lastTrackEdge_mem_trackEdges h2, rfl⟩⟩
-
-omit h in
-/-- Two distinct track edges sharing a vertex put that vertex in the track's interior. -/
-private theorem internal_of_two_edges {Q : List (Fin n)} (hnd : Q.Nodup)
-    {e f : Sym2 (Fin n)} (he : e ∈ trackEdges Q) (hf : f ∈ trackEdges Q)
-    (hef : e ≠ f) {d : Fin n} (hde : d ∈ e) (hdf : d ∈ f) :
-    d ∈ interior Q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  obtain ⟨j, hj, rfl⟩ := hf
-  rw [mem_interior_iff_exists_getElem_succ]
-  rcases Sym2.mem_iff.mp hde with h1 | h1 <;> rcases Sym2.mem_iff.mp hdf with h2 | h2
-  · have hij : i = j := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
-    subst j
-    exact (hef rfl).elim
-  · have hij : i = j + 1 := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
-    exact ⟨j, by omega, h2.symm⟩
-  · have hij : i + 1 = j := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
-    exact ⟨i, by omega, h1.symm⟩
-  · have hij : i + 1 = j + 1 := hnd.getElem_inj_iff.mp (h1.symm.trans h2)
-    have : i = j := by omega
-    subst j
-    exact (hef rfl).elim
 
 /-- Two adjacent vertices of the rung of `q` form the whole clique at their common internal vertex
 of `q`. -/
@@ -233,7 +174,7 @@ theorem no_outside_triangle {a r s : V} (haK : a ∈ K)
   by_contra hn
   have har : G.Adj a r := by tauto
   have has : G.Adj a s := by tauto
-  obtain ⟨e, he, rfl⟩ := exists_edge (φ := φ) haK
+  obtain ⟨e, he, rfl⟩ := exists_edge φ haK
   obtain ⟨f, hf, hfq, rfl⟩ := hr
   obtain ⟨g, hg, hgq, rfl⟩ := hs
   have hefL : H.lineGraph.Adj ⟨e, he⟩ ⟨f, hf⟩ := φ.map_rel_iff.mp har

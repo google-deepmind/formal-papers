@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.BalancedFromSkew
 import Mathlib.Tactic.TypeStar
 
@@ -39,73 +40,13 @@ namespace PaperLib.PerfectGraph
 
 /-! ### Helper lemmas -/
 
-/-- If no edge of `H` leaves `E` inside `D`, a walk of `H|D` starting in `E` stays in `E`. -/
-private theorem walk_stays {V : Type*} {H : SimpleGraph V} {D E : Set V}
-    (hclosed : ∀ a ∈ E, ∀ b ∈ D, H.Adj a b → b ∈ E)
-    {x y : ↥D} (p : (H.induce D).Walk x y) (hx : (x : V) ∈ E) : (y : V) ∈ E := by
-  revert hx
-  induction p with
-  | nil => exact fun h => h
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
-
-/-- A subset of `S ∪ T` meeting both sides of a complete pair `(S, T)` is not anticonnected. -/
-private theorem not_anticonnected_of_meets {V : Type*} {G : SimpleGraph V} {S T D : Set V}
-    (hsub : D ⊆ S ∪ T) (hc : ∀ s ∈ S, ∀ t ∈ T, G.Adj s t)
-    {a b : V} (haD : a ∈ D) (haS : a ∈ S) (hbD : b ∈ D) (hbT : b ∈ T) :
-    ¬ AnticonnectedSet G D := by
-  intro hconn
-  obtain ⟨p⟩ := hconn ⟨a, haD⟩ ⟨b, hbD⟩
-  have hstay : ∀ u ∈ S, ∀ v ∈ D, Gᶜ.Adj u v → v ∈ S := by
-    intro u hu v hv hadj
-    rcases hsub hv with h | h
-    · exact h
-    · exact absurd (hc u hu v h) hadj.2
-  exact G.irrefl (hc b (walk_stays hstay p haS) b hbT)
-
-/-- Two distinct nonadjacent vertices do not form a connected set. -/
-private theorem pair_not_connected {V : Type*} {G : SimpleGraph V} {x y : V}
-    (hxy : x ≠ y) (hnadj : ¬ G.Adj x y) : ¬ ConnectedSet G ({x, y} : Set V) := by
-  intro hconn
-  have hx : x ∈ ({x, y} : Set V) := by simp
-  have hy : y ∈ ({x, y} : Set V) := by simp
-  obtain ⟨p⟩ := hconn ⟨x, hx⟩ ⟨y, hy⟩
-  have hstay : ∀ a ∈ ({x} : Set V), ∀ b ∈ ({x, y} : Set V), G.Adj a b → b ∈ ({x} : Set V) := by
-    intro a ha b hb hadj
-    have ha' : a = x := ha
-    have hxb : G.Adj x b := by rw [← ha']; exact hadj
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hb
-    rcases hb with hb | hb
-    · exact hb
-    · exact absurd (by rw [← hb]; exact hxb) hnadj
-  exact hxy (walk_stays hstay p (rfl : x ∈ ({x} : Set V))).symm
-
-/-- Two distinct nonadjacent vertices do form an *anti*connected set. -/
-private theorem anticonn_pair {V : Type*} {G : SimpleGraph V} {x y : V}
-    (hxy : x ≠ y) (hnadj : ¬ G.Adj x y) : AnticonnectedSet G ({x, y} : Set V) := by
-  have key : ∀ a b : ↥({x, y} : Set V), (a : V) = x → (b : V) = y →
-      (Gᶜ.induce ({x, y} : Set V)).Reachable a b := by
-    intro a b ha hb
-    have hadj : Gᶜ.Adj (a : V) (b : V) :=
-      ⟨by rw [ha, hb]; exact hxy, by rw [ha, hb]; exact hnadj⟩
-    exact SimpleGraph.Adj.reachable hadj
-  intro u v
-  have hu : (u : V) = x ∨ (u : V) = y := u.property
-  have hv : (v : V) = x ∨ (v : V) = y := v.property
-  rcases hu with hu | hu <;> rcases hv with hv | hv
-  · have huv : u = v := Subtype.ext (hu.trans hv.symm)
-    rw [huv]
-  · exact key u v hu hv
-  · exact (key v u hv hu).symm
-  · have huv : u = v := Subtype.ext (hu.trans hv.symm)
-    rw [huv]
-
 /-- In a graph with no skew partition, the complement of a nonadjacent pair is anticonnected. -/
 private theorem anticonn_compl_pair {V : Type*} {G : SimpleGraph V}
     (hnoskew : ¬ AdmitsSkewPartition G) {x y : V}
     (hxy : x ≠ y) (hnadj : ¬ G.Adj x y) : AnticonnectedSet G (({x, y} : Set V)ᶜ) := by
   by_contra hcon
   exact hnoskew ⟨{x, y}, ({x, y} : Set V)ᶜ, Set.union_compl_self _, disjoint_compl_right,
-    pair_not_connected hxy hnadj, hcon⟩
+    not_connectedSet_pair hxy hnadj, hcon⟩
 
 /-- When `(S, T)` partitions the vertices with `S` complete to `T` and `G` has no skew partition,
 any nonadjacent pair in `S` exhausts `S`. -/
@@ -127,7 +68,7 @@ private theorem side_eq_pair {V : Type*} {G : SimpleGraph V} {S T : Set V}
   refine Set.Subset.antisymm ?_ ?_
   · intro z hz
     by_contra hznot
-    exact not_anticonnected_of_meets (S := S) (T := T) hsub hc hznot hz htmem htT hanti
+    exact not_anticonnectedSet_of_meets (S := S) (T := T) hsub hc hznot hz htmem htT hanti
   · intro z hz
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
     rcases hz with rfl | rfl
@@ -154,7 +95,7 @@ private theorem isAnticomponent_side {V : Type*} {G : SimpleGraph V} {S T : Set 
     · exact absurd h hdS
     · exact h
   have hsub : D ⊆ S ∪ T := by rw [hcov]; exact Set.subset_univ _
-  exact not_anticonnected_of_meets (S := S) (T := T) hsub hc (hSD hsS) hsS hdD hdT hDconn
+  exact not_anticonnectedSet_of_meets (S := S) (T := T) hsub hc (hSD hsS) hsS hdD hdT hDconn
 
 /-- A nontrivial anticonnected set contains a nonadjacent pair. -/
 private theorem exists_nonadj_of_anticonn {V : Type*} {G : SimpleGraph V} {T : Set V}
@@ -169,7 +110,7 @@ private theorem exists_nonadj_of_anticonn {V : Type*} {G : SimpleGraph V} {T : S
     intro u hu v hv hadj
     have hu' : u = a := hu
     exact absurd (hcon u (by rw [hu']; exact haT) v hv hadj.1) hadj.2
-  exact (walk_stays hstay p (rfl : a ∈ ({a} : Set V))).symm
+  exact (mem_of_walk_of_closed hstay p (rfl : a ∈ ({a} : Set V))).symm
 
 /-- When `(S, T)` is a complete bipartition of all vertices in a graph without skew partitions and
 `S` contains a nonadjacent pair, `G` has exactly two anticomponents, each of size at most two. -/
@@ -198,7 +139,7 @@ private theorem bullet_one {V : Type*} {G : SimpleGraph V} {S T : Set V}
       rcases hzmem with h | h
       · exact absurd h hz
       · exact h
-  have hSanti : AnticonnectedSet G S := by rw [hSeq]; exact anticonn_pair hxy hnadj
+  have hSanti : AnticonnectedSet G S := by rw [hSeq]; exact anticonnectedSet_pair hnadj
   have hTanti : AnticonnectedSet G T := by
     rw [hTeq]; exact anticonn_compl_pair hnoskew hxy hnadj
   have hSac : IsAnticomponent G Set.univ S := isAnticomponent_side hcov hc hS hSanti
@@ -214,7 +155,8 @@ private theorem bullet_one {V : Type*} {G : SimpleGraph V} {S T : Set V}
       have hBT : B ⊆ T := by
         intro z hz
         rcases hBsub hz with h | h
-        · exact absurd hBanti (not_anticonnected_of_meets (S := S) (T := T) hBsub hc hz h hbB hbT)
+        · exact absurd hBanti (not_anticonnectedSet_of_meets (S := S) (T :=
+            T) hBsub hc hz h hbB hbT)
         · exact h
       exact (hB.2.2 T hBT (Set.subset_univ _) hTanti).symm
     · left
@@ -260,7 +202,7 @@ private theorem exists_adj_outside_of_nontrivial {V : Type*} {G : SimpleGraph V}
   have hBsub : ((X \ {x}) ∪ Y) ⊆ X ∪ Y := fun _ hz =>
     hz.elim (fun h => Set.mem_union_left _ h.1) (fun h => Set.mem_union_right _ h)
   have hBnotanti : ¬ AnticonnectedSet G ((X \ {x}) ∪ Y) :=
-    not_anticonnected_of_meets (S := X) (T := Y) hBsub hc
+    not_anticonnectedSet_of_meets (S := X) (T := Y) hBsub hc
       (Set.mem_union_left _ ⟨hx'X, hx'ne⟩) hx'X (Set.mem_union_right _ hy₀) hy₀
   have hAdesc : ∀ b : V, b ∈ (((X \ {x}) ∪ Y)ᶜ) → b = x ∨ b ∈ (X ∪ Y)ᶜ := by
     intro b hb
@@ -283,7 +225,7 @@ private theorem exists_adj_outside_of_nontrivial {V : Type*} {G : SimpleGraph V}
       rcases hAdesc b hb with h | h
       · exact h
       · exact absurd hxb (hcon b h)
-    exact hwx (walk_stays hstay p (rfl : x ∈ ({x} : Set V)))
+    exact hwx (mem_of_walk_of_closed hstay p (rfl : x ∈ ({x} : Set V)))
   exact hnoskew ⟨(((X \ {x}) ∪ Y))ᶜ, (X \ {x}) ∪ Y, Set.compl_union_self _,
     disjoint_compl_left, hAnotconn, hBnotanti⟩
 
@@ -330,7 +272,7 @@ theorem connectedSet_outside_complete_pair [Finite V] (G : SimpleGraph V) (hG : 
     obtain ⟨x₀, hx₀⟩ := hX
     obtain ⟨y₀, hy₀⟩ := hY
     have hXYnotanti : ¬ AnticonnectedSet G (X ∪ Y) :=
-      not_anticonnected_of_meets (S := X) (T := Y) Set.Subset.rfl hc
+      not_anticonnectedSet_of_meets (S := X) (T := Y) Set.Subset.rfl hc
         (Set.mem_union_left _ hx₀) hx₀ (Set.mem_union_right _ hy₀) hy₀
     refine ⟨?_, exists_adj_outside_of_nontrivial ⟨y₀, hy₀⟩ hXY hc hnoskew hFne⟩
     by_contra hncon

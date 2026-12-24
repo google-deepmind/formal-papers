@@ -10,6 +10,10 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.PathOutcome
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.TrianglePathAttachments
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -17,7 +21,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.C
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Symmetry
-import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -45,22 +48,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-private theorem perm_of_three : ∀ i j m : Fin 3, i ≠ j → i ≠ m → j ≠ m →
-    ∃ σ : Equiv.Perm (Fin 3), σ 0 = i ∧ σ 1 = j ∧ σ 2 = m := by decide
-
-private theorem fin3_third : ∀ i j : Fin 3, i ≠ j →
-    ∃ m : Fin 3, m ≠ i ∧ m ≠ j := by decide
-
-private theorem mem_aTriple_on_path_eq {G : SimpleGraph V} {a b : Fin 3 → V}
-    {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
-    (i : Fin 3) {x : V} (hxA : x ∈ ({a 0, a 1, a 2} : Set V)) (hxi : x ∈ R i) :
-    x = a i := by
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hxA
-  rcases hxA with rfl | rfl | rfl
-  · exact congrArg a (FormPrism.index_eq_of_a_mem hprism i 0 hxi)
-  · exact congrArg a (FormPrism.index_eq_of_a_mem hprism i 1 hxi)
-  · exact congrArg a (FormPrism.index_eq_of_a_mem hprism i 2 hxi)
 
 private theorem mem_bTriple_on_path_eq {G : SimpleGraph V} {a b : Fin 3 → V}
     {R : Fin 3 → List V} (hprism : FormPrism G a b (R 0) (R 1) (R 2))
@@ -265,7 +252,7 @@ private theorem even_add_two_of_neither_third {G : SimpleGraph V} (hG : IsBerge 
     refine glue_path (hp 2) hq ?_ ?_
     · intro r hr hrq
       rcases List.mem_cons.mp hrq with rfl | hrf
-      · exact FormPrism.paths_disjoint hprism (by decide : (2 : Fin 3) ≠ 1) hr (hmemB 1)
+      · exact formPrism_disjoint hprism (by decide : (2 : Fin 3) ≠ 1) _ hr (hmemB 1)
       · exact hfK r hrf 2 hr
     · intro r hr y hy
       refine ⟨fun hadj => ?_, by rintro ⟨rfl, rfl⟩; exact hBtri 2 1 (by decide)⟩
@@ -341,7 +328,7 @@ private theorem even_add_one_of_adj_a2_not_b2 {G : SimpleGraph V} (hG : IsBerge 
     intro x hxP hxQ
     have hxR : x ∈ R 2 := List.mem_of_mem_drop hxP
     rcases mem_cons_append_singleton.mp hxQ with rfl | hxf | rfl
-    · exact FormPrism.paths_disjoint hprism (by decide : (2 : Fin 3) ≠ 1) hxR (hmemB 1)
+    · exact formPrism_disjoint hprism (by decide : (2 : Fin 3) ≠ 1) _ hxR (hmemB 1)
     · exact hfK x hxf 2 hxR
     · exact ha2P hxP
   have hcross : ∀ x ∈ (R 2).drop 1, ∀ y ∈ b 1 :: (f ++ [a 2]),
@@ -439,7 +426,7 @@ private theorem outcome_odd_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V
   rcases hxor with ⟨hfn2, hfb2⟩ | ⟨hfb2, hfn2⟩
   · right
     obtain ⟨σ, hσ0, hσ1, hσ2⟩ :=
-      perm_of_three (0 : Fin 3) (2 : Fin 3) (1 : Fin 3) (by decide) (by decide) (by decide)
+      fin3_exists_perm (0 : Fin 3) (2 : Fin 3) (1 : Fin 3) (by decide) (by decide) (by decide)
     refine ⟨fun i => a (σ i), fun i => b (σ i), fun i => R (σ i), σ,
       rfl, Or.inl ⟨rfl, rfl⟩, Or.inr (Or.inr (Or.inr ⟨by simpa only [hσ0] using hfn0,
         by simpa only [hσ1] using hfn2,
@@ -459,7 +446,7 @@ private theorem outcome_odd_two_triangles {G : SimpleGraph V} {a b : Fin 3 → V
       · exact Or.inr (by simpa only [hσ1] using hi)
   · left
     obtain ⟨σ, hσ0, hσ1, hσ2⟩ :=
-      perm_of_three (1 : Fin 3) (2 : Fin 3) (0 : Fin 3) (by decide) (by decide) (by decide)
+      fin3_exists_perm (1 : Fin 3) (2 : Fin 3) (0 : Fin 3) (by decide) (by decide) (by decide)
     refine ⟨fun i => b (σ i), fun i => a (σ i), fun i => R (σ i), σ,
       rfl, Or.inr ⟨rfl, rfl⟩, Or.inr (Or.inr (Or.inr ⟨by simpa only [hσ0] using hf₁b1,
         by simpa only [hσ1] using hfb2,
@@ -644,8 +631,8 @@ theorem prismPathOutcome_or_reverse_of_two_triangles (G : SimpleGraph V) (hG : I
     PrismPathOutcome G a b R K f f₁ fn ∨ PrismPathOutcome G a b R K f.reverse fn f₁ := by
   obtain ⟨i, j, hij, hfni, hfbj⟩ :=
     exists_distinct_triangle_attachments hprism hf hfF hn hFloc hX1 hX2
-  obtain ⟨m, hmi, hmj⟩ := fin3_third i j hij
-  obtain ⟨σ, hσ0, hσ1, -⟩ := perm_of_three i j m hij (Ne.symm hmi) (Ne.symm hmj)
+  obtain ⟨m, hmi, hmj⟩ := fin3_exists_third i j hij
+  obtain ⟨σ, hσ0, hσ1, -⟩ := fin3_exists_perm i j m hij (Ne.symm hmi) (Ne.symm hmj)
   have hc := prismPathOutcome_or_reverse_of_adj_a0_b1 G hG (fun t => a (σ t)) (fun t => b (σ t))
     (fun t => R (σ t)) K F f f₁ fn (formPrism_perm hprism σ)
     (by rw [hK]; exact (prismVertices_perm R σ).symm)

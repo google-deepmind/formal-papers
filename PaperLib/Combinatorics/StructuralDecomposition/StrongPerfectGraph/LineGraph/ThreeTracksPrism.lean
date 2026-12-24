@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import Mathlib.Data.Fin.VecNotation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import Mathlib.Tactic.TypeStar
@@ -79,11 +80,6 @@ theorem lastTrackEdge_mem {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q
     (h : 2 ≤ q.length) : V :=
   (φ ⟨lastTrackEdge q h, lastTrackEdge_mem hq h⟩ : V)
 
-private theorem head_getElem {α : Type*} {q : List α} {a : α}
-    (h : q.head? = some a) (hpos : 0 < q.length) : q[0]'hpos = a := by
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos] at h
-  exact Option.some_injective _ h
-
 /-- The first edge of a track is one of its edges. -/
 theorem firstTrackEdge_mem_trackEdges {q : List W} (h : 2 ≤ q.length) :
     firstTrackEdge q h ∈ trackEdges q := by
@@ -101,7 +97,7 @@ theorem lastTrackEdge_mem_trackEdges {q : List W} (h : 2 ≤ q.length) :
 /-- The first edge of a track from `a` contains `a`. -/
 theorem firstTrackEdge_contains {H : SimpleGraph W} {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (h : 2 ≤ q.length) : a ∈ firstTrackEdge q h := by
-  have h0 : q[0]'(by omega) = a := head_getElem hq.head?_eq (by omega)
+  have h0 : q[0]'(by omega) = a := getElem_zero_of_head? hq.head?_eq (by omega)
   rw [firstTrackEdge, h0]
   exact Sym2.mem_mk_left _ _
 
@@ -112,17 +108,12 @@ theorem lastTrackEdge_contains {H : SimpleGraph W} {q : List W} {a b : W}
   rw [lastTrackEdge, hl]
   exact Sym2.mem_mk_right _ _
 
-private theorem mem_track_of_mem_trackEdges {q : List W} {e : Sym2 W}
-    (he : e ∈ trackEdges q) {w : W} (hw : w ∈ e) : w ∈ q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
-
 /-- The only edge of a track from `a` that contains `a` is its first edge. -/
 theorem edge_eq_firstTrackEdge {H : SimpleGraph W} {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) (h : 2 ≤ q.length) {e : Sym2 W}
     (he : e ∈ trackEdges q) (ha : a ∈ e) : e = firstTrackEdge q h := by
   obtain ⟨i, hi, rfl⟩ := he
-  have h0 : q[0]'(by omega) = a := head_getElem hq.head?_eq (by omega)
+  have h0 : q[0]'(by omega) = a := getElem_zero_of_head? hq.head?_eq (by omega)
   have hm : a = q[i]'(by omega) ∨ a = q[i + 1]'hi := by simpa using ha
   have hi0 : i = 0 := by
     rcases hm with hm | hm
@@ -243,7 +234,7 @@ theorem three_le_pathLength_of_odd_of_nonadj {H : SimpleGraph W} {q : List W} {a
       simp only [pathLength] at hlen
       have hpos : 0 < q.length := List.length_pos_of_ne_nil hq.ne_nil
       omega
-    have h0 : q[0]'(by omega) = a := head_getElem hq.head?_eq (by omega)
+    have h0 : q[0]'(by omega) = a := getElem_zero_of_head? hq.head?_eq (by omega)
     have h1 : q[1]'(by omega) = b := by
       have hl := getElem_last_of_getLast? hq.getLast?_eq (by omega)
       have hi : q.length - 1 = 1 := by omega
@@ -271,9 +262,9 @@ private theorem first_edges_ne {H : SimpleGraph W} {p q : List W} {a b : W}
     rw [← heq]
     exact hx
   have hxq : p[1]'(by omega) ∈ q :=
-    mem_track_of_mem_trackEdges (firstTrackEdge_mem_trackEdges hq2) hx'
+    ends_mem_of_mem_trackEdges (firstTrackEdge_mem_trackEdges hq2) hx'
   rcases hmeet _ hxp hxq with hxa | hxb
-  · have h0 : p[0]'(by omega) = a := head_getElem hp.head?_eq (by omega)
+  · have h0 : p[0]'(by omega) = a := getElem_zero_of_head? hp.head?_eq (by omega)
     have helem : p[0]'(by omega) = p[1]'(by omega) := h0.trans hxa.symm
     have := hp.nodup.getElem_inj_iff.mp helem
     omega
@@ -302,7 +293,7 @@ private theorem last_edges_ne {H : SimpleGraph W} {p q : List W} {a b : W}
     rw [← heq]
     exact hx
   have hxq : p[p.length - 2]'(by omega) ∈ q :=
-    mem_track_of_mem_trackEdges (lastTrackEdge_mem_trackEdges hq2) hx'
+    ends_mem_of_mem_trackEdges (lastTrackEdge_mem_trackEdges hq2) hx'
   rcases hmeet _ hxp hxq with hxa | hxb
   · have heab : lastTrackEdge p hp2 = s(a, b) :=
       (Sym2.mem_and_mem_iff hab).mp ⟨hxa ▸ hx, hb⟩
@@ -353,8 +344,8 @@ private theorem rung_cross {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
   rw [hmap, SimpleGraph.lineGraph_adj_iff_exists]
   constructor
   · rintro ⟨hef, z, hze, hzf⟩
-    have hzp : z ∈ p := mem_track_of_mem_trackEdges hep hze
-    have hzq : z ∈ q := mem_track_of_mem_trackEdges hfq hzf
+    have hzp : z ∈ p := ends_mem_of_mem_trackEdges hep hze
+    have hzq : z ∈ q := ends_mem_of_mem_trackEdges hfq hzf
     rcases hmeet z hzp hzq with rfl | rfl
     · left
       constructor

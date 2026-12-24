@@ -10,9 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -38,15 +38,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-- A single edge `u ~ v` gives a length-one induced path `[u, v]` from `u` to `v`. -/
-private theorem isPathFrom_pair {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
-    IsPathFrom G [u, v] u v := by
-  refine ⟨⟨List.cons_ne_nil _ _, List.nodup_cons.mpr ⟨by simp [G.ne_of_adj huv],
-    List.nodup_singleton _⟩, ?_⟩, rfl, rfl⟩
-  intro i j hi hj
-  simp only [List.length_cons, List.length_nil] at hi hj
-  interval_cases i <;> interval_cases j <;> simp_all [huv.symm]
 
 /-- Both vertices of a leap for a path `p` of length at least four are disjoint from `p`. -/
 private theorem leap_ends_ne_path {G : SimpleGraph V} {p : List V} {a b : V}

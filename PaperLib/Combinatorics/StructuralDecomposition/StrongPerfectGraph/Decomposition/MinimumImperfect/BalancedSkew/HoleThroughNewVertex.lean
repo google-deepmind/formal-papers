@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AdjoinVertex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Anticomponent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
@@ -38,18 +39,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- The cyclic successor `(i + 1) % n` of an index `i < n`, with the `%` eliminated. -/
-private theorem succ_mod {n i : ℕ} (hi : i < n) :
-    (i + 1) % n = if i + 1 = n then 0 else i + 1 := by
-  by_cases h : i + 1 = n
-  · simp [h]
-  · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-
-/-- Rewriting the index of a `getElem`. -/
-private theorem getElem_congr_idx {α : Type*} (l : List α) {a b : ℕ} (ha : a < l.length)
-    (hb : b < l.length) (h : a = b) : (l[a]'ha) = (l[b]'hb) := by
-  subst h; rfl
-
 /-- On a hole of `adjoinVertex G B₁` of length at least five starting at `Sum.inr ()`, every vertex
 from `B` lies at position `1` or `d.length - 1`. -/
 private theorem mem_B_eq_ends_of_adjoinVertex_hole {V : Type*}
@@ -65,8 +54,8 @@ private theorem mem_B_eq_ends_of_adjoinVertex_hole {V : Type*}
   · have hadj : (adjoinVertex G B₁).Adj (d[0]'(by omega)) (d[j]'hj) := by
       rw [hd0 (by omega), hjw]; exact hwB₁
     rcases (hole_adj_head_iff hd hlen hj).mp hadj with h1 | h1
-    · exact Or.inl (getElem_congr_idx d hj (by omega) h1)
-    · exact Or.inr (getElem_congr_idx d hj (by omega) h1)
+    · exact Or.inl (getElem_eq_of_index_eq d h1 hj (by omega))
+    · exact Or.inr (getElem_eq_of_index_eq d h1 hj (by omega))
   · exfalso
     have hj0 : j ≠ 0 := by
       rintro rfl
@@ -81,7 +70,7 @@ private theorem mem_B_eq_ends_of_adjoinVertex_hole {V : Type*}
     have m1 : (1 + 1) % d.length = 2 := Nat.mod_eq_of_lt (by omega)
     have m2 : (d.length - 1 + 1) % d.length = 0 := by
       rw [show d.length - 1 + 1 = d.length from by omega, Nat.mod_self]
-    have m3 : (j + 1) % d.length = if j + 1 = d.length then 0 else j + 1 := succ_mod hj
+    have m3 : (j + 1) % d.length = if j + 1 = d.length then 0 else j + 1 := succ_mod_eq hj
     rw [m1, m3] at e1
     rw [m2, m3] at e2
     by_cases hjn : j + 1 = d.length
@@ -110,8 +99,8 @@ theorem even_length_adjoinVertex {V : Type*}
   have hdlen : d.length = c.length := List.length_rotate ..
   have hd0 : ∀ h : 0 < d.length, (d[0]'h) = Sum.inr () := fun h => by
     simp only [d, List.getElem_rotate]
-    exact (getElem_congr_idx c _ hm
-      (by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt hm)).trans hmz
+    exact (getElem_eq_of_index_eq c (by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt hm) _
+        hm).trans hmz
   have hlen : 5 ≤ d.length := by omega
   have hzx : (adjoinVertex G B₁).Adj (d[0]'(by omega)) (d[1]'(by omega)) :=
     (hole_adj_head_iff hd hlen (by omega)).mpr (Or.inl rfl)

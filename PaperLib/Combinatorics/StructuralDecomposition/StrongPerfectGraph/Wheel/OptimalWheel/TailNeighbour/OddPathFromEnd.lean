@@ -44,22 +44,13 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- A path between two distinct vertices has at least two vertices. -/
-private theorem two_le_length_of_isPathFrom_ne {G : SimpleGraph V} {Q : List V} {u w : V}
-    (hQ : IsPathFrom G Q u w) (hne : u ≠ w) : 2 ≤ Q.length := by
-  have hpos : 0 < Q.length := path_length_pos hQ.1
-  by_contra hlt
-  have hone : Q.length = 1 := by omega
-  obtain ⟨d, rfl⟩ := List.length_eq_one_iff.mp hone
-  exact hne ((Option.some_injective _ hQ.2.1).symm.trans (Option.some_injective _ hQ.2.2))
-
 /-- A vertex anticomplete to a connected set containing another vertex cannot belong to that set. -/
 private theorem notMem_of_connected_anticomplete {G : SimpleGraph V} {A : Set V} {z c : V}
     (hAconn : ConnectedSet G A) (hzA : VertexAnticomplete G z A)
     (hcA : c ∈ A) (hcz : c ≠ z) : z ∉ A := by
   intro hzA'
   obtain ⟨Q, hQ, hQmem⟩ := exists_isPathFrom_of_connected hAconn hzA' hcA
-  have hQtwo : 2 ≤ Q.length := two_le_length_of_isPathFrom_ne hQ hcz.symm
+  have hQtwo : 2 ≤ Q.length := two_le_length_of_ends_ne hQ hcz.symm
   have hQpos : 0 < Q.length := by omega
   have hadj := path_adj_succ hQ.1 (i := 0) (hi := by omega)
   rw [getElem_zero_of_head? hQ.2.1 hQpos] at hadj
@@ -111,7 +102,7 @@ theorem odd_pathLength_from_segment_end [Finite V] {G : SimpleGraph V} (hG : InF
     · exact hzA v hvA
     · rw [Set.mem_singleton_iff.mp hvun]; exact hzu un hunmem
   have hPpos : 0 < pathLength P := by
-    have hPtwo : 2 ≤ P.length := two_le_length_of_isPathFrom_ne hP hunp
+    have hPtwo : 2 ≤ P.length := two_le_length_of_ends_ne hP hunp
     rw [pathLength.eq_1]; omega
   have hPXY : ∀ v ∈ P, v ∉ X ∪ Y := fun v hv hvXY =>
     hvXY.elim (fun hvX => hzP v hv (hzX v hvX)) (fun hvY => hzP v hv (hzY v hvY))

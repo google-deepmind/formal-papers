@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Paths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.NineVertexLineGraph
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Hyperprism.FromEvenPrism
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.Lemma
@@ -39,20 +39,16 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private def ninePrismAdj (p q : Fin 3 × Fin 3) : Prop :=
-  if p.1 = q.1 then ((p.2 : ℕ) + 1 = (q.2 : ℕ) ∨ (q.2 : ℕ) + 1 = (p.2 : ℕ))
-  else (((p.2 : ℕ) = 0 ∧ (q.2 : ℕ) = 0) ∨ ((p.2 : ℕ) = 2 ∧ (q.2 : ℕ) = 2))
-
-private instance : DecidableRel ninePrismAdj := fun p q => by
-  unfold ninePrismAdj
+private instance : DecidableRel NinePrismAdj := fun p q => by
+  unfold NinePrismAdj
   infer_instance
 
 private def ninePrism : SimpleGraph (Fin 3 × Fin 3) where
-  Adj := ninePrismAdj
+  Adj := NinePrismAdj
   symm := by
     refine ⟨?_⟩
     intro p q h
-    unfold ninePrismAdj at h ⊢
+    unfold NinePrismAdj at h ⊢
     split_ifs at h ⊢ with h1 h2
     · omega
     · exact absurd h1.symm h2
@@ -60,7 +56,7 @@ private def ninePrism : SimpleGraph (Fin 3 × Fin 3) where
     · tauto
   loopless := ⟨by decide⟩
 
-private instance : DecidableRel ninePrism.Adj := inferInstanceAs (DecidableRel ninePrismAdj)
+private instance : DecidableRel ninePrism.Adj := inferInstanceAs (DecidableRel NinePrismAdj)
 
 /-- Vertex degree does not depend on the `Fintype` instance chosen for the neighbour set. -/
 private lemma degree_congr_fintype {V : Type*} (G : SimpleGraph V) (v : V)
@@ -265,9 +261,9 @@ private noncomputable def isoNinePrismOfEvenPrism
     · intro hn
       rw [← hend2 m]
       congr 1
-  have hadj : ∀ p q : Fin 3 × Fin 3, H.Adj (w p) (w q) ↔ ninePrismAdj p q := by
+  have hadj : ∀ p q : Fin 3 × Fin 3, H.Adj (w p) (w q) ↔ NinePrismAdj p q := by
     rintro ⟨i, k⟩ ⟨j, l⟩
-    dsimp only [w, ninePrismAdj]
+    dsimp only [w, NinePrismAdj]
     by_cases hij : i = j
     · subst hij
       simp only [↓reduceIte]

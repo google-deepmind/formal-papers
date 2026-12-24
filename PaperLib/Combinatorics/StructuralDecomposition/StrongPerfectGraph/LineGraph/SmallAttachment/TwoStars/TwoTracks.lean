@@ -129,20 +129,6 @@ theorem ends_edge_not_mem {D : SimpleGraph W} {Q : List W} {a b : W}
   · have hi0 : Q.length - 1 = i := hnd.getElem_inj_iff.mp (hl.trans e2)
     omega
 
-/-- A vertex on both the first and the second edge of a track with at least three vertices is its
-second vertex. -/
-theorem second_vertex_eq {D : SimpleGraph W} {t : List W} (ht : IsTrackList D t)
-    (h3 : 3 ≤ t.length) {c : W}
-    (h1 : c ∈ s(t[0]'(by omega), t[1]'(by omega)))
-    (h2 : c ∈ s(t[1]'(by omega), t[2]'(by omega))) :
-    t[1]'(by omega) = c := by
-  have hnd := ht.nodup
-  rcases Sym2.mem_iff.mp h1 with hc0 | hc1
-  · rcases Sym2.mem_iff.mp h2 with hc1 | hc2
-    · exact hc1.symm
-    · exact absurd (hnd.getElem_inj_iff.mp (hc0.symm.trans hc2)) (by omega)
-  · exact hc1.symm
-
 /-! ## Splitting the edges at a vertex by adjacency to an outside vertex -/
 
 variable {V : Type*}

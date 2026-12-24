@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Algebra.Order.Ring.Star
@@ -42,15 +43,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
-
-/-! ## Index bookkeeping -/
-
-/-- For `i < n`, the cyclic successor `(i + 1) % n` is `0` if `i + 1 = n` and `i + 1` otherwise. -/
-theorem succ_mod_eq {n i : ℕ} (hi : i < n) :
-    (i + 1) % n = if i + 1 = n then 0 else i + 1 := by
-  by_cases h : i + 1 = n
-  · simp [h]
-  · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
 
 /-! ## Fixed-length lists -/
 
@@ -395,29 +387,6 @@ theorem isHoleList_compl_of_length_five {K : SimpleGraph V} {c : List V}
 
 /-! ## A hole cannot sit inside a path -/
 
-/-- Greatest index below `n` satisfying `Q`. -/
-private theorem exists_greatest {Q : ℕ → Prop} : ∀ (n : ℕ), (∃ k, k < n ∧ Q k) →
-    ∃ k, k < n ∧ Q k ∧ ∀ m, m < n → Q m → m ≤ k := by
-  intro n
-  induction n with
-  | zero => rintro ⟨k, hk, -⟩; exact absurd hk (Nat.not_lt_zero k)
-  | succ n ih =>
-    intro hex
-    by_cases hQ : Q n
-    · exact ⟨n, by omega, hQ, fun m hm _ => by omega⟩
-    · have hex' : ∃ k, k < n ∧ Q k := by
-        obtain ⟨k, hk, hQk⟩ := hex
-        refine ⟨k, ?_, hQk⟩
-        rcases (by omega : k < n ∨ k = n) with h | h
-        · exact h
-        · exact absurd (h ▸ hQk) hQ
-      obtain ⟨k, hk, hQk, hmax⟩ := ih hex'
-      refine ⟨k, by omega, hQk, ?_⟩
-      intro m hm hQm
-      rcases (by omega : m < n ∨ m = n) with h | h
-      · exact hmax m h hQm
-      · exact absurd (h ▸ hQm) hQ
-
 /-- On a cycle of length `≥ 4`, every index has two *distinct* cyclic neighbours, both distinct
 from it.  (This says, in terms of indices, that a hole vertex has degree exactly two.) -/
 private theorem two_hole_neighbours {m i : ℕ} (h4 : 4 ≤ m) (hi : i < m) :
@@ -446,7 +415,7 @@ theorem no_hole_in_path {H : SimpleGraph V} {D p : List V}
     obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem (hsub _ hD0)
     exact ⟨k, hk, hk, by rw [hkeq]; exact hD0⟩
   obtain ⟨k₀, hk₀lt, ⟨hk₀, hk₀D⟩, hmax⟩ :=
-    exists_greatest (Q := fun k => ∃ (hk : k < p.length), ((p[k]'hk) ∈ D)) p.length hex
+    exists_greatest_index_below (Q := fun k => ∃ (hk : k < p.length), ((p[k]'hk) ∈ D)) p.length hex
   obtain ⟨i, hi, hieq⟩ := List.getElem_of_mem hk₀D
   obtain ⟨j₁, j₂, hj₁, hj₂, hj12, hj1i, hj2i, hn1, hn2⟩ := two_hole_neighbours h4 hi
   -- every hole-neighbour of `p[k₀]` sits at position `k₀ - 1` on `p`

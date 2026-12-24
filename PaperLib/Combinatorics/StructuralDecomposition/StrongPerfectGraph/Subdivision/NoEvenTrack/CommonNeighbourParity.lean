@@ -59,7 +59,8 @@ private theorem last_edge_not_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     omega
   have hdc₂ : d ≠ c₂ := by
     intro h
-    have hidx := hCnd.getElem_inj_iff.mp (h.trans (last_vertex hC).symm)
+    have hidx := hCnd.getElem_inj_iff.mp
+      (h.trans (track_getLast hC (List.length_pos_of_ne_nil hC.1.1)).symm)
     omega
   have hdR : d ∉ R := by
     intro h
@@ -67,7 +68,7 @@ private theorem last_edge_not_X {H : SimpleGraph W} {X : Set (Sym2 W)}
   have hdcadj : H.Adj d c₂ := by
     have h := hCadj (C.length - 2) (by omega)
     rw [getElem_eq_of_index_eq C (by omega : C.length - 2 + 1 = C.length - 1)
-      (by omega) (by omega), last_vertex hC] at h
+      (by omega) (by omega), track_getLast hC (List.length_pos_of_ne_nil hC.1.1)] at h
     exact h
   have hP := isTrackFrom_pair hdcadj
   have hcommon : ∀ w ∈ [d, c₂], w ∈ R.reverse → w = c₂ := by
@@ -82,7 +83,8 @@ private theorem last_edge_not_X {H : SimpleGraph W} {X : Set (Sym2 W)}
     · exact haC ((List.mem_singleton.mp h) ▸ List.mem_of_mem_getLast? hClast)
   have hodd := clean_join_odd hnotrack hP (isTrackFrom_reverse hR) (by simp)
     (by simpa using hRlen) hcommon haP (by simpa using haR) hadj
-    (by simpa only [List.getElem_cons_zero, List.getElem_cons_succ, d, last_vertex hC] using hX) haX
+    (by simpa only [List.getElem_cons_zero, List.getElem_cons_succ, d,
+      track_getLast hC (List.length_pos_of_ne_nil hC.1.1)] using hX) haX
     (by
       rintro e ⟨k, hk, rfl⟩ _
       have hk0 : k = 0 := by simpa using hk

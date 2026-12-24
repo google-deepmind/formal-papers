@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.TwoPathsHole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
@@ -53,117 +55,6 @@ edge. -/
 
 variable {V : Type*}
 
-/-- Two entries of a list at equal indices are equal. -/
-private theorem getElem_eq_of_eq {l : List V} {i j : ℕ} (hi : i < l.length) (hj : j < l.length)
-    (h : i = j) : l[i]'hi = l[j]'hj := by
-  subst h; rfl
-
-/-- A path whose two ends are distinct has at least two vertices. -/
-private theorem two_le_length {G : SimpleGraph V} {q : List V} {u v : V}
-    (hq : IsPathFrom G q u v) (hne : u ≠ v) : 2 ≤ q.length := by
-  have hpos := path_length_pos hq.isPathList
-  have h0 : q[0]'hpos = u := getElem_zero_of_head? hq.head?_eq hpos
-  have hl : q[q.length - 1]'(by omega) = v := getElem_last_of_getLast? hq.getLast?_eq hpos
-  by_contra hc
-  push Not at hc
-  exact hne (h0.symm.trans ((getElem_eq_of_eq hpos (by omega) (by omega)).trans hl))
-
-/-- A path with at least two vertices has distinct ends. -/
-private theorem ends_ne {G : SimpleGraph V} {q : List V} {u v : V}
-    (hq : IsPathFrom G q u v) (h2 : 2 ≤ q.length) : u ≠ v := by
-  intro h
-  have hpos : 0 < q.length := by omega
-  have h0 : q[0]'hpos = u := getElem_zero_of_head? hq.head?_eq hpos
-  have hl : q[q.length - 1]'(by omega) = v := getElem_last_of_getLast? hq.getLast?_eq hpos
-  exact path_ne_of_ne_index hq.isPathList hpos (by omega) (by omega)
-    (h0.trans (h.trans hl.symm))
-
-/-- The union of two paths with the same ends, whose interiors are disjoint and anticomplete, is a
-hole. Its length is the sum of the lengths of the two paths. -/
-private theorem odd_hole_of_two_paths' {G : SimpleGraph V} {p p' : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (hp' : IsPathFrom G p' u v)
-    (h3 : 3 ≤ p.length) (h3' : 3 ≤ p'.length)
-    (hdisj : ∀ x ∈ interior p, x ∉ interior p')
-    (hanti : ∀ x ∈ interior p, ∀ y ∈ interior p', ¬ G.Adj x y) :
-    IsHoleList G (p ++ (interior p').reverse) ∧
-      (p ++ (interior p').reverse).length = pathLength p + pathLength p' := by
-  have hIlen : (interior p').length = p'.length - 2 := length_interior p'
-  have hint' : IsPathFrom G (interior p') (p'[1]'(by omega)) (p'[p'.length - 2]'(by omega)) :=
-    isPathFrom_interior hp'.isPathList h3'
-  have hR : IsPathFrom G (interior p').reverse (p'[p'.length - 2]'(by omega)) (p'[1]'(by omega)) :=
-    isPathFrom_reverse hint'
-  have hu0 : p'[0]'(by omega) = u := getElem_zero_of_head? hp'.head?_eq (by omega)
-  have hvn : p'[p'.length - 1]'(by omega) = v := getElem_last_of_getLast? hp'.getLast?_eq (by omega)
-  have hmemR : ∀ y : V, y ∈ (interior p').reverse ↔ y ∈ interior p' := fun _ => List.mem_reverse
-  have hdisjP : ∀ x ∈ p, x ∉ (interior p').reverse := by
-    intro x hx hxR
-    rw [hmemR] at hxR
-    have hx' := (mem_interior_iff_of_pathFrom hp').mp hxR
-    by_cases hxi : x ∈ interior p
-    · exact hdisj x hxi hxR
-    · have hcases := (mem_interior_iff_of_pathFrom hp).not.mp hxi
-      push Not at hcases
-      rcases eq_or_ne x u with rfl | hxu
-      · exact hx'.2.1 rfl
-      · exact hx'.2.2 (hcases hx hxu)
-  have hcross : ∀ x ∈ p, ∀ y ∈ (interior p').reverse,
-      (G.Adj x y ↔ (x = v ∧ y = p'[p'.length - 2]'(by omega)) ∨
-        (x = u ∧ y = p'[1]'(by omega))) := by
-    intro x hx y hyR
-    rw [hmemR] at hyR
-    obtain ⟨k, hk, hk1, hk2, hky⟩ := exists_getElem_of_mem_interior hp'.isPathList hyR
-    constructor
-    · intro hadj
-      by_cases hxi : x ∈ interior p
-      · exact absurd hadj (hanti x hxi y hyR)
-      · have hcases := (mem_interior_iff_of_pathFrom hp).not.mp hxi
-        push Not at hcases
-        rcases eq_or_ne x u with hxu | hxu
-        · right
-          refine ⟨hxu, ?_⟩
-          have hadj0 : G.Adj (p'[0]'(by omega)) (p'[k]'hk) := by
-            rw [hu0, hky, ← hxu]; exact hadj
-          have hkk := (hp'.isPathList.adj_iff (by omega) hk).mp hadj0
-          have hk1' : k = 1 := by omega
-          subst hk1'; exact hky.symm
-        · have hxv : x = v := hcases hx hxu
-          left
-          refine ⟨hxv, ?_⟩
-          have hadjn : G.Adj (p'[p'.length - 1]'(by omega)) (p'[k]'hk) := by
-            rw [hvn, hky, ← hxv]; exact hadj
-          have hkk := (hp'.isPathList.adj_iff (by omega) hk).mp hadjn
-          have hk2' : k = p'.length - 2 := by omega
-          subst hk2'; exact hky.symm
-    · rintro (⟨hxv, hyw⟩ | ⟨hxu, hyw⟩)
-      · rw [hxv, hyw, ← hvn]
-        exact (hp'.isPathList.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))
-      · rw [hxu, hyw, ← hu0]
-        exact (hp'.isPathList.adj_iff (by omega) (by omega)).mpr (Or.inl (by omega))
-  have hlen : 4 ≤ p.length + (interior p').reverse.length := by
-    rw [List.length_reverse, hIlen]; omega
-  refine ⟨glue_hole hp hR hdisjP hcross hlen, ?_⟩
-  simp only [List.length_append, List.length_reverse, hIlen, pathLength]
-  omega
-
-/-- In a Berge graph, let two paths have the same ends, and let the sum of their lengths be odd.
-Then their interiors meet or are joined by an edge, since otherwise their union is an odd hole. -/
-private theorem interiors_linked' {G : SimpleGraph V} (hG : IsBerge G) {p p' : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (hp' : IsPathFrom G p' u v)
-    (h3 : 3 ≤ p.length) (h3' : 3 ≤ p'.length)
-    (hpar : ¬ Even (pathLength p + pathLength p')) :
-    (∃ x, x ∈ interior p ∧ x ∈ interior p') ∨
-      (∃ x ∈ interior p, ∃ y ∈ interior p', G.Adj x y) := by
-  by_cases hd : ∃ x, x ∈ interior p ∧ x ∈ interior p'
-  · exact Or.inl hd
-  by_cases ha : ∃ x ∈ interior p, ∃ y ∈ interior p', G.Adj x y
-  · exact Or.inr ha
-  exfalso
-  push Not at hd ha
-  obtain ⟨hhole, hlen⟩ := odd_hole_of_two_paths' hp hp' h3 h3' hd ha
-  have heven := hG.even_of_isHoleList hhole
-  rw [hlen] at heven
-  exact hpar heven
-
 /-- In a Berge graph, if two nonadjacent vertices `u, v` are joined by an odd path `p` and an even
 path `p'` with interiors in a component `A₁`, then any other component `A₂` disjoint and
 anticomplete to `A₁` misses at least one of `u, v`. -/
@@ -184,13 +75,13 @@ private theorem exists_anticomplete_end_of_other_component {G : SimpleGraph V} (
   rcases Nat.even_or_odd (pathLength q) with hqe | hqo
   · have hpar' : ¬ Even (pathLength q + pathLength p) := by
       rintro ⟨r, hr⟩; obtain ⟨s, hs⟩ := hpodd; obtain ⟨t, ht⟩ := hqe; omega
-    rcases interiors_linked' hG hq hp h3q h3p hpar' with
+    rcases interiors_linked hG hq hp h3q h3p hpar' with
       ⟨x, hx1, hx2⟩ | ⟨x, hx1, y, hy1, hadj⟩
     · exact Set.disjoint_left.mp hdisj12 (hpsub x hx2) (hqint x hx1)
     · exact hanti12 (hpsub y hy1) (hqint x hx1) hadj.symm
   · have hpar' : ¬ Even (pathLength q + pathLength p') := by
       rintro ⟨r, hr⟩; obtain ⟨s, hs⟩ := hqo; obtain ⟨t, ht⟩ := hp'even; omega
-    rcases interiors_linked' hG hq hp' h3q h3p' hpar' with
+    rcases interiors_linked hG hq hp' h3q h3p' hpar' with
       ⟨x, hx1, hx2⟩ | ⟨x, hx1, y, hy1, hadj⟩
     · exact Set.disjoint_left.mp hdisj12 (hp'sub x hx2) (hqint x hx1)
     · exact hanti12 (hp'sub y hy1) (hqint x hx1) hadj.symm
@@ -210,8 +101,8 @@ private theorem case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {A B : 
   have h2p : 2 ≤ p.length := by
     have hpos := path_length_pos hp.isPathList
     obtain ⟨t, ht⟩ := hpodd; simp only [pathLength] at ht; omega
-  have hne : u ≠ v := ends_ne hp h2p
-  have h2p' : 2 ≤ p'.length := two_le_length hp' hne
+  have hne : u ≠ v := IsPathFrom.ends_ne hp h2p
+  have h2p' : 2 ≤ p'.length := two_le_length_of_ends_ne hp' hne
   have h3p' : 3 ≤ p'.length := by
     obtain ⟨t, ht⟩ := hp'even; simp only [pathLength] at ht; omega
   have hu0' : p'[0]'(by omega) = u := getElem_zero_of_head? hp'.head?_eq (by omega)
@@ -229,7 +120,7 @@ private theorem case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {A B : 
   have hx₀ : (p'[1]'(by omega)) ∈ interior p' :=
     getElem_mem_interior hp'.isPathList (by omega) le_rfl (by omega)
   obtain ⟨A₁, hA₁, hx₀A₁⟩ := exists_isComponent_mem G A (hp'int _ hx₀)
-  have hlink := interiors_linked' hG hp hp' h3p h3p' hpar
+  have hlink := interiors_linked hG hp hp' h3p h3p' hpar
   have hconU : ConnectedSet G ({z : V | z ∈ interior p} ∪ {z : V | z ∈ interior p'}) :=
     connectedSet_union hconp hconp' (hlink.imp id id)
   have hUA : ({z : V | z ∈ interior p} ∪ {z : V | z ∈ interior p'}) ⊆ A := fun z hz =>

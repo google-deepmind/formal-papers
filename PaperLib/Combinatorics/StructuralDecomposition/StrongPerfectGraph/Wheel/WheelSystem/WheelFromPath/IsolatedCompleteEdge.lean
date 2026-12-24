@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -53,7 +52,7 @@ theorem wheel_of_isolated_complete_edge [Finite V] {G : SimpleGraph V} (hG : IsB
       (G.Adj u w → w = v) ∧ (G.Adj v w → w = u)) :
     IsWheel G C Y := by
   classical
-  have heven : Even (yEdges G Y C).ncard := by
+  have heven : Even (listCompleteEdges G Y C).ncard := by
     rcases (completeEdge_parity G hG Y hYanti C
       hCY).2 hC with he | ⟨a, b, hset, _, _⟩
     · exact he
@@ -71,10 +70,10 @@ theorem wheel_of_isolated_complete_edge [Finite V] {G : SimpleGraph V} (hG : IsB
         | exact (hune (hmu.trans hmv.symm)).elim
         | exact (hzu (hmz.trans hmu.symm)).elim
         | exact (hzv (hmz.trans hmv.symm)).elim
-  have he : s(u, v) ∈ yEdges G Y C := ⟨u, hu, v, hv, rfl, huv⟩
-  have hpos : 0 < (yEdges G Y C).ncard :=
+  have he : s(u, v) ∈ listCompleteEdges G Y C := ⟨u, hu, v, hv, rfl, huv⟩
+  have hpos : 0 < (listCompleteEdges G Y C).ncard :=
     (Set.ncard_pos (Set.toFinite _)).mpr ⟨s(u, v), he⟩
-  have htwo : 1 < (yEdges G Y C).ncard := by
+  have htwo : 1 < (listCompleteEdges G Y C).ncard := by
     rw [Nat.even_iff] at heven
     omega
   obtain ⟨e, heC, hene⟩ := Set.exists_ne_of_one_lt_ncard htwo s(u, v)

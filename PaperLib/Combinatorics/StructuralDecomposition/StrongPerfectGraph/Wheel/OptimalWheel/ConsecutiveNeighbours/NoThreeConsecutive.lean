@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
@@ -47,38 +48,12 @@ variable {V : Type*}
 
 /-! ### Small generic helpers -/
 
-/-- Rewriting the *index* of a `getElem` is a motive error; this is the usable form. -/
-private theorem gidx {α : Type*} (q : List α) {p r : ℕ} (h : p = r)
-    (hp : p < q.length) (hr : r < q.length) : q[p]'hp = q[r]'hr := by
-  subst h; rfl
-
-/-- Membership in `l.drop k` characterized by an index at least `k`. -/
-private theorem mem_drop_iff' {α : Type*} (l : List α) (k : ℕ) (b : α) :
-    b ∈ l.drop k ↔ ∃ i, ∃ h : i < l.length, k ≤ i ∧ l[i]'h = b := by
-  constructor
-  · intro hb
-    obtain ⟨i, hi, hib⟩ := List.getElem_of_mem hb
-    rw [List.length_drop] at hi
-    refine ⟨k + i, by omega, by omega, ?_⟩
-    rw [← hib, List.getElem_drop]
-  · rintro ⟨i, hi, hki, rfl⟩
-    have hlt : i - k < (l.drop k).length := by rw [List.length_drop]; omega
-    have heq : (l.drop k)[i - k]'hlt = l[i]'hi := by
-      rw [List.getElem_drop]
-      exact gidx l (by omega) _ _
-    rw [← heq]
-    exact List.getElem_mem hlt
-
 /-- `VertexComplete` against `Xᵢ = {x₀,…,xᵢ}`, unfolded. -/
 private theorem vc_wheelSystemX {G : SimpleGraph V} {q : V} {x : ℕ → V} {t : ℕ} :
     VertexComplete G q (wheelSystemX x t) ↔ ∀ j, j ≤ t → G.Adj q (x j) := by
   constructor
   · intro h j hj; exact h _ ⟨j, hj, rfl⟩
   · rintro h v ⟨j, hj, rfl⟩; exact h j hj
-
-/-- Every `x j` with `j ≤ t` belongs to `wheelSystemX x t`. -/
-private theorem mem_wheelSystemX' {x : ℕ → V} {t j : ℕ} (hj : j ≤ t) :
-    x j ∈ wheelSystemX x t := ⟨j, hj, rfl⟩
 
 /-! ### Symmetric wheel-system sequences -/
 
@@ -161,14 +136,14 @@ private theorem no_late_adj_of_min_path {G : SimpleGraph V}
   have hJne : J ≠ n - 1 := by
     intro hc
     refine hqnbr a ha ?_
-    have : P[J]'hJn = a := by rw [← hPl]; exact gidx P hc _ _
+    have : P[J]'hJn = a := by rw [← hPl]; exact getElem_eq_of_index_eq P hc _ _
     rwa [this] at hJadj
   have hJlt : J < n - 1 := by omega
   have hdropX : ∀ s ∈ P.drop J, ¬ VertexComplete G s (wheelSystemX x t) := by
     intro s hs
-    obtain ⟨i', hi', hJi', rfl⟩ := (mem_drop_iff' P J s).mp hs
+    obtain ⟨i', hi', hJi', rfl⟩ := (mem_drop_iff_exists_le_getElem).mp hs
     by_cases hlast : i' = n - 1
-    · have : P[i']'hi' = a := by rw [← hPl]; exact gidx P hlast _ _
+    · have : P[i']'hi' = a := by rw [← hPl]; exact getElem_eq_of_index_eq P hlast _ _
       rw [this]; exact hA₀X a ha
     · exact hPint _ (getElem_mem_interior hP.1 hi' (by omega) (by omega))
   have hqnotmem : q ∉ P.drop J := by
@@ -176,10 +151,10 @@ private theorem no_late_adj_of_min_path {G : SimpleGraph V}
     exact hdropX q hs hqXc
   have hother : ∀ s ∈ P.drop J, s ≠ P[J]'hJn → ¬ G.Adj q s := by
     intro s hs hsne
-    obtain ⟨i', hi', hJi', rfl⟩ := (mem_drop_iff' P J s).mp hs
-    have hi'J : i' ≠ J := fun hc => hsne (gidx P hc _ _)
+    obtain ⟨i', hi', hJi', rfl⟩ := (mem_drop_iff_exists_le_getElem).mp hs
+    have hi'J : i' ≠ J := fun hc => hsne (getElem_eq_of_index_eq P hc _ _)
     by_cases hlast : i' = n - 1
-    · have : P[i']'hi' = a := by rw [← hPl]; exact gidx P hlast _ _
+    · have : P[i']'hi' = a := by rw [← hPl]; exact getElem_eq_of_index_eq P hlast _ _
       rw [this]; exact hqnbr a ha
     · intro hcontra
       exact hJgt i' (by omega) (by omega) ⟨hi', by omega, hcontra⟩
@@ -258,17 +233,19 @@ private theorem not_adj_second_of_max_goodSeq {G : SimpleGraph V}
     · exact connectedSet_union hA₀conn
         (connectedSet_setOf_mem_of_isChain
           (isChain_of_isPathList (isPathList_drop hP.1 (by omega))))
-        (Or.inl ⟨a, ha, (mem_drop_iff' P 2 a).mpr ⟨P.length - 1, by omega, by omega, hPl⟩⟩)
-    · refine ⟨P[2]'(by omega), Or.inr ((mem_drop_iff' P 2 _).mpr ⟨2, by omega, le_refl 2, rfl⟩), ?_⟩
+        (Or.inl ⟨a, ha, (mem_drop_iff_exists_le_getElem).mpr ⟨P.length - 1, by
+            omega, by omega, hPl⟩⟩)
+    · refine ⟨P[2]'(by omega), Or.inr ((mem_drop_iff_exists_le_getElem).mpr ⟨2, by
+        omega, le_refl 2, rfl⟩), ?_⟩
       rw [hx'top, hp1def]
       exact path_adj_succ hP.1 (show 1 + 1 < P.length by omega)
     · rintro b (hb | hb)
       · exact hunbr b hb
-      · obtain ⟨i', hi', h2i', rfl⟩ := (mem_drop_iff' P 2 b).mp hb
+      · obtain ⟨i', hi', h2i', rfl⟩ := (mem_drop_iff_exists_le_getElem).mp hb
         exact hclaim u (Or.inl rfl) i' hi' h2i'
     · rintro b (hb | hb)
       · exact hwnbr b hb
-      · obtain ⟨i', hi', h2i', rfl⟩ := (mem_drop_iff' P 2 b).mp hb
+      · obtain ⟨i', hi', h2i', rfl⟩ := (mem_drop_iff_exists_le_getElem).mp hb
         exact hclaim w (Or.inr rfl) i' hi' h2i'
     · rw [show t + 1 - 1 = t from rfl, hXeq t (le_refl t)]
       rintro b (hb | hb)
@@ -280,10 +257,10 @@ private theorem not_adj_second_of_max_goodSeq {G : SimpleGraph V}
     · omega
     · exfalso
       rw [hj', hx'top, hx'le k (by omega)] at hjk
-      exact hp1notX (hjk ▸ mem_wheelSystemX' (show k ≤ t by omega))
+      exact hp1notX (hjk ▸ self_mem_wheelSystemX _ (show k ≤ t by omega))
     · exfalso
       rw [hk', hx'top, hx'le j (by omega)] at hjk
-      exact hp1notX (hjk.symm ▸ mem_wheelSystemX' (show j ≤ t by omega))
+      exact hp1notX (hjk.symm ▸ self_mem_wheelSystemX _ (show j ≤ t by omega))
     · rw [hx'le j (by omega), hx'le k (by omega)] at hjk
       exact hinj j (by omega) k (by omega) hjk
   · intro j hj
@@ -343,31 +320,31 @@ private theorem endgame [Finite V] {G : SimpleGraph V} (hG : InF9 G)
     intro b hb hc
     refine hcond1.2.2 b hb ?_
     rintro v (rfl | rfl)
-    · exact hc _ (mem_wheelSystemX' (Nat.zero_le t))
-    · exact hc _ (mem_wheelSystemX' ht1)
+    · exact hc _ (self_mem_wheelSystemX _ (Nat.zero_le t))
+    · exact hc _ (self_mem_wheelSystemX _ ht1)
   set n := P.length with hn
   have hn0 : 0 < n := path_length_pos hP.1
   have hP0 : P[0]'hn0 = u := getElem_zero_of_head? hP.2.1 hn0
   have hPl : P[n - 1]'(by omega) = a := getElem_last_of_getLast? hP.2.2 hn0
   have hn2 : 2 ≤ n := by
     by_contra hc
-    have : u = a := by rw [← hP0, ← hPl]; exact gidx P (by omega) _ _
+    have : u = a := by rw [← hP0, ← hPl]; exact getElem_eq_of_index_eq P (by omega) _ _
     exact huA₀ (this ▸ ha)
   have hn3 : 3 ≤ n := by
     by_contra hc
     have hadj : G.Adj (P[0]'hn0) (P[1]'(by omega)) := path_adj_succ hP.1 (by omega)
     rw [hP0] at hadj
     refine hunbr a ha ?_
-    have : P[1]'(by omega) = a := by rw [← hPl]; exact gidx P (by omega) _ _
+    have : P[1]'(by omega) = a := by rw [← hPl]; exact getElem_eq_of_index_eq P (by omega) _ _
     rwa [this] at hadj
   have h1n : 1 < n := by omega
   have hclaim := no_late_adj_of_min_path huA₀ hwA₀ hunbr hwnbr huXc hwXc hA₀X ha hP hPX hPint hmin
   have hdropXgen : ∀ k : ℕ, 1 ≤ k →
       ∀ s ∈ P.drop k, ¬ VertexComplete G s (wheelSystemX x t) := by
     intro k hk s hs
-    obtain ⟨i', hi', hki', rfl⟩ := (mem_drop_iff' P k s).mp hs
+    obtain ⟨i', hi', hki', rfl⟩ := (mem_drop_iff_exists_le_getElem).mp hs
     by_cases hlast : i' = n - 1
-    · have : P[i']'hi' = a := by rw [← hPl]; exact gidx P hlast _ _
+    · have : P[i']'hi' = a := by rw [← hPl]; exact getElem_eq_of_index_eq P hlast _ _
       rw [this]; exact hA₀X a ha
     · exact hPint _ (getElem_mem_interior hP.1 hi' (by omega) (by omega))
   have hwp1 : ¬ G.Adj w (P[1]'h1n) :=
@@ -385,12 +362,12 @@ private theorem endgame [Finite V] {G : SimpleGraph V} (hG : InF9 G)
     refine ⟨Set.subset_union_left, ?_, ?_, ?_⟩
     · exact connectedSet_union hA₀conn
         (connectedSet_setOf_mem_of_isChain (isChain_of_isPathList (isPathList_drop hP.1 h1n)))
-        (Or.inl ⟨a, ha, (mem_drop_iff' P 1 a).mpr ⟨n - 1, by omega, by omega, hPl⟩⟩)
+        (Or.inl ⟨a, ha, (mem_drop_iff_exists_le_getElem).mpr ⟨n - 1, by omega, by omega, hPl⟩⟩)
     · rintro b (hb | hb)
       · exact hwnbr b hb
-      · obtain ⟨i', hi', h1i', rfl⟩ := (mem_drop_iff' P 1 b).mp hb
+      · obtain ⟨i', hi', h1i', rfl⟩ := (mem_drop_iff_exists_le_getElem).mp hb
         by_cases hone : i' = 1
-        · have : P[i']'hi' = P[1]'h1n := gidx P hone _ _
+        · have : P[i']'hi' = P[1]'h1n := getElem_eq_of_index_eq P hone _ _
           rw [this]; exact hwp1
         · exact hclaim w (Or.inr rfl) i' hi' (by omega)
     · rintro b (hb | hb)
@@ -405,7 +382,8 @@ private theorem endgame [Finite V] {G : SimpleGraph V} (hG : InF9 G)
   · rintro v (rfl | hv)
     · exact huw
     · exact huXc v hv
-  · exact ⟨P[1]'h1n, hBsub (Or.inr ((mem_drop_iff' P 1 _).mpr ⟨1, h1n, le_refl 1, rfl⟩)), hup1⟩
+  · exact ⟨P[1]'h1n, hBsub (Or.inr ((mem_drop_iff_exists_le_getElem).mpr ⟨1, h1n, le_refl 1,
+      rfl⟩)), hup1⟩
 
 /-! ### Core induction on wheel-system height -/
 
@@ -530,15 +508,15 @@ private theorem core [Finite V] {G : SimpleGraph V} (hG : InF9 G)
     intro b hb hc
     refine hcond1.2.2 b hb ?_
     rintro v (rfl | rfl)
-    · exact hc _ (mem_wheelSystemX' (Nat.zero_le t))
-    · exact hc _ (mem_wheelSystemX' ht1)
+    · exact hc _ (self_mem_wheelSystemX _ (Nat.zero_le t))
+    · exact hc _ (self_mem_wheelSystemX _ ht1)
   have hA₀nX : ∀ b ∈ A₀, b ∉ X := by
     rintro b hb ⟨j, hj, rfl⟩
     exact (hnot j hj).1 hb
   have ⟨⟨⟨hF6, _⟩, _⟩, _⟩ := hG
   have hno : ¬ AdmitsSkewPartition G := fun h =>
     hbsp (admitsBalancedSkewPartition_of_admitsSkewPartition G hF6 h)
-  have hXne : X.Nonempty := ⟨x 0, mem_wheelSystemX' (Nat.zero_le t)⟩
+  have hXne : X.Nonempty := ⟨x 0, self_mem_wheelSystemX _ (Nat.zero_le t)⟩
   have hNne : {q : V | VertexComplete G q X}.Nonempty := ⟨z, hzXc⟩
   have hB := not_anticonnectedSet_separator_of_nonempty (G := G) hXne hNne
   have hA₀A : ∀ b ∈ A₀, b ∈ (X ∪ {q : V | VertexComplete G q X})ᶜ := fun b hb =>
@@ -581,7 +559,7 @@ private theorem connectedSet_hole_drop_three {G : SimpleGraph V} {D : List V}
     rw [List.getElem_drop]
   have e2 : (D.drop 3)[i + 1]'(by rw [List.length_drop]; omega) = D[3 + i + 1]'(by omega) := by
     rw [List.getElem_drop]
-    exact gidx D (by omega) _ _
+    exact getElem_eq_of_index_eq D (by omega) _ _
   rw [e1, e2]
   exact hole_adj_succ hDhole (by omega)
 
@@ -649,7 +627,7 @@ theorem not_exists_three_consecutive_neighbours [Finite V] (G : SimpleGraph V) (
     ext b
     rw [hA₀iff b]
     simp only [Set.mem_ofPred_eq]
-    rw [mem_drop_iff' D 3 b]
+    rw [mem_drop_iff_exists_le_getElem]
   have hA₀conn : ConnectedSet G A₀ := by
     rw [hA₀eq]; exact connectedSet_hole_drop_three hDhole
   have hznbr : ∀ b ∈ A₀, ¬ G.Adj c₂ b := by

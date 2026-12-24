@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.SingleVertexBlock
 import Mathlib.Tactic.TypeStar
 
@@ -63,33 +64,6 @@ private theorem not_connectedSet_split {G : SimpleGraph V} {X P : Set V}
     {x y : V} (hx : x ∈ X) (hy : y ∈ X) (hxP : x ∈ P) (hyP : y ∉ P) :
     ¬ ConnectedSet G X := fun h =>
   hyP ((reach_iff hsep (h ⟨x, hx⟩ ⟨y, hy⟩)).mp hxP)
-
-/-- A vertex of `Y` with no `G`-neighbour in `Y` is a component of `Y` all by
-itself. -/
-private theorem isComponent_singleton_of_isolated {G : SimpleGraph V} {Y : Set V}
-    {a : V} (haY : a ∈ Y) (hiso : ∀ z ∈ Y, ¬ G.Adj a z) :
-    IsComponent G Y ({a} : Set V) := by
-  have hconn : ∀ (W : Set V), a ∈ W → W ⊆ Y →
-      ∀ p, p ∈ W → ∀ q, q ∈ W → G.Adj p q → (p ∈ ({a} : Set V) ↔ q ∈ ({a} : Set V)) := by
-    intro W _ hWY p hp q hq hadj
-    constructor
-    · intro hpa
-      exact absurd (show G.Adj a q by rw [← show p = a from hpa]; exact hadj) (hiso q (hWY hq))
-    · intro hqa
-      exact absurd (show G.Adj a p by rw [← show q = a from hqa]; exact hadj.symm)
-        (hiso p (hWY hp))
-  refine ⟨by simpa using haY, ?_, ?_⟩
-  · intro u v
-    have huv : u = v := Subtype.ext (by
-      rw [show (u : V) = a from u.property, show (v : V) = a from v.property])
-    rw [huv]
-  · intro D haD hDY hDconn
-    apply Set.eq_of_subset_of_subset _ haD
-    intro z hz
-    have haD' : a ∈ D := haD rfl
-    have := reach_iff (P := ({a} : Set V)) (hconn D haD' hDY)
-      (hDconn ⟨a, haD'⟩ ⟨z, hz⟩)
-    exact this.mp rfl
 
 end Helpers
 
@@ -195,6 +169,6 @@ theorem admitsBalancedSkewPartition_of_intersecting_ends
       exact absurd (show Gᶜ.Adj a p by rw [← show q = a from hqa]; exact hadj.symm) (haiso p hp)
   refine balancedSkewPartition_of_singleton_part G hG X Y ⟨hXY, hXYdisj, hXnc, hYnac⟩
     (Or.inr ⟨({a} : Set V), ?_, a, rfl⟩)
-  exact isComponent_singleton_of_isolated (G := Gᶜ) (Or.inr rfl) haiso
+  exact isComponent_singleton_of_isolated (H := Gᶜ) (Or.inr rfl) haiso
 
 end PaperLib.PerfectGraph

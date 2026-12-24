@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
@@ -150,40 +149,6 @@ theorem two_active_strips_at_branch [Finite U]
       exact ⟨w0, w2, hadj0, hadj2, hw02, hactive w0 hadj0 hb0, hactive w2 hadj2 hb2⟩
     · exact ⟨w0, w1, hadj0, hadj1, hw01, hactive w0 hadj0 hb0, hactive w1 hadj1 hb1⟩
 
-/-- A branch of a subdivision of a 3-connected graph has distinct endpoints. -/
-private theorem branch_ends_ne_of_subdivision [Finite U]
-    {J : SimpleGraph U} (hJ : IsKConnected J 3) {H : SimpleGraph W} (hsub : IsSubdivision J H)
-    {b1 b2 : W} {q : List W} (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
-    b1 ≠ b2 := by
-  classical
-  obtain ⟨ι0, T, -, htrack, hlen, -, -, -, hcover, -⟩ := hsub
-  have hdeg : ∀ a : U, 3 ≤ (J.neighborSet a).ncard := three_le_degree_of_three_connected J hJ
-  have hnbr : ∀ w : W, ∃ z : W, H.Adj w z := by
-    intro w
-    rcases hcover w with ⟨a, rfl⟩ | ⟨a, b, hab, hw⟩
-    · obtain ⟨z, hz⟩ : (J.neighborSet a).Nonempty := by
-        rw [← Set.ncard_pos (Set.toFinite _)]
-        have := hdeg a
-        omega
-      have hlen2 : 2 ≤ (T a z).length := by
-        have := hlen a z hz; simp only [pathLength] at this; omega
-      refine ⟨(T a z)[1]'(by omega), ?_⟩
-      have hadj := (htrack a z hz).adj 0 (by omega)
-      rwa [track_head (htrack a z hz) (by omega)] at hadj
-    · rw [mem_interior_iff_exists_getElem_succ] at hw
-      obtain ⟨j, hj, rfl⟩ := hw
-      exact ⟨(T a b)[j + 2]'(by omega), (htrack a b hab).adj (j + 1) (by omega)⟩
-  have hq2 := two_le_length_of_isBranch_of_forall_exists_adj hnbr hq
-  intro heq
-  have hhead : q[0]'(by omega) = b1 := track_head hqfrom (by omega)
-  have hlast : q[q.length - 1]'(by omega) = b2 := by
-    have h := hqfrom.getLast?_eq
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
-    exact Option.some_injective _ h
-  have hi := hqfrom.nodup.getElem_inj_iff.mp (by rw [hhead, hlast, heq] :
-    q[0]'(by omega) = q[q.length - 1]'(by omega))
-  omega
-
 /-- When all attachments of `F` lie in strips at `v0`, two distinct branch-vertices cannot both
 have their punctured end cliques dominated by vertices of `F`. -/
 private theorem false_of_both_ends_complete [Finite U] [Finite W]
@@ -296,7 +261,7 @@ theorem branch_outcome_forces_first_case [Finite U] [Finite W]
   have hr2R : r2 ∈ Rline := (hr2 ▸ Set.mem_singleton r2).2
   have hbne : b1 ≠ b2 := by
     obtain ⟨-, ⟨hsub, -⟩, -⟩ := hForms
-    exact branch_ends_ne_of_subdivision hJ hsub hq hqfrom
+    exact branch_ends_ne hJ hsub hq hqfrom
   have eliminate := false_of_both_ends_complete G J hJ S N hSN H Rchoice hForms phi Nc hNc
     F v0 hXv hb1 hb2 hbne (r1 := r1) (r2 := r2) hp1F hp2F
   rcases hcases with hfirst | ⟨hcomp1, hcomp2, -, -⟩ | ⟨hp12, hcomp, -, -⟩ |

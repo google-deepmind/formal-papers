@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -38,7 +39,7 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-private theorem path_length_two_of_star_ends
+theorem IsBanister.two_le_length
     {G : SimpleGraph V} {A C B : Set V} {a b : V} {R : List V}
     (hA : A.Nonempty) (hR : IsBanister G A C B a R b) : 2 ≤ R.length := by
   obtain ⟨a₁, ha₁⟩ := hA
@@ -69,8 +70,8 @@ theorem base_halves_not_linked
     ¬ ((({z : V | z ∈ P.tail} ∩ {z : V | z ∈ Q.dropLast}).Nonempty) ∨
       ∃ p ∈ P.tail, ∃ q ∈ Q.dropLast, G.Adj p q) := by
   intro hlink
-  have hPlen : 2 ≤ P.length := path_length_two_of_star_ends hA hP
-  have hQlen : 2 ≤ Q.length := path_length_two_of_star_ends hA hQ
+  have hPlen : 2 ≤ P.length := IsBanister.two_le_length hA hP
+  have hQlen : 2 ≤ Q.length := IsBanister.two_le_length hA hQ
   have hPconn : ConnectedSet G {z : V | z ∈ P.tail} :=
     connectedSet_setOf_mem_of_isPathList
       (isPathList_tail hP.isPathFrom.1 hPlen)

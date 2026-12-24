@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -55,21 +56,6 @@ private theorem getElem_last {A : List V} {x y : V} (hA : IsPathFrom G A x y) :
   have h := hA.getLast?_eq
   rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem hlt] at h
   exact Option.some_injective _ h
-
-/-- The first vertex of a path has at most one neighbour on the path. -/
-private theorem head_neighbour_unique {A : List V} {x y : V} (hA : IsPathFrom G A x y)
-    {u v : V} (hu : u ∈ A) (hv : v ∈ A) (hxu : G.Adj x u) (hxv : G.Adj x v) : u = v := by
-  obtain ⟨h0, hx0⟩ := getElem_zero hA
-  obtain ⟨ku, hku, hkeu⟩ := List.mem_iff_getElem.mp hu
-  obtain ⟨kv, hkv, hkev⟩ := List.mem_iff_getElem.mp hv
-  have hadju : G.Adj (A[0]'h0) (A[ku]'hku) := by rw [hx0, hkeu]; exact hxu
-  have hadjv : G.Adj (A[0]'h0) (A[kv]'hkv) := by rw [hx0, hkev]; exact hxv
-  have hu1 : ku = 1 := by
-    rcases (hA.adj_iff h0 hku).mp hadju with h | h <;> omega
-  have hv1 : kv = 1 := by
-    rcases (hA.adj_iff h0 hkv).mp hadjv with h | h <;> omega
-  rw [← hkeu, ← hkev]
-  subst hu1; subst hv1; rfl
 
 /-- The last vertex of a path has at most one neighbour on the path. -/
 private theorem last_neighbour_unique {A : List V} {x y : V} (hA : IsPathFrom G A x y)
@@ -130,7 +116,7 @@ theorem ends_eq_of_vertex_set_eq {A B : List V} {x y z w : V}
         exact huv (huniq u v ((hset u).mp huA) ((hset v).mp hvA) hadju hadjv)
   have hzB : z ∈ B := List.mem_of_mem_head? hB.head?_eq
   have hwB : w ∈ B := List.mem_of_getLast? hB.getLast?_eq
-  have hz := hend z hzB (fun u v hu hv h1 h2 => head_neighbour_unique hB hu hv h1 h2)
+  have hz := hend z hzB (fun u v hu hv h1 h2 => IsPathFrom.eq_of_adj_head hB hu h1 hv h2)
   have hw := hend w hwB (fun u v hu hv h1 h2 => last_neighbour_unique hB hu hv h1 h2)
   -- if the two ends of `B` coincide then `B`, hence `A`, is a single vertex
   by_cases hzw : z = w

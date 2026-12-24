@@ -38,11 +38,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- Rewriting the index of a `getElem`. -/
-private theorem getElem_congr_idx {α : Type*} (l : List α) {a b : ℕ} (ha : a < l.length)
-    (hb : b < l.length) (h : a = b) : (l[a]'ha) = (l[b]'hb) := by
-  subst h; rfl
-
 /-- Deleting the adjoined vertex `Sum.inr ()` from an antihole of length at least five yields an
 antipath in `G` with adjacent ends outside `B₁` and interior inside `B₁`. -/
 private theorem exists_antipath_of_adjoinVertex_antihole {V : Type*}
@@ -99,8 +94,8 @@ private theorem exists_antipath_of_adjoinVertex_antihole {V : Type*}
     obtain ⟨humem, hune0, hune1, hune2⟩ := hmapu
     obtain ⟨j, hj, hjeq⟩ := List.getElem_of_mem humem
     obtain ⟨w, hw, hwB₁⟩ := hother j hj
-      (fun h => hune1 (hjeq.symm.trans (getElem_congr_idx d hj (by omega) h)))
-      (fun h => hune2 (hjeq.symm.trans (getElem_congr_idx d hj (by omega) h)))
+      (fun h => hune1 (hjeq.symm.trans (getElem_eq_of_index_eq d h hj (by omega))))
+      (fun h => hune2 (hjeq.symm.trans (getElem_eq_of_index_eq d h hj (by omega))))
       (fun h => hune0 (hjeq.symm.trans (h.trans (hd0 (by omega)).symm)))
     exact (Sum.inl_injective (hjeq.symm.trans hw)) ▸ hwB₁
   have hadjxy : G.Adj x₀ y₀ := by
@@ -134,8 +129,8 @@ theorem even_length_compl_adjoinVertex {V : Type*}
   have hdlen : d.length = c.length := List.length_rotate ..
   have hd0 : ∀ h : 0 < d.length, (d[0]'h) = Sum.inr () := fun h => by
     simp only [d, List.getElem_rotate]
-    exact (getElem_congr_idx c _ hm
-      (by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt hm)).trans hmz
+    exact (getElem_eq_of_index_eq c (by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt hm) _
+        hm).trans hmz
   obtain ⟨x₀, y₀, q₀, hx0nB₁, hy0nB₁, hadjxy, hpath0, hq₀lenval, hintB₁⟩ :=
     exists_antipath_of_adjoinVertex_antihole hd (by omega) hd0
   have hcompl : G.IsCompleteBetween B₁ (B \ B₁) := complete_sdiff_of_isAnticomponent G hB₁
@@ -148,8 +143,8 @@ theorem even_length_compl_adjoinVertex {V : Type*}
     getElem_mem_interior hpath0.isPathList (by omega) (by omega) (by omega)
   have hadj2 : Gᶜ.Adj (q₀[q₀.length - 2]'(by omega)) (q₀[q₀.length - 1]'(by omega)) := by
     have h := path_adj_succ hpath0.isPathList (show (q₀.length - 2) + 1 < q₀.length by omega)
-    rwa [getElem_congr_idx q₀ (show (q₀.length - 2) + 1 < q₀.length by omega)
-      (show q₀.length - 1 < q₀.length by omega) (by omega)] at h
+    rwa [getElem_eq_of_index_eq q₀ (by omega) (show (q₀.length - 2) + 1 < q₀.length by omega) (show
+        q₀.length - 1 < q₀.length by omega)] at h
   have hint2 : (q₀[q₀.length - 2]'(by omega)) ∈ interior q₀ :=
     getElem_mem_interior hpath0.isPathList (by omega) (by omega) (by omega)
   have hx₀notB : x₀ ∉ B := fun hxB => by

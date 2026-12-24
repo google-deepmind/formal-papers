@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.SingleTailVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -22,7 +23,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.L
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.ComplementStars
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.EmptyMiddleClass
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.StaircaseEnlargement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.TrajectoryAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Tactic.TypeStar
@@ -53,28 +53,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- A birth in a prefix `x.take j` of a duplicate-free list `x` is also a birth in `x`. -/
-private theorem isBirth_of_take_prefix
-    {G : SimpleGraph V} {A C B : Set V} {x : List V} (hxnodup : x.Nodup)
-    {j ell : ℕ} (hj : j < x.length) (hell : ell < (x.take j).length)
-    {r : V} (hbirth : IsBirth G A C B (x.take j) r (x.take j)[ell]) :
-    IsBirth G A C B x r (x[ell]'(by simp only [List.length_take] at hell; omega)) := by
-  have hylen : (x.take j).length = j := by simp only [List.length_take]; omega
-  have hellx : ell < x.length := by omega
-  have hyellx : (x.take j)[ell]'hell = x[ell]'hellx := List.getElem_take
-  obtain ⟨hrleft, -, ell', hell', hell'eq, hell'non, hell'before⟩ := hbirth
-  have hell'x : ell' < x.length := by omega
-  have htell' : (x.take j)[ell']'hell' = x[ell']'hell'x := List.getElem_take
-  have hell'ell : ell' = ell :=
-    (List.Nodup.getElem_inj_iff hxnodup).mp (htell'.symm.trans (hell'eq.trans hyellx))
-  subst ell'
-  have hrncx : ¬ VertexComplete G r {z : V | z ∈ x} := fun hc =>
-    hell'non (hyellx.symm ▸ hc x[ell] (List.getElem_mem hellx))
-  refine ⟨hrleft, hrncx, ell, hellx, rfl, hyellx ▸ hell'non, fun k hk => ?_⟩
-  have hky : k < (x.take j).length := by omega
-  have htk : (x.take j)[k]'hky = x[k]'(by omega) := List.getElem_take
-  exact htk ▸ hell'before k hk
 
 /-- Extending the trajectory antipath `a :: w` by `b₁ ∈ B` on the left and `b` on the right gives
 a path in `Gᶜ` from `b₁` to `b`. -/
@@ -475,7 +453,7 @@ theorem false_of_right_end_misses_only_last [Finite V]
     exists_optimalBanister hyseq ⟨r₀, Q₀, hQ₀, hr₀nc⟩
   have hQlast : IsBanister G A (∅ : Set V) B r Q last := hxjlast ▸ hoptQ.1
   have hbirthQfull : IsBirth G A (∅ : Set V) B x r (x[ell]'(by omega)) :=
-    isBirth_of_take_prefix hxnodup hj hell hbirthQ
+    isBirth_of_take hxnodup hj hell hbirthQ
   have hearlier : Earlier x (x[ell]'(by omega)) x[i] := ⟨ell, i, by omega, hi, rfl, rfl, by omega⟩
   have hnolink := optimal_halves_not_linked hS.nonempty.1 hopt hQlast
     hbirthQfull habirth hearlier

@@ -9,6 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Data.List.GetD
@@ -45,42 +48,6 @@ open PaperLib.SimpleGraph (IsBerge)
 section Helpers
 
 variable {V : Type*}
-
-/-- A list of at least four distinct vertices whose adjacencies are the cyclically
-consecutive pairs *for indices `i ≤ j`* is a hole: the remaining pairs follow by
-symmetry of adjacency. -/
-private theorem isHoleList_of_le' {G : SimpleGraph V} {l : List V}
-    (h4 : 4 ≤ l.length) (hnd : l.Nodup)
-    (hadj : ∀ (i j : ℕ) (hi : i < l.length) (hj : j < l.length), i ≤ j →
-      (G.Adj (l[i]'hi) (l[j]'hj) ↔ (j = (i + 1) % l.length ∨ i = (j + 1) % l.length))) :
-    IsHoleList G l := by
-  refine ⟨h4, hnd, ?_⟩
-  intro i j hi hj
-  rcases le_total i j with h | h
-  · exact hadj i j hi hj h
-  · rw [SimpleGraph.adj_comm, hadj j i hj hi h]
-    tauto
-
-/-- On a cycle of length `n + 1`, for indices `i ≤ j ≤ n`, being cyclically
-consecutive means `j = i + 1` or (the wrap-around) `i = 0` and `j = n`. -/
-private theorem cyc_rhs {n i j : ℕ} (hn : 1 ≤ n) (hi : i ≤ n) (hj : j ≤ n) (hij : i ≤ j) :
-    (j = (i + 1) % (n + 1) ∨ i = (j + 1) % (n + 1)) ↔ (j = i + 1 ∨ (i = 0 ∧ j = n)) := by
-  have h1 : (i + 1) % (n + 1) = if i = n then 0 else i + 1 := by
-    by_cases h : i = n
-    · simp [h]
-    · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-  have h2 : (j + 1) % (n + 1) = if j = n then 0 else j + 1 := by
-    by_cases h : j = n
-    · simp [h]
-    · rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]
-  rw [h1, h2]
-  split_ifs <;> omega
-
-/-- A list of length four is a four-element literal. -/
-private theorem length_eq_four' {α : Type*} {l : List α} (h : l.length = 4) :
-    ∃ a b c d, l = [a, b, c, d] := by
-  match l, h with
-  | [a, b, c, d], _ => exact ⟨a, b, c, d, rfl⟩
 
 /-- If `a, b` is a leap for an odd path `p` of length at least five, then a vertex adjacent to both
 `a` and `b` and having no neighbour in `interior p` cannot lie on `p` and closes the leap into an
@@ -125,7 +92,7 @@ private theorem false_of_leap_no_interior_adj {G : SimpleGraph V} (hG : IsBerge 
         exact List.getD_eq_getElem p v (by omega)⟩))
   have hLp : ((List.range (p.length + 1)).map f).length = p.length + 1 := by simp
   have hhole : IsHoleList G ((List.range (p.length + 1)).map f) := by
-    refine isHoleList_of_le' (by rw [hLp]; omega) ?_ ?_
+    refine isHoleList_of_le (by rw [hLp]; omega) ?_ ?_
     · refine List.Nodup.map_on ?_ List.nodup_range
       intro x hx y hy hxy
       rw [List.mem_range] at hx hy
@@ -151,7 +118,7 @@ private theorem false_of_leap_no_interior_adj {G : SimpleGraph V} (hG : IsBerge 
       have hi' : i ≤ p.length := by rw [hLp] at hi; omega
       have hj' : j ≤ p.length := by rw [hLp] at hj; omega
       simp only [List.getElem_map, List.getElem_range]
-      rw [hLp, cyc_rhs (by omega) hi' hj' hle]
+      rw [hLp, succ_mod_adj_iff (by omega) hi' hj' hle]
       rcases hfcases i hi' with ⟨hi0, hfi⟩ | ⟨hi1, hfi⟩ | ⟨hin, hfi⟩ | ⟨hki, hi2, hi3, hfi⟩ <;>
         rcases hfcases j hj' with ⟨hj0, hfj⟩ | ⟨hj1, hfj⟩ | ⟨hjn, hfj⟩ | ⟨hkj, hj2, hj3, hfj⟩
       · rw [hfi, hfj]; exact iff_of_false G.irrefl (by omega)
@@ -186,7 +153,7 @@ private theorem false_of_short_antipath_no_interior_adj {G : SimpleGraph V} (hG 
     (hvX : VertexComplete G v X) (hvnX : v ∉ X) (hcon : ∀ w ∈ interior p, ¬ G.Adj v w) : False := by
   have hpl := hp.isPathList
   have hlen4 : p.length = 4 := by have := pathLength.eq_1 p; omega
-  obtain ⟨x0, x1, x2, x3, rfl⟩ := length_eq_four' hlen4
+  obtain ⟨x0, x1, x2, x3, rfl⟩ := length_eq_four hlen4
   have hintv : interior [x0, x1, x2, x3] = [x1, x2] := rfl
   rw [hintv] at hint
   obtain ⟨rfl, rfl⟩ : cc = x1 ∧ dd = x2 := by simpa using hint.symm
@@ -215,7 +182,7 @@ private theorem false_of_short_antipath_no_interior_adj {G : SimpleGraph V} (hG 
         simp only [g, ite_eq_right h]; exact List.getD_eq_getElem q v (by omega)⟩
   have hLq : ((List.range (q.length + 1)).map g).length = q.length + 1 := by simp
   have hhole : IsHoleList Gᶜ ((List.range (q.length + 1)).map g) := by
-    refine isHoleList_of_le' (by rw [hLq]; omega) ?_ ?_
+    refine isHoleList_of_le (by rw [hLq]; omega) ?_ ?_
     · refine List.Nodup.map_on ?_ List.nodup_range
       intro x hx y hy hxy; rw [List.mem_range] at hx hy
       rcases hgcases x (by omega) with ⟨rfl, hex⟩ | ⟨hkx, hex⟩ <;>
@@ -228,7 +195,7 @@ private theorem false_of_short_antipath_no_interior_adj {G : SimpleGraph V} (hG 
       have hi' : i ≤ q.length := by rw [hLq] at hi; omega
       have hj' : j ≤ q.length := by rw [hLq] at hj; omega
       simp only [List.getElem_map, List.getElem_range]
-      rw [hLq, cyc_rhs (by omega) hi' hj' hle]
+      rw [hLq, succ_mod_adj_iff (by omega) hi' hj' hle]
       rcases hgcases i hi' with ⟨hi1, hei⟩ | ⟨hki, hei⟩ <;>
         rcases hgcases j hj' with ⟨hj1, hej⟩ | ⟨hkj, hej⟩
       · rw [hei, hej]; exact iff_of_false (SimpleGraph.irrefl _) (by omega)

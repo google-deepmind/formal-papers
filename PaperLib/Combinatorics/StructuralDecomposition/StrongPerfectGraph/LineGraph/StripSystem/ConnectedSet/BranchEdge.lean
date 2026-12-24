@@ -9,11 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Dictionary.RungEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -41,56 +39,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {V U W : Type*}
-
-/-- Every vertex of the subdivision `H` has a neighbour. -/
-private theorem exists_adj_in_subdivision [Finite U] [Finite W]
-    (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (S : U → U → Set V) (N : U → Set V)
-    (H : SimpleGraph W) (Rchoice : U → U → List V)
-    (hForms : FormsLineGraph G J S N Rchoice H) :
-    ∀ w : W, ∃ x : W, H.Adj w x := by
-  classical
-  obtain ⟨-, ⟨hsub, -⟩, -⟩ := hForms
-  obtain ⟨ι₀, T, hι₀, htrack, hlen, -, hdisjint, hnew, hcover, -⟩ := hsub
-  have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard :=
-    fun u => three_le_degree_of_three_connected J hJ u
-  intro w
-  rcases hcover w with ⟨a, rfl⟩ | ⟨a, b, hab, hw⟩
-  · have hb : ι₀ a ∈ branchVertices H :=
-      range_subset_branchVertices hι₀ htrack hlen hdisjint hnew hdeg
-        ⟨a, rfl⟩
-    have h3 : 3 ≤ (H.neighborSet (ι₀ a)).ncard := mem_branchVertices_iff.mp hb
-    obtain ⟨x, hx⟩ : (H.neighborSet (ι₀ a)).Nonempty := by
-      rw [← Set.ncard_pos (Set.toFinite _)]; omega
-    exact ⟨x, hx⟩
-  · rw [mem_interior_iff_exists_getElem_succ] at hw
-    obtain ⟨k, hk, hkw⟩ := hw
-    refine ⟨(T a b)[k + 2]'(by omega), ?_⟩
-    rw [← hkw]
-    exact (htrack a b hab).adj (k + 1) (by omega)
-
-/-- The two ends of a branch are different. -/
-private theorem ends_ne_of_branch [Finite U] [Finite W]
-    (G : SimpleGraph V) (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (S : U → U → Set V) (N : U → Set V)
-    (H : SimpleGraph W) (Rchoice : U → U → List V)
-    (hForms : FormsLineGraph G J S N Rchoice H)
-    {b1 b2 : W} {q : List W} (hq : IsBranch H q) (hqfrom : IsTrackFrom H q b1 b2) :
-    b1 ≠ b2 := by
-  classical
-  have hnbr := exists_adj_in_subdivision G J hJ S N H Rchoice hForms
-  have hq2 :=
-    two_le_length_of_isBranch_of_forall_exists_adj hnbr hq
-  intro heq
-  have hhead : q[0]'(by omega) = b1 :=
-    track_head hqfrom (by omega)
-  have hlast : q[q.length - 1]'(by omega) = b2 := by
-    have h := hqfrom.getLast?_eq
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
-    exact Option.some_injective _ h
-  have he : q[0]'(by omega) = q[q.length - 1]'(by omega) := by rw [hhead, hlast, heq]
-  have hi := hq.1.nodup.getElem_inj_iff.mp he
-  omega
 
 /-- Let a symmetric choice of rungs `Rchoice` form `L(H)` through `φ`, where `J` is 3-connected. Let
 `q` be a branch of `H` from `b1` to `b2` whose edges `φ` sends onto the vertices of `Rline`, where
@@ -169,7 +117,7 @@ theorem exists_edge_of_branch_outcome [Finite U] [Finite W]
   have hr2mem : r2 ∈ Nc b2 ∩ {x : V | x ∈ Rline} := hr2.symm.subset rfl
   have hiuv : i = u ∨ i = v := hend_uv i r1 (hi ▸ hr1mem.1) hr1mem.2
   have hjuv : j = u ∨ j = v := hend_uv j r2 (hj ▸ hr2mem.1) hr2mem.2
-  have hbne : b1 ≠ b2 := ends_ne_of_branch G J hJ S N H Rchoice hForms hq hqfrom
+  have hbne : b1 ≠ b2 := branch_ends_ne hJ hForms.2.isBipartiteSubdivision.1 hq hqfrom
   have hij : i ≠ j := fun h => hbne (by rw [← hi, ← hj, h])
   have hkey : (i = u ∧ j = v) ∨ (i = v ∧ j = u) := by
     rcases hiuv with h1 | h1 <;> rcases hjuv with h2 | h2

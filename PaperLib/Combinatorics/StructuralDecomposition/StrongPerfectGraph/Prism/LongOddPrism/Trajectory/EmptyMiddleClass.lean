@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
@@ -45,19 +46,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Swapping the two rungs of a step gives a step. -/
-private theorem step_symm {G : SimpleGraph V} {A C B : Set V}
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
-    IsStep G A C B a₂ R₂ b₂ a₁ R₁ b₁ := by
-  classical
-  refine ⟨h.rung₂, h.rung₁, ?_, ?_⟩
-  · intro z hz₂ hz₁
-    exact h.disjoint z hz₁ hz₂
-  · intro u hu v hv
-    rw [G.adj_comm, h.adj_iff v hv u hu]
-    tauto
 
 /-- No vertex of `C` can be complete to `w.dropLast` when `a :: w` is an odd-tail antipath from a
 left star to a right star. -/
@@ -174,7 +162,7 @@ theorem middle_empty_of_last_rightStar [Finite V]
     obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hcR⟩ := hS.exists_step c (Or.inr hcC)
     rcases hcR with hcR | hcR
     · exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hcR⟩
-    · exact ⟨a₂, R₂, b₂, a₁, R₁, b₁, step_symm hs, hcR⟩
+    · exact ⟨a₂, R₂, b₂, a₁, R₁, b₁, isStep_symm hs, hcR⟩
   obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hcR₁⟩ := hstepAt
   have ha₁A : a₁ ∈ A := hs.rung₁.left_mem
   have hb₁B : b₁ ∈ B := hs.rung₁.right_mem

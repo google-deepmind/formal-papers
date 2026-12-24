@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
@@ -48,30 +49,6 @@ private theorem fin_two_lt : ∀ i i' : Fin 2, i < i' → i = 0 ∧ i' = 1 := by
 private theorem fin_two_ne :
     ∀ i i' : Fin 2, i ≠ i' → (i = 0 ∧ i' = 1) ∨ (i = 1 ∧ i' = 0) := by decide
 
-/-! ### Ends of a path are not repeated -/
-
-/-- In a duplicate-free list, the head does not appear in the tail. -/
-private theorem notMem_tail_head {p : List V} {a : V} (hnd : p.Nodup)
-    (ha : p.head? = some a) : a ∉ p.tail := by
-  cases p with
-  | nil => simp at ha
-  | cons c t =>
-      simp only [List.head?_cons, Option.some.injEq] at ha
-      subst ha
-      simp only [List.tail_cons]
-      exact (List.nodup_cons.mp hnd).1
-
-/-- In a duplicate-free list, the last element does not appear in `dropLast`. -/
-private theorem notMem_dropLast_getLast {p : List V} {b : V} (hnd : p.Nodup)
-    (hb : p.getLast? = some b) : b ∉ p.dropLast := by
-  have hne : p ≠ [] := by rintro rfl; simp at hb
-  have hbe : b = p.getLast hne := by
-    rw [List.getLast?_eq_some_getLast hne] at hb
-    exact (Option.some_injective _ hb).symm
-  intro hmem
-  rw [mem_dropLast_iff hnd hne] at hmem
-  exact hmem.2 hbe
-
 /-! ### The strip spanned by a path
 
 For a path `a-P-b`, the triple `({a}, P*, {b})` is a strip, `P` itself is one of its rungs, and
@@ -88,11 +65,11 @@ private theorem isSRung_self {G : SimpleGraph V} {p : List V} {a b : V} {C : Set
   · intro v hv hva
     simp only [Set.mem_singleton_iff] at hva
     subst hva
-    exact notMem_tail_head hp.1.nodup hp.2.1 hv
+    exact head_notMem_tail_of_nodup hp.1.nodup hp.2.1 hv
   · intro v hv hvb
     simp only [Set.mem_singleton_iff] at hvb
     subst hvb
-    exact notMem_dropLast_getLast hp.1.nodup hp.2.2 hv
+    exact getLast_notMem_dropLast hp.1.nodup hp.2.2 hv
 
 /-- `V(S) = {a} ∪ {b} ∪ P*` is the whole vertex set of the path. -/
 private theorem stripVertices_pathTriple {G : SimpleGraph V} {p : List V} {a b : V} {C : Set V}
@@ -150,40 +127,6 @@ private theorem interior_eq_empty_of_length_one {q : List V} (hq : pathLength q 
     · rw [hi] at hlen; simp at hlen
   ext z
   simp [hnil]
-
-/-! ### Every antirung of `({x}, ∅, {y})` has length one
-
-An `IsSRung` of a triple with empty middle set has empty interior, so at most two vertices; its
-ends are `x` and `y`, which are distinct, so it has exactly two and length `1`, which is odd. -/
-
-/-- Every rung of a strip with singleton ends `{x}`, `{y}` and empty interior has odd length. -/
-private theorem antirung_odd {G : SimpleGraph V} {p : List V} {x y : V} (hxy : x ≠ y)
-    (hr : IsSRung G (({x} : Set V), (∅ : Set V), ({y} : Set V)) p) :
-    Odd (pathLength p) := by
-  obtain ⟨a', b', hpab, ha', hb', -, -, hint⟩ := hr
-  simp only [Set.mem_singleton_iff] at ha' hb'
-  rw [ha', hb'] at hpab
-  have hnil : interior p = [] := by
-    rcases hi : interior p with _ | ⟨c, t⟩
-    · rfl
-    · exact absurd (hint c (by rw [hi]; simp)) (by simp)
-  have hlen2 : p.length ≤ 2 := by
-    have h := length_interior p
-    rw [hnil] at h
-    simp only [List.length_nil] at h
-    omega
-  have hpos : 0 < p.length := path_length_pos hpab.1
-  have hlen : p.length = 2 := by
-    rcases Nat.eq_or_lt_of_le hpos with h | h
-    · exfalso
-      have h1 : p.length = 1 := h.symm
-      obtain ⟨c, rfl⟩ := List.length_eq_one_iff.mp h1
-      have hx' : c = x := by simpa using hpab.2.1
-      have hy' : c = y := by simpa using hpab.2.2
-      exact hxy (hx'.symm.trans hy')
-    · omega
-  rw [pathLength.eq_1, hlen]
-  exact odd_one
 
 /-! ### Parity along a rung: the alternation argument -/
 
@@ -438,7 +381,7 @@ theorem exists_striation_of_knot (G : SimpleGraph V)
     (isStrip_of_pathFrom hQ₁p hx₁y₁ hZ₁.symm) (isStrip_of_pathFrom hQ₂p hx₂y₂ hZ₂.symm)
     ?_ ?_ ?_ ?_ ?_ ?_
     (fun p hr => rung_odd hP₁ hoP₁ hr) (fun p hr => rung_odd hP₂ hoP₂ hr)
-    (fun p hr => antirung_odd hx₁y₁ hr) (fun p hr => antirung_odd hx₂y₂ hr)
+    (fun p hr => odd_of_isSRung_singleton hx₁y₁ hr) (fun p hr => odd_of_isSRung_singleton hx₂y₂ hr)
     ?_ ?_
     (parallel_of_knot_clause hP₁ ha₁b₁ hx₁y₁ c11)
     (parallel_of_knot_clause hP₁ ha₁b₁ hx₂y₂ c12)

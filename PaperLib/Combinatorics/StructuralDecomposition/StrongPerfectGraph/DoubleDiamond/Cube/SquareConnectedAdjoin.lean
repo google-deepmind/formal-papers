@@ -43,7 +43,7 @@ private theorem isSquare_mono {V : Type*} {G : SimpleGraph V} {S S' T : Set V}
   exact ⟨hhole, hSS' ha₁, hSS' ha₂, hb₁, hb₂⟩
 
 /-- Reading a square backwards exchanges the roles of its two first-side vertices. -/
-private theorem isSquare_rev {V : Type*} {G : SimpleGraph V} {S T : Set V}
+theorem isSquare_rev {V : Type*} {G : SimpleGraph V} {S T : Set V}
     {a₁ b₁ b₂ a₂ : V} (h : IsSquare G S T a₁ b₁ b₂ a₂) : IsSquare G S T a₂ b₂ b₁ a₁ := by
   obtain ⟨hhole, ha₁, ha₂, hb₁, hb₂⟩ := h
   exact ⟨by simpa using isHoleList_reverse hhole, ha₂, ha₁, hb₂, hb₁⟩

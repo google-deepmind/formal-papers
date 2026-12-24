@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.AdjacentCase.ThirdTermHole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -49,26 +51,6 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- The wheel center `z` does not belong to any subset of `A₁`. -/
-private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
-    z ∉ A := fun h => wheelSystemA_no_complete (hAsub h) <| by
-  rw [wheelSystemX_one]
-  rintro w (rfl | rfl)
-  · exact hws.adj 0 (by omega)
-  · exact hws.adj 1 (by omega)
-
-/-- No vertex of the hub `Y` belongs to any subset of `A₁`. -/
-private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
-    w ∉ A := fun h => wheelSystemA_no_complete (hAsub h) <| by
-  rw [wheelSystemX_one]
-  rintro v (rfl | rfl)
-  · exact (hHyp.complete_x0 w hw).symm
-  · exact (hHyp.complete_x1 w hw).symm
-
 /-- The set `A ∪ {x 2}` catches the triangle `{y, z, x 1}`. -/
 private theorem catches_y_z_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
     (hws : IsWheelSystem G z A₀ x 2) {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
@@ -93,8 +75,8 @@ private theorem catches_y_z_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : �
     Set.disjoint_left.mpr fun w hwF hwT => by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hwT
     rcases hwF with hwA | hw2 <;> rcases hwT with h | h | h
-    · exact hub_notMem_of_subset_A1 hHyp hAsub hyY (h ▸ hwA)
-    · exact z_notMem_of_subset_A1 hws hAsub (h ▸ hwA)
+    · exact hub_notMem_of_subset_wheelSystemA hHyp hAsub hyY (h ▸ hwA)
+    · exact z_not_mem_of_subset_wheelSystemA hws hAsub (h ▸ hwA)
     · exact wheelSystemA_no_nbr (hAsub (h ▸ hwA)) (hzx 1 (by omega))
     · exact hyx2 (h.symm.trans (Set.mem_singleton_iff.mp hw2))
     · exact (hzx 2 (by omega)).ne (h.symm.trans (Set.mem_singleton_iff.mp hw2))
@@ -279,7 +261,7 @@ private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G
     · exact (hws.adj 0 (by omega)).ne hz0
     by_cases hz1 : z = x 1
     · exact (hws.adj 1 (by omega)).ne hz1
-    exact z_notMem_of_subset_A1 hws hA.1
+    exact z_not_mem_of_subset_wheelSystemA hws hA.1
       (hPint z ((mem_interior_iff_of_pathFrom hP).mpr ⟨hzP, hz0, hz1⟩))
   have hC : IsHoleList G (z :: P) := isHoleList_of_path_add_vertex hP
     (by have := pathLength.eq_1 P; omega) (hws.adj 0 (by omega)) (hws.adj 1 (by omega)) hzP
@@ -288,7 +270,7 @@ private theorem not_adj_x0_hole_path [Finite V] {G : SimpleGraph V} (hG : InF7 G
     rw [Set.mem_singleton_iff.mp hwy] at hw
     rcases List.mem_cons.mp hw with h | h
     · exact hyz' h
-    · exact hub_notMem_of_subset_A1 hHyp hA.1 hyY
+    · exact hub_notMem_of_subset_wheelSystemA hHyp hA.1 hyY
         (hPint y ((mem_interior_iff_of_pathFrom hP).mpr ⟨h, hyx0, hyx1⟩))
   have hsingleAnti : AnticonnectedSet G ({y} : Set V) := fun a b =>
     Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a
@@ -378,7 +360,8 @@ private theorem isPathFrom_x2_Q_y_x0 {G : SimpleGraph V} (hBerge : IsBerge G)
       by_contra h; apply hwne; rw [← hQlast]; congr 1; omega
     exact h12 i hilast hadj
   have hQy : IsPathFrom G (Q ++ [y]) f y :=
-    isPathFrom_concat hQ hyf₁ (fun h => hub_notMem_of_subset_A1 hHyp hAsub hyY (hQA y h)) hyQother
+    isPathFrom_concat hQ hyf₁ (fun h => hub_notMem_of_subset_wheelSystemA hHyp hAsub hyY (hQA y h))
+        hyQother
   have hx2Qy : x 2 ∉ Q ++ [y] := fun h => (List.mem_append.mp h).elim
     (fun h1 => wheelSystemA_no_nbr (hAsub (hQA _ h1)) (hws.adj 2 (by omega)))
     (fun h2 => hyx2 (List.mem_singleton.mp h2).symm)
@@ -440,8 +423,9 @@ private theorem false_of_odd_path_to_x0 [Finite V] {G : SimpleGraph V} (hInF5 : 
     rcases hTmem w hwT with rfl | h | rfl | rfl <;> rcases hwX with hw | hw
     · exact (hHyp.1 (x 2) hw.1).2.2.2 rfl
     · exact (hws.adj 2 (by omega)).ne (Set.mem_singleton_iff.mp hw).symm
-    · exact hub_notMem_of_subset_A1 hHyp hAsub hw.1 (hQA w h)
-    · rw [Set.mem_singleton_iff.mp hw] at h; exact z_notMem_of_subset_A1 hws hAsub (hQA z h)
+    · exact hub_notMem_of_subset_wheelSystemA hHyp hAsub hw.1 (hQA w h)
+    · rw [Set.mem_singleton_iff.mp hw] at h;
+        exact z_not_mem_of_subset_wheelSystemA hws hAsub (hQA z h)
     · exact hw.2 rfl
     · exact (hHyp.1 w hyY).1 (Set.mem_singleton_iff.mp hw)
     · exact (hHyp.1 (x 0) hw.1).2.1 rfl

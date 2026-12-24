@@ -125,7 +125,6 @@ private theorem exists_clique_card_of_doubleSplit {W : Type*} {K : SimpleGraph W
     · exact hdd
   · rw [Finset.card_image_of_injective _ hrr_inj, Finset.card_attach]
 
-
 /-- Choose for each vertex `z` an index `s z ∈ J`, such that `z` has no neighbour among `c (s z)`
 and `d (s z)` in `X` whenever some index in `J` has this property. -/
 private theorem exists_safe_index {W : Type*} {K : SimpleGraph W} {n : ℕ} {c d : Fin n → W}

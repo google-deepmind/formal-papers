@@ -97,7 +97,7 @@ def BranchEndEdgeChoice {V : Type*} (G : SimpleGraph V) {n : ℕ} (H : SimpleGra
 
 /-- Every edge incident to a branch-vertex `b` of a subdivision of a 3-connected graph lies on a
 branch of `H` starting at `b`. -/
-private theorem exists_branch_of_incident_edge {m n : ℕ} {J : SimpleGraph (Fin m)}
+theorem exists_branch_of_incident_edge {m n : ℕ} {J : SimpleGraph (Fin m)}
     (hJ : IsKConnected J 3) {H : SimpleGraph (Fin n)} (hsub : IsSubdivision J H)
     {b : Fin n} (hb : b ∈ branchVertices H) {e : Sym2 (Fin n)} (he : e ∈ H.incidenceSet b) :
     ∃ (B : List (Fin n)) (b' : Fin n),

@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.FiveHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorOrMajor
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -41,24 +41,6 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 
 /-! ### Four-vertex holes and two-element pairs -/
-
-/-- Four pairwise distinct vertices form a duplicate-free list. -/
-private theorem nodup_four' {x y z w : V} (h1 : x ≠ y) (h2 : x ≠ z) (h3 : x ≠ w)
-    (h4 : y ≠ z) (h5 : y ≠ w) (h6 : z ≠ w) : ([x, y, z, w] : List V).Nodup := by
-  simp [h1, h2, h3, h4, h5, h6]
-
-/-- Four distinct vertices with cycle edges and non-adjacent diagonals form a 4-hole. -/
-private theorem isHoleList_four' {G : SimpleGraph V} {x y z w : V}
-    (hnd : ([x, y, z, w] : List V).Nodup)
-    (e1 : G.Adj x y) (e2 : G.Adj y z) (e3 : G.Adj z w) (e4 : G.Adj w x)
-    (n1 : ¬ G.Adj x z) (n2 : ¬ G.Adj y w) : IsHoleList G [x, y, z, w] := by
-  have n1' : ¬ G.Adj z x := fun h => n1 h.symm
-  have n2' : ¬ G.Adj w y := fun h => n2 h.symm
-  refine ⟨by simp, hnd, ?_⟩
-  intro i j hi hj
-  simp only [List.length_cons, List.length_nil] at hi hj
-  interval_cases i <;> interval_cases j <;>
-    simp [e1, e2, e3, e4, e1.symm, e2.symm, e3.symm, e4.symm, n1, n2, n1', n2']
 
 /-- Two unordered pairs with no shared element are disjoint. -/
 private theorem disjoint_pair {x y z w : V} (h1 : x ≠ z) (h2 : x ≠ w) (h3 : y ≠ z) (h4 : y ≠ w) :
@@ -143,9 +125,9 @@ theorem isCube_of_doubleDiamond {G : SimpleGraph V} {a₁ a₂ a₃ a₄ b₁ b�
   · -- `(A,B)` is square-connected, via the squares `a₁-b₁-b₂-a₂` and `a₂-b₂-b₁-a₁`
     refine squareConnected_pair p12 p56 ⟨?_, by simp, by simp, by simp, by simp⟩
       ⟨?_, by simp, by simp, by simp, by simp⟩
-    · exact isHoleList_four' (nodup_four' p15 p16 p12 p56 p25.symm p26.symm)
+    · exact isHoleList_four (nodup_four p15 p16 p12 p56 p25.symm p26.symm)
         g1 f12 g2.symm e12.symm k12 (fun hx => k21 hx.symm)
-    · exact isHoleList_four' (nodup_four' p26 p25 p12.symm p56.symm p16.symm p15.symm)
+    · exact isHoleList_four (nodup_four p26 p25 p12.symm p56.symm p16.symm p15.symm)
         g2 f12.symm g1.symm e12 k21 (fun hx => k12 hx.symm)
   · -- `(C,D)` is antisquare-connected, via the *crossed* antisquares `a₃-b₄-b₃-a₄` and
     -- `a₄-b₃-b₄-a₃`
@@ -153,11 +135,11 @@ theorem isCube_of_doubleDiamond {G : SimpleGraph V} {a₁ a₂ a₃ a₄ b₁ b�
     rw [Set.pair_comm b₃ b₄]
     refine squareConnected_pair p34 p78.symm ⟨?_, by simp, by simp, by simp, by simp⟩
       ⟨?_, by simp, by simp, by simp, by simp⟩
-    · exact isHoleList_four' (nodup_four' p38 p37 p34 p78.symm p48.symm p47.symm)
+    · exact isHoleList_four (nodup_four p38 p37 p34 p78.symm p48.symm p47.symm)
         ⟨p38, k34⟩ ⟨p78.symm, fun hx => m34 hx.symm⟩ ⟨p47.symm, fun hx => k43 hx.symm⟩
         ⟨p34.symm, fun hx => n34 hx.symm⟩
         (fun hx => hx.2 g3) (fun hx => hx.2 g4.symm)
-    · exact isHoleList_four' (nodup_four' p47 p48 p34.symm p78 p37.symm p38.symm)
+    · exact isHoleList_four (nodup_four p47 p48 p34.symm p78 p37.symm p38.symm)
         ⟨p47, k43⟩ ⟨p78, m34⟩ ⟨p38.symm, fun hx => k34 hx.symm⟩ ⟨p34, n34⟩
         (fun hx => hx.2 g4) (fun hx => hx.2 g3.symm)
 

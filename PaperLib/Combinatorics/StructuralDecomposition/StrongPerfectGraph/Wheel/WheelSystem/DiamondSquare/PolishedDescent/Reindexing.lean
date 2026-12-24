@@ -10,6 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HubWheel.Truncation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -17,7 +20,6 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Regions.StripConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.EvenAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTruncation
@@ -56,18 +58,7 @@ variable {V : Type*}
 
 /-! ### tiny path helpers -/
 
-private theorem one_le_pathLength_of_ne {G : SimpleGraph V} {p : List V} {u v : V}
-    (hp : IsPathFrom G p u v) (huv : u ≠ v) : 1 ≤ pathLength p := by
-  by_contra h
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have hlen1 : p.length = 1 := by
-    have := pathLength.eq_1 p; omega
-  obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp hlen1
-  have e1 : a = u := by simpa using hp.2.1
-  have e2 : a = v := by simpa using hp.2.2
-  exact huv (e1 ▸ e2)
-
-private theorem two_le_pathLength_of_nonadj {G : SimpleGraph V} {p : List V} {u v : V}
+theorem two_le_pathLength_of_nonadj {G : SimpleGraph V} {p : List V} {u v : V}
     (hp : IsPathFrom G p u v) (huv : u ≠ v) (hnadj : ¬ G.Adj u v) : 2 ≤ pathLength p := by
   classical
   have h1 := one_le_pathLength_of_ne hp huv
@@ -91,28 +82,9 @@ theorem isPathFrom_triple {G : SimpleGraph V} {a b c : V}
 
 /-! ### shared reindexing helpers -/
 
-/-- If two sequences agree up to `m`, their sets `X_j` agree for all `j ≤ m`. -/
-private theorem wheelSystemX_eq_of_eq_le {x x' : ℕ → V} {m : ℕ}
-    (hlo : ∀ i, i ≤ m → x' i = x i) :
-    ∀ j, j ≤ m → wheelSystemX x' j = wheelSystemX x j := by
-  intro j hj
-  ext v
-  simp only [wheelSystemX, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, hlo k (by omega)⟩
-  · rintro ⟨k, hk, rfl⟩; exact ⟨k, hk, (hlo k (by omega)).symm⟩
-
-/-- If two sequences agree up to `m`, their sets `A_j` agree for all `j ≤ m`. -/
-private theorem wheelSystemA_eq_of_eq_le {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x x' : ℕ → V} {m : ℕ} (hlo : ∀ i, i ≤ m → x' i = x i) :
-    ∀ j, j ≤ m → wheelSystemA G z A₀ x' j = wheelSystemA G z A₀ x j := by
-  intro j hj
-  unfold wheelSystemA
-  rw [wheelSystemX_eq_of_eq_le hlo j hj]
-
 /-- If `x'` agrees with `x` up to `t - 3` and `x' (t - 2) = x (t - 1)`, then `X'_{t-2}` is
 `X_{t-3} ∪ {x_{t-1}}`. -/
-private theorem wheelSystemX_eq_union_next {x x' : ℕ → V} {t : ℕ} (ht : 4 ≤ t)
+theorem wheelSystemX_eq_union_next {x x' : ℕ → V} {t : ℕ} (ht : 4 ≤ t)
     (hlo : ∀ i, i ≤ t - 3 → x' i = x i) (hmid : x' (t - 2) = x (t - 1)) :
     wheelSystemX x' (t - 2) = wheelSystemX x (t - 3) ∪ {x (t - 1)} := by
   ext v
@@ -129,7 +101,7 @@ private theorem wheelSystemX_eq_union_next {x x' : ℕ → V} {t : ℕ} (ht : 4 
 
 /-- Properties of the witness set `A_{t-3} ∪ {q}` used when reindexing `x_{t-1}` into slot `t - 2`.
 -/
-private theorem witness_union_singleton_props {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem witness_union_singleton_props {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x x' : ℕ → V} {t : ℕ} (hws : IsWheelSystem G z A₀ x t)
     (ht : 4 ≤ t) (hX'2 : wheelSystemX x' (t - 2) = wheelSystemX x (t - 3) ∪ {x (t - 1)})
     {q : V} (hzq : ¬ G.Adj z q) (hqx1 : ¬ G.Adj q (x (t - 1)))
@@ -195,8 +167,8 @@ theorem exists_ySquare_reindex {G : SimpleGraph V} {z : V} {A₀ : Set V}
     intro j hj k hk h
     have h2 := hinj _ (hbd j hj) _ (hbd k hk) h
     split_ifs at h2 <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
-  have hAeq := wheelSystemA_eq_of_eq_le (G := G) (z := z) (A₀ := A₀) hlo
+  have hXeq := fun i => wheelSystemX_agrees (i := i) hlo
+  have hAeq := fun i => wheelSystemA_agrees G z A₀ (i := i) hlo
   have hX'2 := wheelSystemX_eq_union_next ht hlo hmid
   have hA₀sub := subset_wheelSystemA_of_one_le hframe hws (show 1 ≤ t - 3 by omega)
   have hAconn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
@@ -241,7 +213,7 @@ theorem exists_ySquare_reindex {G : SimpleGraph V} {z : V} {A₀ : Set V}
 /-! ### the reindexed polished diamond `x₀,…,x_{t−3},x_{t−1},x_{t−2},x_t` -/
 
 /-- Swapping `x_{t-2}` and `x_{t-1}` yields a wheel system of height `t`. -/
-private theorem isWheelSystem_reindex_polished {G : SimpleGraph V} {z : V} {A₀ : Set V}
+theorem isWheelSystem_reindex_polished {G : SimpleGraph V} {z : V} {A₀ : Set V}
     (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
     (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {q : V} (hqxt : G.Adj q (x t)) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
@@ -272,7 +244,7 @@ private theorem isWheelSystem_reindex_polished {G : SimpleGraph V} {z : V} {A₀
     rw [hx' j, hx' k] at h
     have h2 := hinj _ (hbd j hj) _ (hbd k hk) h
     split_ifs at h2 <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
+  have hXeq := fun i => wheelSystemX_agrees (i := i) hlo
   have hA₀sub := subset_wheelSystemA_of_one_le hframe hws (show 1 ≤ t - 3 by omega)
   have hAconn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
     connectedSet_wheelSystemA hframe.nonempty
@@ -356,8 +328,8 @@ theorem exists_polishedYDiamond_reindex {G : SimpleGraph V} {z : V} {A₀ : Set 
   have hbd1 : ∀ i, i ≤ t - 1 →
       (if i ≤ t - 3 then i else if i = t - 2 then t - 1
         else if i = t - 1 then t - 2 else t) ≤ t - 1 := fun i hi => by split_ifs <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
-  have hAeq := wheelSystemA_eq_of_eq_le (G := G) (z := z) (A₀ := A₀) hlo
+  have hXeq := fun i => wheelSystemX_agrees (i := i) hlo
+  have hAeq := fun i => wheelSystemA_agrees G z A₀ (i := i) hlo
   have hX'2 := wheelSystemX_eq_union_next ht hlo hmid
   have hX'1 : wheelSystemX x' (t - 1) = wheelSystemX x (t - 1) := by
     ext v
@@ -428,8 +400,8 @@ theorem exists_yDiamond_drop {G : SimpleGraph V} {z : V} {A₀ : Set V}
     rw [hx' j, hx' k] at h
     have h2 := hinj _ (hbd j hj) _ (hbd k hk) h
     split_ifs at h2 <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
-  have hAeq := wheelSystemA_eq_of_eq_le (G := G) (z := z) (A₀ := A₀) hlo
+  have hXeq := fun i => wheelSystemX_agrees (i := i) hlo
+  have hAeq := fun i => wheelSystemA_agrees G z A₀ (i := i) hlo
   have hws' : IsWheelSystem G z A₀ x' (t - 1) := by
     refine ⟨by omega, hinj', ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · intro j hj; rw [hx' j]; exact hout _ (hbd j hj)
@@ -504,7 +476,7 @@ private theorem isWheelSystem_shift {G : SimpleGraph V} {z : V} {A₀ : Set V}
     rw [hx'def j, hx'def k] at h
     have h2 := hinj _ (hbd j hj) _ (hbd k hk) h
     split_ifs at h2 <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
+  have hXeq := fun i => wheelSystemX_agrees (i := i) hlo
   have hA₀sub := subset_wheelSystemA_of_one_le hframe hws (show 1 ≤ t - 3 by omega)
   have hAconn : ConnectedSet G (wheelSystemA G z A₀ x (t - 3)) :=
     connectedSet_wheelSystemA hframe.nonempty
@@ -581,8 +553,8 @@ theorem exists_polishedYDiamond_shift {G : SimpleGraph V} {z : V} {A₀ : Set V}
   have hbd' : ∀ i, i < t →
       (if i ≤ t - 3 then i else if i = t - 2 then t - 1
         else if i = t - 1 then t else t + 1) < t + 1 := fun i hi => by split_ifs <;> omega
-  have hXeq := wheelSystemX_eq_of_eq_le hlo
-  have hAeq := wheelSystemA_eq_of_eq_le (G := G) (z := z) (A₀ := A₀) hlo
+  have hXeq := fun i => wheelSystemX_agrees (i := i) hlo
+  have hAeq := fun i => wheelSystemA_agrees G z A₀ (i := i) hlo
   have hX'2 := wheelSystemX_eq_union_next ht hlo hm1
   have hX'1 : wheelSystemX x' (t - 1) = wheelSystemX x (t - 3) ∪ {x (t - 1), x t} := by
     ext v
@@ -900,43 +872,39 @@ theorem odd_antipath_to_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
 
 /-! ### Singleton square from a middle vertex -/
 
-/-- Avoiding a 5-hole through `z, x_{t-1}, r, q, x_{t-2}` forces `x_{t-2}` and `x_{t-1}` to be
-adjacent. -/
-private theorem adj_prev_of_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
+/-- Let `x₀, …, x_t` be a wheel system with `t ≥ 4` in a Berge graph. Let `q ∈ A_{t−1}` be an
+`X_{t−2}`-complete vertex that is not adjacent to `z` or to `x_{t−1}`. Let `r ∈ A_{t−2}` be adjacent
+to `q` and `x_{t−1}` and not to `x_{t−2}`. Then `x_{t−2}` and `x_{t−1}` are adjacent, since
+otherwise `z, x_{t−1}, r, q, x_{t−2}` is a hole of length five. -/
+theorem adj_prev_of_middle_vertex {G : SimpleGraph V} (hBerge : IsBerge G)
     {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x (t + 1)) (ht : 4 ≤ t)
+    (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
     {q r : V} (hzq : ¬ G.Adj z q) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
     (hqX2 : VertexComplete G q (wheelSystemX x (t - 2)))
     (hqx1 : ¬ G.Adj q (x (t - 1))) (hrA2 : r ∈ wheelSystemA G z A₀ x (t - 2))
     (hqr : G.Adj q r) (hrx1 : G.Adj r (x (t - 1))) (hrx2 : ¬ G.Adj r (x (t - 2))) :
     G.Adj (x (t - 2)) (x (t - 1)) := by
   classical
-  obtain ⟨-, hinj, hout, -, _, hcond3, hzadj⟩ := id hws
-  have hqne_z : q ≠ z := fun h => hqx1 (by rw [h]; exact hzadj (t - 1) (by omega))
-  have hqnex1 : q ≠ x (t - 1) := by
-    intro h
-    have hnc := hcond3 (t - 1) (by omega) (by omega)
-    rw [show t - 1 - 1 = t - 2 from by omega] at hnc
-    exact hnc (h ▸ hqX2)
-  have hznotr : z ≠ r := fun h =>
-    z_notMem_wheelSystemA_of_le hws (show t - 2 ≤ t + 1 by omega) (h.symm ▸ hrA2)
+  have hqne_z : q ≠ z := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h ▸ hqA1)
+  have hqnex1 : q ≠ x (t - 1) := fun h =>
+    x_notMem_wheelSystemA hws (show t - 1 ≤ t by omega) (h ▸ hqA1)
+  have hznotr : z ≠ r := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h.symm ▸ hrA2)
   by_contra hnadj
   have hpath : IsPathFrom G [x (t - 1), r, q] (x (t - 1)) q :=
     isPathFrom_triple hrx1.symm hqr.symm (fun h => hqx1 h.symm) (fun h => hqnex1 h.symm)
   have hznotp : z ∉ [x (t - 1), r, q] := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]; push Not
-    exact ⟨fun h => (hout (t - 1) (by omega)).2 h.symm, hznotr, hqne_z.symm⟩
+    exact ⟨fun h => (hws.notMem_and_ne (t - 1) (by omega)).2 h.symm, hznotr, hqne_z.symm⟩
   have hx2notp : x (t - 2) ∉ [x (t - 1), r, q] := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]; push Not
     refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-    · have := hinj (t - 2) (by omega) (t - 1) (by omega) h; omega
-    · exact x_notMem_wheelSystemA hws (show t - 2 ≤ t + 1 by omega) (by rw [h]; exact hrA2)
-    · exact x_notMem_wheelSystemA hws (show t - 2 ≤ t + 1 by omega)
-        (show x (t - 2) ∈ wheelSystemA G z A₀ x (t - 1) by rw [h]; exact hqA1)
+    · have := hws.inj (t - 2) (by omega) (t - 1) (by omega) h; omega
+    · exact x_notMem_wheelSystemA hws (by omega) (h ▸ hrA2)
+    · exact x_notMem_wheelSystemA hws (by omega) (h ▸ hqA1)
   have hhole5 : IsHoleList G (x (t - 2) :: z :: [x (t - 1), r, q]) := by
     refine isHoleList_of_path_add_two_vertices hpath (by norm_num [pathLength])
-      (hzadj (t - 1) (by omega)) (hqX2 (x (t - 2)) (self_mem_wheelSystemX x le_rfl)).symm
-      (hzadj (t - 2) (by omega)) hznotp hx2notp hzq hnadj ?_ ?_
+      (hws.adj (t - 1) (by omega)) (hqX2 (x (t - 2)) (self_mem_wheelSystemX x le_rfl)).symm
+      (hws.adj (t - 2) (by omega)) hznotp hx2notp hzq hnadj ?_ ?_
     · intro y hy
       have hyr : y = r := by simpa [interior] using hy
       rw [hyr]; exact wheelSystemA_no_nbr hrA2
@@ -998,7 +966,8 @@ theorem isYSquare_singleton_of_middle_vertex [Finite V] {G : SimpleGraph V} (hG 
     · exact hrX3 (x j) ⟨j, by omega, rfl⟩
     · rw [show j = t - 2 from by omega]; exact hadj
   have hx2x1 : G.Adj (x (t - 2)) (x (t - 1)) :=
-    adj_prev_of_middle_vertex hBerge hws ht hzq hqA1 hqX2 hqx1 hrA2 hqr hrx1 hrx2
+    adj_prev_of_middle_vertex hBerge (wheelSystem_truncate hws (by omega) (by omega)) ht hzq hqA1
+        hqX2 hqx1 hrA2 hqr hrx1 hrx2
   refine ⟨wheelSystem_truncate hws (by omega) (by omega),
     ⟨q, rfl⟩, connectedSet_singleton Gᶜ q, ⟨?_, ?_⟩, ?_, ?_,
     by omega, ?_, ?_, ?_⟩

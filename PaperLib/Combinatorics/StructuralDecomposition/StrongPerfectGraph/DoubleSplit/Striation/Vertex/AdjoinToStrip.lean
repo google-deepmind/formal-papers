@@ -9,6 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.Reindex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
@@ -45,30 +48,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Two `IsPathFrom` witnesses for the same list have the same endpoints. -/
-private theorem end_eq_of_same_path {G : SimpleGraph V} {p : List V} {a b c d : V}
-    (h : IsPathFrom G p a b) (h' : IsPathFrom G p c d) : a = c ∧ b = d := by
-  constructor
-  · exact Option.some.inj (h.2.1.symm.trans h'.2.1)
-  · exact Option.some.inj (h.2.2.symm.trans h'.2.2)
-
-/-- In a duplicate-free list with head `u`, membership in the tail means membership and `≠ u`. -/
-private theorem mem_tail_iff_of_nodup {l : List V} (hnd : l.Nodup) {x u : V}
-    (hh : l.head? = some u) : x ∈ l.tail ↔ (x ∈ l ∧ x ≠ u) := by
-  cases l with
-  | nil => simp at hh
-  | cons c t =>
-      simp only [List.head?_cons, Option.some.injEq] at hh
-      subst c
-      rw [List.nodup_cons] at hnd
-      simp only [List.tail_cons, List.mem_cons]
-      constructor
-      · intro hx
-        exact ⟨Or.inr hx, fun h => hnd.1 (h ▸ hx)⟩
-      · rintro ⟨hx | hx, hne⟩
-        · exact absurd hx hne
-        · exact hx
 
 /-- An old rung remains a rung after a new vertex is added to its first end class. -/
 private theorem old_rung_left {G : SimpleGraph V} {A C B : Set V} {f : V} {p : List V}
@@ -424,20 +403,6 @@ private theorem one_le_pathLength_of_rung {G : SimpleGraph V}
   have hza : z = a := Option.some.inj (by simpa using hpath.2.1)
   have hzb : z = b := Option.some.inj (by simpa using hpath.2.2)
   exact Set.disjoint_left.mp hAB ha (hza.symm.trans hzb ▸ hb)
-
-/-- Swapping the two strips preserves being a twist. -/
-private theorem isTwist_swap_strips {G : SimpleGraph V}
-    {S₁ S₂ T₁ T₂ : Set V × Set V × Set V}
-    (ht : IsTwist G S₁ S₂ T₁ T₂) : IsTwist G S₂ S₁ T₁ T₂ := by
-  rcases ht with ⟨h1 | h1, h2 | h2⟩ | ⟨h1 | h1, h2 | h2⟩
-  · exact Or.inl ⟨Or.inl ⟨h1.2, h1.1⟩, Or.inr ⟨h2.2, h2.1⟩⟩
-  · exact Or.inl ⟨Or.inl ⟨h1.2, h1.1⟩, Or.inl ⟨h2.2, h2.1⟩⟩
-  · exact Or.inl ⟨Or.inr ⟨h1.2, h1.1⟩, Or.inr ⟨h2.2, h2.1⟩⟩
-  · exact Or.inl ⟨Or.inr ⟨h1.2, h1.1⟩, Or.inl ⟨h2.2, h2.1⟩⟩
-  · exact Or.inr ⟨Or.inl ⟨h1.2, h1.1⟩, Or.inr ⟨h2.2, h2.1⟩⟩
-  · exact Or.inr ⟨Or.inl ⟨h1.2, h1.1⟩, Or.inl ⟨h2.2, h2.1⟩⟩
-  · exact Or.inr ⟨Or.inr ⟨h1.2, h1.1⟩, Or.inr ⟨h2.2, h2.1⟩⟩
-  · exact Or.inr ⟨Or.inr ⟨h1.2, h1.1⟩, Or.inl ⟨h2.2, h2.1⟩⟩
 
 /-- Replacing the first strip preserves a twist when parallel and co-parallel relations hold. -/
 private theorem isTwist_replace_left {G : SimpleGraph V}

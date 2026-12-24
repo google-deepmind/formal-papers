@@ -43,7 +43,7 @@ variable {V : Type*}
 private theorem odd_W_edges [Finite V] {G : SimpleGraph V} {z : V} (c : EvenEdgeCounterexample G z)
     (hopt : IsOptimalCounterexample c) (b : AntipathBlocks G c.X c.Y)
     (t : FirstMissContext c.core.p₁ b) :
-    Odd (completePathEdges G (firstMissSet b t) c.core.p).ncard := by
+    Odd (listCompleteEdges G (firstMissSet b t) c.core.p).ncard := by
   classical
   have hWsub : firstMissSet b t ⊆ c.X ∪ c.Y := by
     rintro v (hv | hv)
@@ -152,7 +152,7 @@ theorem exists_later_complete_vertex [Finite V] {G : SimpleGraph V} {z : V} (c :
   have hxX : b.x₁ ∈ c.X := (b.mem_qX_iff _).mp (List.mem_of_mem_head? b.head?_qX_eq)
   have hp0 := getElem_zero_of_head? c.core.isPathFrom.head?_eq
     (path_length_pos c.core.isPathFrom.isPathList)
-  have heven : Even (completePathEdges G (firstMissSet b t)
+  have heven : Even (listCompleteEdges G (firstMissSet b t)
       (c.core.p.take (last.h + 1))).ncard := by
     have hh := h4 0 last.h h5 last.h_lt_length
       (by simpa only [hp0] using (c.core.vertexComplete_p₁ b.x₁ hxX).symm) last.adj_getElem_h
@@ -162,8 +162,8 @@ theorem exists_later_complete_vertex [Finite V] {G : SimpleGraph V} {z : V} (c :
       (hc : VertexComplete G (c.core.p[i]'hi) (firstMissSet b t)) : i ≤ last.h + 1 := by
     by_contra hle
     exact hn ⟨i, hi, by omega, hc⟩
-  have heq : completePathEdges G (firstMissSet b t) c.core.p =
-      completePathEdges G (firstMissSet b t) (c.core.p.take (last.h + 1)) := by
+  have heq : listCompleteEdges G (firstMissSet b t) c.core.p =
+      listCompleteEdges G (firstMissSet b t) (c.core.p.take (last.h + 1)) := by
     ext e
     constructor
     · rintro ⟨u, hu, v, hv, rfl, hE⟩

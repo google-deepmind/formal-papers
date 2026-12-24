@@ -118,7 +118,7 @@ each path is the `i`-th edge of its chain, and the antipath vertices `x₁, x₂
           n, knotC₂ m n)] k
 
 /-- Two edges of a graph meet exactly when they share an end. -/
-private theorem sym2_meet {α : Type*} (x y z t : α) :
+theorem sym2_meet {α : Type*} (x y z t : α) :
     (∃ w, w ∈ s(x, y) ∧ w ∈ s(z, t)) ↔ (x = z ∨ x = t ∨ y = z ∨ y = t) := by
   constructor
   · rintro ⟨w, hw1, hw2⟩

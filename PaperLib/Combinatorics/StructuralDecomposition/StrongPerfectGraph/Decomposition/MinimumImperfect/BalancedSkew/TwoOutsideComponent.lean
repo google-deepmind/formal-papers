@@ -10,7 +10,6 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.NoStarCutset
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.IsoInvariance
 import Mathlib.Tactic.TypeStar
@@ -80,9 +79,7 @@ theorem exists_two_mem_sdiff {V : Type*} [Finite V]
     exact ⟨fun h => hune h.symm, hnoadj u huP⟩
   have hGc : MinimumImperfect Gᶜ :=
     minimumImperfect_compl hG
-  have hskewc : IsSkewPartition Gᶜ B A :=
-    isSkewPartition_compl.mpr ⟨hABuniv, hABdisj, hAnotconn, hBnotanti⟩
   exact not_admitsStarCutset_of_minimumImperfect Gᶜ hGc
-    ⟨B, A, hskewc, a, ha.1, hstar⟩
+    ⟨B, A, Set.union_comm A B ▸ hABuniv, hABdisj.symm, hBnotanti, a, ha.1, hstar⟩
 
 end PaperLib.PerfectGraph

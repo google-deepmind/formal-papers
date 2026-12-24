@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.PrismLineGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
@@ -40,20 +42,6 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-private theorem mem_of_mem_interior {W : Type*} {q : List W} {w : W}
-    (h : w ∈ interior q) : w ∈ q :=
-  interior_subset h
-
-private theorem member_eq_end_or_internal {W : Type*} {D : SimpleGraph W}
-    {q : List W} {a b w : W} (hq : IsTrackFrom D q a b) (hw : w ∈ q) :
-    w = a ∨ w = b ∨ w ∈ interior q := by
-  by_cases hint : w ∈ interior q
-  · exact Or.inr (Or.inr hint)
-  · rcases mem_ends_of_mem
-      hq.2.1 hq.2.2 hw hint with h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-
 private theorem slice_interior_subset_interior {W : Type*} {q : List W}
     {a b : ℕ} (hb : b < q.length) (hab : a ≤ b)
     {w : W} (hw : w ∈ interior ((q.drop a).take (b - a + 1))) :
@@ -76,17 +64,6 @@ private theorem slice_interiors_disjoint {W : Type*} {q : List W} {k : ℕ}
     (mem_interior_slice_iff _ (by omega) (by omega)).mp hsuf
   have := hnd.getElem_inj_iff.mp (hiw.trans hjw.symm)
   omega
-
-private theorem trackEdges_slice_subset {W : Type*} (q : List W) {a b : ℕ}
-    (hb : b < q.length) (hab : a ≤ b) :
-    trackEdges ((q.drop a).take (b - a + 1)) ⊆ trackEdges q := by
-  rintro e ⟨i, hi, rfl⟩
-  have hlen := length_slice q hab hb
-  have hia : a + i + 1 < q.length := by omega
-  refine ⟨a + i, hia, ?_⟩
-  rw [getElem_slice q (by omega),
-    getElem_slice q hi]
-  congr 2
 
 private theorem trackEdges_split {W : Type*} (q : List W) {k : ℕ}
     (hk : k < q.length) (hkLast : k < q.length - 1) :
@@ -165,15 +142,6 @@ private theorem map_interior_not_range_comp {X Y I : Type*} {f : X → Y} {g : I
   obtain ⟨v, hv, rfl⟩ := List.mem_map.mp hw
   rintro ⟨i, hi⟩
   exact hnew v hv ⟨i, hf hi⟩
-
-/-- Explicit case split on `Fin 4`. -/
-private theorem fin4_cases (u : Fin 4) : u = 0 ∨ u = 1 ∨ u = 2 ∨ u = 3 := by
-  rcases u with ⟨_ | _ | _ | _ | k, hk⟩
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inl rfl)
-  · exact Or.inr (Or.inr (Or.inl rfl))
-  · exact Or.inr (Or.inr (Or.inr rfl))
-  · omega
 
 /-- Branch-vertex lookup on `Fin 4`. -/
 private def k4Vert {W : Type*} (a b c d : W) (u : Fin 4) : W :=
@@ -482,18 +450,18 @@ private theorem k4_tracks_avoid_branchVertices {m m' : ℕ}
     have hcw := slice_interior_subset_interior hb hab hc
     refine notκ (hQends 0 c hcw).1 (hQends 0 c hcw).2 (fun hcz => ?_) (fun hcz' => ?_)
     · exact ne_getElem_of_mem_slice_interior hQ0nd hb hab hk0 hout hc (hcz.trans hzpos.symm)
-    · exact hQdisj 1 0 (by decide) z' hz' (hcz'.symm ▸ mem_of_mem_interior hcw)
+    · exact hQdisj 1 0 (by decide) z' hz' (hcz'.symm ▸ interior_subset hcw)
   have hslice1 : ∀ {a b : ℕ} (hb : b < (Q 1).length) (hab : a ≤ b) (_ : ¬ (a < k1 ∧ k1 < b))
       {c : Fin m}, c ∈ interior (((Q 1).drop a).take (b - a + 1)) → c ∉ Set.range κ := by
     intro a b hb hab hout c hc
     have hcw := slice_interior_subset_interior hb hab hc
     refine notκ (hQends 1 c hcw).1 (hQends 1 c hcw).2 (fun hcz => ?_) (fun hcz' => ?_)
-    · exact hQdisj 0 1 (by decide) z hz (hcz.symm ▸ mem_of_mem_interior hcw)
+    · exact hQdisj 0 1 (by decide) z hz (hcz.symm ▸ interior_subset hcw)
     · exact ne_getElem_of_mem_slice_interior hQ1nd hb hab hk1 hout hc (hcz'.trans hz'pos.symm)
   have hCsrc : ∀ c ∈ interior (Q 2), c ∉ Set.range κ := fun c hc =>
     notκ (hQends 2 c hc).1 (hQends 2 c hc).2
-      (fun hcz => hQdisj 0 2 (by decide) z hz (hcz.symm ▸ mem_of_mem_interior hc))
-      (fun hcz' => hQdisj 1 2 (by decide) z' hz' (hcz'.symm ▸ mem_of_mem_interior hc))
+      (fun hcz => hQdisj 0 2 (by decide) z hz (hcz.symm ▸ interior_subset hc))
+      (fun hcz' => hQdisj 1 2 (by decide) z' hz' (hcz'.symm ▸ interior_subset hc))
   rw [hι_eq]
   exact k4Track_new
     (fun _ hw => map_interior_not_range_comp hρ hCsrc hw)
@@ -624,25 +592,25 @@ private theorem k4_tracks_disjoint {m m' : ℕ}
     exact ⟨c, rfl⟩
   exact k4EdgeTrack_disjoint
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 0 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_interior (sA0 _ hc)) h1 h2)
+      (fun _ hc => interior_subset (sA0 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 0 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_interior (sB0 _ hc)) h1 h2)
+      (fun _ hc => interior_subset (sB0 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 1 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_interior (sA1 _ hc)) h1 h2)
+      (fun _ hc => interior_subset (sA1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 2 1 (by decide)) (fun _ hc => hc)
-      (fun _ hc => mem_of_mem_interior (sB1 _ hc)) h1 h2)
+      (fun _ hc => interior_subset (sB1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint hρ
       (fun _ hc hc' => slice_interiors_disjoint hQ0nd hk0 hk0Last hc hc') h1 h2)
     (fun _ h1 h2 => map_interior_disjoint hρ
       (fun _ hc hc' => slice_interiors_disjoint hQ1nd hk1 hk1Last hc hc') h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sA0 (fun _ hc => mem_of_mem_interior (sA1 _ hc)) h1 h2)
+      sA0 (fun _ hc => interior_subset (sA1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sA0 (fun _ hc => mem_of_mem_interior (sB1 _ hc)) h1 h2)
+      sA0 (fun _ hc => interior_subset (sB1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sB0 (fun _ hc => mem_of_mem_interior (sA1 _ hc)) h1 h2)
+      sB0 (fun _ hc => interior_subset (sA1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_of_cross hρ (hQdisj 0 1 (by decide))
-      sB0 (fun _ hc => mem_of_mem_interior (sB1 _ hc)) h1 h2)
+      sB0 (fun _ hc => interior_subset (sB1 _ hc)) h1 h2)
     (fun _ h1 h2 => map_interior_disjoint_from_new hpNew h1 h2 (hmapRange _))
     (fun _ h1 h2 => map_interior_disjoint_from_new hpNew h1 h2 (hmapRange _))
     (fun _ h1 h2 => map_interior_disjoint_from_new hpNew h1 h2 (hmapRange _))
@@ -681,7 +649,7 @@ theorem isSubdivision_k4_of_thetaBranchExtension {m m' : ℕ}
   have hlast1 : (Q 1)[(Q 1).length - 1]'(by omega) = y :=
     getElem_last_of_getLast? (hQtrack 1).2.2 hQ1pos
   have hz_ne_z' : z ≠ z' := fun hzz' =>
-    hQdisj 0 1 (by decide) z hz (hzz' ▸ mem_of_mem_interior hz')
+    hQdisj 0 1 (by decide) z hz (hzz' ▸ interior_subset hz')
   let A0 : List (Fin m') := (((Q 0).drop 0).take (k0 - 0 + 1)).map ρ
   let B0 : List (Fin m') := (((Q 0).drop k0).take (((Q 0).length - 1) - k0 + 1)).map ρ
   let A1 : List (Fin m') := (((Q 1).drop 0).take (k1 - 0 + 1)).map ρ
@@ -725,7 +693,7 @@ theorem isSubdivision_k4_of_thetaBranchExtension {m m' : ℕ}
   have hdisj : ∀ u v u' v' : Fin 4, u ≠ v → u' ≠ v' →
       s(u, v) ≠ s(u', v') → ∀ w ∈ interior (T u v), w ∉ T u' v' := by
     intro u v u' v' huv huv' hs w hw hmem
-    rcases member_eq_end_or_internal (htrack u' v' huv') hmem with he | he | hint
+    rcases mem_track_cases (htrack u' v' huv') hmem with he | he | hint
     · exact hnew u v huv w hw ⟨u', he.symm⟩
     · exact hnew u v huv w hw ⟨v', he.symm⟩
     · exact k4_tracks_disjoint hΘ hk0 hk0Last hk1 hk1Last hext huv huv' hs hw hint

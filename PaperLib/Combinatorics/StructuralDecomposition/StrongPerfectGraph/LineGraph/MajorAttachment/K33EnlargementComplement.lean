@@ -14,7 +14,7 @@ import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.P
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.BranchExtensionSubdivision
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.ComplementK4Appearance
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.EvenBranchBipartite
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MajorAttachment.PathAsNewBranch
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.AddBranch
 import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Tactic.TypeStar
 
@@ -137,7 +137,7 @@ theorem k33_enlargement_appears_compl
       (i.val + 1 = Q.length ∧ (1 : Fin 6) ∈ k33ModelEdgeVal ij)
     rw [zero_mem_k33ModelEdgeVal, one_mem_k33ModelEdgeVal, h0, h1]
   obtain ⟨H', ρ, p, ψ, hext, hplen⟩ := exists_appearance_add_path_branch
-    Gᶜ (Set.range w) 6 k33Model φ₀ 0 1 (by decide) (by decide) Q y₁ y₂ hQ hQout hattach
+    Gᶜ (Set.range w) 6 k33Model φ₀ 0 1 (by decide) (by decide) Q hQ.isPathList hQout hattach
   have hsub := subdivision_of_extension k33Model 0 1
     (by decide) (by decide) H' ρ p hext
   have heven : Even (pathLength p) := by

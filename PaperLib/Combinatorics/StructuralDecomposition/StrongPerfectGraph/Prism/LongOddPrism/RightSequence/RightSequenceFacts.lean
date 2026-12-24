@@ -151,7 +151,7 @@ theorem bComplete_adj_left_not_mem_staircase {G : SimpleGraph V} {A C B : Set V}
   exact hva.symm
 
 /-- A major vertex cannot be minor. -/
-private theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ v : V}
+theorem not_minor_of_major {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ v : V}
     {R₀ : List V} (hK : IsStaircase G A C B a₀ R₀ b₀)
     (hmaj : MajorForStaircase G A C B R₀ v) :
     ¬ MinorForStaircase G A C B a₀ R₀ b₀ v := by

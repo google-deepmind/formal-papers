@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Tactic.TypeStar
@@ -42,47 +43,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Build a long prism from two triangles `{a0, a1, a2}` and `{b0, b1, b2}`, three disjoint
-induced paths `P₁, P₂, P₃` between them, cross-edge specifications, and a witness that some path
-has length greater than one. -/
-private theorem formPrism_mk {W : Type*} {G : SimpleGraph W}
-    {a0 a1 a2 b0 b1 b2 : W} {P₁ P₂ P₃ : List W}
-    (ha01 : G.Adj a0 a1) (ha02 : G.Adj a0 a2) (ha12 : G.Adj a1 a2)
-    (hb01 : G.Adj b0 b1) (hb02 : G.Adj b0 b2) (hb12 : G.Adj b1 b2)
-    (h00 : a0 ≠ b0) (h01 : a0 ≠ b1) (h02 : a0 ≠ b2)
-    (h10 : a1 ≠ b0) (h11 : a1 ≠ b1) (h12 : a1 ≠ b2)
-    (h20 : a2 ≠ b0) (h21 : a2 ≠ b1) (h22 : a2 ≠ b2)
-    (hq1 : IsPathFrom G P₁ a0 b0) (hq2 : IsPathFrom G P₂ a1 b1)
-    (hq3 : IsPathFrom G P₃ a2 b2)
-    (e12 : ∀ u ∈ P₁, ∀ v ∈ P₂, (G.Adj u v ↔ (u = a0 ∧ v = a1) ∨ (u = b0 ∧ v = b1)))
-    (e13 : ∀ u ∈ P₁, ∀ v ∈ P₃, (G.Adj u v ↔ (u = a0 ∧ v = a2) ∨ (u = b0 ∧ v = b2)))
-    (e23 : ∀ u ∈ P₂, ∀ v ∈ P₃, (G.Adj u v ↔ (u = a1 ∧ v = a2) ∨ (u = b1 ∧ v = b2)))
-    (hlong : 1 < pathLength P₁ ∨ 1 < pathLength P₂ ∨ 1 < pathLength P₃) :
-    ∃ (α β : Fin 3 → W) (Q₁ Q₂ Q₃ : List W), IsLongPrism G α β Q₁ Q₂ Q₃ := by
-  refine ⟨![a0, a1, a2], ![b0, b1, b2], P₁, P₂, P₃,
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, hlong⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;>
-      first
-      | exact absurd rfl hij
-      | exact ha01 | exact ha01.symm | exact ha02 | exact ha02.symm | exact ha12 | exact ha12.symm
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;>
-      first
-      | exact absurd rfl hij
-      | exact hb01 | exact hb01.symm | exact hb02 | exact hb02.symm | exact hb12 | exact hb12.symm
-  · intro i j
-    fin_cases i <;> fin_cases j <;>
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        Matrix.cons_val_two, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
-      assumption
-  · exact hq1
-  · exact hq2
-  · exact hq3
-  · exact e12
-  · exact e13
-  · exact e23
 
 /-- Removing both endpoints of an induced path `p` of length at least five yields an induced path
 `q` of length greater than one whose vertices are `p[1]` through `p[p.length - 2]`. -/
@@ -209,7 +169,7 @@ private theorem exists_longPrism_of_leap {W : Type*} {G : SimpleGraph W}
     · rw [← hpe, hadj (p.length - 1) i hnlt hi, hinj i 1 hi h1lt, hinj i (p.length - 2) hi hmlt]
       simp only [hna, false_and, false_or, true_and]
       omega
-  exact formPrism_mk hA0.symm hE01 hA1 hBn hBm hEmn.symm
+  exact exists_isLongPrism_of_data hA0.symm hE01 hA1 hBn hBm hEmn.symm
     hne_p₁_b hne_p₁_pn hne_p₁_xm hab hne_pn_a.symm hne_xm_a.symm
     hne_x1_b hne_x1_pn hne_x1_xm
     ⟨isPathList_pair hB0.symm, rfl, rfl⟩

@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.OptimalTrajectoryData
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
@@ -46,31 +47,6 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-
-/-- Every `A`-vertex of a step-connected strip has a nonneighbour in `B`. -/
-private theorem exists_B_nonneighbor {G : SimpleGraph V} {A C B : Set V}
-    (hS : StepConnected G A C B) {a : V} (ha : a ∈ A) :
-    ∃ b ∈ B, ¬ G.Adj a b := by
-  obtain ⟨⟨hdAB, -, -⟩, -, -, hinstep, -⟩ := hS
-  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, hmem⟩ :=
-    hinstep a (Or.inl (Or.inl ha))
-  obtain ⟨hr₁, hr₂, -, hcross⟩ := hstep
-  have hne : ∀ x ∈ A, ∀ y ∈ B, x ≠ y := by
-    intro x hx y hy hxy
-    exact Set.disjoint_left.mp hdAB hx (hxy ▸ hy)
-  rcases hmem with hmem | hmem
-  · refine ⟨b₂, hr₂.right_mem, ?_⟩
-    intro hadj
-    rcases (hcross a hmem b₂ (isPathFrom_ends_mem hr₂.isPathFrom).2).mp hadj with
-      ⟨-, h2⟩ | ⟨h1, -⟩
-    · exact hne a₂ hr₂.left_mem b₂ hr₂.right_mem h2.symm
-    · exact hne a ha b₁ hr₁.right_mem h1
-  · refine ⟨b₁, hr₁.right_mem, ?_⟩
-    intro hadj
-    rcases (hcross b₁ (isPathFrom_ends_mem hr₁.isPathFrom).2 a hmem).mp hadj.symm with
-      ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1.symm
-    · exact hne a ha b₂ hr₂.right_mem h2
 
 /-- The unique-complete outcome for the second optimal banister contradicts the Roussel-Rubio
 lemma on the 4-vertex path `[d.last, r', a₁, d.r]`. -/
@@ -144,7 +120,7 @@ private theorem false_of_unique_complete_second_banister [Finite V]
     · exact hrw huv.symm
     · exact hrw huv
     · exact G.irrefl huv
-  obtain ⟨b₁, hb₁B, ha₁b₁⟩ := exists_B_nonneighbor hS ha₁A
+  obtain ⟨b₁, hb₁B, ha₁b₁⟩ := exists_nonneighbour_in_B hS ha₁A
   have hb₁W : VertexComplete G b₁ W := fun z hz => (hwB z hz b₁ hb₁B).symm
   obtain ⟨z, hzint, hb₁z⟩ := exists_interior_adj_of_vertexComplete
     G hG W hWanti L d.last d.r hL hLW hLodd hlastW hrW hnoedge b₁ hb₁W

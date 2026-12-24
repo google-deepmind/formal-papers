@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.SelectedRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
@@ -44,18 +45,6 @@ open PaperLib.SimpleGraph (IsBerge)
 section Helpers
 
 variable {V : Type*} {G : SimpleGraph V} {A C B : Set V}
-
-/-- Every vertex of a rung of the strip `(A, C, B)` lies in `V(S) = A ∪ B ∪ C`. -/
-private theorem rung_mem_union {a b : V} {p : List V}
-    (h : IsRungOfStrip G A C B a p b) : ∀ y ∈ p, y ∈ A ∪ B ∪ C := by
-  intro y hy
-  by_cases hya : y = a
-  · exact Or.inl (Or.inl (by rw [hya]; exact h.left_mem))
-  by_cases hyb : y = b
-  · exact Or.inl (Or.inr (by rw [hyb]; exact h.right_mem))
-  · exact Or.inr (h.interior_mem y
-      ((mem_interior_iff_of_pathFrom h.isPathFrom).mpr
-          ⟨hy, hya, hyb⟩))
 
 /-- A vertex of a rung which is neither of its two ends lies in `C`. -/
 private theorem rung_mem_C {a b : V} {p : List V}
@@ -133,10 +122,10 @@ private theorem exists_adj_A_of_rightDiagonal_adj_AC {V : Type*}
           ⟨b₂, (isPathFrom_ends_mem hr₂.isPathFrom).2, hvB b₂ hb₂B⟩⟩⟩
     · intro y hy hc
       rw [List.mem_singleton] at hy; subst hy
-      exact hls.notMem (rung_mem_union hr₁ y ((hP₂mem y).mp hc).1)
+      exact hls.notMem (IsRungOfStrip.mem_strip hr₁ y ((hP₂mem y).mp hc).1)
     · intro y hy hc
       rw [List.mem_singleton] at hy; subst hy
-      exact hls.notMem (rung_mem_union hr₂ y hc)
+      exact hls.notMem (IsRungOfStrip.mem_strip hr₂ y hc)
     · intro y hy
       exact hdisj y ((hP₂mem y).mp hy).1
     · intro y hy z hz

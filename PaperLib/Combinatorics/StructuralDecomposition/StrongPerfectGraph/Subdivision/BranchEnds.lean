@@ -36,30 +36,15 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-! ### List end lemmas -/
-
-/-- Extract the first element of a list from `head? = some a`. -/
-private theorem head_getElem {α : Type*} {l : List α} {a : α} (h : l.head? = some a)
-    (h0 : 0 < l.length) : l[0]'h0 = a := by
-  cases l with
-  | nil => simp at h0
-  | cons x t => simp only [List.head?_cons, Option.some.injEq] at h; simpa using h
-
 /-! ### Elementary track facts -/
 
 section TrackFacts
 
 variable {W : Type*}
 
-/-- Both endpoints of an edge in `trackEdges q` lie on `q`. -/
-private theorem mem_of_mem_trackEdges {q : List W} {e : Sym2 W} (he : e ∈ trackEdges q)
-    {w : W} (hw : w ∈ e) : w ∈ q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
-
 /-- A vertex of a `Nodup` track lying on **two different** edges of the track is an internal
 vertex of it.  (Contrapositive: an end of a track lies on exactly one of its edges.) -/
-private theorem mem_interior_of_two_edges {q : List W} (hnd : q.Nodup)
+theorem mem_interior_of_two_edges {q : List W} (hnd : q.Nodup)
     {e f : Sym2 W} (he : e ∈ trackEdges q) (hf : f ∈ trackEdges q) (hef : e ≠ f)
     {w : W} (hwe : w ∈ e) (hwf : w ∈ f) : w ∈ interior q := by
   obtain ⟨i, hi, rfl⟩ := he
@@ -82,7 +67,7 @@ private theorem mem_interior_of_two_edges {q : List W} (hnd : q.Nodup)
     exact hef rfl
 
 /-- A track on two vertices has exactly one edge. -/
-private theorem trackEdges_of_length_two {q : List W} (h2 : q.length = 2) {e : Sym2 W}
+theorem trackEdges_of_length_two {q : List W} (h2 : q.length = 2) {e : Sym2 W}
     (he : e ∈ trackEdges q) : e = s(q[0]'(by omega), q[1]'(by omega)) := by
   obtain ⟨i, hi, rfl⟩ := he
   rw [h2] at hi
@@ -99,7 +84,7 @@ section SubdivisionFacts
 variable {U W : Type*} {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
 
 /-- A vertex of a subdividing track outside the range of `ι` lies in its interior. -/
-private theorem mem_interior_of_not_range
+theorem mem_interior_of_not_range
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     {u v : U} (huv : J.Adj u v) {w : W} (hw : w ∈ T u v) (hnr : w ∉ Set.range ι) :
     w ∈ interior (T u v) := by
@@ -110,7 +95,7 @@ private theorem mem_interior_of_not_range
   · exact hnr ⟨v, h.symm⟩
 
 /-- Equal undirected edges of `J` have the same subdividing track edge sets. -/
-private theorem trackEdges_eq_of_sym2_eq
+theorem trackEdges_eq_of_sym2_eq
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     {u v u' v' : U} (huv : J.Adj u v) (h : s(u, v) = s(u', v')) :
     trackEdges (T u' v') = trackEdges (T u v) := by
@@ -119,7 +104,7 @@ private theorem trackEdges_eq_of_sym2_eq
   · rw [hrev _ _ huv, trackEdges_reverse]
 
 /-- Every branch of length at least one has the same edges as some subdividing track of `J`. -/
-private theorem exists_track_of_branch
+theorem exists_track_of_branch
     (htrack : ∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v))
     (hrev : ∀ u v : U, J.Adj u v → T v u = (T u v).reverse)
     (hdisj : ∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
@@ -152,8 +137,8 @@ private theorem exists_track_of_branch
         getElem_succ_mem_interior B n (by omega)
       have hwnb : B[n + 1]'hn ∉ branchVertices H := hBint _ hwint
       have hwnr : B[n + 1]'hn ∉ Set.range ι := fun hc => hwnb (hrange hc)
-      have hw₀ : B[n + 1]'hn ∈ T u₀ v₀ := mem_of_mem_trackEdges hprev (by simp)
-      have hw₁ : B[n + 1]'hn ∈ T u v := mem_of_mem_trackEdges he (by simp)
+      have hw₀ : B[n + 1]'hn ∈ T u₀ v₀ := ends_mem_of_mem_trackEdges hprev (by simp)
+      have hw₁ : B[n + 1]'hn ∈ T u v := ends_mem_of_mem_trackEdges he (by simp)
       have hi₀ : B[n + 1]'hn ∈ interior (T u₀ v₀) :=
         mem_interior_of_not_range htrack huv₀ hw₀ hwnr
       have hsame : s(u₀, v₀) = s(u, v) := by
@@ -168,10 +153,10 @@ private theorem exists_track_of_branch
     intro w hw
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hw
     by_cases hlast : i + 1 < B.length
-    · exact mem_of_mem_trackEdges (hall i hlast) (by simp)
+    · exact ends_mem_of_mem_trackEdges (hall i hlast) (by simp)
     · have hi' : i = B.length - 1 := by omega
       subst hi'
-      refine mem_of_mem_trackEdges (hall (B.length - 2) (by omega)) ?_
+      refine ends_mem_of_mem_trackEdges (hall (B.length - 2) (by omega)) ?_
       have hidx : B.length - 2 + 1 = B.length - 1 := by omega
       rw [getElem_eq_of_index_eq B hidx (by omega) (by omega)]
       simp
@@ -203,7 +188,7 @@ theorem branchEnds_mem_branchVertices {U W : Type*} [Finite U] [Finite W]
     simp only [pathLength] at hlen
     omega
   obtain ⟨⟨-, hnd, -⟩, -, -⟩ := id hbranch
-  have hB0 : B[0]'(by omega) = c₁ := head_getElem hfrom.2.1 (by omega)
+  have hB0 : B[0]'(by omega) = c₁ := getElem_zero_of_head? hfrom.2.1 (by omega)
   have hBl : B[B.length - 1]'(by omega) = c₂ := getElem_last_of_getLast? hfrom.2.2 (by omega)
   have hc1B : c₁ ∈ B := List.mem_of_mem_head? hfrom.2.1
   have hc2B : c₂ ∈ B := List.mem_of_mem_getLast? hfrom.2.2
@@ -344,7 +329,7 @@ theorem branchEnds_ne_and_not_adj {U W : Type*} [Finite U] [Finite W]
   have hL : 3 ≤ B.length := by
     simp only [pathLength] at hlen; omega
   obtain ⟨⟨-, hnd, -⟩, -, -⟩ := id hbranch
-  have hB0 : B[0]'(by omega) = c₁ := head_getElem hfrom.2.1 (by omega)
+  have hB0 : B[0]'(by omega) = c₁ := getElem_zero_of_head? hfrom.2.1 (by omega)
   have hBl : B[B.length - 1]'(by omega) = c₂ := getElem_last_of_getLast? hfrom.2.2 (by omega)
   have hc1B : c₁ ∈ B := List.mem_of_mem_head? hfrom.2.1
   have hc2B : c₂ ∈ B := List.mem_of_mem_getLast? hfrom.2.2

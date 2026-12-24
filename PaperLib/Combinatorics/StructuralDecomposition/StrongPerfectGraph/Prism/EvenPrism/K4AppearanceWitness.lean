@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Theta.AddBranch
@@ -40,12 +41,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- Any vertex of an edge in `trackEdges q` belongs to `q`. -/
-private theorem mem_of_mem_trackEdges {W : Type*} {q : List W} {e : Sym2 W}
-    (he : e ∈ trackEdges q) {w : W} (hw : w ∈ e) : w ∈ q := by
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases Sym2.mem_iff.mp hw with h | h <;> rw [h] <;> exact List.getElem_mem _
 
 /-- Consecutive vertices on a prism rung correspond to the two edges incident with an internal
 point of the matching theta track. -/
@@ -87,7 +82,7 @@ private theorem thetaAttachmentPoint_of_succ
     obtain ⟨r, her⟩ := heUnion
     have hri : r = i := by
       by_contra hne
-      exact hdisj i r (fun h => hne h.symm) z hz (mem_of_mem_trackEdges her hze)
+      exact hdisj i r (fun h => hne h.symm) z hz (ends_mem_of_mem_trackEdges her hze)
     subst r
     obtain ⟨t, ht, het⟩ := her
     have hends : z = (Q i)[t]'(by omega) ∨ z = (Q i)[t + 1]'ht := by
@@ -179,9 +174,9 @@ theorem exists_k4_appearance_witness
     have hi0 : i = 0 := by
       by_contra hne
       exact hdisjoint 0 i (fun h => hne h.symm) z hz
-        (mem_of_mem_trackEdges hi (Sym2.mem_mk_left _ _))
+        (ends_mem_of_mem_trackEdges hi (Sym2.mem_mk_left _ _))
     subst i
-    exact hdisjoint 1 0 (by decide) z' hz' (mem_of_mem_trackEdges hi (Sym2.mem_mk_right _ _))
+    exact hdisjoint 1 0 (by decide) z' hz' (ends_mem_of_mem_trackEdges hi (Sym2.mem_mk_right _ _))
   have huK : u ∈ K := by rw [hK]; exact Or.inl (Or.inl hu)
   have hu'K : u' ∈ K := by rw [hK]; exact Or.inl (Or.inl hu')
   have hwK : w ∈ K := by rw [hK]; exact Or.inl (Or.inr hw)

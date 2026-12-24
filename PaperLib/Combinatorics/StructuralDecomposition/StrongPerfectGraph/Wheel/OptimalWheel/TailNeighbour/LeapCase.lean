@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.MinimalSegment
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.BasicFacts
@@ -41,20 +42,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
-
-/-- A rotation of a list with no repeated vertex is determined by its first vertex. -/
-private theorem rotate_index_eq {V : Type*} {H : List V} (hnd : H.Nodup)
-    {i j : ℕ} (hj : j < H.length) {w : V}
-    (hhead : (H.rotate i).head? = some w) (hjw : H[j]'hj = w) :
-    H.rotate i = H.rotate j := by
-  have hpos : 0 < H.length := by omega
-  have hmod : i % H.length < H.length := Nat.mod_lt _ hpos
-  have hg : (H.rotate i).head? = H[(0 + i) % H.length]? := by
-    rw [List.head?_eq_getElem?, List.getElem?_rotate hpos]
-  rw [hg, Nat.zero_add, List.getElem?_eq_getElem hmod] at hhead
-  have heq : H[i % H.length]'hmod = w := Option.some.inj hhead
-  have hij : i % H.length = j := hnd.getElem_inj_iff.mp (heq.trans hjw.symm)
-  rw [← List.rotate_mod H i, hij]
 
 /-- Positions `2,…,k+3` of a cycle of length `k+4` are cyclically consecutive exactly when
 they are consecutive: the wrap-around edge of the cycle has been cut away. -/
@@ -101,7 +88,7 @@ private theorem false_of_forward_leap_on_least_hole {V : Type*} [Finite V] {G : 
   classical
   obtain ⟨-, i, hhd, -, hpl, -, hab, hnab, hAdjA, hAdjB⟩ := hleap
   have hrot : (z :: y :: M).rotate i = (z :: y :: M).rotate 1 :=
-    rotate_index_eq hnd (j := 1) (by simp) hhd (by simp)
+    rotate_eq_rotate_of_head hnd (j := 1) (by simp) hhd (by simp)
   rw [hrot] at hAdjA hAdjB
   have hProt : (z :: y :: M).rotate 1 = y :: (M ++ [z]) := by rw [List.rotate_cons_succ]; simp
   rw [hProt] at hAdjA hAdjB
@@ -259,7 +246,7 @@ theorem no_leap_on_least_hole
       (fun h => haH (by simp [h])) (fun h => hbH (by simp [h])) hleap
   · obtain ⟨-, i, hhd, hlst, -⟩ := hleap
     have hrot : (z :: y :: M).rotate i = (z :: y :: M).rotate 0 :=
-      rotate_index_eq hnd (j := 0) (by simp) hhd (by simp)
+      rotate_eq_rotate_of_head hnd (j := 0) (by simp) hhd (by simp)
     rw [hrot, List.rotate_zero] at hlst
     have hlenH : (z :: y :: M).length = k + 4 := by simp only [List.length_cons, hMlen]
     rw [List.getLast?_eq_getElem?,

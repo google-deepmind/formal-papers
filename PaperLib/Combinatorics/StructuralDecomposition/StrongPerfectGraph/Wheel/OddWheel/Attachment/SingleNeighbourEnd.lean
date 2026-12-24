@@ -138,7 +138,7 @@ private theorem false_of_short_attaching_path_two_yEdges [Finite V] {G : SimpleG
     (hπcross : ∀ u ∈ Z₁, ∀ v ∈ Z₂, π u ≠ π v)
     (hcompleteCross : ∀ z ∈ Z₁, ∀ w ∈ Z₂, G.Adj z w → VertexComplete G z Y ∧ VertexComplete G w Y)
     (hall : ∀ w : V, VertexComplete G w Y → ∃ z ∈ ([f₁, fk] : List V), G.Adj w z)
-    (hfour : ¬ 4 ≤ (yEdges G Y C).ncard) : False := by
+    (hfour : ¬ 4 ≤ (listCompleteEdges G Y C).ncard) : False := by
   have ⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩ := hF6
   have hC := hw.isHoleList
   have hYanti := hw.anticonnected
@@ -166,20 +166,20 @@ private theorem false_of_short_attaching_path_two_yEdges [Finite V] {G : SimpleG
     rcases Sym2.eq_iff.mp he with ⟨h1, _⟩ | ⟨h1, _⟩
     · exact hq₁r₁ h1
     · exact hq₁r₂ h1
-  have hpairSub : ({s(q₁, q₂), s(r₁, r₂)} : Set (Sym2 V)) ⊆ yEdges G Y C := by
+  have hpairSub : ({s(q₁, q₂), s(r₁, r₂)} : Set (Sym2 V)) ⊆ listCompleteEdges G Y C := by
     intro z hz
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
     rcases hz with rfl | rfl
     · exact ⟨q₁, hZ₁C q₁ hq₁, q₂, hZ₂C q₂ hq₂, rfl, hqE⟩
     · exact ⟨r₁, hZ₁C r₁ hr₁, r₂, hZ₂C r₂ hr₂, rfl, hrE⟩
-  have htwoEq : (yEdges G Y C).ncard = 2 := by
-    have htwo : 2 ≤ (yEdges G Y C).ncard := by
+  have htwoEq : (listCompleteEdges G Y C).ncard = 2 := by
+    have htwo : 2 ≤ (listCompleteEdges G Y C).ncard := by
       have hle := Set.ncard_le_ncard hpairSub (Set.toFinite _)
       rwa [Set.ncard_pair hEdgesNe] at hle
     obtain ⟨m, hm⟩ := even_ncard_yEdges_of_wheel hBerge hw
-    have hm' : (yEdges G Y C).ncard = m + m := hm
+    have hm' : (listCompleteEdges G Y C).ncard = m + m := hm
     omega
-  have hpairEq : ({s(q₁, q₂), s(r₁, r₂)} : Set (Sym2 V)) = yEdges G Y C :=
+  have hpairEq : ({s(q₁, q₂), s(r₁, r₂)} : Set (Sym2 V)) = listCompleteEdges G Y C :=
     Set.eq_of_subset_of_ncard_le hpairSub (by rw [htwoEq, Set.ncard_pair hEdgesNe])
   have hnoCross : ∀ u ∈ Z₁, ∀ v ∈ Z₂,
       s(u, v) ≠ s(q₁, q₂) → s(u, v) ≠ s(r₁, r₂) → ¬ G.Adj u v := fun u hu v hv hneQ hneR huv => by
@@ -245,7 +245,7 @@ private theorem false_of_short_attaching_path_covering_YComplete [Finite V] {G :
   have hC := hw.isHoleList
   have hYanti := hw.anticonnected
   have hCY := hw.notMem
-  by_cases hfour : 4 ≤ (yEdges G Y C).ncard
+  by_cases hfour : 4 ≤ (listCompleteEdges G Y C).ncard
   · obtain ⟨a, b, c, d, haC, hbC, hcC, hdC, hab, hcd, hanti⟩ :=
       four_yEdges_give_anticomplete_pair hC hp hw.six_le_length hfour
     obtain ⟨q₁, q₂, hq₁, hq₂, hqE, hqo⟩ := orient_yComplete_edge hZ₁C hZ₂C hZ₁ne hZ₂ne hπ2 hstep

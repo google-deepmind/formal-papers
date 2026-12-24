@@ -10,6 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleMinusVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
@@ -89,42 +91,20 @@ private theorem exists_exit {K : SimpleGraph V} {S : Set V} {u : V} :
 
 /-! ### Reachability inside a vertex set, packaged without subtype proofs -/
 
-/-- `x` reaches `y` inside `S`. -/
-private def ReachIn (K : SimpleGraph V) (S : Set V) (x y : V) : Prop :=
-  ∃ (hx : x ∈ S) (hy : y ∈ S), (K.induce S).Reachable ⟨x, hx⟩ ⟨y, hy⟩
-
-private theorem reachIn_refl {K : SimpleGraph V} {S : Set V} {x : V} (hx : x ∈ S) :
-    ReachIn K S x x := ⟨hx, hx, SimpleGraph.Reachable.refl _⟩
-
-private theorem reachIn_trans {K : SimpleGraph V} {S : Set V} {x y z : V}
-    (h₁ : ReachIn K S x y) (h₂ : ReachIn K S y z) : ReachIn K S x z := by
-  obtain ⟨hx, hy, h₁⟩ := h₁
-  obtain ⟨hy', hz, h₂⟩ := h₂
-  exact ⟨hx, hz, h₁.trans h₂⟩
-
-private theorem reachIn_symm {K : SimpleGraph V} {S : Set V} {x y : V}
-    (h : ReachIn K S x y) : ReachIn K S y x := by
-  obtain ⟨hx, hy, h⟩ := h
-  exact ⟨hy, hx, h.symm⟩
-
-private theorem reachIn_of_adj {K : SimpleGraph V} {S : Set V} {x y : V}
-    (hx : x ∈ S) (hy : y ∈ S) (h : K.Adj x y) : ReachIn K S x y :=
-  ⟨hx, hy, SimpleGraph.Adj.reachable h⟩
-
 private theorem reachIn_of_preconnected {K : SimpleGraph V} {S : Set V}
     (h : (K.induce S).Preconnected) {x y : V} (hx : x ∈ S) (hy : y ∈ S) :
-    ReachIn K S x y := ⟨hx, hy, h ⟨x, hx⟩ ⟨y, hy⟩⟩
+    ReachableIn K S x y := ⟨hx, hy, h ⟨x, hx⟩ ⟨y, hy⟩⟩
 
 private theorem preconnected_of_reachIn {K : SimpleGraph V} {S : Set V}
-    (h : ∀ x ∈ S, ∀ y ∈ S, ReachIn K S x y) : (K.induce S).Preconnected := by
+    (h : ∀ x ∈ S, ∀ y ∈ S, ReachableIn K S x y) : (K.induce S).Preconnected := by
   intro a b
   obtain ⟨ha, hb, hr⟩ := h (a : V) a.property (b : V) b.property
   exact hr
 
 private theorem exists_exit' {K : SimpleGraph V} {S : Set V} {u : V} {a b : V}
-    (hau : a ≠ u) (hbu : b ≠ u) (h : ReachIn K S a b) :
-    ReachIn K (S \ {u}) a b ∨
-      ∃ w : V, w ∈ S ∧ w ≠ u ∧ K.Adj w u ∧ ReachIn K (S \ {u}) a w := by
+    (hau : a ≠ u) (hbu : b ≠ u) (h : ReachableIn K S a b) :
+    ReachableIn K (S \ {u}) a b ∨
+      ∃ w : V, w ∈ S ∧ w ≠ u ∧ K.Adj w u ∧ ReachableIn K (S \ {u}) a w := by
   obtain ⟨ha, hb, hr⟩ := h
   rcases exists_exit ⟨a, ha⟩ ⟨b, hb⟩ hr.some hau hbu with h | ⟨w, hw, hwu, hreach⟩
   · exact Or.inl ⟨⟨ha, hau⟩, ⟨hb, hbu⟩, h⟩
@@ -183,7 +163,7 @@ private theorem reach_closed {K : SimpleGraph V} {S C : Set V}
 
 private theorem reachIn_closed {K : SimpleGraph V} {S C : Set V}
     (hclosed : ∀ x ∈ C, ∀ y ∈ S, K.Adj x y → y ∈ C) {x y : V} (hx : x ∈ C)
-    (h : ReachIn K S x y) : ReachIn K C x y := by
+    (h : ReachableIn K S x y) : ReachableIn K C x y := by
   obtain ⟨hxS, hyS, hr⟩ := h
   obtain ⟨hyC, hrC⟩ := reach_closed hclosed ⟨x, hxS⟩ ⟨y, hyS⟩ hr.some hx
   exact ⟨hx, hyC, hrC⟩
@@ -213,31 +193,31 @@ private theorem endpoint_deletion_anticonnected {G : SimpleGraph V} {T : Set V}
   have hq1mem : q1 ∈ T \ {u} := ⟨hq1T, hq1u⟩
   -- reachability along `Q` from `q1` forwards, avoiding `u`
   have chain : ∀ (i : ℕ) (hi : i + 1 < Q.length),
-      ReachIn Gᶜ (T \ {u}) q1 (Q[i + 1]'hi) := by
+      ReachableIn Gᶜ (T \ {u}) q1 (Q[i + 1]'hi) := by
     intro i
     induction i with
-    | zero => intro hi; exact reachIn_refl hq1mem
+    | zero => intro hi; exact ReachableIn.refl hq1mem
     | succ n ih =>
         intro hi
         have hn : n + 1 < Q.length := by omega
-        refine reachIn_trans (ih hn) (reachIn_of_adj ?_ ?_ ?_)
+        refine ReachableIn.trans (ih hn) (ReachableIn.of_adj ?_ ?_ ?_)
         · exact ⟨hmemT _ hn, hneu _ hn (by omega)⟩
         · exact ⟨hmemT _ hi, hneu _ hi (by omega)⟩
         · exact path_adj_succ hQp.1 hi
   -- every vertex of `T` other than `u` reaches `q1` avoiding `u`
-  have main : ∀ a ∈ T, a ≠ u → ReachIn Gᶜ (T \ {u}) a q1 := by
+  have main : ∀ a ∈ T, a ≠ u → ReachableIn Gᶜ (T \ {u}) a q1 := by
     intro a haT hau
     by_contra hcon
-    have hreachT : ReachIn Gᶜ T a q1 := reachIn_of_preconnected hT haT hq1T
+    have hreachT : ReachableIn Gᶜ T a q1 := reachIn_of_preconnected hT haT hq1T
     rcases exists_exit' hau hq1u hreachT with h | ⟨w, hwT, hwu, hwadj, hwreach⟩
     · exact hcon h
     have hwmem : w ∈ T \ {u} := ⟨hwT, hwu⟩
     have hforbid : ∀ (i : ℕ) (hi : i < Q.length), i ≠ 0 → ¬ Gᶜ.Adj w (Q[i]'hi) := by
       intro i hi hi0 hadj
       obtain ⟨n, rfl⟩ : ∃ n, i = n + 1 := ⟨i - 1, by omega⟩
-      have hx : ReachIn Gᶜ (T \ {u}) w (Q[n + 1]'hi) :=
-        reachIn_of_adj hwmem ⟨hmemT _ hi, hneu _ hi (by omega)⟩ hadj
-      exact hcon (reachIn_trans hwreach (reachIn_trans hx (reachIn_symm (chain n hi))))
+      have hx : ReachableIn Gᶜ (T \ {u}) w (Q[n + 1]'hi) :=
+        ReachableIn.of_adj hwmem ⟨hmemT _ hi, hneu _ hi (by omega)⟩ hadj
+      exact hcon (ReachableIn.trans hwreach (ReachableIn.trans hx (ReachableIn.symm (chain n hi))))
     have hwnotQ : w ∉ Q := by
       intro hmem
       obtain ⟨i, hi, hie⟩ : ∃ (i : ℕ) (hi : i < Q.length), Q[i]'hi = w := by
@@ -247,7 +227,7 @@ private theorem endpoint_deletion_anticonnected {G : SimpleGraph V} {T : Set V}
       · subst hi0
         exact hwu (hie ▸ hu0)
       · obtain ⟨n, rfl⟩ : ∃ n, i = n + 1 := ⟨i - 1, by omega⟩
-        exact hcon (reachIn_trans hwreach (reachIn_symm (hie ▸ chain n hi)))
+        exact hcon (ReachableIn.trans hwreach (ReachableIn.symm (hie ▸ chain n hi)))
     have hother : ∀ x ∈ Q, x ≠ u → ¬ Gᶜ.Adj w x := by
       intro x hx hxu
       obtain ⟨i, hi, hie⟩ := List.getElem_of_mem hx
@@ -269,7 +249,7 @@ private theorem endpoint_deletion_anticonnected {G : SimpleGraph V} {T : Set V}
     omega
   refine preconnected_of_reachIn ?_
   intro x hx y hy
-  exact reachIn_trans (main x hx.1 hx.2) (reachIn_symm (main y hy.1 hy.2))
+  exact ReachableIn.trans (main x hx.1 hx.2) (ReachableIn.symm (main y hy.1 hy.2))
 
 /-! ### Deleting both ends of a longest odd antipath -/
 
@@ -289,20 +269,20 @@ component of `T \ {u, v}`, provided `T \ {v}` is anticonnected. -/
 private theorem exists_antipath_exit_nbr {G : SimpleGraph V} {T : Set V} {u v a q1 : V}
     (hTv : AnticonnectedSet G (T \ {v}))
     (haW : a ∈ T \ {u, v}) (hq1W : q1 ∈ T \ {u, v})
-    (hane : ¬ ReachIn Gᶜ (T \ {u, v}) a q1) :
-    ∃ f, (f ∈ T \ {u, v} ∧ ReachIn Gᶜ (T \ {u, v}) f a) ∧ Gᶜ.Adj u f := by
+    (hane : ¬ ReachableIn Gᶜ (T \ {u, v}) a q1) :
+    ∃ f, (f ∈ T \ {u, v} ∧ ReachableIn Gᶜ (T \ {u, v}) f a) ∧ Gᶜ.Adj u f := by
   have hWeq : (T \ {v}) \ {u} = T \ {u, v} := by
     ext x; simp only [Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_insert_iff]; tauto
   have haTv : a ∈ T \ {v} := ⟨haW.1, fun h => haW.2 (Or.inr h)⟩
   have hq1Tv : q1 ∈ T \ {v} := ⟨hq1W.1, fun h => hq1W.2 (Or.inr h)⟩
-  have hreach : ReachIn Gᶜ (T \ {v}) a q1 := reachIn_of_preconnected hTv haTv hq1Tv
+  have hreach : ReachableIn Gᶜ (T \ {v}) a q1 := reachIn_of_preconnected hTv haTv hq1Tv
   rcases exists_exit' (u := u) (fun h => haW.2 (Or.inl h)) (fun h => hq1W.2 (Or.inl h)) hreach
       with h | ⟨w, _, _, hwadj, hwreach⟩
   · rw [hWeq] at h; exact absurd h hane
   · rw [hWeq] at hwreach
     have hwreach' := hwreach
     obtain ⟨_, hwW, _⟩ := hwreach'
-    exact ⟨w, ⟨hwW, reachIn_symm hwreach⟩, hwadj.symm⟩
+    exact ⟨w, ⟨hwW, ReachableIn.symm hwreach⟩, hwadj.symm⟩
 
 /-- A second `Gᶜ`-path between the ends of a longest odd antipath `Q`, with interior in a
 component `C` of `T \ {u, v}` disjoint from `interior Q`, yields a contradiction in a Berge
@@ -386,17 +366,17 @@ private theorem both_ends_deletion_anticonnected {G : SimpleGraph V}
   set q1 : V := Q[1]'(by omega)
   have hq1W : q1 ∈ W := hintW 1 (by omega) le_rfl (by omega)
   have chainW : ∀ (n : ℕ) (hn : n + 1 + 1 < Q.length),
-      ReachIn Gᶜ W q1 (Q[n + 1]'(by omega)) := by
+      ReachableIn Gᶜ W q1 (Q[n + 1]'(by omega)) := by
     intro n
     induction n with
-    | zero => intro _; exact reachIn_refl hq1W
+    | zero => intro _; exact ReachableIn.refl hq1W
     | succ m ih =>
         intro hn
-        refine reachIn_trans (ih (by omega)) (reachIn_of_adj ?_ ?_ ?_)
+        refine ReachableIn.trans (ih (by omega)) (ReachableIn.of_adj ?_ ?_ ?_)
         · exact hintW (m + 1) (by omega) (by omega) (by omega)
         · exact hintW (m + 2) (by omega) (by omega) (by omega)
         · exact path_adj_succ hQp.isAntipathList.isPathList (by omega)
-  have hintReach : ∀ x ∈ interior Q, ReachIn Gᶜ W q1 x := by
+  have hintReach : ∀ x ∈ interior Q, ReachableIn Gᶜ W q1 x := by
     intro x hx
     obtain ⟨n, hn, h1, h2, he⟩ := exists_getElem_of_mem_interior hQp.isAntipathList.isPathList hx
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -411,20 +391,20 @@ private theorem both_ends_deletion_anticonnected {G : SimpleGraph V}
     endpoint_deletion_anticonnected hT (reverse_longest hQ')
       (by rw [pathLength_reverse]; omega)
   by_contra hcon
-  have hex : ∃ a ∈ W, ¬ ReachIn Gᶜ W a q1 := by
+  have hex : ∃ a ∈ W, ¬ ReachableIn Gᶜ W a q1 := by
     by_contra hall
     simp only [not_exists, not_and, not_not] at hall
     exact hcon (preconnected_of_reachIn (fun x hx y hy =>
-      reachIn_trans (hall x hx) (reachIn_symm (hall y hy))))
+      ReachableIn.trans (hall x hx) (ReachableIn.symm (hall y hy))))
   obtain ⟨a, haW, hane⟩ := hex
-  set C : Set V := {x | x ∈ W ∧ ReachIn Gᶜ W x a}
+  set C : Set V := {x | x ∈ W ∧ ReachableIn Gᶜ W x a}
   have hCW : C ⊆ W := fun _ hx => hx.1
   have hCclosed : ∀ x ∈ C, ∀ y ∈ W, Gᶜ.Adj x y → y ∈ C := fun _ hx _ hy hadj =>
-    ⟨hy, reachIn_trans (reachIn_of_adj hy hx.1 hadj.symm) hx.2⟩
+    ⟨hy, ReachableIn.trans (ReachableIn.of_adj hy hx.1 hadj.symm) hx.2⟩
   have hCconn : ConnectedSet Gᶜ C := preconnected_of_reachIn fun _ hx _ hy =>
-    reachIn_closed hCclosed hx (reachIn_trans hx.2 (reachIn_symm hy.2))
+    reachIn_closed hCclosed hx (ReachableIn.trans hx.2 (ReachableIn.symm hy.2))
   have hintQnotC : ∀ x ∈ interior Q, x ∉ C := fun x hx hxC =>
-    hane (reachIn_symm (reachIn_trans (hintReach x hx) hxC.2))
+    hane (ReachableIn.symm (ReachableIn.trans (hintReach x hx) hxC.2))
   have hu_nbr : ∃ f ∈ C, Gᶜ.Adj u f :=
     exists_antipath_exit_nbr hTv haW hq1W hane
   have hv_nbr : ∃ f ∈ C, Gᶜ.Adj v f := by
@@ -441,14 +421,14 @@ private theorem both_ends_deletion_anticonnected {G : SimpleGraph V}
 /-! ### The positional complete-edge index set -/
 
 /-- The set `I(G,S,P)` of indices `i` such that the edge `P[i]P[i+1]` is `S`-complete. -/
-private def edgeCompleteIndices (G : SimpleGraph V) (S : Set V) (P : List V) : Set ℕ :=
+@[expose] def edgeCompleteIndices (G : SimpleGraph V) (S : Set V) (P : List V) : Set ℕ :=
   {i | i + 1 < P.length ∧ ∃ a b : V, P[i]? = some a ∧ P[i + 1]? = some b ∧
     EdgeComplete G S a b}
 
-private theorem edgeCompleteIndices_lt {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
+theorem edgeCompleteIndices_lt {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
     (h : i ∈ edgeCompleteIndices G S P) : i + 1 < P.length := h.1
 
-private theorem mem_edgeCompleteIndices_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
+theorem mem_edgeCompleteIndices_iff {G : SimpleGraph V} {S : Set V} {P : List V} {i : ℕ}
     (hP : IsPathList G P) (hi : i + 1 < P.length) :
     i ∈ edgeCompleteIndices G S P ↔
       (VertexComplete G (P[i]'(by omega)) S ∧ VertexComplete G (P[i + 1]'hi) S) := by
@@ -650,17 +630,6 @@ end Cycles
 
 /-! ### Completeness bookkeeping -/
 
-private theorem complete_of_adj {G : SimpleGraph V} {T : Set V} {w t : V}
-    (hcomp : VertexComplete G w (T \ {t})) (hadj : G.Adj w t) : VertexComplete G w T := by
-  intro x hx
-  by_cases hxt : x = t
-  · exact hxt ▸ hadj
-  · exact hcomp x ⟨hx, hxt⟩
-
-private theorem misses_of_not_complete {G : SimpleGraph V} {T : Set V} {w t : V}
-    (hcomp : VertexComplete G w (T \ {t})) (hnot : ¬ VertexComplete G w T) : ¬ G.Adj w t :=
-  fun h => hnot (complete_of_adj hcomp h)
-
 private theorem complete_sdiff {G : SimpleGraph V} {T : Set V} {w t : V}
     (hcomp : VertexComplete G w (T \ {t})) : ∀ x ∈ T, x ≠ t → G.Adj w x :=
   fun x hx hxt => hcomp x ⟨hx, hxt⟩
@@ -802,9 +771,9 @@ private theorem false_of_even_antipath_separated_edges {G : SimpleGraph V} (hG :
       (P[l]'hl) ≠ (P[l']'hl') := fun _ _ hl hl' h =>
     path_ne_of_ne_index hP.isPathList hl hl' h
   have hmissA1 : ¬ G.Adj (P[i + 1]'hilt) u :=
-    misses_of_not_complete hca1 (hPint (i + 1) hilt (by omega) (by omega))
+    not_adj_of_vertexComplete_diff _ _ _ _ hca1 (hPint (i + 1) hilt (by omega) (by omega))
   have hmissB0 : ¬ G.Adj (P[j]'hb2) v :=
-    misses_of_not_complete hcb0 (hPint j hb2 (by omega) (by omega))
+    not_adj_of_vertexComplete_diff _ _ _ _ hcb0 (hPint j hb2 (by omega) (by omega))
   by_cases hadj : G.Adj (P[i + 1]'hilt) (P[j]'hb2)
   · have hji : j = i + 2 := by
       have := (hP.isPathList.adj_iff hilt hb2).mp hadj
@@ -813,7 +782,7 @@ private theorem false_of_even_antipath_separated_edges {G : SimpleGraph V} (hG :
     have hi0 : i = 0 := by
       by_contra hi0
       have hmissA0 : ¬ G.Adj (P[i]'hb0) u :=
-        misses_of_not_complete hca0 (hPint i hb0 (by omega) (by omega))
+        not_adj_of_vertexComplete_diff _ _ _ _ hca0 (hPint i hb0 (by omega) (by omega))
       exact false_of_even_antipath_pair hG hQp hQT hk2 hkeven (hPnot _ hb0) (hPnot _ hb2)
         hmissA0 hmissB0 (complete_sdiff hca0) (complete_sdiff hcb0)
         (hgap i (i + 2) hb0 hb2 (by omega) (by omega)) (hPne i (i + 2) hb0 hb2 (by omega))
@@ -821,7 +790,7 @@ private theorem false_of_even_antipath_separated_edges {G : SimpleGraph V} (hG :
     have hjm : (2 : ℕ) + 1 + 1 = P.length := by
       by_contra hjm
       have hmissB1 : ¬ G.Adj (P[2 + 1]'hjlt) v :=
-        misses_of_not_complete hcb1 (hPint (2 + 1) hjlt (by omega) (by omega))
+        not_adj_of_vertexComplete_diff _ _ _ _ hcb1 (hPint (2 + 1) hjlt (by omega) (by omega))
       exact false_of_even_antipath_pair hG hQp hQT hk2 hkeven (hPnot _ hilt) (hPnot _ hjlt)
         hmissA1 hmissB1 (complete_sdiff hca1) (complete_sdiff hcb1)
         (hgap (0 + 1) (2 + 1) hilt hjlt (by omega) (by omega))

@@ -9,6 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.AdjacentCase.ThirdTermHole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.NonadjacentHubVertex.BasicFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
@@ -95,26 +97,6 @@ private theorem exists_nonneighbour_of_anticonnected' {G : SimpleGraph V} {S : S
         exact ⟨(c' : V), c'.property, fun hc => hcompl.1 hc.symm, hcompl.2⟩
   exact (hS ⟨u, hu⟩ ⟨v, hv⟩).elim (fun p => key _ _ p rfl huv)
 
-/-- The wheel center `z` does not belong to any subset of `A₁`. -/
-private theorem z_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1) :
-    z ∉ A := fun h => wheelSystemA_no_complete (hAsub h) <| by
-  rw [wheelSystemX_one]
-  rintro w (rfl | rfl)
-  · exact hws.adj 0 (by omega)
-  · exact hws.adj 1 (by omega)
-
-/-- No vertex of the hub `Y` belongs to any subset of `A₁`. -/
-private theorem hub_notMem_of_subset_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) {A : Set V}
-    (hAsub : A ⊆ wheelSystemA G z A₀ x 1) {w : V} (hw : w ∈ Y) :
-    w ∉ A := fun h => wheelSystemA_no_complete (hAsub h) <| by
-  rw [wheelSystemX_one]
-  rintro v (rfl | rfl)
-  · exact (hHyp.complete_x0 w hw).symm
-  · exact (hHyp.complete_x1 w hw).symm
-
 /-- Closing the path `x 2 :: (S ++ [y])` with `z` forms a hole, forcing `i + 4` to be even. -/
 private theorem even_add_four_of_least_neighbour_hole {G : SimpleGraph V}
     (hBerge : IsBerge G) {z : V} {A₀ : Set V} {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
@@ -142,7 +124,7 @@ private theorem even_add_four_of_least_neighbour_hole {G : SimpleGraph V}
     rcases List.mem_cons.mp h with h | h
     · exact (hzx 2 (by omega)).ne h
     rcases List.mem_append.mp h with h | h
-    · exact z_notMem_of_subset_A1 hws hAsub (hSA z h)
+    · exact z_not_mem_of_subset_wheelSystemA hws hAsub (hSA z h)
     · exact hyz'.symm (List.mem_singleton.mp h)
   have hhole : IsHoleList G (z :: x 2 :: (S ++ [y])) := by
     refine isHoleList_of_path_add_vertex hT ?_ (hzx 2 (by omega)) hyz.symm hzT ?_
@@ -277,8 +259,8 @@ private theorem adj_y_f_of_exists_neighbour [Finite V] {G : SimpleGraph V} (hInF
   have ⟨hyz', _, _, _⟩ := hYsub y hyY
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
   have hzAdjA : ∀ w ∈ A, ¬ G.Adj z w := fun w hw => wheelSystemA_no_nbr (hAsub hw)
-  have hzAmem : z ∉ A := z_notMem_of_subset_A1 hws hAsub
-  have hYA : ∀ w ∈ Y, w ∉ A := fun _ hw => hub_notMem_of_subset_A1 hHyp hAsub hw
+  have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
+  have hYA : ∀ w ∈ Y, w ∉ A := fun _ hw => hub_notMem_of_subset_wheelSystemA hHyp hAsub hw
   have hQpos : 0 < Q.length := path_length_pos hQ.1
   have hQ0f : Q[0]'hQpos = f := getElem_zero_of_head? hQ.2.1 hQpos
   obtain ⟨i, hiQ, hyqi, hmin⟩ :
@@ -575,8 +557,8 @@ theorem not_adj_hub_vertex_hole_path [Finite V] (G : SimpleGraph V) (hG : InF7 G
   have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := hA.1
   have hzx : ∀ j : ℕ, j ≤ 2 → G.Adj z (x j) := hws.adj
   have hx1A : x 1 ∉ A := fun h => wheelSystemA_no_nbr (hAsub h) (hzx 1 (by omega))
-  have hzAmem : z ∉ A := z_notMem_of_subset_A1 hws hAsub
-  have hYA : ∀ w ∈ Y, w ∉ A := fun _ hw => hub_notMem_of_subset_A1 hHyp hAsub hw
+  have hzAmem : z ∉ A := z_not_mem_of_subset_wheelSystemA hws hAsub
+  have hYA : ∀ w ∈ Y, w ∉ A := fun _ hw => hub_notMem_of_subset_wheelSystemA hHyp hAsub hw
   obtain ⟨_, hx2x1⟩ := not_adj_third_term_first_two G hG z A₀ hframe x hws Y hHyp ih y hyY hyz
     hY0 A hA hAmin hcex P hP hPint hPlen hchoice f hfA hfC hfadj hfuniq
   obtain ⟨hznotY0, hx2Y0, hx2ny⟩ := third_term_complete_of_hole G hG z A₀ hframe x hws Y hHyp ih y

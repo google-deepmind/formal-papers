@@ -11,6 +11,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.AttachmentTheorem
@@ -104,78 +106,6 @@ section Helpers
 
 variable {V' : Type*}
 
-/-- Membership does not see a reversal. -/
-private theorem mem_iff_of_rev {l l' : List V'} (h : l' = l ∨ l' = l.reverse) (v : V') :
-    v ∈ l' ↔ v ∈ l := by
-  rcases h with rfl | rfl
-  · exact Iff.rfl
-  · exact List.mem_reverse
-
-/-- Every vertex of a strip lies on a rung. -/
-private theorem exists_rung_through {G : SimpleGraph V'} {S : Set V' × Set V' × Set V'}
-    (h : IsStrip G S) {v : V'} (hv : v ∈ stripVertices S) :
-    ∃ p : List V', IsSRung G S p ∧ v ∈ p := by
-  obtain ⟨A, C, B⟩ := S
-  obtain ⟨-, -, -, -, -, hcov⟩ := h
-  exact hcov v hv
-
-/-- A strip has at least one rung because its first end set is nonempty. -/
-private theorem exists_rung {G : SimpleGraph V'} {S : Set V' × Set V' × Set V'}
-    (h : IsStrip G S) : ∃ p : List V', IsSRung G S p := by
-  obtain ⟨A, C, B⟩ := S
-  obtain ⟨-, -, -, ⟨a, ha⟩, -, hcov⟩ := h
-  obtain ⟨p, hp, -⟩ := hcov a (Set.mem_union_left _ (Set.mem_union_left _ ha))
-  exact ⟨p, hp⟩
-
-/-- Exchanging the two strips preserves being a twist. -/
-private theorem isTwist_swap {G : SimpleGraph V'} {S₁ S₂ T₁ T₂ : Set V' × Set V' × Set V'}
-    (h : IsTwist G S₁ S₂ T₁ T₂) : IsTwist G S₂ S₁ T₁ T₂ := by
-  simp only [IsTwist, AgreeOn] at h ⊢
-  tauto
-
-/-- Every pair of distinct strips forms a twist with some pair of distinct antistrips. -/
-private theorem exists_twist_of_ne {G : SimpleGraph V'} {m n : ℕ}
-    {S : Fin m → Set V' × Set V' × Set V'} {T : Fin n → Set V' × Set V' × Set V'}
-    (hL : IsStriation G S T) {i i' : Fin m} (hii : i ≠ i') :
-    ∃ j j' : Fin n, j ≠ j' ∧ IsTwist G (S i) (S i') (T j) (T j') := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, htwS, -⟩ := hL
-  rcases lt_trichotomy i i' with h | h | h
-  · exact htwS i i' h
-  · exact absurd h hii
-  · obtain ⟨j, j', hjj, ht⟩ := htwS i' i h
-    exact ⟨j, j', hjj, isTwist_swap ht⟩
-
-/-- Given two covering predicates on `Fin n` with one mixed pair, every index has a partner. -/
-private theorem twist_partner_abstract {n : ℕ} (Ag Ds : Fin n → Prop)
-    (hcover : ∀ k, Ag k ∨ Ds k) {c d : Fin n} (hcd : c ≠ d)
-    (htw : (Ag c ∧ Ds d) ∨ (Ag d ∧ Ds c)) (j : Fin n) :
-    ∃ j' : Fin n, j ≠ j' ∧ ((Ag j ∧ Ds j') ∨ (Ag j' ∧ Ds j)) := by
-  have main : ∀ c d : Fin n, c ≠ d → Ag c → Ds d →
-      ∃ j' : Fin n, j ≠ j' ∧ ((Ag j ∧ Ds j') ∨ (Ag j' ∧ Ds j)) := by
-    intro c d hcd hc hd
-    by_cases hjd : j = d
-    · refine ⟨c, ?_, Or.inr ⟨hc, by rw [hjd]; exact hd⟩⟩
-      rw [hjd]; exact hcd.symm
-    · rcases hcover j with hj | hj
-      · exact ⟨d, hjd, Or.inl ⟨hj, hd⟩⟩
-      · by_cases hjc : j = c
-        · exact ⟨d, hjd, Or.inl ⟨by rw [hjc]; exact hc, hd⟩⟩
-        · exact ⟨c, hjc, Or.inr ⟨hc, hj⟩⟩
-  rcases htw with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact main c d hcd h1 h2
-  · exact main d c hcd.symm h1 h2
-
-/-- A path of length `1` is the two-element list of its ends. -/
-private theorem eq_pair_of_pathLength_one {G : SimpleGraph V'} {p : List V'} {u v : V'}
-    (h : IsPathFrom G p u v) (hl : pathLength p = 1) : p = [u, v] := by
-  have hpos : 0 < p.length := path_length_pos h.1
-  have h2 : p.length = 2 := by
-    simp only [pathLength] at hl; omega
-  obtain ⟨s, t, rfl⟩ := List.length_eq_two.mp h2
-  have hs : s = u := by simpa using h.2.1
-  have ht : t = v := by simpa using h.2.2
-  rw [hs, ht]
-
 /-- A vertex missing an odd path `P` and complete to a nonedge `Q` creates an odd hole. -/
 private theorem odd_hole_contradiction {G : SimpleGraph V'} (hG : IsBerge G)
     {P Q : List V'} {a b x y g : V'}
@@ -253,7 +183,7 @@ private theorem false_of_vertex_anti_path_comp_antipath {Gx : SimpleGraph V} (hB
   have hb₁P : b₁ ∈ P₁' := (isPathFrom_ends_mem hpa₁).2
   rcases hdich with hp1 | hq1
   · have hQrev : IsPathFrom Gxᶜ Q₁'.reverse y₁ x₁ := isPathFrom_reverse hqa₁
-    have hPeq : P₁' = [a₁, b₁] := eq_pair_of_pathLength_one hpa₁ hp1
+    have hPeq : P₁' = [a₁, b₁] := eq_pair_of_length_one hpa₁ hp1
     have habadj : Gx.Adj a₁ b₁ := isPathFrom_ends_adj_of_length_one hpa₁ hp1
     refine odd_hole_contradiction (g := f) hB.compl hQrev ?_ ?_ hPeq ?_ habadj.ne ?_ ?_ ?_ ?_ ?_
     · rw [pathLength_reverse]; exact oQ1
@@ -284,7 +214,7 @@ private theorem false_of_vertex_anti_path_comp_antipath {Gx : SimpleGraph V} (hB
     · exact fun v hv => (SimpleGraph.compl_adj Gx f v).mpr
         ⟨fun h => hfnP (by rw [h]; exact hv), hfP' v hv⟩
     · exact fun h => hfnQ (List.mem_reverse.mp h)
-  · have hQeq : Q₁' = [x₁, y₁] := eq_pair_of_pathLength_one hqa₁ hq1
+  · have hQeq : Q₁' = [x₁, y₁] := eq_pair_of_length_one hqa₁ hq1
     have hxyadj : Gxᶜ.Adj x₁ y₁ := isPathFrom_ends_adj_of_length_one hqa₁ hq1
     exact odd_hole_contradiction hB hpa₁ oP1 lP1 hQeq
       (fun h => ((SimpleGraph.compl_adj Gx x₁ y₁).mp hxyadj).2 h)
@@ -332,8 +262,8 @@ theorem meets_rung_or_misses_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ
       (fun k => (ParallelStripAntistrip Gx (S i) (T k) ∧ CoParallel Gx (S i') (T k)) ∨
         (CoParallel Gx (S i) (T k) ∧ ParallelStripAntistrip Gx (S i') (T k)))
       hcover hcd htwcd j
-  obtain ⟨P₂, hP₂⟩ := exists_rung (hstrips i')
-  obtain ⟨Q₂, hQ₂⟩ := exists_rung (hantis j')
+  obtain ⟨P₂, hP₂⟩ := IsStrip.exists_sRung (hstrips i')
+  obtain ⟨Q₂, hQ₂⟩ := IsStrip.exists_sRung (hantis j')
   obtain ⟨P₁', P₂', Q₁', Q₂', rP₁, rP₂, rQ₁, rQ₂, hknot⟩ :=
     exists_knot_of_twist hL hii' hjj' htw hP hP₂ hQ hQ₂
   obtain ⟨a₁, b₁, a₂, b₂, x₁, y₁, x₂, y₂, hpa₁, -, hqa₁, -,
@@ -342,10 +272,14 @@ theorem meets_rung_or_misses_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ
   obtain ⟨⟨oP1, -, oQ1, -⟩, hdich⟩ :=
     odd_and_short_of_isKnot Gx hB P₁' P₂' Q₁' Q₂' hknot
   exact false_of_vertex_anti_path_comp_antipath hB hpa₁ hqa₁ d1q1 lP1 lQ1 oP1 oQ1 hE11 hN11
-    (fun v hv => hfP v ((mem_iff_of_rev rP₁ v).mp hv))
-    (fun v hv => hfQ v ((mem_iff_of_rev rQ₁ v).mp hv))
-    (fun h => hf (mem_striationVertices_of_isSRung (T := T) hP ((mem_iff_of_rev rP₁ f).mp h)))
-    (fun h => hf (mem_striationVertices_of_isSRung' (S := S) hQ ((mem_iff_of_rev rQ₁ f).mp h)))
+    (fun v hv => hfP v ((mem_iff_mem_of_eq_or_reverse rP₁ v).mp hv))
+    (fun v hv => hfQ v ((mem_iff_mem_of_eq_or_reverse rQ₁ v).mp hv))
+    (fun h =>
+        hf (mem_striationVertices_of_isSRung (T :=
+            T) hP ((mem_iff_mem_of_eq_or_reverse rP₁ f).mp h)))
+    (fun h =>
+        hf (mem_striationVertices_of_isSRung' (S :=
+            S) hQ ((mem_iff_mem_of_eq_or_reverse rQ₁ f).mp h)))
     (hdich.imp And.left And.left)
 
 /-! ### At most one strip -/
@@ -461,20 +395,24 @@ theorem eq_of_neighbours_meet_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
   by_contra hne
   obtain ⟨u, huX, huS⟩ := hi
   obtain ⟨u', hu'X, hu'S⟩ := hi'
-  obtain ⟨P₁, hP₁, huP⟩ := exists_rung_through (hL.1 i) huS
-  obtain ⟨P₂, hP₂, hu'P⟩ := exists_rung_through (hL.1 i') hu'S
+  obtain ⟨P₁, hP₁, huP⟩ := IsStrip.exists_sRung_mem (hL.1 i) huS
+  obtain ⟨P₂, hP₂, hu'P⟩ := IsStrip.exists_sRung_mem (hL.1 i') hu'S
   obtain ⟨j, j', hjj, htw⟩ := exists_twist_of_ne hL hne
-  obtain ⟨Q₁, hQ₁⟩ := exists_rung (hL.2.1 j)
-  obtain ⟨Q₂, hQ₂⟩ := exists_rung (hL.2.1 j')
+  obtain ⟨Q₁, hQ₁⟩ := IsStrip.exists_sRung (hL.2.1 j)
+  obtain ⟨Q₂, hQ₂⟩ := IsStrip.exists_sRung (hL.2.1 j')
   obtain ⟨P₁', P₂', Q₁', Q₂', rP₁, rP₂, rQ₁, rQ₂, hknot⟩ :=
     exists_knot_of_twist hL hne hjj htw hP₁ hP₂ hQ₁ hQ₂
   have hmemL : ∀ v : V, (v ∈ P₁' ∨ v ∈ P₂' ∨ v ∈ Q₁' ∨ v ∈ Q₂') →
       v ∈ striationVertices S T := by
     rintro v (hv | hv | hv | hv)
-    · exact mem_striationVertices_of_isSRung (T := T) hP₁ ((mem_iff_of_rev rP₁ v).mp hv)
-    · exact mem_striationVertices_of_isSRung (T := T) hP₂ ((mem_iff_of_rev rP₂ v).mp hv)
-    · exact mem_striationVertices_of_isSRung' (S := S) hQ₁ ((mem_iff_of_rev rQ₁ v).mp hv)
-    · exact mem_striationVertices_of_isSRung' (S := S) hQ₂ ((mem_iff_of_rev rQ₂ v).mp hv)
+    · exact mem_striationVertices_of_isSRung (T :=
+        T) hP₁ ((mem_iff_mem_of_eq_or_reverse rP₁ v).mp hv)
+    · exact mem_striationVertices_of_isSRung (T :=
+        T) hP₂ ((mem_iff_mem_of_eq_or_reverse rP₂ v).mp hv)
+    · exact mem_striationVertices_of_isSRung' (S :=
+        S) hQ₁ ((mem_iff_mem_of_eq_or_reverse rQ₁ v).mp hv)
+    · exact mem_striationVertices_of_isSRung' (S :=
+        S) hQ₂ ((mem_iff_mem_of_eq_or_reverse rQ₂ v).mp hv)
   have hfnot : f ∉ ({v : V | v ∈ P₁'} ∪ {v : V | v ∈ P₂'} ∪ {v : V | v ∈ Q₁'} ∪
       {v : V | v ∈ Q₂'} : Set V) := by
     rintro (((h | h) | h) | h)
@@ -484,10 +422,11 @@ theorem eq_of_neighbours_meet_strips [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
     · exact hf (hmemL f (Or.inr (Or.inr (Or.inr h))))
   obtain ⟨v₁, hv₁Q, hv₁X⟩ := hanti j Q₁ hQ₁
   obtain ⟨v₂, hv₂Q, hv₂X⟩ := hanti j' Q₂ hQ₂
-  have hv₁Q' : v₁ ∈ Q₁' := (mem_iff_of_rev rQ₁ v₁).mpr hv₁Q
-  have hv₂Q' : v₂ ∈ Q₂' := (mem_iff_of_rev rQ₂ v₂).mpr hv₂Q
+  have hv₁Q' : v₁ ∈ Q₁' := (mem_iff_mem_of_eq_or_reverse rQ₁ v₁).mpr hv₁Q
+  have hv₂Q' : v₂ ∈ Q₂' := (mem_iff_mem_of_eq_or_reverse rQ₂ v₂).mpr hv₂Q
   exact false_of_vertex_meets_both_knot_paths hB henl hov hovc hknot hfnot
-    ((mem_iff_of_rev rP₁ u).mpr huP) ((mem_iff_of_rev rP₂ u').mpr hu'P) huX.1 hu'X.1
+    ((mem_iff_mem_of_eq_or_reverse rP₁ u).mpr huP) ((mem_iff_mem_of_eq_or_reverse rP₂ u').mpr hu'P)
+        huX.1 hu'X.1
     hv₁Q' hv₂Q' (fun h => hv₁X ⟨h, hmemL v₁ (Or.inr (Or.inr (Or.inl hv₁Q')))⟩)
     (fun h => hv₂X ⟨h, hmemL v₂ (Or.inr (Or.inr (Or.inr hv₂Q')))⟩)
 
@@ -514,8 +453,8 @@ theorem neighbours_complete_strips_to_antistrips [Finite V] {Gx : SimpleGraph V}
   obtain ⟨i, hui⟩ := Set.mem_iUnion.mp hu.2
   obtain ⟨j, hwj⟩ := Set.mem_iUnion.mp hw.2
   obtain ⟨hstrips, hantis, -⟩ := id hmax.1
-  obtain ⟨P, hP, huP⟩ := exists_rung_through (hstrips i) hui
-  obtain ⟨Q, hQ, hwQ⟩ := exists_rung_through (hantis j) hwj
+  obtain ⟨P, hP, huP⟩ := IsStrip.exists_sRung_mem (hstrips i) hui
+  obtain ⟨Q, hQ, hwQ⟩ := IsStrip.exists_sRung_mem (hantis j) hwj
   obtain ⟨a, b, hPab, ha, hb, -, -, -⟩ := id hP
   by_contra huw
   have hcopy := copy_one_end_on_all_antistrips hG hnoenl hnoover

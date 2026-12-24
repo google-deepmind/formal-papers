@@ -10,10 +10,9 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.MinimalSegment
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TailNeighbour.NextTermNotComplete
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathSplice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.OppositeNeighbours
@@ -49,65 +48,6 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- A vertex anticomplete to a connected set containing two distinct vertices lies outside it. -/
-private theorem notMem_of_connected_anticomplete_pair {V : Type*} {G : SimpleGraph V}
-    {A : Set V} {a b v : V} (hAconn : ConnectedSet G A)
-    (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b) (hvanti : VertexAnticomplete G v A) : v ∉ A := by
-  classical
-  intro hvA
-  obtain ⟨c, hc, hcv⟩ : ∃ c ∈ A, c ≠ v :=
-    if hva : v = a then ⟨b, hb, by simpa [hva] using hab.symm⟩
-    else ⟨a, ha, fun h => hva h.symm⟩
-  obtain ⟨L, hL, hLmem⟩ := exists_isPathFrom_of_connected hAconn hvA hc
-  have hLpos : 0 < L.length := path_length_pos hL.1
-  have hL2 : 2 ≤ L.length := by
-    by_contra hlt
-    obtain ⟨d, rfl⟩ := List.length_eq_one_iff.mp (by omega : L.length = 1)
-    exact hcv ((Option.some_injective _ hL.2.2).symm.trans (Option.some_injective _ hL.2.1))
-  have hadj := path_adj_succ hL.1 (i := 0) (by omega)
-  rw [getElem_zero_of_head? hL.2.1 hLpos] at hadj
-  exact hvanti _ (hLmem _ (List.getElem_mem (by omega))) hadj
-
-/-- Splicing `z :: y :: u` with `P` at their shared endpoint `un` produces an induced path
-`[z, y] ++ u ++ P.tail` from `z` to `p`. -/
-private theorem spliced_tail_isPathFrom {V : Type*} {G : SimpleGraph V} {u P : List V} {A : Set V}
-    {z y un p a b : V} (hAconn : ConnectedSet G A) (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b)
-    (hzA : VertexAnticomplete G z A) (hcon : VertexAnticomplete G y A)
-    (hpath : IsPathList G (z :: y :: u)) (huNonnil : u ≠ []) (hun : u.getLast? = some un)
-    (huAanti : ∀ v ∈ u.dropLast, VertexAnticomplete G v A)
-    (hP : IsPathFrom G P un p) (hPsub : ∀ v ∈ P, v ≠ un → v ∈ A) :
-    IsPathFrom G ([z, y] ++ u ++ P.tail) z p := by
-  have hzNotA : z ∉ A := notMem_of_connected_anticomplete_pair hAconn ha hb hab hzA
-  have hyNotA : y ∉ A := notMem_of_connected_anticomplete_pair hAconn ha hb hab hcon
-  have hlast : u.getLast huNonnil = un :=
-    Option.some.inj (by rw [← List.getLast?_eq_some_getLast huNonnil, hun])
-  have hund : u.Nodup := (List.nodup_cons.mp (List.nodup_cons.mp hpath.nodup).2).2
-  have hdrop_of_mem_ne {v : V} (hvu : v ∈ u) (hvun : v ≠ un) : v ∈ u.dropLast :=
-    (mem_dropLast_iff hund huNonnil).mpr ⟨hvu, by simpa [hlast] using hvun⟩
-  have hdropNotA : ∀ v ∈ u.dropLast, v ∉ A := fun v hv =>
-    notMem_of_connected_anticomplete_pair hAconn ha hb hab (huAanti v hv)
-  have hzuFrom : IsPathFrom G (z :: y :: u) z un :=
-    ⟨hpath, rfl, by
-      rw [List.getLast?_cons_of_ne_nil (by simp), List.getLast?_cons_of_ne_nil huNonnil, hun]⟩
-  have hglue : IsPathFrom G ((z :: y :: u) ++ P.tail) z p := by
-    refine isPathList_append_at_end hzuFrom hP ?_ ?_
-    · intro v hvzu hvP
-      by_cases hvun : v = un
-      · exact hvun
-      have hvA : v ∈ A := hPsub v hvP hvun
-      rcases (by simpa using hvzu : v = z ∨ v = y ∨ v ∈ u) with rfl | rfl | hvu
-      · exact (hzNotA hvA).elim
-      · exact (hyNotA hvA).elim
-      · exact (hdropNotA v (hdrop_of_mem_ne hvu hvun) hvA).elim
-    · intro v hvzu hvneun w hwP hwneun hadj
-      have hvAanti : VertexAnticomplete G v A := by
-        rcases (by simpa using hvzu : v = z ∨ v = y ∨ v ∈ u) with rfl | rfl | hvu
-        · exact hzA
-        · exact hcon
-        · exact huAanti v (hdrop_of_mem_ne hvu hvneun)
-      exact hvAanti w (hPsub w hwP hwneun) hadj
-  simpa only [List.cons_append, List.nil_append] using hglue
-
 /-- Splicing `z :: y :: u` with `P` yields a path `Q = [z, y] ++ u ++ P.tail` from `z` to `p`
 off `Y` with no `Y`-complete edge and length `1 + u.length + pathLength P`. -/
 private theorem spliced_tail_path_facts {V : Type*} {G : SimpleGraph V}
@@ -130,7 +70,7 @@ private theorem spliced_tail_path_facts {V : Type*} {G : SimpleGraph V}
       pathLength Q = 1 + u.length + pathLength P := by
   classical
   have hQpath : IsPathFrom G ([z, y] ++ u ++ P.tail) z p :=
-    spliced_tail_isPathFrom hAconn ha hb hab hzA hcon hpath huNonnil hun huAanti hP hPsub
+    extended_tail_isPathFrom hAconn ha hb hab hzA hcon hpath huNonnil hun huAanti hP hPsub
   obtain ⟨S, hpre⟩ := huPre
   obtain ⟨w, hTfrom, hwC, -⟩ := IsTail.exists_end hT
   have hznotu : z ∉ u := fun h =>

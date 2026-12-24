@@ -12,9 +12,9 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Attachment.CyclicPositions
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityCount
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.EdgeParity.EdgeIndices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.HoleCompleteEdgeCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteEdgeParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.ParityFunction
@@ -92,10 +92,10 @@ theorem parity_step {G : SimpleGraph V} {C : List V} {Y : Set V} (hC : IsHoleLis
 `Y`-complete, hence both ends in `Q`. -/
 private theorem yEdges_append_reverse {G : SimpleGraph V} {Y : Set V}
     {S Q : List V} (hS : ∀ z ∈ S, ¬ VertexComplete G z Y) :
-    yEdges G Y (S ++ Q.reverse) = yEdges G Y Q := by
+    listCompleteEdges G Y (S ++ Q.reverse) = listCompleteEdges G Y Q := by
   classical
   ext e
-  simp only [yEdges, Set.mem_ofPred_eq, List.mem_append, List.mem_reverse]
+  simp only [listCompleteEdges, Set.mem_ofPred_eq, List.mem_append, List.mem_reverse]
   constructor
   · rintro ⟨u, hu, v, hv, rfl, hE⟩
     have hu' : u ∈ Q := by
@@ -117,7 +117,7 @@ consecutive pairs, indexed by `t < L - 1`. -/
 private theorem arc_yEdges_ncard {G : SimpleGraph V} {D : List V}
     (hD : IsHoleList G D) (hpos : 0 < D.length) (Y : Set V) {b L : ℕ}
     (hL1 : 1 ≤ L) (hL2 : L + 1 ≤ D.length) :
-    (yEdges G Y (cycArc D hpos b L)).ncard
+    (listCompleteEdges G Y (cycArc D hpos b L)).ncard
       = ((Finset.range (L - 1)).filter
           (fun t => EdgeComplete G Y (cyc D hpos (b + t)) (cyc D hpos (b + (t + 1))))).card := by
   classical
@@ -153,7 +153,7 @@ private theorem odd_yEdges_of_arc {G : SimpleGraph V} {D : List V}
     (hstep : ∀ x y : V, x ∈ D → y ∈ D → G.Adj x y → (π x ≠ π y ↔ EdgeComplete G Y x y))
     {b s : ℕ} (hs1 : 1 ≤ s) (hs2 : s + 2 ≤ D.length)
     (hπne : π (cyc D hpos b) ≠ π (cyc D hpos (b + s))) :
-    Odd (yEdges G Y (cycArc D hpos b (s + 1))).ncard := by
+    Odd (listCompleteEdges G Y (cycArc D hpos b (s + 1))).ncard := by
   classical
   have hcount := arc_yEdges_ncard hD hpos Y (b := b) (L := s + 1) (by omega) (by omega)
   simp only [Nat.add_sub_cancel] at hcount
@@ -175,8 +175,8 @@ exactly two `Y`-complete vertices, which are adjacent. -/
 private theorem exactly_one_yEdge_of_odd [Finite V] {G : SimpleGraph V}
     (hBerge : IsBerge G) {Y : Set V} (hY : AnticonnectedSet G Y) {H : List V}
     (hH : IsHoleList G H) (hHY : ∀ w ∈ H, w ∉ Y)
-    (hodd : Odd (yEdges G Y H).ncard) :
-    (yEdges G Y H).ncard = 1 ∧
+    (hodd : Odd (listCompleteEdges G Y H).ncard) :
+    (listCompleteEdges G Y H).ncard = 1 ∧
       ∃ c d : V, {w : V | w ∈ H ∧ VertexComplete G w Y} = {c, d} ∧ c ≠ d ∧ G.Adj c d := by
   classical
   have h23 := (completeEdge_parity G hBerge Y hY H
@@ -185,7 +185,7 @@ private theorem exactly_one_yEdge_of_odd [Finite V] {G : SimpleGraph V}
   rcases h23 with heven | ⟨c, d, hset, hcd, hadj⟩
   · exfalso
     obtain ⟨m, hm⟩ := heven
-    simp only [yEdges] at hodd hm
+    simp only [listCompleteEdges] at hodd hm
     omega
   · have hle := yEdges_ncard_le_one_of_pair (G := G) (Y := Y) (C := H) hset
     exact ⟨by omega, c, d, hset, hcd, hadj⟩
@@ -207,7 +207,7 @@ theorem hole_unique_completeEdge [Finite V] {G : SimpleGraph V} {C : List V}
     (hπne : π (cyc C hpos b) ≠ π (cyc C hpos (b + s)))
     (hH : IsHoleList G (S ++ (cycArc C hpos b (s + 1)).reverse)) :
     Even (S.length + s + 1) ∧
-      (yEdges G Y (S ++ (cycArc C hpos b (s + 1)).reverse)).ncard = 1 ∧
+      (listCompleteEdges G Y (S ++ (cycArc C hpos b (s + 1)).reverse)).ncard = 1 ∧
       ∃ c d : V,
         {w : V | w ∈ (S ++ (cycArc C hpos b (s + 1)).reverse) ∧ VertexComplete G w Y} = {c, d} ∧
           c ≠ d ∧ G.Adj c d := by
@@ -221,7 +221,7 @@ theorem hole_unique_completeEdge [Finite V] {G : SimpleGraph V} {C : List V}
     · rw [List.mem_reverse] at hw'
       obtain ⟨t, ht, hte⟩ := (mem_cycArc hpos).mp hw'
       exact hCY w (by rw [← hte]; exact cyc_mem hpos _)
-  have hodd : Odd (yEdges G Y (S ++ (cycArc C hpos b (s + 1)).reverse)).ncard := by
+  have hodd : Odd (listCompleteEdges G Y (S ++ (cycArc C hpos b (s + 1)).reverse)).ncard := by
     rw [yEdges_append_reverse hSnc]
     exact odd_yEdges_of_arc hC hpos hπ2 hstep hs1 hs2 hπne
   obtain ⟨h1, h2⟩ := exactly_one_yEdge_of_odd hBerge hYanti hH hHY hodd
