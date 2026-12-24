@@ -10,13 +10,12 @@ import Mathlib.Data.Nat.Prime.Basic
 /-!
 # Heath-Brown's Conjecture on the Least Prime in an Arithmetic Progression
 
-This module defines the canonical open-conjecture `Prop` predicates for Heath-Brown's
-conjecture on the least prime in an arithmetic progression (D. R. Heath-Brown, *Almost-primes in
-arithmetic progressions and short intervals*, Math. Proc. Cambridge Philos. Soc. 83 (1978),
-357--375), in both the existential-exponent form (`Nat.HeathBrownLeastPrimeAPConjecture`) and
-the universal-exponent form (`Nat.HeathBrownLeastPrimeAPConjectureStrong`, for every $A > 2$),
-together with unfolding lemmas, the implication from the strong to the existential form, and
-a verified modulus-$11$ witness across all coprime residue classes.
+This module distinguishes two conjectural bounds for the least prime in a reduced residue
+class: the existential-exponent hypothesis used by Wright
+(`Nat.HeathBrownLeastPrimeAPConjecture`) and the uniform logarithmic-square estimate stated
+as Heath-Brown's conjecture by Elsholtz (2008), p. 44, Conjecture 1
+(`Nat.HeathBrownLeastPrimeAPConjectureStrong`). It proves the implication from the latter
+to the former and gives a modulus-$11$ witness. Neither asymptotic conjecture is proved.
 
 ## Main declarations
 
@@ -25,9 +24,8 @@ a verified modulus-$11$ witness across all coprime residue classes.
   to $l$, there is a prime $p \equiv b \pmod{l}$ with $p < l (\log l)^A$.
 - `Nat.heathBrownLeastPrimeAPConjecture_def`, `Nat.heathBrownLeastPrimeAPConjecture_iff`:
   definitional and equivalence characterizations.
-- `Nat.HeathBrownLeastPrimeAPConjectureStrong`: strong Heath-Brown conjecture asserting that for
-  every $A > 2$ there exists $L_0 \ge 3$ such that for all $l \ge L_0$ and all $b$ coprime
-  to $l$, there is a prime $p \equiv b \pmod{l}$ with $p < l (\log l)^A$.
+- `Nat.HeathBrownLeastPrimeAPConjectureStrong`: the uniform endpoint estimate
+  $p \ll l (\log l)^2$ for the least prime in a reduced residue class.
 - `Nat.heathBrownLeastPrimeAPConjectureStrong_def`,
   `Nat.heathBrownLeastPrimeAPConjectureStrong_iff`: definitional and equivalence
   characterizations.
@@ -38,19 +36,24 @@ a verified modulus-$11$ witness across all coprime residue classes.
 
 ## References
 
+* D. R. Heath-Brown, *Almost-primes in arithmetic progressions and short intervals*,
+  Math. Proc. Cambridge Philos. Soc. **83** (1978), 357–375, p. 357,
+  DOI: `10.1017/S0305004100054657`.
+* C. Elsholtz, *The number Γ(k) in Waring’s problem*, Acta Arith. **131** (2008),
+  p. 44, Conjecture 1, DOI: `10.4064/aa131-1-3`.
 * Thomas Wright, *Carmichael numbers and least common multiples of $p-1$*, arXiv:2409.16397
   (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Nat
 
-/-- **Heath-Brown's least prime in arithmetic progressions conjecture (existential form)**:
+/-- **Existential-exponent form of Heath-Brown's conjecture**, as used by Wright, §1, (1):
 there exist $A \ge 2$ and a threshold $L_0 \ge 3$ such that for every modulus $l \ge L_0$ and
 every residue $b$ coprime to $l$, there exists a prime $p \equiv b \pmod{l}$ satisfying
 $p < l (\log l)^A$. -/
-def HeathBrownLeastPrimeAPConjecture : Prop :=
+@[expose] def HeathBrownLeastPrimeAPConjecture : Prop :=
   ∃ A : ℝ, 2 ≤ A ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
     ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
       ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
@@ -72,38 +75,53 @@ theorem heathBrownLeastPrimeAPConjecture_iff :
           ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
             (p : ℝ) < (l : ℝ) * (Real.log (l : ℝ)) ^ A := Iff.rfl
 
-/-- **Heath-Brown's least prime in arithmetic progressions conjecture (strong form, 1978)**:
-for every real exponent $A > 2$, there exists a threshold $L_0 \ge 3$ such that for every
-modulus $l \ge L_0$ and every residue $b$ coprime to $l$, there exists a prime
-$p \equiv b \pmod{l}$ satisfying $p < l (\log l)^A$. -/
-def HeathBrownLeastPrimeAPConjectureStrong : Prop :=
-  ∀ A : ℝ, 2 < A → ∃ L₀ : ℕ, 3 ≤ L₀ ∧
+/-- **Heath-Brown's conjecture**, in the formulation of Elsholtz (2008), p. 44, Conjecture 1:
+the least prime in each reduced residue class modulo `l` is $\ll l (\log l)^2$, with one
+constant independent of both the modulus and the residue class. -/
+@[expose] def HeathBrownLeastPrimeAPConjectureStrong : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
     ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
       ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
-        (p : ℝ) < (l : ℝ) * (Real.log (l : ℝ)) ^ A
+        (p : ℝ) ≤ C * ((l : ℝ) * (Real.log (l : ℝ)) ^ 2)
 
 /-- Definitional unfolding of `Nat.HeathBrownLeastPrimeAPConjectureStrong`. -/
 theorem heathBrownLeastPrimeAPConjectureStrong_def :
     HeathBrownLeastPrimeAPConjectureStrong =
-      ∀ A : ℝ, 2 < A → ∃ L₀ : ℕ, 3 ≤ L₀ ∧
+      ∃ C : ℝ, 0 < C ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
         ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
           ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
-            (p : ℝ) < (l : ℝ) * (Real.log (l : ℝ)) ^ A := rfl
+            (p : ℝ) ≤ C * ((l : ℝ) * (Real.log (l : ℝ)) ^ 2) := rfl
 
 /-- Equivalence characterization of `Nat.HeathBrownLeastPrimeAPConjectureStrong`. -/
 theorem heathBrownLeastPrimeAPConjectureStrong_iff :
     HeathBrownLeastPrimeAPConjectureStrong ↔
-      ∀ A : ℝ, 2 < A → ∃ L₀ : ℕ, 3 ≤ L₀ ∧
+      ∃ C : ℝ, 0 < C ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
         ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
           ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
-            (p : ℝ) < (l : ℝ) * (Real.log (l : ℝ)) ^ A := Iff.rfl
+            (p : ℝ) ≤ C * ((l : ℝ) * (Real.log (l : ℝ)) ^ 2) := Iff.rfl
 
-/-- The universal-exponent form of Heath-Brown's conjecture implies the existential-exponent
-form (instantiating at $A = 3 > 2$). -/
+/-- The uniform endpoint bound implies the existential-exponent conjecture: for sufficiently
+large moduli one more factor of the logarithm absorbs the uniform constant. -/
 theorem HeathBrownLeastPrimeAPConjectureStrong.to_weak
-    (h : HeathBrownLeastPrimeAPConjectureStrong) :
-    HeathBrownLeastPrimeAPConjecture :=
-  ⟨3, by norm_num, h 3 (by norm_num)⟩
+    (h : HeathBrownLeastPrimeAPConjectureStrong) : HeathBrownLeastPrimeAPConjecture := by
+  obtain ⟨C, _, L, hL, hprime⟩ := h
+  obtain ⟨M, hM⟩ := exists_nat_gt (Real.exp C)
+  refine ⟨3, by norm_num, max L M, hL.trans (Nat.le_max_left _ _), ?_⟩
+  intro l hl b hb
+  have hlL := (Nat.le_max_left L M).trans hl
+  have hlM : (M : ℝ) ≤ l := by exact_mod_cast (Nat.le_max_right L M).trans hl
+  have hl₁ : (1 : ℝ) < l := by exact_mod_cast (show 1 < l by omega)
+  have hl₀ := zero_lt_one.trans hl₁
+  have hlog : C < Real.log (l : ℝ) := (Real.lt_log_iff_exp_lt hl₀).mpr (hM.trans_le hlM)
+  obtain ⟨p, hp, hpb, hpbound⟩ := hprime l hlL b hb
+  refine ⟨p, hp, hpb, hpbound.trans_lt ?_⟩
+  calc
+    C * ((l : ℝ) * Real.log (l : ℝ) ^ 2) = _ := mul_comm _ _
+    _ < ((l : ℝ) * Real.log (l : ℝ) ^ 2) * Real.log (l : ℝ) :=
+      mul_lt_mul_of_pos_left hlog (mul_pos hl₀ (sq_pos_of_pos (Real.log_pos hl₁)))
+    _ = (l : ℝ) * Real.log (l : ℝ) ^ (3 : ℕ) := by ring
+    _ = (l : ℝ) * Real.log (l : ℝ) ^ (3 : ℝ) := by
+      rw [← Real.rpow_natCast (Real.log (l : ℝ)) 3, Nat.cast_ofNat]
 
 private lemma two_lt_log_eleven : (2 : ℝ) < Real.log 11 := by
   rw [Real.lt_log_iff_exp_lt (by norm_num)]
