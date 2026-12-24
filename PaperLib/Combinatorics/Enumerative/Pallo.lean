@@ -217,31 +217,6 @@ instance instBoundedOrder (n : ℕ) : BoundedOrder (PalloVec n) where
 
 @[simp, grind =] theorem val_top {n : ℕ} (i : Fin n) : (⊤ : PalloVec n).val i = i.val := rfl
 
-/-- Finite upper-bound finset `{z ∈ PalloVec n | u ≤ z ∧ v ≤ z}` used to form the Tamari join. -/
-def upperBoundsFinset {n : ℕ} (u v : PalloVec n) : Finset (PalloVec n) :=
-  {z : PalloVec n | u ≤ z ∧ v ≤ z}
-
-private lemma mem_upperBoundsFinset {n : ℕ} {u v z : PalloVec n} :
-    z ∈ upperBoundsFinset u v ↔ u ≤ z ∧ v ≤ z := by
-  simp [upperBoundsFinset]
-
-/-- The top element `⊤` belongs to `upperBoundsFinset u v`, witnessing nonemptiness. -/
-theorem top_mem_upperBoundsFinset {n : ℕ} (u v : PalloVec n) : ⊤ ∈ upperBoundsFinset u v :=
-  mem_upperBoundsFinset.mpr ⟨le_top, le_top⟩
-
-/-- Finite bounded Tamari lattice structure on `PalloVec n`, with coordinatewise meet and join
-given by the finite meet of common upper bounds in `PalloVec n`. -/
-instance instLattice (n : ℕ) : Lattice (PalloVec n) where
-  __ := instSemilatticeInf n
-  sup u v := (upperBoundsFinset u v).inf' ⟨⊤, top_mem_upperBoundsFinset u v⟩ id
-  le_sup_left _ _ := by exact Finset.le_inf' _ _ fun _ hz ↦ (mem_upperBoundsFinset.mp hz).1
-  le_sup_right _ _ := by exact Finset.le_inf' _ _ fun _ hz ↦ (mem_upperBoundsFinset.mp hz).2
-  sup_le _ _ _ huw hvw := by exact Finset.inf'_le id (mem_upperBoundsFinset.mpr ⟨huw, hvw⟩)
-
-/-- Characterization of the join `u ⊔ v` in `PalloVec n` as the meet of all upper bounds. -/
-theorem sup_eq_inf'_upperBounds {n : ℕ} (u v : PalloVec n) :
-    u ⊔ v = (upperBoundsFinset u v).inf' ⟨⊤, top_mem_upperBoundsFinset u v⟩ id := by rfl
-
 /-- `PalloVec 0` has a unique element (the empty bracket vector). -/
 instance instUniqueZero : Unique (PalloVec 0) := ⟨⟨⊥⟩, fun _ ↦ ext fun i ↦ Fin.elim0 i⟩
 
@@ -656,6 +631,37 @@ theorem toPalloVec_injective_of_numNodes_eq {t₁ t₂ : BinaryTree Unit}
   exact congrArg Subtype.val ((treesEquivPalloVec t₂.numNodes).injective hx)
 
 end BinaryTree
+
+namespace PalloVec
+
+/-- Finite upper-bound finset `{z ∈ PalloVec n | u ≤ z ∧ v ≤ z}` used to form the Tamari join.
+Enumerate candidates via the existing bijection with binary trees of size `n`. -/
+def upperBoundsFinset {n : ℕ} (u v : PalloVec n) : Finset (PalloVec n) :=
+  letI : Fintype (PalloVec n) := Fintype.ofEquiv _ (BinaryTree.treesEquivPalloVec n)
+  {z : PalloVec n | u ≤ z ∧ v ≤ z}
+
+private lemma mem_upperBoundsFinset {n : ℕ} {u v z : PalloVec n} :
+    z ∈ upperBoundsFinset u v ↔ u ≤ z ∧ v ≤ z := by
+  simp [upperBoundsFinset]
+
+/-- The top element `⊤` belongs to `upperBoundsFinset u v`, witnessing nonemptiness. -/
+theorem top_mem_upperBoundsFinset {n : ℕ} (u v : PalloVec n) : ⊤ ∈ upperBoundsFinset u v :=
+  mem_upperBoundsFinset.mpr ⟨le_top, le_top⟩
+
+/-- Finite bounded Tamari lattice structure on `PalloVec n`, with coordinatewise meet and join
+given by the finite meet of common upper bounds in `PalloVec n`. -/
+instance instLattice (n : ℕ) : Lattice (PalloVec n) where
+  __ := instSemilatticeInf n
+  sup u v := (upperBoundsFinset u v).inf' ⟨⊤, top_mem_upperBoundsFinset u v⟩ id
+  le_sup_left _ _ := by exact Finset.le_inf' _ _ fun _ hz ↦ (mem_upperBoundsFinset.mp hz).1
+  le_sup_right _ _ := by exact Finset.le_inf' _ _ fun _ hz ↦ (mem_upperBoundsFinset.mp hz).2
+  sup_le _ _ _ huw hvw := by exact Finset.inf'_le id (mem_upperBoundsFinset.mpr ⟨huw, hvw⟩)
+
+/-- Characterization of the join `u ⊔ v` in `PalloVec n` as the meet of all upper bounds. -/
+theorem sup_eq_inf'_upperBounds {n : ℕ} (u v : PalloVec n) :
+    u ⊔ v = (upperBoundsFinset u v).inf' ⟨⊤, top_mem_upperBoundsFinset u v⟩ id := by rfl
+
+end PalloVec
 
 namespace DyckWord
 
