@@ -28,6 +28,10 @@ These are not the same predicates on symmetric relations. A three-state path bel
 the witness predicates. We prove that the greatest bisimilarity and least apartness in the
 existing library nevertheless agree with those defined using immediate matches.
 
+The immediate transfer predicates and comparison theorems are in
+`PaperLib.Logic.Bisimulation`. The silent-path and composition lemmas extend
+`SetRel.IsBranchingBisimulation`, and transitivity extends `SetRel.BranchingBisim`.
+
 References: van Glabbeek and Weijland, *Branching time and abstraction in bisimulation semantics*,
 doi:10.1145/233551.233556; Geuvers and Jacobs, *Relating Apartness and Bisimulation* (2021),
 doi:10.46298/lmcs-17(3:15)2021 (CC BY 4.0); Rot, Junges and Beohar, *Relating Apartness and
@@ -39,6 +43,53 @@ public section
 universe u v
 
 namespace SetRel
+
+variable {X : Type u} {A : Type v} {T : A → SetRel X X} {τ : A} {R : SetRel X X}
+
+/-- Lift a silent path through an optional-final-transition branching witness. Each matched
+optional silent step is either real or has equal endpoints. -/
+theorem IsBranchingBisimulation.follow_tauStar (hR : IsBranchingBisimulation T τ R)
+    {x y u : X} (hxy : (x, y) ∈ R) (hpath : (x, u) ∈ tauStar T τ) :
+    ∃ v, (y, v) ∈ tauStar T τ ∧ (u, v) ∈ R := by
+  rw [mem_tauStar_iff] at hpath
+  induction hpath with
+  | refl => exact ⟨y, tauStar_refl T τ y, hxy⟩
+  | tail _ hstep ih =>
+    obtain ⟨v, hyv, huv⟩ := ih
+    obtain ⟨v₀, v₁, hv₀, hv₁, _, hvrel⟩ := hR.step huv hstep
+    rcases mem_optStep_iff.mp hv₁ with hreal | ⟨_, heq⟩
+    · exact ⟨v₁, tauStar_tail (tauStar_trans hyv hv₀) hreal, hvrel⟩
+    · subst v₁
+      exact ⟨v₀, tauStar_trans hyv hv₀, hvrel⟩
+
+/-- The self-composite of an optional-final-transition witness again satisfies that transfer.
+This claim is deliberately not made about an arbitrary immediate-stutter witness. -/
+theorem IsBranchingBisimulation.self_comp (hR : IsBranchingBisimulation T τ R) :
+    IsBranchingBisimulation T τ (R ○ R) := by
+  refine ⟨⟨?_⟩, ?_⟩
+  · rintro x z ⟨y, hxy, hyz⟩
+    exact ⟨y, hR.symm hyz, hR.symm hxy⟩
+  · rintro x z ⟨y, hxy, hyz⟩ α x' hx
+    obtain ⟨u, v, hyu, huv, hxu, hxv⟩ := hR.step hxy hx
+    obtain ⟨w, hzw, huw⟩ := hR.follow_tauStar hyz hyu
+    rcases mem_optStep_iff.mp huv with hreal | ⟨hα, heq⟩
+    · obtain ⟨w', w'', hw', hw'', huw', hvw''⟩ := hR.step huw hreal
+      exact ⟨w', w'', tauStar_trans hzw hw', hw'', ⟨u, hxu, huw'⟩, ⟨v, hxv, hvw''⟩⟩
+    · subst v α
+      exact ⟨w, w, hzw, mem_optStep_tau_refl T τ w, ⟨u, hxu, huw⟩, ⟨u, hxv, huw⟩⟩
+
+/-- Greatest optional branching bisimilarity is transitive, by closing its self-composite. -/
+@[trans]
+theorem BranchingBisim.trans {x y z : X} (hxy : BranchingBisim T τ x y)
+    (hyz : BranchingBisim T τ y z) : BranchingBisim T τ x z :=
+  (isBranchingBisimulation_branchingBisimRel T τ).self_comp.subset_branchingBisimRel
+    (show (x, z) ∈ branchingBisimRel T τ ○ branchingBisimRel T τ from ⟨y, hxy, hyz⟩)
+
+end SetRel
+
+namespace PaperLib.Logic.Bisimulation
+
+open _root_.SetRel
 
 variable {X : Type u} {A : Type v} {T : A → SetRel X X} {τ : A} {R : SetRel X X}
 
@@ -84,45 +135,6 @@ theorem IsImmediateBranchingBisimulation.isBranchingBisimulation
   · subst α
     exact ⟨y, y, tauStar_refl T τ y, mem_optStep_tau_refl T τ y, hxy, h⟩
   · exact ⟨u, v, hpath, mem_optStep_of_step τ hstep, hu, hv⟩
-
-/-- Lift a silent path through an optional-final-transition branching witness. Each matched
-optional silent step is either real or has equal endpoints. -/
-theorem IsBranchingBisimulation.follow_tauStar (hR : IsBranchingBisimulation T τ R)
-    {x y u : X} (hxy : (x, y) ∈ R) (hpath : (x, u) ∈ tauStar T τ) :
-    ∃ v, (y, v) ∈ tauStar T τ ∧ (u, v) ∈ R := by
-  rw [mem_tauStar_iff] at hpath
-  induction hpath with
-  | refl => exact ⟨y, tauStar_refl T τ y, hxy⟩
-  | tail _ hstep ih =>
-    obtain ⟨v, hyv, huv⟩ := ih
-    obtain ⟨v₀, v₁, hv₀, hv₁, _, hvrel⟩ := hR.step huv hstep
-    rcases mem_optStep_iff.mp hv₁ with hreal | ⟨_, heq⟩
-    · exact ⟨v₁, tauStar_tail (tauStar_trans hyv hv₀) hreal, hvrel⟩
-    · subst v₁
-      exact ⟨v₀, tauStar_trans hyv hv₀, hvrel⟩
-
-/-- The self-composite of an optional-final-transition witness again satisfies that transfer.
-This claim is deliberately not made about an arbitrary immediate-stutter witness. -/
-theorem IsBranchingBisimulation.self_comp (hR : IsBranchingBisimulation T τ R) :
-    IsBranchingBisimulation T τ (R ○ R) := by
-  refine ⟨⟨?_⟩, ?_⟩
-  · rintro x z ⟨y, hxy, hyz⟩
-    exact ⟨y, hR.symm hyz, hR.symm hxy⟩
-  · rintro x z ⟨y, hxy, hyz⟩ α x' hx
-    obtain ⟨u, v, hyu, huv, hxu, hxv⟩ := hR.step hxy hx
-    obtain ⟨w, hzw, huw⟩ := hR.follow_tauStar hyz hyu
-    rcases mem_optStep_iff.mp huv with hreal | ⟨hα, heq⟩
-    · obtain ⟨w', w'', hw', hw'', huw', hvw''⟩ := hR.step huw hreal
-      exact ⟨w', w'', tauStar_trans hzw hw', hw'', ⟨u, hxu, huw'⟩, ⟨v, hxv, hvw''⟩⟩
-    · subst v α
-      exact ⟨w, w, hzw, mem_optStep_tau_refl T τ w, ⟨u, hxu, huw⟩, ⟨u, hxv, huw⟩⟩
-
-/-- Greatest optional branching bisimilarity is transitive, by closing its self-composite. -/
-@[trans]
-theorem BranchingBisim.trans {x y z : X} (hxy : BranchingBisim T τ x y)
-    (hyz : BranchingBisim T τ y z) : BranchingBisim T τ x z :=
-  (isBranchingBisimulation_branchingBisimRel T τ).self_comp.subset_branchingBisimRel
-    (show (x, z) ∈ branchingBisimRel T τ ○ branchingBisimRel T τ from ⟨y, hxy, hyz⟩)
 
 /-- At the greatest witness, a postponed stutter can always be replaced by an immediate one:
 the two left endpoints are both equivalent to its right endpoint. -/
@@ -275,4 +287,4 @@ theorem exists_branching_witness_not_immediate :
   exact ⟨T, R, hopt, hbad, (isBranchingApartness_compl_iff_isBranchingBisimulation T () R).mpr hopt,
     fun h ↦ hbad ((isImmediateBranchingApartness_compl_iff T () R).mp h)⟩
 
-end SetRel
+end PaperLib.Logic.Bisimulation
