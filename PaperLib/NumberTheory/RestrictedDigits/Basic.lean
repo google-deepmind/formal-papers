@@ -466,48 +466,23 @@ theorem infinite_primes_omitsDigit_of_base_le {b d : ℕ} (hb : 2 ≤ b) (hd : b
 many natural numbers coprime to `10` whose base-`10` expansion omits `d`. -/
 theorem infinite_coprime_ten_omitsDigit {d : ℕ} (hd : d < 10) :
     {n : ℕ | n.Coprime 10 ∧ OmitsDigit 10 d n}.Infinite := by
-  let c : ℕ := if d < 9 then 9 else 7
-  have hc_ne_d : c ≠ d := by
-    dsimp only [c]
-    split_ifs with h9
-    · exact ne_of_gt h9
-    · have hd9 : d = 9 := Nat.le_antisymm (Nat.le_of_lt_succ hd) (Nat.not_lt.mp h9)
-      rw [hd9]
-      decide
-  have hc_pos : 0 < c := by
-    dsimp only [c]
-    split_ifs <;> decide
-  have hc_lt : c < 10 := by
-    dsimp only [c]
-    split_ifs <;> decide
-  have hc_coprime : c.Coprime 10 := by
-    dsimp only [c]
-    split_ifs <;> decide
-  let f : ℕ → ℕ := fun k ↦ Nat.ofDigits 10 (List.replicate (k + 1) c)
-  have hf_digits : ∀ k : ℕ, Nat.digits 10 (f k) = List.replicate (k + 1) c := by
-    intro k
-    refine Nat.digits_ofDigits 10 (by decide) (List.replicate (k + 1) c) ?_ ?_
-    · intro x hx
-      rw [List.eq_of_mem_replicate hx]
-      exact hc_lt
-    · intro hne
-      rw [List.eq_of_mem_replicate (List.getLast_mem hne)]
-      exact hc_pos.ne'
-  have hf_inj : Function.Injective f := by
-    intro k₁ k₂ heq
-    have hlen : (Nat.digits 10 (f k₁)).length = (Nat.digits 10 (f k₂)).length :=
-      congrArg List.length (congrArg (Nat.digits 10) heq)
-    rw [hf_digits k₁, hf_digits k₂, List.length_replicate, List.length_replicate] at hlen
-    omega
-  refine Set.infinite_of_injective_forall_mem hf_inj fun k ↦ ?_
-  refine ⟨?_, ?_⟩
-  · dsimp only [f]
-    rw [List.replicate_succ, Nat.ofDigits_cons, Nat.coprime_iff_gcd_eq_one, Nat.gcd_comm,
-      Nat.gcd_rec, add_mul_mod_self_left, Nat.mod_eq_of_lt hc_lt]
-    exact hc_coprime.gcd_eq_one
-  · rw [omitsDigit_iff, hf_digits k]
-    intro hmem
-    exact hc_ne_d (List.eq_of_mem_replicate hmem).symm
+  obtain ⟨c, hc, hlt, hne, hcop⟩ : ∃ c : ℕ, 0 < c ∧ c < 10 ∧ c ≠ d ∧ c.Coprime 10 := by
+    by_cases h : d < 9
+    · exact ⟨9, by decide, by decide, ne_of_gt h, by decide⟩
+    · exact ⟨7, by decide, by decide, by omega, by decide⟩
+  -- Appending the same nonzero digit preserves omission and fixes the residue modulo 10.
+  refine Set.infinite_of_forall_exists_gt fun k ↦ ?_
+  induction k with
+  | zero => exact ⟨c, ⟨hcop, omitsDigit_of_lt hlt hne⟩, hc⟩
+  | succ k ih =>
+    obtain ⟨n, ⟨_, hn⟩, hkn⟩ := ih
+    refine ⟨10 * n + c, ⟨?_, ?_⟩, by omega⟩
+    · rw [Nat.coprime_iff_gcd_eq_one, Nat.gcd_comm, Nat.gcd_rec, mul_add_mod,
+        Nat.mod_eq_of_lt hlt]
+      exact hcop.gcd_eq_one
+    · rw [omitsDigit_iff_mod_and_div (by decide) (by omega), mul_add_mod,
+        Nat.mod_eq_of_lt hlt, show (10 * n + c) / 10 = n by omega]
+      exact ⟨hne, hn⟩
 
 /-! ### 6. Hypothesis-Sharpness Counterexamples and Congruence Obstructions -/
 
