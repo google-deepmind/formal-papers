@@ -409,21 +409,8 @@ theorem lt_of_lt_multPersistence {b n i : ℕ} (hi : i < multPersistence b n) :
 
 /-- Minimality: if `(digitProduct b)^[r] n < b`, then `multPersistence b n ≤ r`. -/
 theorem multPersistence_le_of_iterate_lt {b n r : ℕ} (hr : (digitProduct b)^[r] n < b) :
-    multPersistence b n ≤ r := by
-  by_cases hb : 2 ≤ b
-  · induction r generalizing n with
-    | zero =>
-      simp only [Function.iterate_zero_apply] at hr
-      rw [multPersistence_of_lt hr]
-    | succ r ih =>
-      by_cases hnb : n < b
-      · rw [multPersistence_of_lt hnb]
-        exact Nat.zero_le _
-      · rw [multPersistence_of_le hb (Nat.le_of_not_lt hnb)]
-        rw [Function.iterate_succ_apply] at hr
-        exact Nat.succ_le_succ (ih hr)
-  · rw [multPersistence_eq_zero_of_lt_two (Nat.lt_of_not_le hb) n]
-    exact Nat.zero_le _
+    multPersistence b n ≤ r :=
+  le_of_not_gt fun h ↦ (not_lt_of_ge (base_le_iterate_digitProduct_of_lt_multPersistence h)) hr
 
 /-- Characterization of `PaperLib.Nat.multPersistence` as the least iterate reaching `< b`. -/
 theorem multPersistence_eq_find {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
@@ -535,20 +522,7 @@ theorem multTerminal_idem {b : ℕ} (hb : 2 ≤ b) (n : ℕ) :
 theorem multTerminal_of_perm {b m n : ℕ} (hb : 2 ≤ b)
     (h : (Nat.digits b m).Perm (Nat.digits b n)) :
     multTerminal b m = multTerminal b n := by
-  by_cases hmb : m < b
-  · have hlen_m : (Nat.digits b m).length ≤ 1 := (digits_length_le_one_iff hb m).mpr hmb
-    have hnb : n < b := (digits_length_le_one_iff hb n).mp (h.length_eq ▸ hlen_m)
-    rw [multTerminal_of_lt hmb, multTerminal_of_lt hnb]
-    rcases Nat.eq_zero_or_pos m with rfl | hm_pos
-    · simp only [Nat.digits_zero] at h
-      exact (Nat.digits_eq_nil_iff_eq_zero.mp (List.perm_nil.mp h.symm)).symm
-    · rcases Nat.eq_zero_or_pos n with rfl | hn_pos
-      · simp only [Nat.digits_zero] at h
-        exact absurd (Nat.digits_eq_nil_iff_eq_zero.mp (List.perm_nil.mp h)) hm_pos.ne'
-      · rw [Nat.digits_of_lt b m hm_pos.ne' hmb, Nat.digits_of_lt b n hn_pos.ne' hnb] at h
-        simpa using h.subset List.mem_cons_self
-  · rw [← multTerminal_digitProduct hb m, ← multTerminal_digitProduct hb n,
-      digitProduct_of_perm h]
+  rw [← multTerminal_digitProduct hb m, ← multTerminal_digitProduct hb n, digitProduct_of_perm h]
 
 /-! ### 5. Sloane's Conjecture and Witnesses -/
 
