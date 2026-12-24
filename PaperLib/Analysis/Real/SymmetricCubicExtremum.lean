@@ -334,6 +334,43 @@ private lemma barbara_pivot_identity {P S u v w r : ℝ} (hS : 0 < S) (hu : 0 < 
     ring
   exact ⟨h1mt_pos, hk, hid⟩
 
+/-- Equality in the pivot identity forces the other two coordinates to coincide when its
+squared factor is nonzero. This criterion applies to either root of the cubic profile. -/
+private lemma barbara_pivot_eq_iff {P S u v w r : ℝ} (hS : 0 < S) (hu : 0 < u)
+    (hsum : u + v + w = S) (hprod : u * v * w = P) (hr : r ^ 2 - r ^ 3 = 4 * P / S ^ 3)
+    (hfac : 2 * (1 - u / S) + r - 2 ≠ 0) :
+    u * v + v * w + w * u = 1 / 4 * S ^ 2 * (4 * r - 3 * r ^ 2) ↔
+      u = S * (1 - r) ∧ v = S * r / 2 ∧ w = S * r / 2 := by
+  obtain ⟨hden, _, hid⟩ := barbara_pivot_identity hS hu hsum hprod hr
+  constructor
+  · intro heq
+    have hzero : ((1 - u / S) - r) * (2 * (1 - u / S) + r - 2) ^ 2 / (1 - (1 - u / S)) = 0 := by
+      rw [← hid, heq]
+      field_simp [hS.ne']; ring
+    have htr : 1 - u / S = r := sub_eq_zero.mp
+      ((mul_eq_zero.mp ((div_eq_zero_iff.mp hzero).resolve_right hden.ne')).resolve_right
+        (pow_ne_zero 2 hfac))
+    have hu' : u = S * (1 - r) := by
+      rw [mul_comm, ← div_eq_iff hS.ne']
+      linarith
+    have hsum' : v + w = S * r := by linarith
+    have hprod' : v * w = (S * r / 2) ^ 2 := by
+      have hP : P = S ^ 3 * (r ^ 2 * (1 - r)) / 4 := by
+        have h := hr
+        field_simp [(pow_pos hS 3).ne'] at h ⊢
+        linarith
+      apply mul_left_cancel₀ hu.ne'
+      rw [← mul_assoc, hprod, hP, hu']
+      ring
+    have heq' : (v - w) ^ 2 = 0 := by
+      rw [show (v - w) ^ 2 = (v + w) ^ 2 - 4 * (v * w) by ring, hsum', hprod']
+      ring
+    have hvw : v = w := sub_eq_zero.mp (sq_eq_zero_iff.mp heq')
+    exact ⟨hu', by linarith, by linarith⟩
+  · rintro ⟨hu', hv', hw'⟩
+    rw [hu', hv', hw']
+    ring
+
 /-- Helper reducing a three-variable triple satisfying `P, S` constraints to a sorted pivot. -/
 private lemma barbara_lower_aux {P S u v w : ℝ} (hP : 0 < P) (hS : 0 < S) (hPS : P < S ^ 3 / 27)
     (hu : 0 < u) (hv : 0 < v) (hw : 0 < w) (huv : v ≤ u) (huw : w ≤ u)
@@ -372,33 +409,7 @@ private lemma barbara_lower_aux {P S u v w : ℝ} (hP : 0 < P) (hS : 0 < S) (hPS
   have hle : 1 / 4 * S ^ 2 * (4 * α - 3 * α ^ 2) ≤ u * v + v * w + w * u := by
     have hmul : 4 * (u * v + v * w + w * u) / S ^ 2 - (4 * α - 3 * α ^ 2) ≥ 0 := hid ▸ hnum_nonneg
     nlinarith [div_mul_cancel₀ (4 * (u * v + v * w + w * u)) hS2.ne']
-  refine ⟨hle, ⟨fun heq ↦ ?_, fun ⟨hu', hv', hw'⟩ ↦ ?_⟩⟩
-  · have hzero : (t - α) * (2 * t + α - 2) ^ 2 / (1 - t) = 0 := by
-      rw [← hid, heq]
-      field_simp [hS2.ne']; ring
-    have htα : t = α := by
-      have h1 := (div_eq_zero_iff.mp hzero).resolve_right h1mt.ne'
-      exact sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_right hsq_pos.ne')
-    have hu' : u = S * (1 - α) := by
-      have h1mt_α : 1 - t = 1 - α := by rw [htα]
-      dsimp only [t] at h1mt_α
-      calc u = (u / S) * S := (div_mul_cancel₀ u hS.ne').symm
-        _ = (1 - α) * S := by rw [show u / S = 1 - α by linarith]
-        _ = S * (1 - α) := mul_comm _ _
-    have hvw_sum : v + w = S * α := by linarith
-    have hvw_mul : v * w = (S * α / 2) ^ 2 := by
-      have hP_α : P = S ^ 3 * (α ^ 2 * (1 - α)) / 4 := by
-        have := hα_eq
-        field_simp [(pow_pos hS 3).ne'] at this ⊢; linarith
-      have hmul_u : u * (v * w) = u * (S * α / 2) ^ 2 := by
-        rw [← mul_assoc, hprod, hP_α, hu']; ring
-      exact mul_left_cancel₀ hu.ne' hmul_u
-    have hvw_eq : (v - w) ^ 2 = 0 := by
-      rw [show (v - w) ^ 2 = (v + w) ^ 2 - 4 * (v * w) by ring, hvw_sum, hvw_mul]
-      ring
-    have hvw : v = w := sub_eq_zero.mp (sq_eq_zero_iff.mp hvw_eq)
-    refine ⟨hu', by linarith, by linarith⟩
-  · rw [hu', hv', hw']; ring
+  exact ⟨hle, barbara_pivot_eq_iff hS hu hsum hprod hα_eq hfac_neg.ne⟩
 
 private lemma barbara_upper_aux {P S u v w : ℝ} (hP : 0 < P) (hS : 0 < S) (hPS : P < S ^ 3 / 27)
     (hu : 0 < u) (huv : u ≤ v) (huw : u ≤ w)
@@ -430,33 +441,7 @@ private lemma barbara_upper_aux {P S u v w : ℝ} (hP : 0 < P) (hS : 0 < S) (hPS
   have hle : u * v + v * w + w * u ≤ 1 / 4 * S ^ 2 * (4 * β - 3 * β ^ 2) := by
     have hmul : 4 * (u * v + v * w + w * u) / S ^ 2 - (4 * β - 3 * β ^ 2) ≤ 0 := hid ▸ hnum_nonpos
     nlinarith [div_mul_cancel₀ (4 * (u * v + v * w + w * u)) hS2.ne']
-  refine ⟨hle, ⟨fun heq ↦ ?_, fun ⟨hu', hv', hw'⟩ ↦ ?_⟩⟩
-  · have hzero : (t - β) * (2 * t + β - 2) ^ 2 / (1 - t) = 0 := by
-      rw [← hid, heq]
-      field_simp [hS2.ne']; ring
-    have htβ : t = β := by
-      have h1 := (div_eq_zero_iff.mp hzero).resolve_right h1mt.ne'
-      exact sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_right hsq_pos.ne')
-    have hu' : u = S * (1 - β) := by
-      have h1mt_β : 1 - t = 1 - β := by rw [htβ]
-      dsimp only [t] at h1mt_β
-      calc u = (u / S) * S := (div_mul_cancel₀ u hS.ne').symm
-        _ = (1 - β) * S := by rw [show u / S = 1 - β by linarith]
-        _ = S * (1 - β) := mul_comm _ _
-    have hvw_sum : v + w = S * β := by linarith
-    have hvw_mul : v * w = (S * β / 2) ^ 2 := by
-      have hP_β : P = S ^ 3 * (β ^ 2 * (1 - β)) / 4 := by
-        have := hβ_eq
-        field_simp [(pow_pos hS 3).ne'] at this ⊢; linarith
-      have hmul_u : u * (v * w) = u * (S * β / 2) ^ 2 := by
-        rw [← mul_assoc, hprod, hP_β, hu']; ring
-      exact mul_left_cancel₀ hu.ne' hmul_u
-    have hvw_eq : (v - w) ^ 2 = 0 := by
-      rw [show (v - w) ^ 2 = (v + w) ^ 2 - 4 * (v * w) by ring, hvw_sum, hvw_mul]
-      ring
-    have hvw : v = w := sub_eq_zero.mp (sq_eq_zero_iff.mp hvw_eq)
-    refine ⟨hu', by linarith, by linarith⟩
-  · rw [hu', hv', hw']; ring
+  exact ⟨hle, barbara_pivot_eq_iff hS hu hsum hprod hβ_eq hfac_pos.ne'⟩
 
 /-- **Barbara's (2005) Theorem** (two-sided bounds): for `P, S > 0` with `P < S ^ 3 / 27` and
 any positive `x, y, z` satisfying `x + y + z = S` and `x * y * z = P`, with
