@@ -249,54 +249,16 @@ theorem apart_iff_mem_strongWinningRegionS {T : A → SetRel X X} {x y : X} :
     Apart T x y ↔ (x, y) ∈ strongWinningRegionS T := by
   rw [strongWinningRegionS_eq_apartRel, mem_apartRel_iff]
 
-private lemma mem_altDuplicatorOp_strongGame_iff {T : A → SetRel X X} {W : SetRel X X}
-    {x y : X} :
-    (x, y) ∈ ReachabilityGame.altDuplicatorOp (strongSpoilerStep T) (strongDuplicatorStep T) W ↔
-      (∀ (a : A) (x' : X), (x, x') ∈ T a → ∃ y' : X, (y, y') ∈ T a ∧ (x', y') ∈ W) ∧
-      (∀ (a : A) (y' : X), (y, y') ∈ T a → ∃ x' : X, (x, x') ∈ T a ∧ (y', x') ∈ W) := by
-  rw [ReachabilityGame.mem_altDuplicatorOp_iff]
-  constructor
-  · intro h
-    refine ⟨fun a x' hx ↦ ?_, fun a y' hy ↦ ?_⟩
-    · obtain ⟨⟨u, v⟩, ⟨rfl, hy'⟩, hmem⟩ := h (x, a, x', y) (mem_strongSpoilerStep_left hx)
-      exact ⟨v, hy', hmem⟩
-    · obtain ⟨⟨u, v⟩, ⟨rfl, hx'⟩, hmem⟩ := h (y, a, y', x) (mem_strongSpoilerStep_right hy)
-      exact ⟨v, hx', hmem⟩
-  · rintro ⟨hL, hR⟩ ⟨u, a, u', v⟩ hS
-    rcases hS with ⟨rfl, rfl, hx⟩ | ⟨rfl, rfl, hy⟩
-    · obtain ⟨y', hy', hmem⟩ := hL a u' hx
-      exact ⟨(u', y'), ⟨rfl, hy'⟩, hmem⟩
-    · obtain ⟨x', hx', hmem⟩ := hR a u' hy
-      exact ⟨(u', x'), ⟨rfl, hx'⟩, hmem⟩
-
-private lemma symm_gfp_altDuplicatorOp_strongGame (T : A → SetRel X X) :
-    SetRel.IsSymm (OrderHom.gfp
-      (ReachabilityGame.altDuplicatorOp (strongSpoilerStep T) (strongDuplicatorStep T))) := by
-  rw [← OrderHom.map_gfp]
-  refine ⟨fun x y h ↦ ?_⟩
-  rw [mem_altDuplicatorOp_strongGame_iff] at h ⊢
-  exact ⟨h.2, h.1⟩
-
 /-- The greatest fixed point of the alternating Duplicator operator for the strong bisimulation
 game equals `SetRel.strongBisimRel T`. -/
 theorem gfp_altDuplicatorOp_strongGame_eq_strongBisimRel (T : A → SetRel X X) :
     OrderHom.gfp (ReachabilityGame.altDuplicatorOp (strongSpoilerStep T) (strongDuplicatorStep T)) =
       strongBisimRel T := by
-  let Ψ := ReachabilityGame.altDuplicatorOp (strongSpoilerStep T) (strongDuplicatorStep T)
-  apply le_antisymm
-  · have hfix : OrderHom.gfp Ψ ⊆ Ψ (OrderHom.gfp Ψ) := (OrderHom.map_gfp Ψ).ge
-    refine IsStrongBisimulation.subset_strongBisimRel
-      ⟨symm_gfp_altDuplicatorOp_strongGame T, fun x y hxy a x' hx ↦ ?_⟩
-    exact (mem_altDuplicatorOp_strongGame_iff.mp (hfix hxy)).1 a x' hx
-  · refine OrderHom.le_gfp Ψ ?_
-    rintro ⟨x, y⟩ hxy
-    rw [mem_strongBisimRel_iff] at hxy
-    rw [mem_altDuplicatorOp_strongGame_iff]
-    refine ⟨fun a x' hx ↦ ?_, fun a y' hy ↦ ?_⟩
-    · obtain ⟨y', hy', hbis⟩ := hxy.step hx
-      exact ⟨y', hy', mem_strongBisimRel_iff.mpr hbis⟩
-    · obtain ⟨x', hx', hbis⟩ := hxy.symm.step hy
-      exact ⟨x', hx', mem_strongBisimRel_iff.mpr hbis⟩
+  apply compl_injective
+  rw [← ReachabilityGame.winningRegionD_altGame_eq_gfp,
+    ← ReachabilityGame.winningRegionS_altGame_eq_compl_winningRegionD,
+    ← apartRel_eq_compl_strongBisimRel]
+  exact strongWinningRegionS_eq_apartRel T
 
 /-- Duplicator's winning region in the strong bisimulation game equals `SetRel.strongBisimRel T`. -/
 theorem strongWinningRegionD_eq_strongBisimRel (T : A → SetRel X X) :
