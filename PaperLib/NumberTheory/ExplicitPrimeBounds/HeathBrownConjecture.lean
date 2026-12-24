@@ -12,24 +12,24 @@ import Mathlib.Data.Nat.Prime.Basic
 
 This module distinguishes two conjectural bounds for the least prime in a reduced residue
 class: the existential-exponent hypothesis used by Wright
-(`Nat.HeathBrownLeastPrimeAPConjecture`) and the uniform logarithmic-square estimate stated
+(`Nat.HeathBrownLeastPrimeAPConjectureWeak`) and the uniform logarithmic-square estimate stated
 as Heath-Brown's conjecture by Elsholtz (2008), p. 44, Conjecture 1
-(`Nat.HeathBrownLeastPrimeAPConjectureStrong`). It proves the implication from the latter
+(`Nat.HeathBrownLeastPrimeAPConjecture`). It proves the implication from the latter
 to the former and gives a modulus-$11$ witness. Neither asymptotic conjecture is proved.
 
 ## Main declarations
 
-- `Nat.HeathBrownLeastPrimeAPConjecture`: existential-exponent Heath-Brown conjecture asserting
+- `Nat.HeathBrownLeastPrimeAPConjectureWeak`: weaker existential-exponent hypothesis asserting
   that there exist $A \ge 2$ and $L_0 \ge 3$ such that for all $l \ge L_0$ and all $b$ coprime
   to $l$, there is a prime $p \equiv b \pmod{l}$ with $p < l (\log l)^A$.
-- `Nat.heathBrownLeastPrimeAPConjecture_def`, `Nat.heathBrownLeastPrimeAPConjecture_iff`:
+- `Nat.heathBrownLeastPrimeAPConjectureWeak_def`, `Nat.heathBrownLeastPrimeAPConjectureWeak_iff`:
   definitional and equivalence characterizations.
-- `Nat.HeathBrownLeastPrimeAPConjectureStrong`: the uniform endpoint estimate
+- `Nat.HeathBrownLeastPrimeAPConjecture`: the uniform endpoint estimate
   $p \ll l (\log l)^2$ for the least prime in a reduced residue class.
-- `Nat.heathBrownLeastPrimeAPConjectureStrong_def`,
-  `Nat.heathBrownLeastPrimeAPConjectureStrong_iff`: definitional and equivalence
+- `Nat.heathBrownLeastPrimeAPConjecture_def`,
+  `Nat.heathBrownLeastPrimeAPConjecture_iff`: definitional and equivalence
   characterizations.
-- `Nat.HeathBrownLeastPrimeAPConjectureStrong.to_weak`: implication from the strong conjecture
+- `Nat.HeathBrownLeastPrimeAPConjecture.to_weak`: implication from the strong conjecture
   to the existential-exponent conjecture.
 - `Nat.exists_prime_modEq_lt_mul_log_sq_eleven`: concrete witness at $l = 11$ verifying that
   every coprime residue class modulo $11$ contains a prime $p \le 43 < 11 (\log 11)^2$.
@@ -49,27 +49,27 @@ public section
 
 namespace Nat
 
-/-- **Existential-exponent form of Heath-Brown's conjecture**, as used by Wright, §1, (1):
+/-- **Weaker existential-exponent hypothesis**, as used by Wright, §1, (1):
 there exist $A \ge 2$ and a threshold $L_0 \ge 3$ such that for every modulus $l \ge L_0$ and
 every residue $b$ coprime to $l$, there exists a prime $p \equiv b \pmod{l}$ satisfying
 $p < l (\log l)^A$. -/
-@[expose] def HeathBrownLeastPrimeAPConjecture : Prop :=
+@[expose] def HeathBrownLeastPrimeAPConjectureWeak : Prop :=
   ∃ A : ℝ, 2 ≤ A ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
     ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
       ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
         (p : ℝ) < (l : ℝ) * (Real.log (l : ℝ)) ^ A
 
-/-- Definitional unfolding of `Nat.HeathBrownLeastPrimeAPConjecture`. -/
-theorem heathBrownLeastPrimeAPConjecture_def :
-    HeathBrownLeastPrimeAPConjecture =
+/-- Definitional unfolding of `Nat.HeathBrownLeastPrimeAPConjectureWeak`. -/
+theorem heathBrownLeastPrimeAPConjectureWeak_def :
+    HeathBrownLeastPrimeAPConjectureWeak =
       ∃ A : ℝ, 2 ≤ A ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
         ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
           ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
             (p : ℝ) < (l : ℝ) * (Real.log (l : ℝ)) ^ A := rfl
 
-/-- Equivalence characterization of `Nat.HeathBrownLeastPrimeAPConjecture`. -/
-theorem heathBrownLeastPrimeAPConjecture_iff :
-    HeathBrownLeastPrimeAPConjecture ↔
+/-- Equivalence characterization of `Nat.HeathBrownLeastPrimeAPConjectureWeak`. -/
+theorem heathBrownLeastPrimeAPConjectureWeak_iff :
+    HeathBrownLeastPrimeAPConjectureWeak ↔
       ∃ A : ℝ, 2 ≤ A ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
         ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
           ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
@@ -78,23 +78,23 @@ theorem heathBrownLeastPrimeAPConjecture_iff :
 /-- **Heath-Brown's conjecture**, in the formulation of Elsholtz (2008), p. 44, Conjecture 1:
 the least prime in each reduced residue class modulo `l` is $\ll l (\log l)^2$, with one
 constant independent of both the modulus and the residue class. -/
-@[expose] def HeathBrownLeastPrimeAPConjectureStrong : Prop :=
+@[expose] def HeathBrownLeastPrimeAPConjecture : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
     ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
       ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
         (p : ℝ) ≤ C * ((l : ℝ) * (Real.log (l : ℝ)) ^ 2)
 
-/-- Definitional unfolding of `Nat.HeathBrownLeastPrimeAPConjectureStrong`. -/
-theorem heathBrownLeastPrimeAPConjectureStrong_def :
-    HeathBrownLeastPrimeAPConjectureStrong =
+/-- Definitional unfolding of `Nat.HeathBrownLeastPrimeAPConjecture`. -/
+theorem heathBrownLeastPrimeAPConjecture_def :
+    HeathBrownLeastPrimeAPConjecture =
       ∃ C : ℝ, 0 < C ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
         ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
           ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
             (p : ℝ) ≤ C * ((l : ℝ) * (Real.log (l : ℝ)) ^ 2) := rfl
 
-/-- Equivalence characterization of `Nat.HeathBrownLeastPrimeAPConjectureStrong`. -/
-theorem heathBrownLeastPrimeAPConjectureStrong_iff :
-    HeathBrownLeastPrimeAPConjectureStrong ↔
+/-- Equivalence characterization of `Nat.HeathBrownLeastPrimeAPConjecture`. -/
+theorem heathBrownLeastPrimeAPConjecture_iff :
+    HeathBrownLeastPrimeAPConjecture ↔
       ∃ C : ℝ, 0 < C ∧ ∃ L₀ : ℕ, 3 ≤ L₀ ∧
         ∀ l : ℕ, L₀ ≤ l → ∀ b : ℕ, Nat.Coprime b l →
           ∃ p : ℕ, p.Prime ∧ p ≡ b [MOD l] ∧
@@ -102,8 +102,8 @@ theorem heathBrownLeastPrimeAPConjectureStrong_iff :
 
 /-- The uniform endpoint bound implies the existential-exponent conjecture: for sufficiently
 large moduli one more factor of the logarithm absorbs the uniform constant. -/
-theorem HeathBrownLeastPrimeAPConjectureStrong.to_weak
-    (h : HeathBrownLeastPrimeAPConjectureStrong) : HeathBrownLeastPrimeAPConjecture := by
+theorem HeathBrownLeastPrimeAPConjecture.to_weak
+    (h : HeathBrownLeastPrimeAPConjecture) : HeathBrownLeastPrimeAPConjectureWeak := by
   obtain ⟨C, _, L, hL, hprime⟩ := h
   obtain ⟨M, hM⟩ := exists_nat_gt (Real.exp C)
   refine ⟨3, by norm_num, max L M, hL.trans (Nat.le_max_left _ _), ?_⟩
