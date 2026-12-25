@@ -7,15 +7,13 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Classical compact-slice identities
 
-Differentiation under the integral, weighted integration by parts and Cauchy–Schwarz on a
-finite interval.
+Weighted integration by parts on a finite interval.
 
 This is a supporting module for L. V. Kovalev, *Sharp distortion growth for bilipschitz
 extension of planar maps*, Conform. Geom. Dyn. **16** (2012), 124–131, Theorem 1.2
@@ -28,78 +26,6 @@ open Set MeasureTheory Filter
 open scoped Interval Topology
 
 namespace PaperLib.EuclideanSpace.KovalevLine
-
-lemma hasDerivAt_compact_intervalIntegral
-    {a b x : ℝ} {u : Set ℝ} {f g : ℝ → ℝ → ℝ}
-    (hab : a ≤ b) (hu : IsOpen u) (hx : x ∈ u)
-    (hf : ContinuousOn (Function.uncurry f) (u ×ˢ uIcc a b))
-    (hg : ContinuousOn (Function.uncurry g) (u ×ˢ uIcc a b))
-    (hd : ∀ s ∈ u, ∀ t ∈ uIcc a b, HasDerivAt (fun q ↦ f q t) (g s t) s) :
-    HasDerivAt (fun q ↦ ∫ t in a..b, f q t) (∫ t in a..b, g x t) x := by
-  let L := ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ
-  have hpoint (p : ℝ × ℝ) (hp : p ∈ u ×ˢ uIcc a b) :
-      fderiv ℝ (fun q ↦ f q p.2) p.1 = L (g p.1 p.2) := by
-    simpa only [L, ContinuousLinearMap.toSpanSingletonLIE_apply] using
-      (hd p.1 hp.1 p.2 hp.2).hasFDerivAt.fderiv
-  have hderivC : ContinuousOn (fun p : ℝ × ℝ ↦
-      fderiv ℝ (fun q ↦ f q p.2) p.1) (u ×ˢ uIcc a b) := by
-    have hh : ContinuousOn (fun p : ℝ × ℝ ↦ L (g p.1 p.2)) (u ×ˢ uIcc a b) :=
-      L.continuous.comp_continuousOn hg
-    exact hh.congr fun p hp ↦ hpoint p hp
-  have hF := intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv
-    (𝕜 := ℝ) (μ := volume) (a := a) (b := b) (hu.mem_nhds hx) hf
-    (fun t ht s hs ↦ (hd s hs t ht).differentiableAt.differentiableWithinAt) hderivC
-  have heq :
-      (∫ t in a..b, fderiv ℝ (fun q ↦ f q t) x) = L (∫ t in a..b, g x t) := by
-    rw [intervalIntegral.integral_congr (show EqOn
-      (fun t ↦ fderiv ℝ (fun q ↦ f q t) x) (fun t ↦ L (g x t)) (uIcc a b) from
-      fun t ht ↦ hpoint (x, t) ⟨hx, ht⟩)]
-    simp only [intervalIntegral.integral_of_le hab]
-    exact L.toContinuousLinearEquiv.integral_comp_comm (fun t ↦ g x t)
-  rw [heq] at hF
-  simpa only [L, ContinuousLinearMap.toSpanSingletonLIE_apply,
-    ContinuousLinearMap.toSpanSingleton_apply_one] using hF.hasDerivAt
-
-lemma integral_sq_le_mul_integral_sq {a b : ℝ} {f g : ℝ → ℝ}
-    (hab : a ≤ b) (hf : Continuous f) (hg : Continuous g) :
-    (∫ t in a..b, f t * g t) ^ 2 ≤
-      (∫ t in a..b, f t ^ 2) * ∫ t in a..b, g t ^ 2 := by
-  let A := ∫ t in a..b, f t ^ 2
-  let B := ∫ t in a..b, g t ^ 2
-  let C := ∫ t in a..b, f t * g t
-  have hB : 0 ≤ B := intervalIntegral.integral_nonneg_of_forall (μ := volume) hab
-    (fun t ↦ sq_nonneg _)
-  have hq (r : ℝ) : 0 ≤ A - 2 * r * C + r ^ 2 * B := by
-    have hn := intervalIntegral.integral_nonneg_of_forall
-      (μ := volume) (f := fun t ↦ (f t - r * g t) ^ 2)
-      hab (fun t ↦ sq_nonneg _)
-    have hp : (fun t ↦ (f t - r * g t) ^ 2) =
-        fun t ↦ (f t ^ 2 - (2 * r) * (f t * g t)) + r ^ 2 * g t ^ 2 := by
-      funext t
-      ring
-    rw [hp, intervalIntegral.integral_add, intervalIntegral.integral_sub,
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at hn
-    · exact hn
-    all_goals
-      apply Continuous.intervalIntegrable
-      fun_prop
-  change C ^ 2 ≤ A * B
-  rcases eq_or_lt_of_le hB with hB0 | hBpos
-  · have hC : C = 0 := by
-      by_contra hn
-      have h := hq ((A + 1) / (2 * C))
-      have heq : 2 * ((A + 1) / (2 * C)) * C = A + 1 := by
-        field_simp [hn]
-      rw [← hB0, mul_zero, add_zero, heq] at h
-      linarith
-    simp [← hB0, hC]
-  · have h := hq (C / B)
-    have heq : B * (A - 2 * (C / B) * C + (C / B) ^ 2 * B) = A * B - C ^ 2 := by
-      field_simp [hBpos.ne']
-      ring
-    have h' := mul_nonneg hBpos.le h
-    rw [heq] at h'
-    exact sub_nonneg.mp h'
 
 /-- The weighted vertical integration-by-parts identity with literal endpoints
 whose cutoff values vanish. It keeps the exact error term ∫χ'²h². -/

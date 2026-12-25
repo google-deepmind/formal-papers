@@ -34,7 +34,7 @@ private lemma scaled_cayley_coordinate_properties {x y : ℝ} (hy : 0 < y) :
     let φ : ℂ → ℂ := fun w ↦ I * (1 + w) / (1 - w)
     let Q : ℂ → ℂ := fun w ↦ (x : ℂ) + (y : ℂ) * φ w
     Q 0 = z ∧ MapsTo Q (ball 0 1) UpperHalfPlane.upperHalfPlaneSet ∧
-      MapsTo Q (closedBall 0 1 \ {1}) closedHalfPlane ∧ InjOn Q (ball 0 1) ∧
+      MapsTo Q (closedBall 0 1 \ {1}) Complex.closedUpperHalfPlane ∧ InjOn Q (ball 0 1) ∧
       (∀ w : ℂ, w ≠ 1 → HasDerivAt Q ((y : ℂ) * (2 * I / (1 - w) ^ 2)) w) ∧
       DifferentiableOn ℂ Q (ball 0 1) ∧ ContinuousOn Q (closedBall 0 1 \ {1}) := by
   let z : ℂ := (x : ℂ) + (y : ℂ) * I
@@ -48,10 +48,10 @@ private lemma scaled_cayley_coordinate_properties {x y : ℝ} (hy : 0 < y) :
     change 0 < (Q w).im
     have hφ' : 0 < (φ w).im := hφ
     simpa [Q] using mul_pos hy hφ'
-  have hQmapsCl : MapsTo Q (closedBall 0 1 \ {1}) closedHalfPlane := by
+  have hQmapsCl : MapsTo Q (closedBall 0 1 \ {1}) Complex.closedUpperHalfPlane := by
     intro w hw
     have hφ := bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff.mapsTo hw
-    change 0 ≤ (Q w).im
+    rw [Complex.mem_closedUpperHalfPlane_iff]
     have hφ' : 0 ≤ (φ w).im := hφ
     simpa [Q] using mul_nonneg hy.le hφ'
   have hQinj : InjOn Q (ball 0 1) := by
@@ -74,7 +74,7 @@ private lemma scaled_cayley_coordinate_properties {x y : ℝ} (hy : 0 < y) :
 private lemma normalized_cayley_schlicht_properties
     {Ω : Set ℂ} {f : ℂ → ℂ} {x y : ℝ} (hy : 0 < y)
     (hfD : DifferentiableOn ℂ f UpperHalfPlane.upperHalfPlaneSet)
-    (hfC : ContinuousOn f closedHalfPlane)
+    (hfC : ContinuousOn f Complex.closedUpperHalfPlane)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω) :
     let z : ℂ := (x : ℂ) + (y : ℂ) * I
     let D := ‖deriv f z‖
@@ -207,7 +207,7 @@ theorem conformal_ray_quarter_bounds
     {Ω : Set ℂ} {f : ℂ → ℂ} {x y : ℝ} (hy : 0 < y)
     (hΩ : IsOpen Ω)
     (hfD : DifferentiableOn ℂ f UpperHalfPlane.upperHalfPlaneSet)
-    (hfC : ContinuousOn f closedHalfPlane)
+    (hfC : ContinuousOn f Complex.closedUpperHalfPlane)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω) :
     let z : ℂ := (x : ℂ) + (y : ℂ) * I
     let D := ‖deriv f z‖

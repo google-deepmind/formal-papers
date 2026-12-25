@@ -63,7 +63,7 @@ theorem truncatedField_contDiff_laplacian
     (hF : ∀ z ∈ G, ContDiffAt ℂ 2 F z)
     (hθ : ContDiff ℝ 2 θ) (hθ'' : ∀ t, 0 ≤ deriv (deriv θ) t)
     (hθzero : ∀ t ≤ ε, θ t = 0)
-    (hθB : ∀ t ≥ 0, 0 ≤ θ t ∧ θ t ≤ t ∧ t - 2 * ε ≤ θ t)
+    (hθB : ∀ t ≥ 0, 0 ≤ θ t ∧ θ t ≤ t)
     (hFB : ∀ z ∈ G, 0 ≤ (F z).re ∧ (F z).re ≤ 1)
     (hfront : ∀ z ∈ W ∩ frontier G,
       Tendsto (fun w ↦ (F w).re) (𝓝[G] z) (𝓝 0)) :
@@ -91,7 +91,7 @@ theorem truncatedField_contDiff_laplacian
   · intro z hz
     by_cases hzG : z ∈ G
     · have h := hθB (F z).re (hFB z hzG).1
-      simpa [u, truncatedField, hzG] using And.intro h.1 (h.2.1.trans (hFB z hzG).2)
+      simpa [u, truncatedField, hzG] using And.intro h.1 (h.2.trans (hFB z hzG).2)
     · simp [u, truncatedField, hzG]
   · intro z hz
     by_cases hzG : z ∈ G
