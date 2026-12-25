@@ -52,9 +52,9 @@ private lemma verticalReflect_opNorm : ‖verticalReflect‖ ≤ 1 := by
   simp [verticalReflect]
 
 private lemma verticalReflect_closed :
-    MapsTo verticalReflect lowerHalfPlaneClosed closedHalfPlane := by
+    MapsTo verticalReflect lowerHalfPlaneClosed Complex.closedUpperHalfPlane := by
   intro w hw
-  change 0 ≤ (verticalReflect w).im
+  rw [Complex.mem_closedUpperHalfPlane_iff]
   simpa [verticalReflect] using hw
 
 private lemma verticalReflect_open :
@@ -63,18 +63,16 @@ private lemma verticalReflect_open :
   change 0 < (verticalReflect w).im
   simpa [verticalReflect] using hw
 
-private lemma upperClosed_isClosed : IsClosed closedHalfPlane :=
-  isClosed_le continuous_const Complex.continuous_im
-
 private lemma lowerClosed_isClosed : IsClosed lowerHalfPlaneClosed :=
   isClosed_le Complex.continuous_im continuous_const
 
 private lemma lowerOpen_isOpen : IsOpen lowerHalfPlaneOpen :=
   isOpen_lt Complex.continuous_im continuous_const
 
-private lemma halfPlaneClosed_union : closedHalfPlane ∪ lowerHalfPlaneClosed = univ := by
+private lemma halfPlaneClosed_union :
+    Complex.closedUpperHalfPlane ∪ lowerHalfPlaneClosed = univ := by
   ext w
-  simp only [mem_union, mem_univ, iff_true]
+  simp only [mem_union, Complex.mem_closedUpperHalfPlane_iff, mem_univ, iff_true]
   exact le_total 0 w.im
 
 private lemma frontier_of_side_closed {U V : Set ℂ} {ξ : ℝ → ℂ}
@@ -105,14 +103,16 @@ private lemma continuous_on_two_closed {F : ℂ → ℂ} {A B : Set ℂ}
 
 /-- Pasting the two side extensions gives mutually inverse continuous maps. -/
 private lemma glued_maps_properties {L : ℝ} {ξ : ℝ → ℂ} {U V : Set ℂ}
-    (S : KovalevSide L ξ U) (T : KovalevSide L ξ V) {F G : ℂ → ℂ}
+    {fS gS fT gT : ℂ → ℂ}
+    (S : IsKovalevSide L ξ U fS gS) (T : IsKovalevSide L ξ V fT gT) {F G : ℂ → ℂ}
     (hclcover : closure U ∪ closure V = univ)
-    (hFup : EqOn F S.F closedHalfPlane)
-    (hFdown : EqOn F (T.F ∘ verticalReflect) lowerHalfPlaneClosed)
-    (hGup : EqOn G S.G (closure U))
-    (hGdown : EqOn G (verticalReflect ∘ T.G) (closure V)) :
+    (hFup : EqOn F fS Complex.closedUpperHalfPlane)
+    (hFdown : EqOn F (fT ∘ verticalReflect) lowerHalfPlaneClosed)
+    (hGup : EqOn G gS (closure U))
+    (hGdown : EqOn G (verticalReflect ∘ gT) (closure V)) :
     Continuous F ∧ Continuous G ∧ Function.LeftInverse G F ∧ Function.RightInverse G F := by
-  have hFC : Continuous F := continuous_on_two_closed upperClosed_isClosed lowerClosed_isClosed
+  have hFC : Continuous F := continuous_on_two_closed
+    Complex.isClosed_closedUpperHalfPlane lowerClosed_isClosed
     halfPlaneClosed_union (S.continuousF.congr hFup) ((T.continuousF.comp
       verticalReflect.continuous.continuousOn verticalReflect_closed).congr hFdown)
   have hGC : Continuous G := continuous_on_two_closed isClosed_closure isClosed_closure
@@ -121,11 +121,12 @@ private lemma glued_maps_properties {L : ℝ} {ξ : ℝ → ℂ} {U V : Set ℂ}
   have hGF : Function.LeftInverse G F := by
     intro w
     rcases le_total 0 w.im with hw|hw
-    · rw [hFup hw, hGup (S.mapsFClosed hw), S.leftInverse hw]
+    · have hw' := Complex.mem_closedUpperHalfPlane_iff.mpr hw
+      rw [hFup hw', hGup (S.mapsFClosed hw'), S.leftInverse hw']
     · rw [hFdown hw]
-      change G (T.F (verticalReflect w)) = w
+      change G (fT (verticalReflect w)) = w
       rw [hGdown (T.mapsFClosed (verticalReflect_closed hw))]
-      change verticalReflect (T.G (T.F (verticalReflect w))) = w
+      change verticalReflect (gT (fT (verticalReflect w))) = w
       rw [T.leftInverse (verticalReflect_closed hw), verticalReflect_involutive]
   have hFG : Function.RightInverse G F := by
     intro w
@@ -133,13 +134,13 @@ private lemma glued_maps_properties {L : ℝ} {ξ : ℝ → ℂ} {U V : Set ℂ}
     rcases hmem with hw|hw
     · rw [hGup hw, hFup (S.mapsGClosed hw), S.rightInverse hw]
     · rw [hGdown hw]
-      change F (verticalReflect (T.G w)) = w
-      have hlow : verticalReflect (T.G w) ∈ lowerHalfPlaneClosed := by
-        change (verticalReflect (T.G w)).im ≤ 0
-        have h := T.mapsGClosed hw
+      change F (verticalReflect (gT w)) = w
+      have hlow : verticalReflect (gT w) ∈ lowerHalfPlaneClosed := by
+        change (verticalReflect (gT w)).im ≤ 0
+        have h := Complex.mem_closedUpperHalfPlane_iff.mp (T.mapsGClosed hw)
         simpa [verticalReflect] using h
       rw [hFdown hlow]
-      change T.F (verticalReflect (verticalReflect (T.G w))) = w
+      change fT (verticalReflect (verticalReflect (gT w))) = w
       rw [verticalReflect_involutive, T.rightInverse hw]
   exact ⟨hFC, hGC, hGF, hFG⟩
 
@@ -171,16 +172,17 @@ private lemma glued_seam_bounds {L : ℝ} {ξ : ℝ → ℂ} {F G : ℂ → ℂ}
 
 /-- Differentiability and the quantitative derivative estimate away from the real axis. -/
 private lemma glued_forward_deriv_bound {L : ℝ} {ξ : ℝ → ℂ} {U V : Set ℂ}
-    (S : KovalevSide L ξ U) (T : KovalevSide L ξ V) {F : ℂ → ℂ} {K : ℝ≥0}
+    {fS gS fT gT : ℂ → ℂ}
+    (S : IsKovalevSide L ξ U fS gS) (T : IsKovalevSide L ξ V fT gT) {F : ℂ → ℂ} {K : ℝ≥0}
     (hK : (K : ℝ) = 2000 * L)
-    (hFup : EqOn F S.F closedHalfPlane)
-    (hFdown : EqOn F (T.F ∘ verticalReflect) lowerHalfPlaneClosed)
+    (hFup : EqOn F fS Complex.closedUpperHalfPlane)
+    (hFdown : EqOn F (fT ∘ verticalReflect) lowerHalfPlaneClosed)
     (w : ℂ) (hw : w ∉ realAxis) :
     DifferentiableAt ℝ F w ∧ ‖fderiv ℝ F w‖₊ ≤ K := by
   rcases lt_or_gt_of_ne (show w.im ≠ 0 from hw) with hw|hw
   · obtain ⟨A, hA, hAn⟩ := T.derivativeF (verticalReflect w) (verticalReflect_open hw)
     have h := hA.comp w verticalReflect.hasFDerivAt
-    have he : (T.F ∘ verticalReflect) =ᶠ[𝓝 w] F := by
+    have he : (fT ∘ verticalReflect) =ᶠ[𝓝 w] F := by
       filter_upwards [lowerOpen_isOpen.mem_nhds hw] with v hv
       exact (hFdown hv.le).symm
     have hd := h.congr_of_eventuallyEq he.symm
@@ -192,9 +194,9 @@ private lemma glued_forward_deriv_bound {L : ℝ} {ξ : ℝ → ℂ} {U V : Set 
       ((mul_le_mul_of_nonneg_left verticalReflect_opNorm (norm_nonneg _)).trans
         (by simpa using hAn))
   · obtain ⟨A, hA, hAn⟩ := S.derivativeF w hw
-    have he : S.F =ᶠ[𝓝 w] F := by
+    have he : fS =ᶠ[𝓝 w] F := by
       filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hw] with v hv
-      exact (hFup hv.le).symm
+      exact (hFup (Complex.upperHalfPlaneSet_subset_closedUpperHalfPlane hv)).symm
     have hd := hA.congr_of_eventuallyEq he.symm
     refine ⟨hd.differentiableAt, ?_⟩
     rw [hd.fderiv]
@@ -202,17 +204,18 @@ private lemma glued_forward_deriv_bound {L : ℝ} {ξ : ℝ → ℂ} {U V : Set 
 
 /-- The corresponding bound for the inverse on the complement of the boundary curve. -/
 private lemma glued_inverse_deriv_bound {L : ℝ} {ξ : ℝ → ℂ} {U V : Set ℂ}
-    (S : KovalevSide L ξ U) (T : KovalevSide L ξ V) {G : ℂ → ℂ} {K : ℝ≥0}
+    {fS gS fT gT : ℂ → ℂ}
+    (S : IsKovalevSide L ξ U fS gS) (T : IsKovalevSide L ξ V fT gT) {G : ℂ → ℂ} {K : ℝ≥0}
     (hK : (K : ℝ) = 2000 * L) (hUo : IsOpen U) (hVo : IsOpen V)
     (hcover : U ∪ V = (range ξ)ᶜ)
-    (hGup : EqOn G S.G (closure U))
-    (hGdown : EqOn G (verticalReflect ∘ T.G) (closure V))
+    (hGup : EqOn G gS (closure U))
+    (hGdown : EqOn G (verticalReflect ∘ gT) (closure V))
     (w : ℂ) (hw : w ∉ range ξ) :
     DifferentiableAt ℝ G w ∧ ‖fderiv ℝ G w‖₊ ≤ K := by
   have hmem : w ∈ U ∪ V := by rw [hcover]; exact hw
   rcases hmem with hw|hw
   · obtain ⟨A, hA, hAn⟩ := S.derivativeG w hw
-    have he : S.G =ᶠ[𝓝 w] G := by
+    have he : gS =ᶠ[𝓝 w] G := by
       filter_upwards [hUo.mem_nhds hw] with v hv
       exact (hGup (subset_closure hv)).symm
     have hd := hA.congr_of_eventuallyEq he.symm
@@ -221,7 +224,7 @@ private lemma glued_inverse_deriv_bound {L : ℝ} {ξ : ℝ → ℂ} {U V : Set 
     exact_mod_cast hAn.trans_eq hK.symm
   · obtain ⟨A, hA, hAn⟩ := T.derivativeG w hw
     have h := verticalReflect.hasFDerivAt.comp w hA
-    have he : (verticalReflect ∘ T.G) =ᶠ[𝓝 w] G := by
+    have he : (verticalReflect ∘ gT) =ᶠ[𝓝 w] G := by
       filter_upwards [hVo.mem_nhds hw] with v hv
       exact (hGdown (subset_closure hv)).symm
     have hd := h.congr_of_eventuallyEq he.symm
@@ -260,40 +263,44 @@ theorem glue_kovalev_sides {L : ℝ} {ξ : ℝ → ℂ} {U V : Set ℂ}
     (hUo : IsOpen U) (hVo : IsOpen V) (hUV : Disjoint U V)
     (hcover : U ∪ V = (range ξ)ᶜ)
     (hUfr : frontier U = range ξ) (hVfr : frontier V = range ξ)
-    (S : KovalevSide L ξ U) (T : KovalevSide L ξ V) :
+    (S : HasKovalevSide L ξ U) (T : HasKovalevSide L ξ V) :
     ∃ F : ℂ → ℂ, Function.Bijective F ∧ Metric.SymmBiLipschitzWith (2000 * L) F ∧
       ∀ t : ℝ, F (t : ℂ) = ξ t := by
   classical
+  obtain ⟨fS, gS, S⟩ := S
+  obtain ⟨fT, gT, T⟩ := T
   obtain ⟨hclcover, hclinter⟩ :=
     frontier_of_side_closed hUV hcover hUfr hVfr
-  let F : ℂ → ℂ := fun w ↦ if w ∈ closedHalfPlane then S.F w else T.F (verticalReflect w)
-  let G : ℂ → ℂ := fun w ↦ if w ∈ closure U then S.G w else verticalReflect (T.G w)
-  have hFup : EqOn F S.F closedHalfPlane := fun w hw ↦ ite_eq_left hw
-  have hFdown : EqOn F (T.F ∘ verticalReflect) lowerHalfPlaneClosed := by
+  let F : ℂ → ℂ := fun w ↦ if w ∈ Complex.closedUpperHalfPlane then fS w else fT (verticalReflect w)
+  let G : ℂ → ℂ := fun w ↦ if w ∈ closure U then gS w else verticalReflect (gT w)
+  have hFup : EqOn F fS Complex.closedUpperHalfPlane := fun w hw ↦ ite_eq_left hw
+  have hFdown : EqOn F (fT ∘ verticalReflect) lowerHalfPlaneClosed := by
     intro w hw
-    by_cases h : w ∈ closedHalfPlane
-    · have h0 : w.im = 0 := le_antisymm hw h
+    by_cases h : w ∈ Complex.closedUpperHalfPlane
+    · have h0 : w.im = 0 := le_antisymm hw (Complex.mem_closedUpperHalfPlane_iff.mp h)
       have hw' : (w.re : ℂ) = w := realCast_re_eq h0
       rw [← hw']
       simp only [F, Function.comp_apply,
-        ite_eq_left (by simp [closedHalfPlane] : (w.re : ℂ) ∈ closedHalfPlane),
+        ite_eq_left (by simp :
+          (w.re : ℂ) ∈ Complex.closedUpperHalfPlane),
         verticalReflect_real, S.boundary, T.boundary]
     · exact ite_eq_right h
-  have hGup : EqOn G S.G (closure U) := fun w hw ↦ ite_eq_left hw
-  have hGdown : EqOn G (verticalReflect ∘ T.G) (closure V) := by
+  have hGup : EqOn G gS (closure U) := fun w hw ↦ ite_eq_left hw
+  have hGdown : EqOn G (verticalReflect ∘ gT) (closure V) := by
     intro w hw
     by_cases h : w ∈ closure U
     · have hr : w ∈ range ξ := by rw [← hclinter]; exact ⟨h, hw⟩
       obtain ⟨t, rfl⟩ := hr
-      have hs : S.G (ξ t) = (t : ℂ) := by
-        rw [← S.boundary t, S.leftInverse (by simp [closedHalfPlane])]
-      have ht : T.G (ξ t) = (t : ℂ) := by
-        rw [← T.boundary t, T.leftInverse (by simp [closedHalfPlane])]
+      have hs : gS (ξ t) = (t : ℂ) := by
+        rw [← S.boundary t, S.leftInverse (by simp)]
+      have ht : gT (ξ t) = (t : ℂ) := by
+        rw [← T.boundary t, T.leftInverse (by simp)]
       simp only [G, ite_eq_left h, Function.comp_apply, hs, ht, verticalReflect_real]
     · exact ite_eq_right h
   obtain ⟨hFC, hGC, hGF, hFG⟩ :=
     glued_maps_properties S T hclcover hFup hFdown hGup hGdown
-  have hFreal (t : ℝ) : F (t : ℂ) = ξ t := by rw [hFup (by simp [closedHalfPlane]), S.boundary]
+  have hFreal (t : ℝ) : F (t : ℂ) = ξ t := by
+    rw [hFup (by simp), S.boundary]
   have hGreal (t : ℝ) : G (ξ t) = (t : ℂ) := by rw [← hFreal, hGF]
   let K : ℝ≥0 := (2000 * L).toNNReal
   have hKpos : 0 < 2000 * L := by positivity

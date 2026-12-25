@@ -28,8 +28,12 @@ open scoped Interval
 namespace PaperLib.EuclideanSpace.KovalevLine
 
 /-- The average of the parameter function on the oriented segment from x to x + y. -/
-@[expose] noncomputable def baAverage (ψ : ℝ → ℝ) (x y : ℝ) : ℝ :=
+noncomputable def baAverage (ψ : ℝ → ℝ) (x y : ℝ) : ℝ :=
   ∫ t in 0..1, ψ (x + t * y)
+
+/-- Integral formula for the average on an oriented segment. -/
+lemma baAverage_def (ψ : ℝ → ℝ) (x y : ℝ) :
+    baAverage ψ x y = ∫ t in 0..1, ψ (x + t * y) := (rfl)
 
 private lemma continuous_baAverage {ψ : ℝ → ℝ} (hψ : Continuous ψ) :
     Continuous (fun p : ℝ × ℝ ↦ baAverage ψ p.1 p.2) := by
@@ -97,7 +101,7 @@ private lemma baAverage_lower_half {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hm 
   linarith
 
 /-- The two oriented averages, encoded as the real and imaginary parts of a complex number. -/
-@[expose] noncomputable def baPair (ψ : ℝ → ℝ) (z : ℂ) : ℂ :=
+noncomputable def baPair (ψ : ℝ → ℝ) (z : ℂ) : ℂ :=
   (baAverage ψ z.re z.im : ℂ) + (baAverage ψ z.re (-z.im) : ℂ) * I
 
 lemma baPair_re (ψ : ℝ → ℝ) (z : ℂ) :

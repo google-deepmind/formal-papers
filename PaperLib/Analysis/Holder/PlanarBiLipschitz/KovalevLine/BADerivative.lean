@@ -39,7 +39,7 @@ private noncomputable def baCoordinateHomeomorph : ℂ ≃ₜ ℂ where
   continuous_invFun := by fun_prop
 
 /-- The Beurling–Ahlfors map with imaginary coordinate rescaled by four. -/
-@[expose] noncomputable def scaledBA (ψ : ℝ → ℝ) (w : ℂ) : ℂ :=
+noncomputable def scaledBA (ψ : ℝ → ℝ) (w : ℂ) : ℂ :=
   (((baAverage ψ w.re w.im + baAverage ψ w.re (-w.im)) / 2 : ℝ) : ℂ)+
     ((2 * (baAverage ψ w.re w.im - baAverage ψ w.re (-w.im)) : ℝ) : ℂ) * I
 
@@ -85,7 +85,7 @@ private lemma primitive_hasDerivAt {ψ : ℝ → ℝ} (hψ : Continuous ψ) (x :
 
 private lemma baAverage_primitive {ψ : ℝ → ℝ} (hψ : Continuous ψ)
     {x y : ℝ} (hy : y ≠ 0) : baAverage ψ x y = (primitive ψ (x + y) - primitive ψ x) / y := by
-  unfold baAverage
+  rw [baAverage_def]
   have he := intervalIntegral.integral_comp_add_mul (a := 0) (b := 1) ψ hy x
   simp only [mul_zero, add_zero, mul_one, smul_eq_mul] at he
   have hf : (∫ t in 0..1, ψ (x + t * y)) = ∫ t in 0..1, ψ (x + y * t) := by
@@ -226,7 +226,8 @@ private lemma ba_gaps {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hm : StrictMono 
   obtain ⟨hp0, hpa, hp4⟩ := baAverage_gap hp hpm
   obtain ⟨hq0, hqa, hq4⟩ := baAverage_gap hq hqm
   have hqInt : (∫ t in 0..1, q t) = -baAverage ψ x (-y) := by
-    unfold q baAverage
+    unfold q
+    rw [baAverage_def]
     rw [← intervalIntegral.integral_neg]
     congr 1
     funext t
@@ -234,7 +235,7 @@ private lemma ba_gaps {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hm : StrictMono 
     ring
   rw [hqInt] at hq0 hqa hq4
   simp only [p, q, one_mul, zero_mul, add_zero, sub_zero] at hp0 hpa hp4 hq0 hqa hq4
-  have hpa' : (∫ t in 0..1, ψ (x + t * y)) = baAverage ψ x y := rfl
+  have hpa' : (∫ t in 0..1, ψ (x + t * y)) = baAverage ψ x y := (baAverage_def ψ x y).symm
   rw [hpa'] at hp0 hpa hp4
   refine ⟨sub_pos.mpr (hm (by linarith)), sub_pos.mpr (hm (by linarith)),
     hp0, by linarith, hpa, by linarith, ?_, ?_⟩
@@ -281,7 +282,7 @@ private lemma baForward_opNorm {a b g d y : ℝ} (ha : 0 < a) (hb : 0 < b)
 private lemma baBackward_opNorm {a b g d y : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hg : 0 < g) (hd : 0 < d) (hga : g ≤ a) (hdb : d ≤ b) (hy : 0 < y) :
     ‖baBackward a b g d y‖ ≤ 3 * y / (2 * min g d) := by
-  have hD : 0 < a * d + b * g := ba_det_positive ha hb hg hd
+  have hD : 0 < a * d + b * g := add_pos (mul_pos ha hd) (mul_pos hb hg)
   have hm : 0 < min g d := lt_min hg hd
   apply ContinuousLinearMap.opNorm_le_bound (baBackward a b g d y) (by positivity)
   intro w
@@ -316,7 +317,7 @@ theorem scaledBA_derivative_pair {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hm : 
     (scaledBA_hasFDerivAt hψ hy).congr_of_eventuallyEq (Eventually.of_forall fun w ↦ he w)
   have hA' : HasFDerivAt e A (e.symm (e z)) := by simpa using hA
   have hLeft : Function.LeftInverse B A :=
-    baBackward_leftInverse (ba_det_positive ha hb hg hd).ne' hy.ne'
+    baBackward_leftInverse (add_pos (mul_pos ha hd) (mul_pos hb hg)).ne' hy.ne'
   have hB := HasFDerivAt.of_comp_of_leftInverse (e.symm.continuous.continuousAt)
     hA' (hasFDerivAt_id (e z)) (Eventually.of_forall fun w ↦ e.apply_symm_apply w) hLeft
   have hB' : HasFDerivAt e.symm B (e z) := by simpa using hB

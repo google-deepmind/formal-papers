@@ -34,10 +34,6 @@ private lemma ba_det_lower {a b g d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
       add_le_add (mul_le_mul_of_nonneg_left (min_le_right g d) ha)
         (mul_le_mul_of_nonneg_left (min_le_left g d) hb)
 
-lemma ba_det_positive {a b g d : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hg : 0 < g) (hd : 0 < d) : 0 < a * d + b * g :=
-  add_pos (mul_pos ha hd) (mul_pos hb hg)
-
 private lemma sq_dot_le (a b x y : ℝ) :
     (a * x + b * y) ^ 2 ≤ (a ^ 2 + b ^ 2) * (x ^ 2 + y ^ 2) := by
   nlinarith only [sq_nonneg (a * y - b * x)]
@@ -128,7 +124,7 @@ lemma ba_inverse_scaled_sq_bound {a b g d y p q : ℝ}
         (3 * y / (2 * min g d)) ^ 2 * (p ^ 2 + q ^ 2) := by
   let D := a * d + b * g
   let m := min g d
-  have hD : 0 < D := ba_det_positive ha hb hg hd
+  have hD : 0 < D := add_pos (mul_pos ha hd) (mul_pos hb hg)
   have hm : 0 < m := lt_min hg hd
   have hden : (a + b) * m ≤ D := ba_det_lower ha.le hb.le
   have hv : 0 ≤ p ^ 2 + q ^ 2 := by positivity

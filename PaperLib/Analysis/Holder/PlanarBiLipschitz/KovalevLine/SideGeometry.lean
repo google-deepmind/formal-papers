@@ -25,15 +25,10 @@ open Set Filter Topology Metric Complex MeasureTheory
 
 namespace PaperLib.EuclideanSpace.KovalevLine
 
-/-- A half-plane extension and its inverse, with actual derivatives on the
-two open domains and the appropriate finite boundary values. -/
-structure KovalevSide (L : ℝ) (ξ : ℝ → ℂ) (Ω : Set ℂ) where
-  /-- Forward extension on the closed half-plane. -/
-  F : ℂ → ℂ
-  /-- Inverse extension on the closure of the side domain. -/
-  G : ℂ → ℂ
+/-- The laws of a half-plane extension and its inverse on the specified domains. -/
+structure IsKovalevSide (L : ℝ) (ξ : ℝ → ℂ) (Ω : Set ℂ) (F G : ℂ → ℂ) : Prop where
   /-- Continuity of the forward map up to the real boundary. -/
-  continuousF : ContinuousOn F closedHalfPlane
+  continuousF : ContinuousOn F Complex.closedUpperHalfPlane
   /-- Continuity of the inverse map up to the side boundary. -/
   continuousG : ContinuousOn G (closure Ω)
   /-- The forward map sends the open upper half-plane into the side. -/
@@ -41,15 +36,15 @@ structure KovalevSide (L : ℝ) (ξ : ℝ → ℂ) (Ω : Set ℂ) where
   /-- The inverse map sends the side into the open upper half-plane. -/
   mapsG : MapsTo G Ω UpperHalfPlane.upperHalfPlaneSet
   /-- The forward map sends the closed half-plane into the closed side. -/
-  mapsFClosed : MapsTo F closedHalfPlane (closure Ω)
+  mapsFClosed : MapsTo F Complex.closedUpperHalfPlane (closure Ω)
   /-- The inverse map sends the closed side into the closed half-plane. -/
-  mapsGClosed : MapsTo G (closure Ω) closedHalfPlane
+  mapsGClosed : MapsTo G (closure Ω) Complex.closedUpperHalfPlane
   /-- The forward map sends real boundary points to the frontier of the side. -/
   mapsFBoundary : MapsTo F realAxis (frontier Ω)
   /-- The inverse map sends frontier points to the real axis. -/
   mapsGBoundary : MapsTo G (frontier Ω) realAxis
   /-- The inverse is a left inverse on the closed half-plane. -/
-  leftInverse : LeftInvOn G F closedHalfPlane
+  leftInverse : LeftInvOn G F Complex.closedUpperHalfPlane
   /-- The forward map is a right inverse on the closed side. -/
   rightInverse : RightInvOn G F (closure Ω)
   /-- The real boundary is parametrized by the original curve. -/
@@ -59,6 +54,10 @@ structure KovalevSide (L : ℝ) (ξ : ℝ → ℂ) (Ω : Set ℂ) where
     ∃ A : ℂ →L[ℝ] ℂ, HasFDerivAt F A z ∧ ‖A‖ ≤ 2000 * L
   /-- The inverse derivative on the open side has the desired metric bound. -/
   derivativeG : ∀ w ∈ Ω, ∃ B : ℂ →L[ℝ] ℂ, HasFDerivAt G B w ∧ ‖B‖ ≤ 2000 * L
+
+/-- Existence of a quantitative half-plane extension with an inverse on the side. -/
+abbrev HasKovalevSide (L : ℝ) (ξ : ℝ → ℂ) (Ω : Set ℂ) : Prop :=
+  ∃ F G : ℂ → ℂ, IsKovalevSide L ξ Ω F G
 
 private lemma complex_real_derivative {f : ℂ → ℂ} {z d : ℂ} (h : HasDerivAt f d z) :
     ∃ A : ℂ →L[ℝ] ℂ, HasFDerivAt f A z ∧ ‖A‖ ≤ ‖d‖ := by
@@ -75,7 +74,7 @@ lemma pair_conformal_derivatives
     (hfD : DifferentiableOn ℂ f UpperHalfPlane.upperHalfPlaneSet)
     (hgD : DifferentiableOn ℂ g Ω)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     {z : ℂ} (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
     let D := ‖deriv f z‖
     0 < D ∧
@@ -87,7 +86,7 @@ lemma pair_conformal_derivatives
   have hgf := hg.comp z hf
   have he : (g ∘ f) =ᶠ[𝓝 z] id := by
     filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
-    exact hgl (upperHalfPlane_subset_closed hw)
+    exact hgl (Complex.upperHalfPlaneSet_subset_closedUpperHalfPlane hw)
   have hder : deriv g (f z) * deriv f z = 1 := by
     have hh := (hgf.congr_of_eventuallyEq he.symm).deriv
     simpa using hh.symm
@@ -107,7 +106,8 @@ lemma pair_conformal_derivatives
 lemma ba_homeomorph_transport {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hm : StrictMono ψ)
     (e : ℂ ≃ₜ ℂ) (he : ∀ w, e w = scaledBA ψ w) :
     BijOn e UpperHalfPlane.upperHalfPlaneSet UpperHalfPlane.upperHalfPlaneSet ∧
-    BijOn e closedHalfPlane closedHalfPlane ∧ BijOn e realAxis realAxis := by
+    BijOn e Complex.closedUpperHalfPlane Complex.closedUpperHalfPlane ∧
+      BijOn e realAxis realAxis := by
   have hp (w : ℂ) :
       e w ∈ UpperHalfPlane.upperHalfPlaneSet ↔ w ∈ UpperHalfPlane.upperHalfPlaneSet := by
     change 0 < (e w).im ↔ 0 < w.im
@@ -115,8 +115,8 @@ lemma ba_homeomorph_transport {ψ : ℝ → ℝ} (hψ : Continuous ψ) (hm : Str
   have h0 (w : ℂ) : e w ∈ realAxis ↔ w ∈ realAxis := by
     change (e w).im = 0 ↔ w.im = 0
     rw [he, scaledBA_im_zero_iff hψ hm]
-  have hc (w : ℂ) : e w ∈ closedHalfPlane ↔ w ∈ closedHalfPlane := by
-    change 0 ≤ (e w).im ↔ 0 ≤ w.im
+  have hc (w : ℂ) : e w ∈ Complex.closedUpperHalfPlane ↔ w ∈ Complex.closedUpperHalfPlane := by
+    rw [Complex.mem_closedUpperHalfPlane_iff, Complex.mem_closedUpperHalfPlane_iff]
     have hp' : 0 < (e w).im ↔ 0 < w.im := hp w
     have h0' : (e w).im = 0 ↔ w.im = 0 := h0 w
     have h0'' : 0 = (e w).im ↔ 0 = w.im :=
@@ -147,10 +147,10 @@ private lemma horizontalReflect_upper : MapsTo horizontalReflect
   rwa [horizontalReflect_im]
 
 private lemma horizontalReflect_closed :
-    MapsTo horizontalReflect closedHalfPlane closedHalfPlane := by
+    MapsTo horizontalReflect Complex.closedUpperHalfPlane Complex.closedUpperHalfPlane := by
   intro w hw
-  change 0 ≤ (horizontalReflect w).im
-  rwa [horizontalReflect_im]
+  rw [Complex.mem_closedUpperHalfPlane_iff, horizontalReflect_im]
+  exact Complex.mem_closedUpperHalfPlane_iff.mp hw
 
 private lemma horizontalReflect_axis : MapsTo horizontalReflect realAxis realAxis := by
   intro w hw
@@ -166,60 +166,49 @@ private lemma horizontalReflect_opNorm : ‖horizontalReflect‖ ≤ 1 := by
   rw [horizontalReflect_norm, one_mul]
 
 /-- Reverse the boundary parametrization by horizontal reflection of the upper half-plane. -/
-noncomputable def KovalevSide.reverse {L : ℝ} {ξ : ℝ → ℂ} {Ω : Set ℂ}
-    (S : KovalevSide L (fun t ↦ ξ (-t)) Ω) :
-    KovalevSide L ξ Ω where
-  F := S.F ∘ horizontalReflect
-  G := horizontalReflect ∘ S.G
-  continuousF := S.continuousF.comp horizontalReflect.continuous.continuousOn
-    horizontalReflect_closed
-  continuousG := horizontalReflect.continuous.comp_continuousOn S.continuousG
-  mapsF := S.mapsF.comp horizontalReflect_upper
-  mapsG := horizontalReflect_upper.comp S.mapsG
-  mapsFClosed := S.mapsFClosed.comp horizontalReflect_closed
-  mapsGClosed := horizontalReflect_closed.comp S.mapsGClosed
-  mapsFBoundary := S.mapsFBoundary.comp horizontalReflect_axis
-  mapsGBoundary := horizontalReflect_axis.comp S.mapsGBoundary
-  leftInverse := by
-    intro w hw
-    change horizontalReflect (S.G (S.F (horizontalReflect w))) = w
-    rw [S.leftInverse (by simpa [closedHalfPlane, horizontalReflect_im] using hw),
+theorem HasKovalevSide.reverse {L : ℝ} {ξ : ℝ → ℂ} {Ω : Set ℂ}
+    (S : HasKovalevSide L (fun t ↦ ξ (-t)) Ω) :
+    HasKovalevSide L ξ Ω := by
+  obtain ⟨F, G, S⟩ := S
+  refine ⟨F ∘ horizontalReflect, horizontalReflect ∘ G,
+    { continuousF := S.continuousF.comp horizontalReflect.continuous.continuousOn
+        horizontalReflect_closed
+      continuousG := horizontalReflect.continuous.comp_continuousOn S.continuousG
+      mapsF := S.mapsF.comp horizontalReflect_upper
+      mapsG := horizontalReflect_upper.comp S.mapsG
+      mapsFClosed := S.mapsFClosed.comp horizontalReflect_closed
+      mapsGClosed := horizontalReflect_closed.comp S.mapsGClosed
+      mapsFBoundary := S.mapsFBoundary.comp horizontalReflect_axis
+      mapsGBoundary := horizontalReflect_axis.comp S.mapsGBoundary
+      leftInverse := ?_
+      rightInverse := ?_
+      boundary := ?_
+      derivativeF := ?_
+      derivativeG := ?_ }⟩
+  · intro w hw
+    change horizontalReflect (G (F (horizontalReflect w))) = w
+    rw [S.leftInverse (by
+      simpa [Complex.mem_closedUpperHalfPlane_iff, horizontalReflect_im] using hw),
       horizontalReflect_involutive]
-  rightInverse := by
-    intro w hw
-    change S.F (horizontalReflect (horizontalReflect (S.G w))) = w
+  · intro w hw
+    change F (horizontalReflect (horizontalReflect (G w))) = w
     rw [horizontalReflect_involutive, S.rightInverse hw]
-  boundary := by
-    intro t
-    change S.F (horizontalReflect (t : ℂ)) = ξ t
+  · intro t
+    change F (horizontalReflect (t : ℂ)) = ξ t
     rw [horizontalReflect_real, S.boundary]
     simp
-  derivativeF := by
-    intro w hw
+  · intro w hw
     obtain ⟨A, hA, hAn⟩ := S.derivativeF (horizontalReflect w)
       (by simpa [UpperHalfPlane.upperHalfPlaneSet, horizontalReflect_im] using hw)
     refine ⟨A.comp horizontalReflect, hA.comp w horizontalReflect.hasFDerivAt, ?_⟩
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
       ((mul_le_mul_of_nonneg_left horizontalReflect_opNorm (norm_nonneg A)).trans
         (by simpa using hAn))
-  derivativeG := by
-    intro w hw
+  · intro w hw
     obtain ⟨A, hA, hAn⟩ := S.derivativeG w hw
     refine ⟨horizontalReflect.comp A, horizontalReflect.hasFDerivAt.comp w hA, ?_⟩
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
       ((mul_le_mul_of_nonneg_right horizontalReflect_opNorm (norm_nonneg A)).trans
         (by simpa using hAn))
-
-
-/-- The forward map of the reversed side reflects the argument horizontally. -/
-lemma KovalevSide.reverse_forward {L : ℝ} {ξ : ℝ → ℂ} {Ω : Set ℂ}
-    (S : KovalevSide L (fun t ↦ ξ (-t)) Ω) (w : ℂ) :
-    S.reverse.F w = S.F ((-Complex.conjCLE.toContinuousLinearMap) w) := (rfl)
-
-/-- The inverse map of the reversed side reflects the image horizontally. -/
-lemma KovalevSide.reverse_inverse {L : ℝ} {ξ : ℝ → ℂ} {Ω : Set ℂ}
-    (S : KovalevSide L (fun t ↦ ξ (-t)) Ω) (w : ℂ) :
-    S.reverse.G w = (-Complex.conjCLE.toContinuousLinearMap) (S.G w) := (rfl)
-
 
 end PaperLib.EuclideanSpace.KovalevLine
