@@ -478,12 +478,18 @@ def IsBiddingStrategy (B : Set ℝ) (β : ℝ → ℝ) : Prop :=
 def IsNoOverbidding (β : ℝ → ℝ) : Prop :=
   ∀ v ∈ Icc (0 : ℝ) 1, β v ≤ v
 
-/-- An `ε`-approximate symmetric Bayes–Nash equilibrium (`ε`-BNE) of an `n`-bidder first-price
-auction with value prior `μ` and bidding space `B`: `β` maps `[0, 1]` into `B` and no deviation
-`b ∈ B` improves interim expected utility by more than `ε` at any value `v ∈ μ.support`. -/
+/-- An `ε`-approximate symmetric Bayes–Nash equilibrium (`ε-BNE`) of an `n`-bidder first-price
+auction with value prior `μ` and bidding space `B`: `β` is almost everywhere measurable under
+`μ`, maps both `[0, 1]` and `μ.support` into `B`, and no admissible deviation improves interim
+expected utility by more than `ε`. All compared payoffs must be integrable, so the Bochner
+integral's default of zero for nonintegrable payoffs does not certify an equilibrium. -/
 @[expose]
 def IsSymmetricApproxBNE (n : ℕ) (μ : Measure ℝ) (B : Set ℝ) (ε : ℝ) (β : ℝ → ℝ) : Prop :=
-  IsBiddingStrategy B β ∧
+  IsBiddingStrategy B β ∧ AEMeasurable β μ ∧
+    (∀ v ∈ μ.support, β v ∈ B) ∧
+    (∀ v ∈ μ.support, ∀ b ∈ B,
+      Integrable (fun w : Fin (n - 1) → ℝ ↦
+        exPostUtility (Fin.cons b (fun j ↦ β (w j))) 0 v) (Measure.pi fun _ ↦ μ)) ∧
     ∀ v ∈ μ.support, ∀ b ∈ B, interimUtility n μ β b v - ε ≤ interimUtility n μ β (β v) v
 
 /-- An exact (`0`-approximate) symmetric Bayes–Nash equilibrium of the first-price auction. -/
@@ -493,8 +499,10 @@ abbrev IsSymmetricBNE (n : ℕ) (μ : Measure ℝ) (B : Set ℝ) (β : ℝ → �
 /-- Monotonicity of `ε`-BNE in the approximation error `ε`. -/
 theorem IsSymmetricApproxBNE.mono {n : ℕ} {μ : Measure ℝ} {B : Set ℝ} {ε₁ ε₂ : ℝ} {β : ℝ → ℝ}
     (h : IsSymmetricApproxBNE n μ B ε₁ β) (hε : ε₁ ≤ ε₂) :
-    IsSymmetricApproxBNE n μ B ε₂ β :=
-  ⟨h.1, fun v hv b hb ↦ (sub_le_sub_left hε _).trans (h.2 v hv b hb)⟩
+    IsSymmetricApproxBNE n μ B ε₂ β := by
+  rcases h with ⟨hstrat, hmeas, hfeasible, hpay, hineq⟩
+  exact ⟨hstrat, hmeas, hfeasible, hpay, fun v hv b hb ↦
+    (sub_le_sub_left hε _).trans (hineq v hv b hb)⟩
 
 end Interim
 
@@ -978,12 +986,15 @@ theorem isSymmetricApproxBNE_of_sandwich {n : ℕ} (hn : 2 ≤ n) {μ : Measure 
     (hlow : ∀ x ∈ Icc (0 : ℝ) 1, canonicalStrategy n μ x ≤ β x)
     (hhigh : ∀ x ∈ Icc (0 : ℝ) 1, β x ≤ canonicalStrategy n μ x + ε) :
     IsSymmetricApproxBNE n μ (Icc (0 : ℝ) 1) ε β := by
-  refine ⟨hstrat, fun v hv b _ ↦ ?_⟩
+  have hβ_meas : AEMeasurable β μ := aemeasurable_of_monotoneOn hsupp hmono
+  refine ⟨hstrat, hβ_meas, fun v hv ↦ hstrat v (hsupp hv),
+    fun v _ b _ ↦ ?_, fun v hv b _ ↦ ?_⟩
+  · simpa only [exPostUtility_cons_zero] using
+      (integrable_opponentWinShare (n - 1) μ hβ_meas b).const_mul (v - b)
   have hv_mem : v ∈ Icc (0 : ℝ) 1 := hsupp hv
   have hae_mem : ∀ᵐ y ∂μ, y ∈ Icc (0 : ℝ) 1 := by
     rw [ae_iff]
     exact measure_mono_null (compl_subset_compl.mpr hsupp) μ.measure_compl_support
-  have hβ_meas : AEMeasurable β μ := aemeasurable_of_monotoneOn hsupp hmono
   -- Zero tie probability at every bid b₀:
   have htie_zero : ∀ b₀ : ℝ, μ {y : ℝ | β y = b₀} = 0 := by
     intro b₀
