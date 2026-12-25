@@ -36,8 +36,7 @@ on:
         type: boolean
         default: true
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: "pages"
@@ -49,7 +48,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: read
       pages: read # Required by actions/configure-pages (getPages metadata lookup)
     outputs:
       should_deploy: ${{ steps.check.outputs.should_deploy }}
@@ -313,7 +311,6 @@ jobs:
     name: Deploy to GitHub Pages
     if: needs.build.outputs.should_deploy == 'true'
     permissions:
-      contents: read
       pages: write    # Required by actions/deploy-pages to publish to GitHub Pages
       id-token: write # Required by actions/deploy-pages for OIDC deployment verification
     environment:
