@@ -24,7 +24,7 @@ symmetrized Markov operator (`symmetrizedMarkov`), spectral gap (`secondEigenval
 ## Main declarations
 
 * `ProbabilityTheory`: `tvDistVec`, `tvDistVec_eq_sup'`, `tvDistVec_eq_sSup`, `l2Dist`,
-  `IsReversibleMeasure`, `l2Inner`, `l2Inner_mulVec_eq`.
+  `IsReversibleMeasure`, `l2Inner`, `l2Inner_mulVec_eq`, `mixingTime_submatrix_equiv`.
 * `Matrix`: `IsAperiodic`, `isPrimitive_iff_isIrreducible_and_isAperiodic`, `symmetrizedMarkov`,
   `im_eq_zero_of_mem_spectrum_of_isReversibleMeasure`, `secondEigenvalueAbs`, `absSpectralGap`,
   `relaxationTime`, `lazyChain`, `maxTvDist`, `mixingTime`, `maxL2Dist`, `l2MixingTime`.
@@ -1055,3 +1055,50 @@ lemma exists_nonreversible_stochastic_fin_three :
   norm_num at h01; linarith [hπ 0]
 
 end Matrix
+
+namespace ProbabilityTheory
+
+section Relabel
+
+variable {S T : Type*} [Fintype S] [Fintype T] [DecidableEq S] [DecidableEq T]
+
+/-- Powers commute with relabeling along an equivalence. -/
+lemma submatrix_pow_equiv (e : S ≃ T) (P : Matrix T T ℝ) (t : ℕ) :
+    (P.submatrix e e) ^ t = (P ^ t).submatrix e e := by
+  induction t with
+  | zero => simp
+  | succ t ih => rw [pow_succ, ih, Matrix.submatrix_mul_equiv, ← pow_succ]
+
+omit [DecidableEq S] [DecidableEq T] in
+/-- Total-variation distance does not change under relabeling. -/
+lemma tvDistVec_comp_equiv (e : S ≃ T) (μ ν : T → ℝ) :
+    tvDistVec (μ ∘ e) (ν ∘ e) = tvDistVec μ ν := by
+  rw [tvDistVec_apply, tvDistVec_apply]
+  congr 1
+  exact Equiv.sum_comp e fun x ↦ |μ x - ν x|
+
+/-- The worst-case total-variation distance does not change under relabeling. -/
+lemma maxTvDist_submatrix_equiv (e : S ≃ T) (P : Matrix T T ℝ) (π : T → ℝ) (t : ℕ) :
+    (P.submatrix e e).maxTvDist (π ∘ e) t = P.maxTvDist π t := by
+  rw [Matrix.maxTvDist_def, Matrix.maxTvDist_def]
+  congr 1
+  ext r
+  simp only [Set.mem_ofPred_eq, submatrix_pow_equiv, Matrix.submatrix_vecMul_equiv,
+    tvDistVec_comp_equiv]
+  constructor
+  · rintro ⟨ν, hν, rfl⟩
+    exact ⟨ν ∘ e.symm, hν.comp_equiv e.symm, rfl⟩
+  · rintro ⟨ν, hν, rfl⟩
+    refine ⟨ν ∘ e, hν.comp_equiv e, ?_⟩
+    congr 2
+    ext x
+    simp
+
+/-- Relabeling the states of a chain along an equivalence does not change its mixing time. -/
+theorem mixingTime_submatrix_equiv (e : S ≃ T) (P : Matrix T T ℝ) (π : T → ℝ) (ε : ℝ) :
+    (P.submatrix e e).mixingTime (π ∘ e) ε = P.mixingTime π ε := by
+  simp only [Matrix.mixingTime_def, maxTvDist_submatrix_equiv]
+
+end Relabel
+
+end ProbabilityTheory
