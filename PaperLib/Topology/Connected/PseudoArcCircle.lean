@@ -3,6 +3,7 @@ module
 public import PaperLib.Meta.Megatheorem
 public import PaperLib.Topology.Connected.Continuum
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.Topology.Connected.LocallyConnected
 
 /-!
 # Terminal Decomposition Maps and the Bing–Jones Circle of Pseudo-Arcs
@@ -29,9 +30,10 @@ proved under standard Lean axioms.
   `TopologicalSpace.not_isTerminalDecompositionMap_prod_snd`,
   `TopologicalSpace.monotone_open_not_isTerminalDecompositionMap_prod_snd`: unmarked base cases
   and product-bundle sharpness counterexamples under standard Lean axioms.
-- `TopologicalSpace.exists_circleOfPseudoArcs`: canonical Bing–Jones (1959) megatheorem asserting
-  the existence of a homogeneous plane continuum `P ⊆ ℝ × ℝ` admitting a terminal decomposition
-  map onto `Circle` with nondegenerate fibers.
+- `TopologicalSpace.exists_circleOfPseudoArcs_one_nontrivial_fiber`: Bing–Jones (1959) existence
+  pillar. Only one fiber is assumed nondegenerate; homogeneity and terminality give the original
+  all-fiber conclusion `TopologicalSpace.exists_circleOfPseudoArcs`. These declarations do not
+  identify the fibers up to homeomorphism.
 - `TopologicalSpace.circleOfPseudoArcsSet`, `TopologicalSpace.CircleOfPseudoArcs`,
   `TopologicalSpace.circleOfPseudoArcsProj`: extracted carrier, subtype, projection, and
   `@[megatheorem_corollary]` specification theorems.
@@ -45,6 +47,8 @@ proved under standard Lean axioms.
 public section
 
 namespace TopologicalSpace
+
+open scoped Topology
 
 section TerminalDecompositionMaps
 
@@ -200,6 +204,81 @@ theorem isTerminalDecompositionMap_refl_circle :
     IsTerminalDecompositionMap (Homeomorph.refl Circle) :=
   isTerminalDecompositionMap_homeomorph (Homeomorph.refl Circle)
 
+/-- At a singleton fiber of a closed monotone map to a locally connected space, the source point
+has a basis of connected open neighborhoods. -/
+private theorem connected_open_of_singleton_fiber [CompactSpace X] [T2Space Y]
+    [LocallyConnectedSpace Y] {f : X → Y} (hf : IsMonotoneSurjection f) {x : X}
+    (hs : (f ⁻¹' {f x}).Subsingleton) {U : Set X} (hU : U ∈ 𝓝 x) :
+    ∃ V : Set X, V ⊆ U ∧ IsOpen V ∧ x ∈ V ∧ IsConnected V := by
+  obtain ⟨O, hOU, hO, hxO⟩ := mem_nhds_iff.mp hU
+  have hclosed : IsClosedMap f := hf.continuous.isClosedMap
+  have hxW : f x ∈ (f '' Oᶜ)ᶜ := by
+    rintro ⟨x', hx', he⟩
+    have heq : x' = x := hs (show x' ∈ f ⁻¹' {f x} from he) (show x ∈ f ⁻¹' {f x} from rfl)
+    exact hx' (heq.symm ▸ hxO)
+  obtain ⟨T, hTW, hT, hxT, hTc⟩ := locallyConnectedSpace_iff_subsets_isOpen_isConnected.mp
+    ‹LocallyConnectedSpace Y› (f x) _ ((hclosed _ hO.isClosed_compl).isOpen_compl.mem_nhds hxW)
+  refine ⟨f ⁻¹' T, ?_, hT.preimage hf.continuous, hxT,
+    isConnected_preimage_of_isMonotoneSurjection hf hclosed hTc⟩
+  intro v hv
+  apply hOU
+  by_contra hvO
+  exact hTW hv ⟨v, hvO, rfl⟩
+
+/-- A terminal decomposition from a locally connected compact Hausdorff space onto a nontrivial
+connected T₁ space has only singleton fibers. Small connected neighborhoods in the source
+cannot meet two points of a fiber: their closures would have to absorb the whole fiber. -/
+theorem IsTerminalDecompositionMap.injective_of_locallyConnected [CompactSpace X] [T2Space X]
+    [LocallyConnectedSpace X] [T1Space Y] [ConnectedSpace Y] [Nontrivial Y]
+    {f : X → Y} (hf : IsTerminalDecompositionMap f) : Function.Injective f := by
+  intro x x' hxx'
+  by_contra hne
+  have hx : x ∈ ({x'} : Set X)ᶜ := hne
+  obtain ⟨C, hCn, hC, hCx'⟩ := exists_mem_nhds_isClosed_subset
+    (isClosed_singleton.isOpen_compl.mem_nhds hx)
+  obtain ⟨V, hVC, hV, hxV, hVc⟩ := locallyConnectedSpace_iff_subsets_isOpen_isConnected.mp
+    ‹LocallyConnectedSpace X› x C hCn
+  have hfK : ¬ (f '' closure V).Subsingleton := by
+    intro hs
+    have hVF : V ⊆ f ⁻¹' {f x} := fun v hv ↦
+      hs (mem_image_of_mem f (subset_closure hv)) (mem_image_of_mem f (subset_closure hxV))
+    have hint := interior_maximal hVF hV hxV
+    rw [hf.interior_fiber_eq_empty] at hint
+    exact hint
+  have hsat := hf.eq_preimage_image_of_nontrivial (IsContinuum.of_closure hVc)
+    (not_subsingleton_iff.mp hfK)
+  have hx'V : x' ∈ closure V := by
+    rw [hsat]
+    exact ⟨x, subset_closure hxV, hxx'⟩
+  exact hCx' (closure_minimal hVC hC hx'V) rfl
+
+/-- A homogeneous compact Hausdorff space terminally decomposed over a nontrivial connected
+locally connected Hausdorff base has either no nondegenerate fibers or only nondegenerate fibers.
+No existence theorem for a particular continuum is used. -/
+theorem IsTerminalDecompositionMap.exists_nontrivial_fiber_iff_forall [CompactSpace X] [T2Space X]
+    [T2Space Y] [LocallyConnectedSpace Y] [ConnectedSpace Y] [Nontrivial Y]
+    {f : X → Y} (hf : IsTerminalDecompositionMap f) (hh : ∀ x y : X, ∃ e : X ≃ₜ X, e x = y) :
+    (∃ y : Y, (f ⁻¹' {y}).Nontrivial) ↔ ∀ y : Y, (f ⁻¹' {y}).Nontrivial := by
+  constructor
+  · rintro ⟨y, a, ha, b, hb, hab⟩ z
+    by_contra hbad
+    obtain ⟨u, rfl⟩ := hf.surjective z
+    have hs := Set.not_nontrivial_iff.mp hbad
+    have : LocallyConnectedSpace X := by
+      apply locallyConnectedSpace_iff_subsets_isOpen_isConnected.mpr
+      intro x U hU
+      obtain ⟨e, he⟩ := hh u x
+      have hpre : (e : X → X) ⁻¹' U ∈ 𝓝 u := e.continuous.continuousAt.preimage_mem_nhds
+        (he.symm ▸ hU)
+      -- Only the neighborhood basis is transported; the homeomorphism need not preserve `f`.
+      obtain ⟨V, hVU, hV, hu, hc⟩ :=
+        connected_open_of_singleton_fiber hf.isMonotoneSurjection hs hpre
+      exact ⟨e '' V, image_subset_iff.mpr hVU, e.isOpenMap _ hV, he ▸ mem_image_of_mem e hu,
+        hc.image e e.continuous.continuousOn⟩
+    exact hab (hf.injective_of_locallyConnected ((mem_singleton_iff.mp ha).trans
+      (mem_singleton_iff.mp hb).symm))
+  · exact fun h ↦ ⟨Classical.arbitrary Y, h _⟩
+
 end TerminalDecompositionMaps
 
 section ProductSharpness
@@ -260,13 +339,39 @@ section BingJonesCircleOfPseudoArcs
 *"Another homogeneous plane continuum"*, Transactions of the American Mathematical Society
 **90**(1) (1959), 171–192, Theorem 1 and Section 4): there exists a plane continuum
 `P ⊆ ℝ × ℝ` admitting a terminal decomposition map `f : P → Circle` onto the unit circle such
-that `P` is homogeneous under self-homeomorphisms and every fiber `f ⁻¹' {z}` is nondegenerate. -/
-megatheorem exists_circleOfPseudoArcs :
+that `P` is homogeneous under self-homeomorphisms and at least one fiber is nondegenerate. -/
+megatheorem exists_circleOfPseudoArcs_one_nontrivial_fiber :
     ∃ (P : Set (ℝ × ℝ)) (f : P → Circle),
       IsContinuum P ∧
       IsTerminalDecompositionMap f ∧
       (∀ x y : P, ∃ h : P ≃ₜ P, h x = y) ∧
-      ∀ z : Circle, (f ⁻¹' {z}).Nontrivial
+      ∃ z : Circle, (f ⁻¹' {z}).Nontrivial
+
+/-- **Bing–Jones Existence of the Circle of Pseudo-Arcs** (R. H. Bing and F. Burton Jones,
+*"Another homogeneous plane continuum"*, Transactions of the American Mathematical Society
+**90**(1) (1959), 171–192, Theorem 1 and Section 4): there exists a plane continuum
+`P ⊆ ℝ × ℝ` admitting a terminal decomposition map `f : P → Circle` onto the unit circle such
+that `P` is homogeneous under self-homeomorphisms and every fiber `f ⁻¹' {z}` is nondegenerate. -/
+@[megatheorem_corollary]
+theorem exists_circleOfPseudoArcs :
+    ∃ (P : Set (ℝ × ℝ)) (f : P → Circle),
+      IsContinuum P ∧
+      IsTerminalDecompositionMap f ∧
+      (∀ x y : P, ∃ h : P ≃ₜ P, h x = y) ∧
+      ∀ z : Circle, (f ⁻¹' {z}).Nontrivial := by
+  obtain ⟨P, f, hP, hf, hh, hne⟩ := exists_circleOfPseudoArcs_one_nontrivial_fiber
+  have : CompactSpace P := isCompact_iff_compactSpace.mp hP.isCompact
+  have : Nontrivial Circle := ⟨⟨1, -1, fun h ↦ by
+    have he := congrArg (fun z : Circle ↦ (z : ℂ)) h
+    norm_num at he⟩⟩
+  have q := Circle.isCoveringMap_exp.isQuotientMap Circle.exp_surjective
+  have : LocallyConnectedSpace ℝ := by
+    apply locallyConnectedSpace_iff_subsets_isOpen_isConnected.mpr
+    intro x U hU
+    obtain ⟨a, b, hx, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.mp hU
+    exact ⟨Set.Ioo a b, hsub, isOpen_Ioo, hx, isConnected_Ioo (hx.1.trans hx.2)⟩
+  have : LocallyConnectedSpace Circle := q.isCoinducing.locallyConnectedSpace
+  exact ⟨P, f, hP, hf, hh, (hf.exists_nontrivial_fiber_iff_forall hh).mp hne⟩
 
 /-- Underlying planar subset of the Bing–Jones circle of pseudo-arcs in `ℝ × ℝ`. -/
 @[megatheorem_corollary]
