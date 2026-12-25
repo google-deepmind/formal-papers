@@ -95,7 +95,7 @@ private lemma normalized_interval_inverse {Ω : Set ℂ} {f g : ℂ → ℂ}
     (hgC : ContinuousOn g (closure Ω)) (hgD : DifferentiableOn ℂ g Ω)
     (hfB : MapsTo f UpperHalfPlane.upperHalfPlaneSet Ω)
     (hgU : MapsTo g Ω UpperHalfPlane.upperHalfPlaneSet)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     (e_one : normalizeAffine a c hc (f z) = 1) :
     let e := normalizeAffine a c hc
     let Ω' := e '' Ω
@@ -133,13 +133,13 @@ private lemma normalized_interval_inverse {Ω : Set ℂ} {f g : ℂ → ℂ}
     exact hgD.comp h.differentiableOn hesU
   have hG1 : G 1 = z := by
     change g (e.symm 1) = z
-    rw [es_one, hgl (upperHalfPlane_subset_closed hz)]
+    rw [es_one, hgl (Complex.upperHalfPlaneSet_subset_closedUpperHalfPlane hz)]
   exact ⟨hΩ', h1, hesU, hesR, hG, hGc, hGd, hG1⟩
 
 private lemma normalized_interval_log_section {Ω : Set ℂ} {f g : ℂ → ℂ}
     {z a c : ℂ} (hc : c ≠ 0)
     (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet)
-    (ha : a ∉ Ω) (hfC : ContinuousOn f closedHalfPlane)
+    (ha : a ∉ Ω) (hfC : ContinuousOn f Complex.closedUpperHalfPlane)
     (hfB : MapsTo f UpperHalfPlane.upperHalfPlaneSet Ω)
     (hgr : RightInvOn g f (closure Ω))
     (e_one : normalizeAffine a c hc (f z) = 1)
@@ -155,7 +155,7 @@ private lemma normalized_interval_log_section {Ω : Set ℂ} {f g : ℂ → ℂ}
   let Ω' := e '' Ω
   let G := g ∘ e.symm
   have hnormC : ContinuousOn (e ∘ f) UpperHalfPlane.upperHalfPlaneSet :=
-    e.continuous.comp_continuousOn (hfC.mono upperHalfPlane_subset_closed)
+    e.continuous.comp_continuousOn (hfC.mono Complex.upperHalfPlaneSet_subset_closedUpperHalfPlane)
   have hnormNe : (0 : ℂ) ∉ (e ∘ f) '' UpperHalfPlane.upperHalfPlaneSet := by
     rintro ⟨w, hw, hew⟩
     have hew' : (f w - a) / c = 0 := hew
@@ -237,13 +237,13 @@ theorem beurling_interval_bound
     {Ω : Set ℂ} {f g : ℂ → ℂ} {z a : ℂ} {s t R : ℝ}
     (hΩ : IsOpen Ω) (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet)
     (ha : a ∈ frontier Ω) (hst : s ≤ t) (hR : 0 < R)
-    (hfC : ContinuousOn f closedHalfPlane)
+    (hfC : ContinuousOn f Complex.closedUpperHalfPlane)
     (hgC : ContinuousOn g (closure Ω))
     (hgD : DifferentiableOn ℂ g Ω)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω)
     (hgU : MapsTo g Ω UpperHalfPlane.upperHalfPlaneSet)
     (hgR : MapsTo g (frontier Ω) realAxis)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     (hgr : RightInvOn g f (closure Ω))
     (hArc : ∀ x ∈ Icc s t, ‖f (x : ℂ) - a‖ ≤ R) :
     upperHalfPlanePoissonIntegral (volume.restrict (Icc s t)) z ≤

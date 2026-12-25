@@ -144,9 +144,19 @@ lemma upperHalfPlane_smooth_poisson_le
     {H : ℂ → ℝ} (hH : ContDiffOn ℝ 2 H UpperHalfPlane.upperHalfPlaneSet)
     (hHLap : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, 0 ≤ Δ H z)
     (hHc : ContinuousOn H {z : ℂ | 0 ≤ z.im})
-    (hb : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, 0 ≤ H z ∧ H z ≤ 1)
-    {r : ℕ → ℝ} (hr : ∀ n, 0 ≤ r n ∧ r n < 1) (hrlim : Tendsto r atTop (𝓝 1)) :
+    (hb : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, 0 ≤ H z ∧ H z ≤ 1) :
     H I ≤ ∫ t : ℝ, upperHalfPlanePoissonKernel I t * H t := by
+  let r : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 1)
+  have hr (n : ℕ) : 0 ≤ r n ∧ r n < 1 := by
+    dsimp [r]
+    constructor
+    · apply sub_nonneg.mpr
+      apply (div_le_iff₀ (by positivity : 0 < (n : ℝ) + 1)).2
+      linarith [Nat.cast_nonneg (α := ℝ) n]
+    · linarith [show 0 < 1 / ((n : ℝ) + 1) by positivity]
+  have hrlim : Tendsto r atTop (𝓝 1) := by
+    simpa [r] using tendsto_const_nhds.sub
+      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   let φ : ℂ → ℂ := fun w ↦ I * (1 + w) / (1 - w)
   let u := H ∘ φ
   let g : ℂ → ℝ := fun w ↦ H (inverseCayleyCoord w)

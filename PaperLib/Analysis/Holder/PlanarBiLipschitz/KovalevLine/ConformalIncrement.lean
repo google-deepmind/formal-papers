@@ -79,13 +79,13 @@ theorem conformal_increment_bounds_of_ray_quarter
     {Ω : Set ℂ} {f g : ℂ → ℂ} {ξ : ℝ → ℂ} {ψ : ℝ → ℝ} {x y L : ℝ}
     (hy : 0 < y) (hξ : Metric.SymmBiLipschitzWith L ξ) (hψ : StrictMono ψ)
     (hparam : ∀ t : ℝ, f (t : ℂ) = ξ (ψ t))
-    (hΩ : IsOpen Ω) (hfC : ContinuousOn f closedHalfPlane)
+    (hΩ : IsOpen Ω) (hfC : ContinuousOn f Complex.closedUpperHalfPlane)
     (hgC : ContinuousOn g (closure Ω)) (hgD : DifferentiableOn ℂ g Ω)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω)
     (hfr : BijOn f realAxis (frontier Ω))
     (hgU : MapsTo g Ω UpperHalfPlane.upperHalfPlaneSet)
     (hgR : MapsTo g (frontier Ω) realAxis)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     (hgr : RightInvOn g f (closure Ω))
     (hRay : let z : ℂ := (x : ℂ) + (y : ℂ) * I
       let D := ‖deriv f z‖

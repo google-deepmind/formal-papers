@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.Complex.Conformal.Laplacian
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Complex
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import PaperLib.Analysis.Holder.PlanarBiLipschitz.KovalevLine.ComplexTruncationField
-public import PaperLib.Analysis.Holder.PlanarBiLipschitz.KovalevLine.StripCoreAssembly
+public import PaperLib.Analysis.Holder.PlanarBiLipschitz.KovalevLine.LogStripDecay
 
 /-!
 # Complex-plane energy of truncated logarithmic sections
@@ -30,45 +29,6 @@ open scoped ContDiff Interval Topology Laplacian
 open TauCeti
 
 namespace PaperLib.EuclideanSpace.KovalevLine
-
-/-- A literal smooth cutoff equal to one on [-1,1], with support well inside
-[-2,2] and bounded derivative. Choosing outer radius 3/2 avoids differentiating
-at an ambiguous cutoff endpoint. -/
-private lemma exists_strip_cutoff :
-    ∃ (χ χ' : ℝ → ℝ) (K : ℝ), 0 ≤ K ∧
-      (∀ t, HasDerivAt χ (χ' t) t) ∧ Continuous χ' ∧
-      (∀ t, 0 ≤ χ t ∧ χ t ≤ 1) ∧
-      (∀ t, |t| ≤ 1 → χ t = 1) ∧
-      (∀ t, 2 ≤ |t| → χ t = 0 ∧ χ' t = 0) ∧
-      (∀ t, |χ' t| ≤ K) := by
-  let f : ContDiffBump (0 : ℝ) := ⟨1, 3 / 2, by norm_num, by norm_num⟩
-  have hfC : ContDiff ℝ 2 f := f.contDiff
-  have hD (t : ℝ) : HasDerivAt f (deriv f t) t :=
-    (hfC.differentiable (by norm_num) t).hasDerivAt
-  have hdC : Continuous (deriv f) := hfC.continuous_deriv (by norm_num)
-  have hOne (t : ℝ) (ht : |t| ≤ 1) : f t = 1 := by
-    apply f.one_of_mem_closedBall
-    simpa [f, Real.dist_eq] using ht
-  have hlocal (t : ℝ) (ht : 2 ≤ |t|) : f =ᶠ[𝓝 t] (fun _ ↦ 0) := by
-    have hev : ∀ᶠ x in 𝓝 t, 3 / 2 < |x| :=
-      continuous_abs.continuousAt (x := t) |>.tendsto.eventually
-        (lt_mem_nhds (show (3 / 2 : ℝ) < |t| by linarith))
-    filter_upwards [hev] with x hx
-    apply f.zero_of_le_dist
-    simpa [f, Real.dist_eq] using hx.le
-  have hZero (t : ℝ) (ht : 2 ≤ |t|) : f t = 0 ∧ deriv f t = 0 := by
-    have h := hlocal t ht
-    exact ⟨h.eq_of_nhds, by simpa using h.deriv_eq⟩
-  obtain ⟨M, hM⟩ :=
-    (isCompact_Icc (a := (-2 : ℝ)) (b := 2)).exists_bound_of_continuousOn hdC.continuousOn
-  let K := max M 0
-  refine ⟨f, deriv f, K, le_max_right _ _, hD, hdC, fun t ↦ ⟨f.nonneg, f.le_one⟩, hOne, hZero, ?_⟩
-  intro t
-  by_cases ht : |t| ≤ 2
-  · have hnorm : |deriv f t| ≤ M := by simpa [Real.norm_eq_abs] using hM t (abs_le.mp ht)
-    exact hnorm.trans (le_max_left _ _)
-  · rw [(hZero t (le_of_not_ge ht)).2, abs_zero]
-    exact le_max_right _ _
 
 /-- The Cartesian strip parametrization and its two coordinate derivatives. -/
 private lemma log_strip_coordinate_properties (c : ℝ) :
@@ -171,11 +131,10 @@ theorem log_strip_sq_decay_of_complex {c : ℝ} {G : Set ℂ} {u : ℂ → ℝ}
   have hd₂ (x : ℝ) (hx : c < x) (y : ℝ) :
       HasFDerivAt D₂ (fderiv ℝ D₂ (z x y)) (z x y) :=
     ((hD₂.contDiffAt (hWo.mem_nhds (hmem x hx y))).differentiableAt (by norm_num)).hasFDerivAt
-  obtain ⟨χ, χ', K, hK, hχD, hχ'C, hχB, hχOne, hχZero, hχ'B⟩ := exists_strip_cutoff
   apply log_strip_sq_decay (G := G) (h := fun x y ↦ u (z x y))
       (hx := fun x y ↦ D₁ (z x y)) (hy := fun x y ↦ D₂ (z x y))
       (hxx := fun x y ↦ D₁₁ (z x y)) (hyy := fun x y ↦ D₂₂ (z x y))
-      (χ := χ) (χ' := χ') (K := K) hExp
+      hExp
       (hu.continuousOn.comp hzC.continuousOn hmap)
       (hD₁.continuousOn.comp hzC.continuousOn hmap)
       (hD₂.continuousOn.comp hzC.continuousOn hmap)
@@ -190,7 +149,7 @@ theorem log_strip_sq_decay_of_complex {c : ℝ} {G : Set ℂ} {u : ℂ → ℝ}
       (fun x hx y ↦ by simpa only [Function.comp_def, D₂₂] using
         (hd₂ x hx y).comp_hasDerivAt y (hz₂ x y))
       (fun x hx y ↦ hB (z x y) (hmem x hx y)) ?_ ?_
-      hχD hχ'C hχB hχOne hχZero hK hχ'B hb
+      hb
   · intro x hx y
     exact log_strip_laplacian_coordinates
       ((hD.contDiffAt (hWo.mem_nhds (hmem x hx y))).differentiableAt (by norm_num))

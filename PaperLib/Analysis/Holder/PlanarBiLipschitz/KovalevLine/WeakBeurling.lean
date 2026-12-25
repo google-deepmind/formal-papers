@@ -101,22 +101,6 @@ private lemma log_section_boundary_limit {Ω : Set ℂ} {g F : ℂ → ℂ} {d :
         (eventually_nhdsWithin_iff.mpr (Eventually.of_forall fun w hw ↦ hMap hw))⟩
   exact (hfront _ hbdry hnorm).comp hexpWithin
 
-private lemma poisson_radial_sequence :
-    let r : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 1)
-    (∀ n, 0 ≤ r n ∧ r n < 1) ∧ Tendsto r atTop (𝓝 1) := by
-  let r : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 1)
-  have hr (n : ℕ) : 0 ≤ r n ∧ r n < 1 := by
-    dsimp [r]
-    constructor
-    · apply sub_nonneg.mpr
-      apply (div_le_iff₀ (by positivity : 0 < (n : ℝ) + 1)).2
-      linarith [Nat.cast_nonneg (α := ℝ) n]
-    · linarith [show 0 < 1 / ((n : ℝ) + 1) by positivity]
-  have hrLim : Tendsto r atTop (𝓝 1) := by
-    simpa [r] using tendsto_const_nhds.sub
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  exact ⟨hr, hrLim⟩
-
 private lemma rotated_strip_poisson {u : ℂ → ℝ} {d : ℝ} (hd' : 1 < d)
     (hu : ContDiffOn ℝ 2 u {z | -d < z.re})
     (hLap : ∀ z, -d < z.re → 0 ≤ Δ u z)
@@ -155,8 +139,7 @@ private lemma rotated_strip_poisson {u : ℂ → ℝ} {d : ℝ} (hd' : 1 < d)
     hu.continuousOn.comp hQdiff.continuous.continuousOn hQmaps
   have hVB (z : ℂ) (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
       0 ≤ V z ∧ V z ≤ 1 := hB _ (hQmaps' hz)
-  obtain ⟨hr, hrLim⟩ := poisson_radial_sequence
-  have hP := upperHalfPlane_smooth_poisson_le hVCD hVLap hVc hVB hr hrLim
+  have hP := upperHalfPlane_smooth_poisson_le hVCD hVLap hVc hVB
   have htrace (t : ℝ) : V (t : ℂ) = u ((-1 : ℂ) + ((-t : ℝ) : ℂ) * I) := by
     change u (Q t) = _
     congr 1
@@ -238,7 +221,8 @@ theorem normalized_weak_beurling
       (F 1).re - 2 * ε ≤ 2 * Real.exp (-d / 2) := by
     obtain ⟨θ, hθ, hθ'', hθzero, hθB⟩ := exists_convex_truncation hε
     obtain ⟨u, hu, hB, hLap, hzero, hTheq⟩ :=
-      truncatedField_contDiff_laplacian hG hε hH hθ hθ'' hθzero hθB hHB hHfront
+      truncatedField_contDiff_laplacian hG hε hH hθ hθ'' hθzero
+        (fun t ht ↦ ⟨(hθB t ht).1, (hθB t ht).2.1⟩) hHB hHfront
     have hSlice := log_strip_sq_decay_of_complex hExp hu hLap hB hzero
       (b := (-1 : ℝ)) (by linarith)
     have h0 := strip_center_bound hd' hu hLap hB hSlice

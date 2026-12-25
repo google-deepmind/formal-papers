@@ -34,7 +34,7 @@ private lemma composed_side_derivative_bounds
     (hΩ : IsOpen Ω) (hfD : DifferentiableOn ℂ f UpperHalfPlane.upperHalfPlaneSet)
     (hgD : DifferentiableOn ℂ g Ω)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     (hInc : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet,
       let x := z.re; let y := z.im; let D := ‖deriv f z‖
       0 < D ∧ ψ (x + y) - ψ (x - y) ≤ 400 * L * y * D ∧
@@ -65,7 +65,8 @@ private lemma composed_side_derivative_bounds
       ring
   obtain ⟨hBack, hFor⟩ := ba_optimized_constants hz hD hmn hL hAB hmin
   have hdf' : HasFDerivAt f df (e.symm (e z)) := by simpa using hdf
-  have hde' : HasFDerivAt e de (g (f z)) := by rwa [hgl (upperHalfPlane_subset_closed hz)]
+  have hde' : HasFDerivAt e de (g (f z)) := by
+    rwa [hgl (Complex.upperHalfPlaneSet_subset_closedUpperHalfPlane hz)]
   refine ⟨⟨df.comp des, hdf'.comp (e z) hdes, ?_⟩,
     de.comp dg, hde'.comp (f z) hdg, ?_⟩
   · calc
@@ -98,31 +99,31 @@ theorem side_of_increasing_parameter_of_bounds
     (hψ : Continuous ψ) (hm : StrictMono ψ) (hs : Function.Surjective ψ)
     (hparam : ∀ t : ℝ, f (t : ℂ) = ξ (ψ t))
     (hΩ : IsOpen Ω)
-    (hfC : ContinuousOn f closedHalfPlane) (hgC : ContinuousOn g (closure Ω))
+    (hfC : ContinuousOn f Complex.closedUpperHalfPlane) (hgC : ContinuousOn g (closure Ω))
     (hfD : DifferentiableOn ℂ f UpperHalfPlane.upperHalfPlaneSet)
     (hgD : DifferentiableOn ℂ g Ω)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω)
-    (hfcl : BijOn f closedHalfPlane (closure Ω))
+    (hfcl : BijOn f Complex.closedUpperHalfPlane (closure Ω))
     (hfr : BijOn f realAxis (frontier Ω))
     (hgU : MapsTo g Ω UpperHalfPlane.upperHalfPlaneSet)
     (hgR : MapsTo g (frontier Ω) realAxis)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     (hgr : RightInvOn g f (closure Ω))
     (hInc : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet,
       let x := z.re; let y := z.im; let D := ‖deriv f z‖
       0 < D ∧ ψ (x + y) - ψ (x - y) ≤ 400 * L * y * D ∧
         y * D * (17 / 100) ^ 2 / (8 * L) ≤ ψ (x + y) - ψ (x + y / 4) ∧
         y * D * (17 / 100) ^ 2 / (8 * L) ≤ ψ (x - y / 4) - ψ (x - y)) :
-    Nonempty (KovalevSide L ξ Ω) := by
+    HasKovalevSide L ξ Ω := by
   obtain ⟨e, he⟩ := exists_scaledBA_homeomorph hψ hm hs
   obtain ⟨heU, heCl, heR⟩ := ba_homeomorph_transport hψ hm e he
   have hesU : MapsTo e.symm UpperHalfPlane.upperHalfPlaneSet UpperHalfPlane.upperHalfPlaneSet :=
     fun z hz ↦ by obtain ⟨w, hw, h⟩:=heU.surjOn hz; rwa [← h, e.symm_apply_apply]
-  have hesCl : MapsTo e.symm closedHalfPlane closedHalfPlane :=
+  have hesCl : MapsTo e.symm Complex.closedUpperHalfPlane Complex.closedUpperHalfPlane :=
     fun z hz ↦ by obtain ⟨w, hw, h⟩:=heCl.surjOn hz; rwa [← h, e.symm_apply_apply]
   have hesR : MapsTo e.symm realAxis realAxis :=
     fun z hz ↦ by obtain ⟨w, hw, h⟩:=heR.surjOn hz; rwa [← h, e.symm_apply_apply]
-  have hgCl : MapsTo g (closure Ω) closedHalfPlane := by
+  have hgCl : MapsTo g (closure Ω) Complex.closedUpperHalfPlane := by
     intro w hw
     obtain ⟨z, hz, rfl⟩ := hfcl.surjOn hw
     rwa [hgl hz]
@@ -134,9 +135,7 @@ theorem side_of_increasing_parameter_of_bounds
       (∃ A : ℂ →L[ℝ] ℂ, HasFDerivAt F A (e z) ∧ ‖A‖ ≤ 2000 * L) ∧
         (∃ B : ℂ →L[ℝ] ℂ, HasFDerivAt G B (f z) ∧ ‖B‖ ≤ 2000 * L) :=
     composed_side_derivative_bounds hL hψ hm e he hΩ hfD hgD hfB hgl hInc z hz
-  refine ⟨{
-    F := F
-    G := G
+  refine ⟨F, G, {
     continuousF := hfC.comp e.symm.continuous.continuousOn hesCl
     continuousG := e.continuous.comp_continuousOn hgC
     mapsF := hfB.mapsTo.comp hesU
