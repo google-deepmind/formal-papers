@@ -10,18 +10,15 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.PolishedDescent.Reindexing
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInsideConnectedSet
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.AntipathFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.EvenAntipath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondTruncation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.AntipathOverConnectedSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.CommonNeighbour
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.IntermediateSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.MiddleVertex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.Reindexing
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.TypeStar
@@ -47,439 +44,43 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
-
 variable {V : Type*}
 
-/-! ### Helper steps for the square descent -/
-
-/-- A path between `q` and `x_{t-1}` with interior in `A_{t-2}` has length two, yielding a common
-neighbour `r ∈ A_{t-2}`. -/
-private theorem exists_middle_vertex_sq [Finite V] {G : SimpleGraph V} (hG : InF7 G)
-    {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
-    (hadjt : G.Adj (x t) (x (t - 1)))
-    (hnoA2 : ∀ a ∈ wheelSystemA G z A₀ x (t - 2), ¬ G.Adj (x t) a)
-    {q : V} (hzq : ¬ G.Adj z q) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
-    (hqxt : G.Adj q (x t)) (hqX2 : VertexComplete G q (wheelSystemX x (t - 2)))
-    (hqx1 : ¬ G.Adj q (x (t - 1)))
-    (hqA2 : ∃ b ∈ wheelSystemA G z A₀ x (t - 2), G.Adj q b) :
-    ∃ r ∈ wheelSystemA G z A₀ x (t - 2), G.Adj q r ∧ G.Adj r (x (t - 1)) := by
-  classical
-  have ⟨⟨hF5, _⟩, _⟩ := hG
-  have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
-  have hqnotA2 : q ∉ wheelSystemA G z A₀ x (t - 2) := fun h => hnoA2 q h hqxt.symm
-  have hqne_z : q ≠ z := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h ▸ hqA1)
-  have hx1notA2 : x (t - 1) ∉ wheelSystemA G z A₀ x (t - 2) := x_notMem_wheelSystemA hws (by omega)
-  have hx1A2 : ∃ a ∈ wheelSystemA G z A₀ x (t - 2), G.Adj (x (t - 1)) a :=
-    exists_nbr_wheelSystemA hframe hws (by omega) (by omega) (by omega)
-  obtain ⟨R, hR, hRmem⟩ := exists_path_mem_of_interior_in
-    (connectedSet_wheelSystemA hframe.nonempty) hqA2 hx1A2
-  have hRint : ∀ y ∈ interior R, y ∈ wheelSystemA G z A₀ x (t - 2) := by
-    intro y hy
-    obtain ⟨hyR, hy1, hy2⟩ := (mem_interior_iff_of_pathFrom hR).mp hy
-    rcases hRmem y hyR with h | h | h
-    · exact absurd h hy1
-    · exact absurd h hy2
-    · exact h
-  have hqnex1 : q ≠ x (t - 1) := fun h =>
-    x_notMem_wheelSystemA hws (show t - 1 ≤ t by omega) (h ▸ hqA1)
-  have hRlen : 2 ≤ pathLength R := two_le_pathLength_of_nonadj hR hqnex1 hqx1
-  have hxtnotR : x t ∉ R := by
-    intro hm
-    rcases hRmem _ hm with h | h | h
-    · exact x_notMem_wheelSystemA hws le_rfl (h ▸ hqA1)
-    · have := hws.inj t le_rfl (t - 1) (by omega) h; omega
-    · exact x_notMem_wheelSystemA hws le_rfl h
-  have hhole : IsHoleList G (x t :: R) :=
-    isHoleList_of_path_add_vertex hR hRlen hqxt.symm hadjt hxtnotR
-      (fun y hy => hnoA2 y (hRint y hy))
-  have hReven : Even (pathLength R) := by
-    have hev := hBerge.even_of_isHoleList hhole
-    rw [length_cons_eq_pathLength_add_two _ hR.1.ne_nil] at hev
-    obtain ⟨k, hk⟩ := hev; exact ⟨k - 1, by omega⟩
-  have hznotR : z ∉ R := by
-    intro hm
-    rcases hRmem _ hm with h | h | h
-    · exact hqne_z h.symm
-    · exact (hws.notMem_and_ne (t - 1) (by omega)).2 h.symm
-    · exact z_notMem_wheelSystemA_of_le hws (by omega) h
-  have hPz : IsPathFrom G (R ++ [z]) q z := by
-    refine isPathFrom_concat hR (hws.adj (t - 1) (by omega)) hznotR ?_
-    intro y hy hyne
-    rcases hRmem y hy with h | h | h
-    · rw [h]; exact hzq
-    · exact absurd h hyne
-    · exact wheelSystemA_no_nbr h
-  have hPzlen : pathLength (R ++ [z]) = pathLength R + 1 := by
-    have hpos : 0 < R.length := path_length_pos hR.1
-    simp only [pathLength, List.length_append, List.length_singleton]; omega
-  have hx1nc : ¬ VertexComplete G (x (t - 1)) (wheelSystemX x (t - 2)) := by
-    have h := hws.not_vertexComplete (t - 1) (by omega) (by omega)
-    rwa [show t - 1 - 1 = t - 2 from by omega] at h
-  have hXsub : wheelSystemX x (t - 2) ⊆ {v : V | v ∈ R ++ [z]}ᶜ := by
-    rintro y ⟨j, hj, rfl⟩ hmem
-    rcases List.mem_append.mp hmem with h | h
-    · rcases hRmem _ h with e | e | e
-      · exact G.irrefl (e ▸ hqX2 (x j) ⟨j, hj, rfl⟩)
-      · have := hws.inj j (by omega) (t - 1) (by omega) e; omega
-      · exact x_notMem_wheelSystemA hws (show j ≤ t by omega) e
-    · rw [List.mem_singleton] at h; exact (hws.notMem_and_ne j (by omega)).2 h
-  have hclass : ∀ y ∈ R ++ [z], VertexComplete G y (wheelSystemX x (t - 2)) → y = q ∨ y = z := by
-    intro y hy hyc
-    rcases List.mem_append.mp hy with h | h
-    · rcases hRmem y h with e | e | e
-      · exact Or.inl e
-      · exact absurd (e ▸ hyc) hx1nc
-      · exact absurd hyc (wheelSystemA_no_complete e)
-    · rw [List.mem_singleton] at h; exact Or.inr h
-  rcases complete_edge_or_short_of_odd_path G hF5 (R ++ [z]) q z hPz
-      (by rw [hPzlen]; exact Even.add_one hReven) (wheelSystemX x (t - 2)) hXsub
-      (anticonnected_wheelSystemX hws (t - 2) (by omega)) hqX2
-      (by rintro w ⟨j, hj, rfl⟩; exact hws.adj j (by omega)) with halt1 | halt2
-  · exfalso
-    obtain ⟨u, hu, v, hv, hadj, huc, hvc⟩ := halt1
-    rcases hclass u hu huc with rfl | rfl <;> rcases hclass v hv hvc with hv' | hv'
-    · exact G.irrefl (hv' ▸ hadj)
-    · exact hzq (hv' ▸ hadj).symm
-    · exact hzq (hv' ▸ hadj)
-    · exact G.irrefl (hv' ▸ hadj)
-  obtain ⟨hlen3, -, -, -, -⟩ := halt2
-  have hRlen3 : R.length = 3 := by
-    rw [hPzlen] at hlen3
-    have := pathLength.eq_1 R; have hpos : 0 < R.length := path_length_pos hR.1; omega
-  obtain ⟨a0, r, a2, hReq0⟩ := length_eq_three hRlen3
-  have ha0 : a0 = q := by rw [hReq0] at hR; simpa using hR.2.1
-  have ha2 : a2 = x (t - 1) := by rw [hReq0] at hR; simpa using hR.2.2
-  have hReq : R = [q, r, x (t - 1)] := by rw [hReq0, ha0, ha2]
-  have hR' : IsPathFrom G [q, r, x (t - 1)] q (x (t - 1)) := by rw [← hReq]; exact hR
-  have hqr : G.Adj q r := by simpa using path_adj_succ hR'.1 (i := 0) (by simp)
-  have hrx1 : G.Adj r (x (t - 1)) := by simpa using path_adj_succ hR'.1 (i := 1) (by simp)
-  exact ⟨r, hRint r (by rw [hReq]; simp [interior]), hqr, hrx1⟩
-
-/-- If `x_{t-1}` has no neighbour in `A_{t-3}`, then `x₀, …, x_{t-1}` is a `{q}`-square of height
-`t - 1`. -/
-private theorem isYSquare_singleton_of_no_adj_sub_three [Finite V] {G : SimpleGraph V} (hG : InF7 G)
-    {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
-    (hadjt : G.Adj (x t) (x (t - 1)))
-    (hnoA2 : ∀ a ∈ wheelSystemA G z A₀ x (t - 2), ¬ G.Adj (x t) a)
-    {q : V} (hzq : ¬ G.Adj z q) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
-    (hqxt : G.Adj q (x t)) (hqX2 : VertexComplete G q (wheelSystemX x (t - 2)))
-    (hqx1 : ¬ G.Adj q (x (t - 1)))
-    (hqA2 : ∃ b ∈ wheelSystemA G z A₀ x (t - 2), G.Adj q b)
-    (hno3 : ∀ a ∈ wheelSystemA G z A₀ x (t - 3), ¬ G.Adj (x (t - 1)) a) :
-    IsYSquare G z A₀ x (t - 1) ({q} : Set V) := by
-  classical
-  have ⟨⟨⟨⟨⟨hBerge, _⟩, _⟩, _⟩, _⟩, _⟩ := hG
-  have hqnotA2 : q ∉ wheelSystemA G z A₀ x (t - 2) := fun h => hnoA2 q h hqxt.symm
-  have hqne_z : q ≠ z := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h ▸ hqA1)
-  have hqnex1 : q ≠ x (t - 1) := fun h =>
-    x_notMem_wheelSystemA hws (show t - 1 ≤ t by omega) (h ▸ hqA1)
-  have hzX2 : VertexComplete G z (wheelSystemX x (t - 2)) := by
-    rintro w ⟨j, hj, rfl⟩; exact hws.adj j (by omega)
-  obtain ⟨r, hrA2, hqr, hrx1⟩ :=
-    exists_middle_vertex_sq hG hframe hws ht hadjt hnoA2 hzq hqA1 hqxt hqX2 hqx1 hqA2
-  have hrnotA3 : r ∉ wheelSystemA G z A₀ x (t - 3) := fun h => hno3 r h hrx1.symm
-  obtain ⟨Q, hQ, hQint⟩ := exists_antipath_to_wheelSystemA hws ht hrA2
-  have hQmem : ∀ y ∈ Q, y = x (t - 1) ∨ y = r ∨ y ∈ wheelSystemX x (t - 2) := by
-    intro y hy
-    by_cases h1 : y = x (t - 1)
-    · exact Or.inl h1
-    by_cases h2 : y = r
-    · exact Or.inr (Or.inl h2)
-    exact Or.inr (Or.inr (hQint y ((mem_interior_iff_of_pathFrom hQ).mpr ⟨hy, h1, h2⟩)))
-  have hqnotQ : q ∉ Q := by
-    intro hy
-    rcases hQmem q hy with h | h | h
-    · exact hqnex1 h
-    · exact hqnotA2 (h ▸ hrA2)
-    · exact G.irrefl (hqX2 q h)
-  have hznotr : z ≠ r := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h.symm ▸ hrA2)
-  have hznotQ : z ∉ Q := by
-    intro hy
-    rcases hQmem z hy with h | h | h
-    · exact (hws.notMem_and_ne (t - 1) (by omega)).2 h.symm
-    · exact hznotr h
-    · exact G.irrefl (hzX2 z h)
-  have hQlen1 : 1 ≤ pathLength Q := one_le_pathLength_of_ne (G := Gᶜ) hQ
-    (fun h => x_notMem_wheelSystemA hws (by omega) (h ▸ hrA2))
-  have hantihole : IsAntiholeList G (z :: q :: Q) := by
-    refine isHoleList_of_path_add_two_vertices (G := Gᶜ) hQ hQlen1 ?_ ?_ ?_
-      hqnotQ hznotQ ?_ ?_ ?_ ?_
-    · rw [SimpleGraph.compl_adj]; exact ⟨hqnex1, hqx1⟩
-    · rw [SimpleGraph.compl_adj]; exact ⟨hznotr, wheelSystemA_no_nbr hrA2⟩
-    · rw [SimpleGraph.compl_adj]; exact ⟨hqne_z, fun h => hzq h.symm⟩
-    · intro h; exact not_adj_of_adj_compl h hqr
-    · intro h; exact not_adj_of_adj_compl h (hws.adj (t - 1) (by omega))
-    · intro y hy h; exact not_adj_of_adj_compl h (hqX2 y (hQint y hy))
-    · intro y hy h; exact not_adj_of_adj_compl h (hzX2 y (hQint y hy))
-  have hQodd : Odd (pathLength Q) := by
-    have hev := hBerge.even_of_isHoleList_compl hantihole
-    rw [length_cons_cons_eq_pathLength_add_three q z hQ.1.ne_nil] at hev
-    obtain ⟨k, hk⟩ := hev; exact ⟨k - 2, by omega⟩
-  have hQnotA3 : ∀ w ∈ Q, w ∉ wheelSystemA G z A₀ x (t - 3) := by
-    intro w hw
-    rcases hQmem w hw with rfl | rfl | ⟨j, hj, rfl⟩
-    · exact x_notMem_wheelSystemA hws (by omega)
-    · exact hrnotA3
-    · exact x_notMem_wheelSystemA hws (show j ≤ t by omega)
-  have hrA3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj r a := by
-    rcases exists_adj_end_of_odd_antipath hBerge (connectedSet_wheelSystemA hframe.nonempty)
-        (z_notMem_wheelSystemA_of_le hws (by omega)) (fun a ha => wheelSystemA_no_nbr ha)
-        hQ hQodd hrx1.symm hQnotA3
-        (fun w hw => by
-          obtain ⟨j, hj, rfl⟩ := hQint w hw
-          exact exists_nbr_wheelSystemA hframe hws (by omega) (by omega) (by omega))
-        (fun w hw => by obtain ⟨j, hj, rfl⟩ := hQint w hw; exact hws.adj j (by omega)) with
-      ⟨a, ha, hadj⟩ | hc
-    · exact absurd hadj (hno3 a ha)
-    · exact hc
-  have hrX3 : VertexComplete G r (wheelSystemX x (t - 3)) :=
-    vertexComplete_of_nbr_of_notMem hframe hws (by omega) (wheelSystemA_no_nbr hrA2) hrnotA3 hrA3
-  have hrx2 : ¬ G.Adj r (x (t - 2)) := by
-    intro hadj
-    refine wheelSystemA_no_complete hrA2 ?_
-    rintro w ⟨j, hj, rfl⟩
-    rcases Nat.lt_or_ge j (t - 2) with h | h
-    · exact hrX3 (x j) ⟨j, by omega, rfl⟩
-    · rw [show j = t - 2 by omega]; exact hadj
-  have hx2x1 := adj_prev_of_middle_vertex hBerge hws ht hzq hqA1 hqX2 hqx1 hrA2 hqr hrx1 hrx2
-  refine ⟨wheelSystem_truncate hws (by omega) (by omega),
-    ⟨q, rfl⟩, connectedSet_singleton Gᶜ q, ⟨?_, ?_⟩, ?_, ?_, by omega, ?_, ?_, ?_⟩
-  · intro h; rw [Set.mem_singleton_iff] at h; exact hqne_z h.symm
-  · intro i hi h
-    rw [Set.mem_singleton_iff] at h
-    exact x_notMem_wheelSystemA hws (show i ≤ t by omega) (h ▸ hqA1)
-  · intro i hi y hy
-    rw [Set.mem_singleton_iff] at hy; subst hy
-    exact (hqX2 (x i) ⟨i, by omega, rfl⟩).symm
-  · intro hcc; exact hqx1 (hcc q rfl).symm
-  · rw [show t - 1 - 1 = t - 2 from by omega]; exact hx2x1.symm
-  · rw [show t - 1 - 2 = t - 3 from by omega]; exact hno3
-  · rw [show t - 1 - 1 = t - 2 from by omega, show t - 1 - 2 = t - 3 from by omega]
-    exact ⟨r, hrA2, hrx1, hrA3⟩
-
-/-- If `q` has no neighbour in `A_{t-3}`, an antipath from `x t` to `x_{t-1}` extended by `q`
-forces the antipath to have odd length. -/
-private theorem odd_antipath_of_no_adj_A3 [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
-    {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
-    (hnoA2 : ∀ a ∈ wheelSystemA G z A₀ x (t - 2), ¬ G.Adj (x t) a)
-    {q : V} (hqnotA2 : q ∉ wheelSystemA G z A₀ x (t - 2)) (hqxt : G.Adj q (x t))
-    (hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a)
-    (hnoq' : ∀ a ∈ wheelSystemA G z A₀ x (t - 3), ¬ G.Adj q a)
-    {S : List V} (hSmem : ∀ w ∈ S, w ∈ wheelSystemX x t)
-    (hP : IsAntipathFrom G (S ++ [q]) (x t) q)
-    (hPlen : pathLength (S ++ [q]) = pathLength S + 1) :
-    Odd (pathLength S) := by
-  classical
-  by_contra hnotodd
-  have hPodd : Odd (pathLength (S ++ [q])) := by
-    rw [hPlen]; exact Even.add_one (Nat.not_odd_iff_even.mp hnotodd)
-  have hPnotA3 : ∀ w ∈ S ++ [q], w ∉ wheelSystemA G z A₀ x (t - 3) := by
-    intro w hw
-    rcases List.mem_append.mp hw with h | h
-    · obtain ⟨j, hj, rfl⟩ := hSmem w h; exact x_notMem_wheelSystemA hws hj
-    · rw [List.mem_singleton] at h; subst h
-      exact fun hc => hqnotA2 (wheelSystemA_mono (by omega) hc)
-  have hPintA3 : ∀ w ∈ interior (S ++ [q]),
-      ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj w a := by
-    intro w hw
-    obtain ⟨hwP, hw1, hw2⟩ := (mem_interior_iff_of_pathFrom hP).mp hw
-    rcases List.mem_append.mp hwP with h | h
-    · obtain ⟨j, hj, rfl⟩ := hSmem w h
-      rcases Nat.lt_or_ge j (t - 1) with hlt | hge
-      · exact exists_nbr_wheelSystemA hframe hws (by omega) (by omega) (by omega)
-      · rcases Nat.eq_or_lt_of_le hge with rfl | hGt
-        · exact hx1A3
-        · exact absurd (congrArg x (show j = t by omega)) hw1
-    · rw [List.mem_singleton] at h; exact absurd h hw2
-  have hPintz : ∀ w ∈ interior (S ++ [q]), G.Adj z w := by
-    intro w hw
-    obtain ⟨hwP, _, hw2⟩ := (mem_interior_iff_of_pathFrom hP).mp hw
-    rcases List.mem_append.mp hwP with h | h
-    · obtain ⟨j, hj, rfl⟩ := hSmem w h; exact hws.adj j hj
-    · rw [List.mem_singleton] at h; exact absurd h hw2
-  rcases exists_adj_end_of_odd_antipath hBerge (connectedSet_wheelSystemA hframe.nonempty)
-      (z_notMem_wheelSystemA_of_le hws (by omega)) (fun a ha => wheelSystemA_no_nbr ha)
-      hP hPodd hqxt.symm hPnotA3 hPintA3 hPintz with ⟨a, ha, hadj⟩ | ⟨a, ha, hadj⟩
-  · exact hnoA2 a (wheelSystemA_mono (by omega) ha) hadj
-  · exact hnoq' a ha hadj
-
-/-- When `x_{t-1}` has a neighbour in `A_{t-3}`, `q` also has a neighbour in `A_{t-3}`. -/
-private theorem exists_adj_q_wheelSystemA_sub_three [Finite V] {G : SimpleGraph V} (hG : InF7 G)
-    {z : V} {A₀ : Set V} (hframe : IsFrame G z A₀) {x : ℕ → V} {t : ℕ}
-    (hws : IsWheelSystem G z A₀ x t) (ht : 4 ≤ t)
-    (hadjt : G.Adj (x t) (x (t - 1)))
-    (hnoA2 : ∀ a ∈ wheelSystemA G z A₀ x (t - 2), ¬ G.Adj (x t) a)
-    {q : V} (hzq : ¬ G.Adj z q) (hqA1 : q ∈ wheelSystemA G z A₀ x (t - 1))
-    (hqxt : G.Adj q (x t)) (hqX2 : VertexComplete G q (wheelSystemX x (t - 2)))
-    (hqx1 : ¬ G.Adj q (x (t - 1)))
-    (hqA2 : ∃ b ∈ wheelSystemA G z A₀ x (t - 2), G.Adj q b)
-    (hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a) :
-    ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q a := by
-  classical
-  have ⟨⟨hF5, _⟩, _⟩ := hG
-  have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
-  have hqnotA2 : q ∉ wheelSystemA G z A₀ x (t - 2) := fun h => hnoA2 q h hqxt.symm
-  have hqne_z : q ≠ z := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h ▸ hqA1)
-  have hqnex1 : q ≠ x (t - 1) := fun h =>
-    x_notMem_wheelSystemA hws (show t - 1 ≤ t by omega) (h ▸ hqA1)
-  by_contra hnoq'
-  push Not at hnoq'
-  obtain ⟨S, hS, hSmem⟩ := exists_isAntipathFrom_of_anticonnected
-    (anticonnected_wheelSystemX hws t le_rfl)
-    (self_mem_wheelSystemX x (le_refl t)) (self_mem_wheelSystemX x (show t - 1 ≤ t by omega))
-  have hxtnex1 : x t ≠ x (t - 1) := fun h => by
-    have := hws.inj t le_rfl (t - 1) (by omega) h; omega
-  have hSlen : 2 ≤ pathLength S :=
-    two_le_pathLength_of_nonadj (G := Gᶜ) hS hxtnex1 (fun h => not_adj_of_adj_compl h hadjt)
-  have hqnotS : q ∉ S := fun h => by
-    obtain ⟨j, hj, hq⟩ := hSmem q h
-    exact x_notMem_wheelSystemA hws (show j ≤ t by omega) (hq ▸ hqA1)
-  have hP : IsAntipathFrom G (S ++ [q]) (x t) q := by
-    refine isPathFrom_concat (G := Gᶜ) hS ?_ hqnotS ?_
-    · rw [SimpleGraph.compl_adj]; exact ⟨hqnex1, hqx1⟩
-    · intro y hy hyne hc
-      obtain ⟨j, hj, rfl⟩ := hSmem y hy
-      refine not_adj_of_adj_compl hc ?_
-      rcases Nat.lt_or_ge j (t - 1) with h | h
-      · exact hqX2 (x j) ⟨j, by omega, rfl⟩
-      · rcases Nat.eq_or_lt_of_le h with rfl | hGt
-        · exact absurd rfl hyne
-        · rw [show j = t by omega]; exact hqxt
-  have hPlen : pathLength (S ++ [q]) = pathLength S + 1 := by
-    have hpos : 0 < S.length := path_length_pos hS.1
-    simp only [pathLength, List.length_append, List.length_singleton]; omega
-  have hSodd : Odd (pathLength S) :=
-    odd_antipath_of_no_adj_A3 hBerge hframe hws ht hnoA2 hqnotA2 hqxt hx1A3 hnoq' hSmem hP hPlen
-  have hznotP : z ∉ S ++ [q] := by
-    intro hm
-    rcases List.mem_append.mp hm with h | h
-    · obtain ⟨j, hj, he⟩ := hSmem z h; exact G.irrefl (he ▸ hws.adj j hj)
-    · rw [List.mem_singleton] at h; exact hqne_z h.symm
-  have hP' : IsAntipathFrom G ((S ++ [q]) ++ [z]) (x t) z := by
-    refine isPathFrom_concat (G := Gᶜ) hP ?_ hznotP ?_
-    · rw [SimpleGraph.compl_adj]; exact ⟨fun h => hqne_z h.symm, hzq⟩
-    · intro y hy hyne hc
-      refine not_adj_of_adj_compl hc ?_
-      rcases List.mem_append.mp hy with h | h
-      · obtain ⟨j, hj, rfl⟩ := hSmem y h; exact hws.adj j hj
-      · rw [List.mem_singleton] at h; exact absurd h hyne
-  have hP'len : pathLength ((S ++ [q]) ++ [z]) = pathLength S + 2 := by
-    have hpos : 0 < S.length := path_length_pos hS.1
-    simp only [pathLength, List.length_append, List.length_singleton]; omega
-  have hP'odd : Odd (pathLength ((S ++ [q]) ++ [z])) := by
-    rw [hP'len]; obtain ⟨k, hk⟩ := hSodd; exact ⟨k + 1, by omega⟩
-  have hP'notA2 : ∀ w ∈ (S ++ [q]) ++ [z], w ∉ wheelSystemA G z A₀ x (t - 2) := by
-    intro w hw
-    rcases List.mem_append.mp hw with h | h
-    · rcases List.mem_append.mp h with h' | h'
-      · obtain ⟨j, hj, rfl⟩ := hSmem w h'; exact x_notMem_wheelSystemA hws hj
-      · rw [List.mem_singleton] at h'; subst h'; exact hqnotA2
-    · rw [List.mem_singleton] at h; subst h; exact z_notMem_wheelSystemA_of_le hws (by omega)
-  have hP'intA2 : ∀ w ∈ interior ((S ++ [q]) ++ [z]),
-      ∃ a ∈ wheelSystemA G z A₀ x (t - 2), G.Adj w a := by
-    intro w hw
-    obtain ⟨hwP, hw1, hw2⟩ := (mem_interior_iff_of_pathFrom hP').mp hw
-    rcases List.mem_append.mp hwP with h | h
-    · rcases List.mem_append.mp h with h' | h'
-      · obtain ⟨j, hj, rfl⟩ := hSmem w h'
-        rcases Nat.lt_or_ge j t with hlt | hge
-        · exact exists_nbr_wheelSystemA hframe hws (by omega) (by omega) (by omega)
-        · exact absurd (congrArg x (show j = t by omega)) hw1
-      · rw [List.mem_singleton] at h'; subst h'; exact hqA2
-    · rw [List.mem_singleton] at h; exact absurd h hw2
-  have hlen3 := antipath_length_three_of_odd hF5 (connectedSet_wheelSystemA hframe.nonempty)
-    hP' hP'odd (hws.adj t le_rfl).symm hP'notA2 hnoA2 (fun a ha => wheelSystemA_no_nbr ha) hP'intA2
-  rw [hP'len] at hlen3
-  obtain ⟨k, hk⟩ := hSodd; omega
-
-/-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, let `Y` be a nonempty anticonnected set avoiding
-`A₀ ∪ {z}`, and let `x₀, …, x_t` be a `Y`-square with `t ≥ 4`. Then there is a nonempty
-anticonnected set `Y'` avoiding `A₀ ∪ {z}`, with `Y' = Y` or `z` not `Y'`-complete, such that there
-is a `Y'`-diamond or `Y'`-square of height `t − 1` or a polished `Y'`-diamond of height `t`. This is
-statement 20.4 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
+/-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, …, x_t` be a `Y`-square with `t ≥ 4`.
+Then there is a set `Y'`, with `Y' = Y` or `z` not `Y'`-complete, such that there is a `Y'`-diamond
+or `Y'`-square of height `t − 1` or a polished `Y'`-diamond of height `t`. The hub of such a system
+is always nonempty and anticonnected and avoids `A₀ ∪ {z}`. This is statement 20.4 of Chudnovsky,
+Robertson, Seymour and Thomas (2006). -/
 theorem exists_smaller_of_ySquare [Finite V] (G : SimpleGraph V) (hG : InF7 G)
-    (z : V) (A₀ : Set V) (hframe : IsFrame G z A₀)
-    (Y : Set V) (hYsub : ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z)
-    (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
+    (z : V) (A₀ : Set V) (hframe : IsFrame G z A₀) (Y : Set V)
     (x : ℕ → V) (t : ℕ) (hsq : IsYSquare G z A₀ x t Y) (ht : 4 ≤ t) :
-    ∃ Y' : Set V, Y'.Nonempty ∧ AnticonnectedSet G Y' ∧
-      (∀ y ∈ Y', y ∉ A₀ ∧ y ≠ z) ∧
-      (Y = Y' ∨ ¬ VertexComplete G z Y') ∧
-      ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y') ∨
-       (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
-       (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y')) := by
-  classical
-  by_contra hcon
-  have key : ∀ Y' : Set V, Y'.Nonempty → AnticonnectedSet G Y' →
-      (∀ y ∈ Y', y ∉ A₀ ∧ y ≠ z) → (Y = Y' ∨ ¬ VertexComplete G z Y') →
-      ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y') ∨
-       (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
-       (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y')) → False :=
-    fun Y' h1 h2 h3 h4 h5 => hcon ⟨Y', h1, h2, h3, h4, h5⟩
-  obtain ⟨hws, _, _, ⟨hzY, hxY⟩, hVC, hnVC, _, hadjt, hnoA2, q, hqA1, hqxt, bq, hbqA2, hqbq⟩ :=
-      id hsq
-  have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hqA1
-  have hqnotA2 : q ∉ wheelSystemA G z A₀ x (t - 2) := fun h => hnoA2 q h hqxt.symm
-  have hqX2 : VertexComplete G q (wheelSystemX x (t - 2)) :=
-    vertexComplete_of_nbr_of_notMem hframe hws (by omega) hzq hqnotA2 ⟨bq, hbqA2, hqbq⟩
-  have hqx1 : ¬ G.Adj q (x (t - 1)) := by
-    intro hadj
-    refine wheelSystemA_no_complete hqA1 ?_
-    rintro w ⟨j, hj, rfl⟩
-    rcases Nat.lt_or_ge j (t - 1) with h | h
-    · exact hqX2 (x j) ⟨j, by omega, rfl⟩
-    · rw [show j = t - 1 by omega]; exact hadj
-  have hqne_z : q ≠ z := fun h => z_notMem_wheelSystemA_of_le hws (by omega) (h ▸ hqA1)
-  have hqA₀ : q ∉ A₀ := by
-    intro h
-    have ⟨_, _, hA₀nc⟩ := hws.start
-    refine hA₀nc q h ?_
-    rintro w (rfl | hw)
-    · exact hqX2 (x 0) ⟨0, by omega, rfl⟩
-    · rw [Set.mem_singleton_iff] at hw; subst hw; exact hqX2 (x 1) ⟨1, by omega, rfl⟩
-  have hQanti : AnticonnectedSet G ({q} : Set V) := connectedSet_singleton Gᶜ q
-  have hQsub : ∀ y ∈ ({q} : Set V), y ∉ A₀ ∧ y ≠ z := by
-    intro y hy; rw [Set.mem_singleton_iff] at hy; subst hy; exact ⟨hqA₀, hqne_z⟩
-  have hQzn : ¬ VertexComplete G z ({q} : Set V) := fun h => hzq (h q rfl)
-  have hQne : ({q} : Set V).Nonempty := ⟨q, rfl⟩
-  have hx1A3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a := by
-    by_contra hno3'
-    push Not at hno3'
-    exact key {q} hQne hQanti hQsub (Or.inr hQzn) (Or.inr (Or.inl
-      ⟨x, isYSquare_singleton_of_no_adj_sub_three hG hframe hws ht hadjt hnoA2 hzq hqA1 hqxt hqX2
-        hqx1 ⟨bq, hbqA2, hqbq⟩ hno3'⟩))
-  have hqA3 : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj q a :=
-    exists_adj_q_wheelSystemA_sub_three hG hframe hws ht hadjt hnoA2 hzq hqA1 hqxt hqX2 hqx1
-      ⟨bq, hbqA2, hqbq⟩ hx1A3
-  have hx1X3 : ¬ VertexComplete G (x (t - 1)) (wheelSystemX x (t - 3)) := by
-    intro hcomp
-    refine key {q} hQne hQanti hQsub (Or.inr hQzn) (Or.inl ⟨x, ?_⟩)
-    refine ⟨wheelSystem_truncate hws (by omega) (by omega),
-      hQne, hQanti, ⟨?_, ?_⟩, ?_, ?_, by omega, ?_, ?_⟩
-    · intro h; rw [Set.mem_singleton_iff] at h; exact hqne_z h.symm
-    · intro i hi h
-      rw [Set.mem_singleton_iff] at h
-      exact x_notMem_wheelSystemA hws (show i ≤ t by omega) (h ▸ hqA1)
-    · intro i hi y hy
-      rw [Set.mem_singleton_iff] at hy; subst hy
-      exact (hqX2 (x i) ⟨i, by omega, rfl⟩).symm
-    · intro hcc; exact hqx1 (hcc q rfl).symm
-    · rw [show t - 1 - 2 = t - 3 from by omega]; exact hcomp
-    · rw [show t - 1 - 2 = t - 3 from by omega]; exact hx1A3
-  have hnoA3 : ∀ a ∈ wheelSystemA G z A₀ x (t - 3), ¬ G.Adj (x t) a :=
-    fun a ha => hnoA2 a (wheelSystemA_mono (by omega) ha)
-  by_cases hxtX3 : VertexComplete G (x t) (wheelSystemX x (t - 3))
-  · obtain ⟨x', hx'⟩ :=
-      exists_polishedYDiamond_reindex hframe hws ht hYne hYanti hzY hxY hVC hnVC hadjt hnoA3
-        hzq hqxt hqA1 hqX2 hqx1 hqA3 hx1A3 hx1X3 hxtX3
-    exact key Y hYne hYanti hYsub (Or.inl rfl) (Or.inr (Or.inr ⟨x', hx'⟩))
-  · obtain ⟨x', hx'⟩ :=
-      exists_ySquare_reindex hframe hws ht hYne hYanti hzY hxY hVC hnVC hadjt hnoA3
-        hzq hqxt hqx1 hqA3 hx1A3 hx1X3 hxtX3
-    exact key Y hYne hYanti hYsub (Or.inl rfl) (Or.inr (Or.inl ⟨x', hx'⟩))
+    ∃ Y' : Set V, (Y = Y' ∨ ¬ VertexComplete G z Y') ∧ HasSmallerSystem G z A₀ t Y' := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' ht
+  by_contra! hcon
+  obtain ⟨hY, h43, h4A : ∀ a ∈ wheelSystemA G z A₀ x (n + 2), ¬ G.Adj (x (n + 4)) a, q, hq, hq4,
+    hqA⟩ := hsq
+  have hws := hY.isWheelSystem
+  have hS := hframe.isIntermediateSet_upper x n
+  have hzq : ¬ G.Adj z q := wheelSystemA_no_nbr hq
+  obtain ⟨hqX, hq3⟩ := hws.vertexComplete_and_not_adj_of_notMem hframe (Nat.succ_pos (n + 1)) hq
+    (fun h => h4A q h hq4.symm) hqA
+  obtain ⟨h3A, h3X⟩ := exists_adj_and_not_vertexComplete hG.toInF5 hframe hws h43 h4A hq hq4 hqX
+    hq3 hqA (hcon {q} (Or.inr fun h => hzq (h q rfl)))
+  -- Add `q` to the end of an antipath from `x_{n+4}` to `x_{n+3}` with interior in `X_{n+2}`.
+  obtain ⟨Q, hQ, hQX⟩ := AnticonnectedSet.exists_antipath_interior_in
+    (hws.anticonnectedSet_wheelSystemX (n + 2) (by omega))
+    (fun h => hws.not_vertexComplete (n + 4) (by omega) le_rfl
+      (vertexComplete_wheelSystemX_of_adj le_rfl h h43))
+    (hws.not_vertexComplete (n + 3) (by omega) (by omega))
+  obtain ⟨hP, hPX, hlen⟩ := hQ.concat_of_vertexComplete hQX hq4 hqX
+    (ne_of_mem_of_not_mem hq (hws.term_notMem_wheelSystemA (by omega))) hq3
+  have h3 := hQ.three_le_length_of_adj h43
+  have hQlen := hQ.isPathList.length_eq_pathLength_add_one
+  have hqA' := exists_adj_wheelSystemA_of_antipath_to_last hG.toInF5 hframe hws hzq hq4
+    hP.reverse (by rw [pathLength_reverse]; omega)
+    (fun w hw => (wheelSystemX_succ x (n + 2)).superset (hPX w (mem_interior_reverse.mp hw))) hS hqA
+    h4A h3A
+  exact hcon Y (Or.inl rfl) (hY.hasSmallerSystem hframe h43 (fun a ha => h4A a (hS.lower_subset ha))
+    hzq hq4 hqX hq3 hqA' h3A h3X)
 
 end PaperLib.PerfectGraph

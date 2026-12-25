@@ -8,17 +8,22 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.NoBreakers
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.NineVertex
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.ThreeOutcomes
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.StrongStaircase
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.EmptyCompleteClass
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.HomogeneousPair
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Regions.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Regions.MiddleRegion
-import Mathlib.Tactic.TypeStar
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.BalancedSkewPartition
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.RungParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Regions.Decomposition
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Regions.StripRegion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.TwoBreaker.BalancedSkewPartition
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OneBreaker
 
 /-!
 # Berge graphs with a long odd prism
@@ -26,6 +31,12 @@ import Mathlib.Tactic.TypeStar
 If a Berge graph and its complement have no appearance of `K₄`, and the graph has a long odd prism,
 then the graph or its complement admits a proper 2-join, or the graph admits a balanced skew
 partition or a proper homogeneous pair.
+
+Suppose there is no proper 2-join and no balanced skew partition. By the theorem on even prisms, the
+graph and its complement have no even prism, because the nine-vertex even prism and its complement
+have no long odd prism. By the theorems on breakers, they have no 1-breaker, 2-breaker or 3-breaker.
+One of them has a strongly maximal staircase, and the component of the vertices around its strip
+gives a proper 2-join or a proper homogeneous pair.
 
 ## Main results
 
@@ -46,97 +57,52 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- A strongly maximal staircase with odd banister cannot coexist with no `K₄`, no even prism, no
-1- or 3-breaker, no proper 2-join, no balanced skew partition, and no proper homogeneous pair. -/
-private theorem false_of_stronglyMaximalStaircase [Finite V]
-    (H : SimpleGraph V) (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
-    (hBerge : IsBerge H) (hK4 : ¬ Appears H (⊤ : SimpleGraph (Fin 4)))
-    (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism H s t R₁ R₂ R₃)
-    (hone : ¬ ∃ A' C' B' F Q : Set V, IsOneBreaker H A' C' B' F Q)
-    (hthree : ¬ ∃ (A' C' B' : Set V) (a₀' : V) (R₀' : List V) (b₀' x : V),
-      IsThreeBreaker H A' C' B' a₀' R₀' b₀' x)
-    (hjoin : ¬ AdmitsProper2Join H) (hbalanced : ¬ AdmitsBalancedSkewPartition H)
-    (hpair : ¬ AdmitsProperHomogeneousPair H)
-    (hstairs : StronglyMaximalStaircase H A C B a₀ R₀ b₀) (hodd : Odd (pathLength R₀)) :
-    False := by
-  classical
-  let VS : Set V := A ∪ B ∪ C
-  let A₀ : Set V := {v : V | IsLeftStar H A C B v}
-  let B₀ : Set V := {v : V | IsRightStar H A C B v}
-  let N : Set V := {v : V | VertexComplete H v (A ∪ B)}
-  let H₀ : Set V := Set.univ \ (VS ∪ A₀ ∪ B₀ ∪ N)
-  let M : Set V := {v : V | ∃ F : Set V, IsComponent H H₀ F ∧ v ∈ F ∧ attachments H F VS = ∅}
-  let D : Set V := {v : V | ∃ F : Set V, IsComponent H H₀ F ∧ v ∈ F ∧
-    (attachments H F VS).Nonempty}
-  obtain ⟨-, hAB, hAC, hAD, hAA₀, hAB₀, hAN, hAM,
-    hBC, hBD, hBA₀, hBB₀, hBN, hBM, hCD, hCA₀, hCB₀, hCN, hCM,
-    hDA₀, hDB₀, hDN, hDM, hA₀B₀, hA₀N, hA₀M, hB₀N, hB₀M, hNM, hcover,
-    hintne, hintM, -, hMattach, hDattach⟩ :=
-    components_of_stronglyMaximalStaircase
-      H hBerge hK4 heven hone hthree hbalanced A C B a₀ b₀ R₀ hstairs
-  have hparts :
-      Disjoint A B ∧ Disjoint A C ∧ Disjoint A D ∧ Disjoint A A₀ ∧ Disjoint A B₀ ∧
-      Disjoint A N ∧ Disjoint A M ∧ Disjoint B C ∧ Disjoint B D ∧ Disjoint B A₀ ∧
-      Disjoint B B₀ ∧ Disjoint B N ∧ Disjoint B M ∧ Disjoint C D ∧ Disjoint C A₀ ∧
-      Disjoint C B₀ ∧ Disjoint C N ∧ Disjoint C M ∧ Disjoint D A₀ ∧ Disjoint D B₀ ∧
-      Disjoint D N ∧ Disjoint D M ∧ Disjoint A₀ B₀ ∧ Disjoint A₀ N ∧ Disjoint A₀ M ∧
-      Disjoint B₀ N ∧ Disjoint B₀ M ∧ Disjoint N M ∧
-      A ∪ B ∪ C ∪ D ∪ A₀ ∪ B₀ ∪ N ∪ M = Set.univ :=
-    ⟨hAB, hAC, hAD, hAA₀, hAB₀, hAN, hAM, hBC, hBD, hBA₀, hBB₀,
-      hBN, hBM, hCD, hCA₀, hCB₀, hCN, hCM, hDA₀, hDB₀, hDN, hDM,
-      hA₀B₀, hA₀N, hA₀M, hB₀N, hB₀M, hNM, hcover⟩
-  have hMno : ∀ F : Set V, F.Nonempty → IsComponent H H₀ F → F ⊆ M →
-      attachments H F VS = ∅ := by
-    intro F hF hcomp hFM
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    intro z hz
-    obtain ⟨v, hv⟩ := hF
-    exact Set.disjoint_left.mp hDM ⟨F, hcomp, hv, ⟨z, hz⟩⟩ (hFM hv)
-  have hNne : N.Nonempty := by
-    by_contra hN
-    exact hjoin (admitsProper2Join_of_no_complete_vertex
-      H A C B a₀ b₀ R₀ hstairs hodd hparts hintne hintM hMattach hDattach
-      (Set.not_nonempty_iff_eq_empty.mp hN))
-  rcases balancedSkew_or_empty_middle_of_staircase
-    H hBerge A C B a₀ b₀ R₀ hstairs hodd hparts hintne hintM hMno hDattach hNne with
-    hbad | hCDempty
-  · exact hbalanced hbad
-  · exact hpair ⟨A, B, isProperHomogeneousPair_of_staircase_classes
-      H A C B a₀ b₀ R₀ hstairs hparts hMno hintne hintM hNne hCDempty⟩
+/-- Let `G` be Berge with no appearance of `K₄`, no proper 2-join and no balanced skew partition,
+and suppose that `G` is not an even prism on nine vertices. If `G` has a strongly maximal staircase,
+then `G` admits a proper homogeneous pair. -/
+private theorem admitsProperHomogeneousPair_of_staircase [Finite V] {G : SimpleGraph V}
+    (hG : IsBerge G) (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4))) (h9 : ¬ IsNineVertexEvenPrism G)
+    (h2join : ¬ AdmitsProper2Join G) (hskew : ¬ AdmitsBalancedSkewPartition G)
+    (hK : ∃ (A C B : Set V) (a₀ : V) (R₀ : List V) (b₀ : V),
+      StronglyMaximalStaircase G A C B a₀ R₀ b₀) : AdmitsProperHomogeneousPair G := by
+  obtain ⟨A, C, B, a₀, R₀, b₀, hK⟩ := hK
+  have heven : ¬ ∃ a b R, IsEvenPrism G a b R := fun h =>
+    (evenPrism_or_proper2Join_or_balancedSkewPartition G hG
+      (noNondegenerateK4Appearance_of_not_appears hK4) h).elim h9 fun h => h.elim h2join hskew
+  have hone : OneBreakerFree G :=
+    ⟨⟨hG, hK4, heven⟩, mt (balancedSkewPartition_of_oneBreaker G ⟨hG, hK4, heven⟩) hskew⟩
+  have htwo : TwoBreakerFree G := ⟨hone, mt (balancedSkewPartition_of_twoBreaker G hone) hskew⟩
+  have hodd := (odd_rungs_and_odd_banister G hG heven A C B hK.stepConnected a₀ b₀ R₀
+    hK.isBanister).2
+  obtain ⟨K, h⟩ := exists_isStripRegion hone
+    (mt (balancedSkewPartition_of_threeBreaker G htwo) hskew) hskew hK
+  by_cases hN : ∃ v, VertexComplete G v (A ∪ B)
+  · by_cases hKAB : K = A ∪ B
+    · exact ⟨A, B, h.isProperHomogeneousPair hK.toIsStaircase hN hKAB⟩
+    · exact absurd (h.admitsBalancedSkewPartition hG hK.toMaximalStaircase hodd hN hKAB) hskew
+  · exact absurd (h.admitsProper2Join hK.toIsStaircase hodd (not_exists.mp hN)) h2join
 
 /-- Let `G` be Berge such that neither `G` nor its complement contains an appearance of `K₄`. If `G`
 contains a long odd prism, then `G` or its complement admits a proper 2-join, or `G` admits a
 balanced skew partition, or `G` admits a proper homogeneous pair. This is statement 13.4 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem proper2Join_or_balancedSkewPartition_or_homogeneousPair_of_longOddPrism [Finite V] (G :
-    SimpleGraph V) (hG : IsBerge G)
+theorem proper2Join_or_balancedSkewPartition_or_homogeneousPair_of_longOddPrism [Finite V]
+    (G : SimpleGraph V) (hG : IsBerge G)
     (hK4G : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
     (hK4Gc : ¬ Appears Gᶜ (⊤ : SimpleGraph (Fin 4)))
-    (hprism : ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V),
-      IsLongPrism G s t R₁ R₂ R₃ ∧ IsOddPrism G s t R₁ R₂ R₃) :
+    (hprism : ∃ a b R, IsLongPrism G a b R ∧ ¬ ∀ i, Even (pathLength (R i))) :
     (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨
       AdmitsBalancedSkewPartition G ∨ AdmitsProperHomogeneousPair G := by
-  classical
-  by_contra hout
-  have h2join : ¬ AdmitsProper2Join G ∧ ¬ AdmitsProper2Join Gᶜ :=
-    ⟨fun h => hout (Or.inl (Or.inl h)), fun h => hout (Or.inl (Or.inr h))⟩
-  have hskew : ¬ AdmitsBalancedSkewPartition G := fun h => hout (Or.inr (Or.inl h))
-  have hhom : ¬ AdmitsProperHomogeneousPair G := fun h => hout (Or.inr (Or.inr h))
-  obtain ⟨hevenG, honeG, -, hthreeG, hevenGc, honeGc, -, hthreeGc⟩ :=
-    no_evenPrism_or_breaker G hG hK4G hK4Gc hprism h2join hskew
-  have hskewGc : ¬ AdmitsBalancedSkewPartition Gᶜ := fun h =>
-    hskew (admitsBalancedSkewPartition_compl.mp h)
-  have hhomGc : ¬ AdmitsProperHomogeneousPair Gᶜ := by
-    rintro ⟨A, B, hAB⟩
-    exact hhom ⟨A, B, by simpa using isProperHomogeneousPair_compl (K := Gᶜ) hAB⟩
-  obtain ⟨H, A, C, B, a₀, b₀, R₀, hHG, hstairs, hodd, -⟩ :=
-    exists_strong_staircase_of_long_odd_prism G hG hprism hevenG hevenGc
-  rcases hHG with hHG | hHG
-  · subst H
-    exact false_of_stronglyMaximalStaircase G A C B a₀ b₀ R₀ hG hK4G hevenG honeG hthreeG
-      h2join.1 hskew hhom hstairs hodd
-  · subst H
-    exact false_of_stronglyMaximalStaircase Gᶜ A C B a₀ b₀ R₀ hG.compl hK4Gc hevenGc honeGc
-      hthreeGc h2join.2 hskewGc hhomGc hstairs hodd
+  obtain ⟨a, b, R, ⟨h, k, hk⟩, heven⟩ := hprism
+  by_contra! ⟨h2join, hskew, hhom⟩
+  obtain ⟨q, hq⟩ := h.odd_pathLength hG heven k
+  obtain ⟨H, rfl | rfl, hK⟩ := h.exists_stronglyMaximalStaircase (k := k) (by omega)
+  · refine hhom (admitsProperHomogeneousPair_of_staircase hG hK4G (fun h9 => ?_) h2join.1 hskew hK)
+    have := h9.pathLength_eq_two h k
+    omega
+  · refine hhom (admitsProperHomogeneousPair_compl.mp (admitsProperHomogeneousPair_of_staircase
+      hG.compl hK4Gc (fun h9 => ?_) h2join.2 (mt admitsBalancedSkewPartition_compl.mp hskew) hK))
+    have := h9.pathLength_eq_one_of_compl h k
+    omega
 
 end PaperLib.PerfectGraph

@@ -14,8 +14,13 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 /-!
 # Small facts about connected sets
 
-This file collects facts about connected and anticonnected sets of vertices: single vertices and
-pairs, isolated vertices, growing the set, and reachability inside a set.
+This file collects facts about connected and anticonnected sets of vertices. The first part is about
+reaching a vertex from another one inside a given set. The second part is about single vertices and
+pairs, isolated vertices, and neighbours inside a connected set.
+
+## Main definitions
+
+* `ReachableIn`: two vertices of a set are joined by a walk inside the set
 
 ## References
 
@@ -28,153 +33,6 @@ public section
 namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
-
-/-- Two distinct nonadjacent vertices do not form a connected set. -/
-theorem not_connectedSet_pair {W : Type*} {H : SimpleGraph W} {a b : W} (hab : a ≠ b)
-    (hn : ¬ H.Adj a b) : ¬ ConnectedSet H {a, b} := by
-  intro hc
-  obtain ⟨w⟩ := hc ⟨a, by simp⟩ ⟨b, by simp⟩
-  obtain ⟨d, -, hd, hd'⟩ := w.exists_boundary_dart {⟨a, by simp⟩} rfl (by simpa using hab.symm)
-  rw [Set.mem_singleton_iff] at hd hd'
-  have hadj := d.adj
-  rw [hd, SimpleGraph.induce_adj] at hadj
-  rcases d.snd.property with h | h
-  · exact hd' (Subtype.ext h)
-  · exact hn (h ▸ hadj)
-
-/-- A set with one vertex is anticonnected. -/
-theorem anticonnectedSet_singleton {V : Type*} {G : SimpleGraph V} (x : V) :
-    AnticonnectedSet G ({x} : Set V) := by
-  intro a b
-  have h : a = b := Subtype.ext (a.property.trans b.property.symm)
-  rw [h]
-
-/-- Two vertices of a connected set can reach each other inside every larger set. -/
-theorem ConnectedSet.reachable_of_subset {V : Type*} (Γ : SimpleGraph V) {S S' : Set V} (hSS' :
-    S ⊆ S')
-    (hS : ConnectedSet Γ S) {a b : V} (ha : a ∈ S) (hb : b ∈ S)
-    (ha' : a ∈ S') (hb' : b ∈ S') :
-    (Γ.induce S').Reachable ⟨a, ha'⟩ ⟨b, hb'⟩ :=
-  (hS ⟨a, ha⟩ ⟨b, hb⟩).map
-    ({ toFun := fun z => ⟨(z : V), hSS' z.property⟩, map_rel' := fun h => h } :
-      Γ.induce S →g Γ.induce S')
-
-/-- Walking inside `C ⊆ P ∪ Q` from a vertex of `P` can never leave `P`, when `P` is
-anticomplete to `Q`. -/
-theorem mem_of_walk_of_anticomplete {V : Type*} {G : SimpleGraph V} {P Q C : Set V} (hPQ :
-    G.IsAntiCompleteBetween P Q) (hsub : C ⊆ P ∪ Q) :
-    ∀ {a b : ↥C}, (G.induce C).Walk a b → (a : V) ∈ P → (b : V) ∈ P := by
-  intro a b w
-  induction w with
-  | nil => exact id
-  | @cons x y _ hadj _ ih =>
-      intro hx
-      refine ih ?_
-      have hadj' : G.Adj (x : V) (y : V) := hadj
-      rcases hsub y.property with hy | hy
-      · exact hy
-      · exact absurd hadj' (hPQ hx hy)
-
-/-- Two vertices that reach each other inside a set also reach each other inside every larger set.
--/
-theorem reachable_induce_mono {V : Type*} {G : SimpleGraph V} {S X : Set V} (hSX : S ⊆ X) {x y : V}
-    (hx : x ∈ S) (hy : y ∈ S) (hr : (G.induce S).Reachable ⟨x, hx⟩ ⟨y, hy⟩) :
-    (G.induce X).Reachable ⟨x, hSX hx⟩ ⟨y, hSX hy⟩ := by
-  obtain ⟨p⟩ := hr
-  exact ⟨SimpleGraph.Walk.map
-    (⟨fun z => ⟨z.val, hSX z.property⟩, fun {_ _} hab => hab⟩ : (G.induce S) →g (G.induce X)) p⟩
-
-/-- A singleton is connected. -/
-theorem connectedSet_singleton {V : Type*} (G : SimpleGraph V) (v : V) :
-    ConnectedSet G ({v} : Set V) := by
-  intro a b
-  exact (Subtype.ext (a.property.trans b.property.symm) ▸ SimpleGraph.Reachable.refl a)
-
-/-- Two nonadjacent vertices form an anticonnected set. -/
-theorem anticonnectedSet_pair {V : Type*} {G : SimpleGraph V} {x y : V} (hxy : ¬ G.Adj x y) :
-    AnticonnectedSet G ({x, y} : Set V) := by
-  intro u v
-  by_cases huv : u = v
-  · subst v; exact SimpleGraph.Reachable.refl u
-  · refine SimpleGraph.Adj.reachable (SimpleGraph.induce_adj.mpr
-      ((SimpleGraph.compl_adj G u v).2 ⟨fun he => huv (Subtype.ext he), ?_⟩))
-    have huM := u.property; have hvM := v.property
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at huM hvM
-    rcases huM with hu | hu <;> rcases hvM with hv | hv
-    · exact absurd (Subtype.ext (hu.trans hv.symm)) huv
-    · simpa [hu, hv] using hxy
-    · simpa [hu, hv] using fun h => hxy h.symm
-    · exact absurd (Subtype.ext (hu.trans hv.symm)) huv
-
-/-- A vertex without neighbours reaches only itself. -/
-theorem eq_of_reachable_isolated {W : Type*} {H : SimpleGraph W} {a b : W}
-    (hiso : ∀ z, ¬ H.Adj a z) (h : H.Reachable a b) : a = b := by
-  obtain ⟨wk⟩ := h
-  cases wk with
-  | nil => rfl
-  | cons hadj _ => exact absurd hadj (hiso _)
-
-/-- If no edge of `H` leaves `E` inside `D`, a walk of `H|D` starting in `E` stays in `E`. -/
-theorem mem_of_walk_of_closed {V : Type*} {H : SimpleGraph V} {D E : Set V}
-    (hclosed : ∀ a ∈ E, ∀ b ∈ D, H.Adj a b → b ∈ E)
-    {x y : ↥D} (p : (H.induce D).Walk x y) (hx : (x : V) ∈ E) : (y : V) ∈ E := by
-  revert hx
-  induction p with
-  | nil => exact id
-  | @cons a b _ hab _ ih => exact fun ha => ih (hclosed _ ha _ b.property hab)
-
-/-- A vertex of `X` with no neighbours in `X` forms a singleton component of `X`. -/
-theorem isComponent_singleton_of_isolated {V : Type*} {H : SimpleGraph V} {X : Set V} {z : V}
-    (hzX : z ∈ X) (hiso : ∀ x ∈ X, ¬ H.Adj z x) :
-    IsComponent H X ({z} : Set V) := by
-  refine ⟨Set.singleton_subset_iff.mpr hzX, ?_, ?_⟩
-  · intro a b
-    have hab : a = b := Subtype.ext (by simpa using a.property.trans b.property.symm)
-    rw [hab]
-  · intro D hzD hDX hDcon
-    apply Set.Subset.antisymm
-    · intro y hyD
-      have hr := hDcon ⟨z, hzD rfl⟩ ⟨y, hyD⟩
-      have heq : (⟨z, hzD rfl⟩ : ↥D) = ⟨y, hyD⟩ :=
-        eq_of_reachable_isolated
-          (H := H.induce D)
-          (fun q h => hiso q.val (hDX q.property) h) hr
-      simpa using (congrArg Subtype.val heq).symm
-    · exact hzD
-
-/-- **A connected set contained in the union of two anticomplete sets lies inside one of
-them.** -/
-theorem connectedSet_subset_of_anticomplete {V : Type*} {G : SimpleGraph V} {P Q C : Set V} (hPQ :
-    G.IsAntiCompleteBetween P Q)
-    (hC : ConnectedSet G C) (hsub : C ⊆ P ∪ Q) {x : V} (hx : x ∈ C) (hxP : x ∈ P) :
-    C ⊆ P :=
-  fun _ hy => mem_of_walk_of_anticomplete hPQ hsub (hC ⟨x, hx⟩ ⟨_, hy⟩).some hxP
-
-/-- A set containing two distinct vertices one of which has no neighbour inside it is not
-connected. -/
-theorem not_connectedSet_of_isolated {W : Type*} {H : SimpleGraph W} {X : Set W} {a b : W}
-    (ha : a ∈ X) (hb : b ∈ X) (hab : a ≠ b) (hiso : ∀ z ∈ X, ¬ H.Adj a z) :
-    ¬ ConnectedSet H X := by
-  intro h
-  have h' : (⟨a, ha⟩ : ↥X) = ⟨b, hb⟩ :=
-    eq_of_reachable_isolated (fun z hz => hiso z.val z.property hz) (h ⟨a, ha⟩ ⟨b, hb⟩)
-  exact hab (congrArg Subtype.val h')
-
-/-- If `D ⊆ S ∪ T`, the sets `S` and `T` are complete to each other, and `D` meets both `S` and `T`,
-then `D` is not anticonnected. In the complement there is no edge from `S` to `T`, so a walk of the
-complement inside `D` that starts in `S` never reaches `T`. -/
-theorem not_anticonnectedSet_of_meets {V : Type*} {G : SimpleGraph V} {S T D : Set V}
-    (hsub : D ⊆ S ∪ T) (hc : ∀ s ∈ S, ∀ t ∈ T, G.Adj s t)
-    {a b : V} (haD : a ∈ D) (haS : a ∈ S) (hbD : b ∈ D) (hbT : b ∈ T) :
-    ¬ AnticonnectedSet G D := by
-  intro hconn
-  obtain ⟨p⟩ := hconn ⟨a, haD⟩ ⟨b, hbD⟩
-  have hstay : ∀ u ∈ S, ∀ v ∈ D, Gᶜ.Adj u v → v ∈ S := by
-    intro u hu v hv hadj
-    rcases hsub hv with h | h
-    · exact h
-    · exact absurd (hc u hu v h) hadj.2
-  exact G.irrefl (hc b (mem_of_walk_of_closed hstay p haS) b hbT)
 
 /-! ### Reachability inside a prescribed set of vertices -/
 
@@ -215,6 +73,194 @@ theorem ReachableIn.trans (h₁ : ReachableIn H X a b) (h₂ : ReachableIn H X b
 theorem ReachableIn.of_adj (ha : a ∈ X) (hb : b ∈ X) (hadj : H.Adj a b) : ReachableIn H X a b :=
   ⟨ha, hb, SimpleGraph.Adj.reachable hadj⟩
 
+/-- In the cycle on five vertices, `0` reaches `2` inside `{0, 1, 2}`, along the path `0-1-2`. -/
+example : ReachableIn (SimpleGraph.cycleGraph 5) {0, 1, 2} 0 2 :=
+  (ReachableIn.of_adj (b := 1) (by simp) (by simp) (by decide)).trans
+    (ReachableIn.of_adj (by simp) (by simp) (by decide))
+
+/-- Vertices that reach each other inside `X` also do so in a larger graph and inside a larger
+set. -/
+theorem ReachableIn.mono {K : SimpleGraph W} {Y : Set W} (hHK : H ≤ K) (hXY : X ⊆ Y)
+    (h : ReachableIn H X a b) : ReachableIn K Y a b := by
+  obtain ⟨ha, hb, hr⟩ := h
+  exact ⟨hXY ha, hXY hb,
+    (hr.map (H.induceHomOfLE hXY).toHom).mono (SimpleGraph.comap_monotone _ hHK)⟩
+
+/-- Any two vertices of a connected subset of `X` reach each other inside `X`. -/
+theorem ConnectedSet.reachableIn {C : Set W} (hC : ConnectedSet H C) (hCX : C ⊆ X) (ha : a ∈ C)
+    (hb : b ∈ C) : ReachableIn H X a b :=
+  .mono le_rfl hCX ⟨ha, hb, hC ⟨a, ha⟩ ⟨b, hb⟩⟩
+
+/-- If any two vertices of `X` reach each other inside `X`, then `X` is connected. -/
+theorem connectedSet_of_forall_reachableIn (h : ∀ a ∈ X, ∀ b ∈ X, ReachableIn H X a b) :
+    ConnectedSet H X :=
+  fun a b => (h a a.property b b.property).choose_spec.choose_spec
+
+/-- If every vertex of `X` reaches `b` inside `X`, then `X` is connected. -/
+theorem connectedSet_of_reachableIn (h : ∀ a ∈ X, ReachableIn H X a b) : ConnectedSet H X :=
+  connectedSet_of_forall_reachableIn fun a ha c hc => (h a ha).trans (h c hc).symm
+
+/-- If `a` reaches `b` inside `X`, and `C` contains `a` but not `b`, then some edge inside `X`
+leaves `C`. -/
+theorem ReachableIn.exists_adj_of_mem_of_notMem {C : Set W} (h : ReachableIn H X a b) (ha : a ∈ C)
+    (hb : b ∉ C) : ∃ c ∈ X, c ∈ C ∧ ∃ d ∈ X, d ∉ C ∧ H.Adj c d := by
+  obtain ⟨_, _, ⟨p⟩⟩ := h
+  obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart {z | (z : W) ∈ C} ha hb
+  exact ⟨_, d.fst.property, hd, _, d.snd.property, hd', d.adj⟩
+
+/-- If no edge inside `X` leaves `C`, then every vertex that a vertex of `C` reaches inside `X` lies
+in `C`. -/
+theorem ReachableIn.mem_of_closed {C : Set W} (h : ReachableIn H X a b)
+    (hC : ∀ c ∈ C, ∀ d ∈ X, H.Adj c d → d ∈ C) (ha : a ∈ C) : b ∈ C := by
+  by_contra hb
+  obtain ⟨c, -, hc, d, hdX, hd, hcd⟩ := h.exists_adj_of_mem_of_notMem ha hb
+  exact hd (hC c hc d hdX hcd)
+
+/-- Let `a` and `b` reach each other inside `X`, and let `a` lie outside `D`. Then they reach each
+other inside `X \ D`, or `a` reaches a neighbour of `D` inside `X \ D`. -/
+theorem ReachableIn.sdiff_or_exists_adj {D : Set W} (h : ReachableIn H X a b) (ha : a ∉ D) :
+    ReachableIn H (X \ D) a b ∨ ∃ c, ReachableIn H (X \ D) a c ∧ ∃ d ∈ D, H.Adj c d := by
+  refine or_iff_not_imp_left.mpr fun hab => ?_
+  obtain ⟨c, -, hc, d, hdX, hd, hcd⟩ := h.exists_adj_of_mem_of_notMem
+    (C := {c | ReachableIn H (X \ D) a c}) (ReachableIn.refl ⟨h.mem_left, ha⟩) hab
+  exact ⟨c, hc, d, by_contra fun hdD =>
+    hd (ReachableIn.trans hc (.of_adj hc.mem_right ⟨hdX, hdD⟩ hcd)), hcd⟩
+
+/-- Let `a` and `b` reach each other inside `X`, and let `b` lie in `D`. Then `a` reaches a vertex
+of `D` inside `X` without passing through any other vertex of `D`. -/
+theorem ReachableIn.exists_first_mem {D : Set W} (h : ReachableIn H X a b) (hb : b ∈ D) :
+    ∃ d ∈ X ∩ D, ReachableIn H (insert d (X \ D)) a d := by
+  by_cases ha : a ∈ D
+  · exact ⟨a, ⟨h.mem_left, ha⟩, .refl (Set.mem_insert _ _)⟩
+  obtain ⟨c, -, hc, d, hdX, hd, hcd⟩ := h.exists_adj_of_mem_of_notMem
+    (C := {c | ReachableIn H (X \ D) a c}) (.refl ⟨h.mem_left, ha⟩) fun h => h.mem_right.2 hb
+  have hc' := ReachableIn.mono le_rfl (Set.subset_insert d (X \ D)) hc
+  exact ⟨d, ⟨hdX, by_contra fun hdD => hd (hc.trans (.of_adj hc.mem_right ⟨hdX, hdD⟩ hcd))⟩,
+    hc'.trans (.of_adj hc'.mem_right (Set.mem_insert _ _) hcd)⟩
+
+/-- Let `f` map the vertices of `A` into `X` so that adjacent vertices of `A` go to vertices that
+reach each other inside `X`. If `x` and `y` reach each other inside `A`, then their images reach
+each other inside `X`. -/
+theorem ReachableIn.map {U : Type*} {K : SimpleGraph U} {A : Set U} {x y : U}
+    (h : ReachableIn K A x y) (f : U → W) (hmem : ∀ z ∈ A, f z ∈ X)
+    (hedge : ∀ z ∈ A, ∀ w ∈ A, K.Adj z w → ReachableIn H X (f z) (f w)) :
+    ReachableIn H X (f x) (f y) :=
+  (h.mem_of_closed (C := {z | z ∈ A ∧ ReachableIn H X (f x) (f z)})
+    (fun c hc d hd hcd => ⟨hd, hc.2.trans (hedge c hc.1 d hd hcd)⟩)
+    ⟨h.mem_left, .refl (hmem x h.mem_left)⟩).2
+
+/-- Vertices that reach each other inside `X` are joined by a walk whose vertices all lie in `X`. -/
+theorem ReachableIn.exists_walk (h : ReachableIn H X a b) :
+    ∃ p : H.Walk a b, ∀ t ∈ p.support, t ∈ X := by
+  obtain ⟨_, _, ⟨p⟩⟩ := h
+  refine ⟨p.map (⟨(↑), id⟩ : H.induce X →g H), fun t ht => ?_⟩
+  rw [SimpleGraph.Walk.support_map] at ht
+  obtain ⟨z, -, rfl⟩ := List.mem_map.mp ht
+  exact z.property
+
 end ReachableIn
+
+/-! ### Connected and anticonnected sets -/
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- A set with one vertex is connected. -/
+theorem connectedSet_singleton (G : SimpleGraph V) (v : V) : ConnectedSet G ({v} : Set V) :=
+  SimpleGraph.Preconnected.of_subsingleton
+
+/-- A connected set of `G` is anticonnected in `Ḡ`. -/
+theorem ConnectedSet.anticonnectedSet_compl {S : Set V} (h : ConnectedSet G S) :
+    AnticonnectedSet Gᶜ S := by
+  rwa [AnticonnectedSet, compl_compl]
+
+/-- A set with one vertex is anticonnected. -/
+theorem anticonnectedSet_singleton (x : V) : AnticonnectedSet G ({x} : Set V) :=
+  connectedSet_singleton Gᶜ x
+
+/-- Two nonadjacent vertices form an anticonnected set. -/
+theorem anticonnectedSet_pair {x y : V} (hxy : ¬ G.Adj x y) :
+    AnticonnectedSet G ({x, y} : Set V) := by
+  rcases eq_or_ne x y with rfl | hne
+  · simpa using anticonnectedSet_singleton x
+  · exact (SimpleGraph.induce_pair_connected_of_adj (G := Gᶜ) ⟨hne, hxy⟩).preconnected
+
+/-- Two sets that are complete to each other in `G` are anticomplete to each other in `Gᶜ`. -/
+theorem anticomplete_compl_of_complete {S T : Set V} (h : G.IsCompleteBetween S T) :
+    Gᶜ.IsAntiCompleteBetween S T :=
+  fun _ hx _ hy hadj => hadj.2 (h hx hy)
+
+/-- If a connected set is contained in the union of two anticomplete sets `P` and `Q` and meets `P`,
+then it is contained in `P`. -/
+theorem connectedSet_subset_of_anticomplete {P Q C : Set V} (hPQ : G.IsAntiCompleteBetween P Q)
+    (hC : ConnectedSet G C) (hsub : C ⊆ P ∪ Q) {x : V} (hx : x ∈ C) (hxP : x ∈ P) : C ⊆ P :=
+  fun _ hy => (hC.reachableIn subset_rfl hx hy).mem_of_closed
+    (fun _ ha _ hb hab => (hsub hb).resolve_right fun hbQ => hPQ ha hbQ hab) hxP
+
+/-- In a connected set, a vertex has a neighbour in the set as soon as the set has another vertex.
+-/
+theorem ConnectedSet.exists_adj {S : Set V} (hS : ConnectedSet G S) {u w : V} (hu : u ∈ S)
+    (hw : w ∈ S) (hne : u ≠ w) : ∃ v ∈ S, G.Adj u v := by
+  obtain ⟨_, -, rfl, v, hv, -, huv⟩ :=
+    (hS.reachableIn subset_rfl hu hw).exists_adj_of_mem_of_notMem (C := {u}) rfl hne.symm
+  exact ⟨v, hv, huv⟩
+
+/-- A set containing two distinct vertices one of which has no neighbour inside it is not
+connected. -/
+theorem not_connectedSet_of_isolated {W : Type*} {H : SimpleGraph W} {X : Set W} {a b : W}
+    (ha : a ∈ X) (hb : b ∈ X) (hab : a ≠ b) (hiso : ∀ z ∈ X, ¬ H.Adj a z) :
+    ¬ ConnectedSet H X :=
+  fun h => let ⟨v, hv, hav⟩ := h.exists_adj ha hb hab; hiso v hv hav
+
+/-- A vertex without neighbours in a connected set `A` with at least two vertices is not in `A`. -/
+theorem ConnectedSet.notMem_of_vertexAnticomplete {A : Set V} {a b v : V} (hA : ConnectedSet G A)
+    (ha : a ∈ A) (hb : b ∈ A) (hab : a ≠ b) (hv : VertexAnticomplete G v A) : v ∉ A := fun hvA =>
+  (eq_or_ne v a).elim (fun h => not_connectedSet_of_isolated hvA hb (h ▸ hab) hv hA)
+    fun h => not_connectedSet_of_isolated hvA ha h hv hA
+
+/-- A set that is not connected is nonempty. -/
+theorem nonempty_of_not_connected {A : Set V} (h : ¬ ConnectedSet G A) : A.Nonempty :=
+  by_contra fun hA => h fun p => (hA ⟨p, p.property⟩).elim
+
+/-- Two distinct nonadjacent vertices do not form a connected set. -/
+theorem not_connectedSet_pair {W : Type*} {H : SimpleGraph W} {a b : W} (hab : a ≠ b)
+    (hn : ¬ H.Adj a b) : ¬ ConnectedSet H {a, b} :=
+  not_connectedSet_of_isolated (Or.inl rfl) (Or.inr rfl) hab (by simpa using hn)
+
+/-- In an anticonnected set, a vertex has a nonneighbour in the set as soon as the set has another
+vertex. -/
+theorem AnticonnectedSet.exists_not_adj {S : Set V} (hS : AnticonnectedSet G S) {u w : V}
+    (hu : u ∈ S) (hw : w ∈ S) (hne : u ≠ w) : ∃ v ∈ S, v ≠ u ∧ ¬ G.Adj u v :=
+  let ⟨v, hv, hadj⟩ := hS.exists_adj (G := Gᶜ) hu hw hne
+  ⟨v, hv, Ne.symm hadj.1, hadj.2⟩
+
+/-- A vertex of an anticonnected set is not complete to the rest of the set, unless the rest is
+empty. -/
+theorem AnticonnectedSet.not_vertexComplete_sdiff_singleton {S : Set V} (hS : AnticonnectedSet G S)
+    {u : V} (hu : u ∈ S) (hne : (S \ {u}).Nonempty) : ¬ VertexComplete G u (S \ {u}) := by
+  obtain ⟨w, hw, hwu⟩ := hne
+  obtain ⟨v, hv, hvu, hadj⟩ := hS.exists_not_adj hu hw (Ne.symm hwu)
+  exact fun h => hadj (h v ⟨hv, hvu⟩)
+
+/-- If `D ⊆ S ∪ T`, the sets `S` and `T` are complete to each other, and `D` meets both `S` and `T`,
+then `D` is not anticonnected. In the complement there is no edge from `S` to `T`, so a walk of the
+complement inside `D` that starts in `S` never reaches `T`. -/
+theorem not_anticonnectedSet_of_meets {S T D : Set V} (hsub : D ⊆ S ∪ T)
+    (hc : G.IsCompleteBetween S T) {a b : V} (haD : a ∈ D) (haS : a ∈ S) (hbD : b ∈ D)
+    (hbT : b ∈ T) : ¬ AnticonnectedSet G D :=
+  fun h => G.irrefl (hc (connectedSet_subset_of_anticomplete (anticomplete_compl_of_complete hc) h
+    hsub haD haS hbD) hbT)
+
+/-- The union of two nonempty anticomplete sets is anticonnected. -/
+theorem anticonnectedSet_union_of_anticomplete {P Q : Set V} (hPQ : G.IsAntiCompleteBetween P Q)
+    (hPne : P.Nonempty) (hQne : Q.Nonempty) : AnticonnectedSet G (P ∪ Q) := by
+  obtain ⟨p, hp⟩ := hPne
+  obtain ⟨q, hq⟩ := hQne
+  have hreach : ∀ x ∈ P, ∀ y ∈ Q, ReachableIn Gᶜ (P ∪ Q) x y := by
+    intro x hx y hy
+    rcases eq_or_ne x y with rfl | hne
+    · exact .refl (Or.inl hx)
+    · exact .of_adj (Or.inl hx) (Or.inr hy) ⟨hne, hPQ hx hy⟩
+  exact connectedSet_of_reachableIn (b := q) fun x hx =>
+    hx.elim (hreach x · q hq) fun hx => (hreach p hp x hx).symm.trans (hreach p hp q hq)
 
 end PaperLib.PerfectGraph

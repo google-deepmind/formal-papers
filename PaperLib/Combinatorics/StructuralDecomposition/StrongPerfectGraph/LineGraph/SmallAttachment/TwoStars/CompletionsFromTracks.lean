@@ -8,30 +8,38 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoStarsContext
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranches.DistinctBranches
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.HoleCompletion
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.SplitAttachmentPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoStarsContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.PairComplementConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackThroughEdgeParts
 import Mathlib.Tactic.TypeStar
 
 /-!
-# From tracks of the host graph to completions
+# Tracks between the two branch-vertices
 
-The two paths of the two-clique case come from tracks of `H`. The first runs from `c₁` to `c₂`. The
-second reaches `c₁` only at its second vertex, with first edge seen by `p₁` and second edge not seen
-by `p₁`. This file turns such tracks into completions and reads off their opposite parity from a
-two-colouring of `H`.
+In the case of two branch-vertices `c₁` and `c₂`, a track of `H` to `c₂` gives a path of the
+appearance. If `p₁` sees only its first vertex and `p₂` only its last vertex, this path closes into
+a hole through `P`. The hole is even, so the parity of the number of vertices of `P` is known from
+the colours of the two ends of the track in a 2-colouring of `H`.
 
-## Main definitions
-
-* `TracksFound`: the two tracks of the two-clique case
+This is applied to two tracks outside a set `D` that contains `c₁` and `c₂`. The first runs from
+`c₁` to `c₂`. The second reaches `c₁` at its second vertex, and `p₁` sees its first edge but not its
+second edge. The two tracks start at vertices of different colours, so they cannot both exist.
+By the argument for tracks through prescribed edge parts, the second track exists, possibly with the
+two sides exchanged, unless `p₁` sees all edges from `c₁` to vertices outside `D` and `p₂` sees all
+edges from `c₂` to vertices outside `D`.
 
 ## Main results
 
-* `holes_of_tracks`: the two tracks give two holes of different parity
-* `StarStarContext.reverse`: the hypotheses are symmetric in the two ends
+* `StarStarContext.even_length_iff_of_connected`: the parity of `P`
+* `StarStarContext.subset_seenNeighbours`: `p₁` and `p₂` see all edges from `c₁` and `c₂` to
+  vertices outside `D`
 
 ## References
 
@@ -43,224 +51,141 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
-variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
-  {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K}
-  {N : Fin n → Set V} {F : Set V} {P : List V} {p₁ p₂ : V} {c₁ c₂ : Fin n}
+variable {V U W : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
+  {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g G.induce K}
+  {P : List V} {p₁ p₂ : V}
+  {c₁ c₂ : W}
 
-/-! ## The second edge of a track -/
+namespace StarStarContext
 
-/-- The second edge of a track on at least three vertices. -/
-@[expose] def secondTrackEdge (Q : List (Fin n)) (h3 : 3 ≤ Q.length) : Sym2 (Fin n) :=
-  s(Q[1]'(by omega), Q[2]'(by omega))
-
-theorem secondTrackEdge_mem {Q : List (Fin n)} (hQ : IsTrackList H Q) (h3 : 3 ≤ Q.length) :
-    secondTrackEdge Q h3 ∈ H.edgeSet := hQ.adj 1 (by omega)
-
-private theorem secondTrackEdge_mem_trackEdges {Q : List (Fin n)} (h3 : 3 ≤ Q.length) :
-    secondTrackEdge Q h3 ∈ trackEdges Q := ⟨1, by omega, rfl⟩
-
-/-- The vertex of `L(H)` given by the second edge of a track. -/
-@[expose] def secondRungVertex (φ : H.lineGraph ≃g G.induce K) (Q : List (Fin n))
-    (hQ : IsTrackList H Q) (h3 : 3 ≤ Q.length) : V :=
-  (φ ⟨secondTrackEdge Q h3, secondTrackEdge_mem hQ h3⟩ : V)
-
-/-! ## The star dictionary along a rung -/
-
-/-- A vertex of the rung of `Q` lying in the star of the first end of `Q` is the first vertex
-of the rung. -/
-theorem eq_firstRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
-    {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length)
-    {x : V} (hx : x ∈ N a) (hxR : x ∈ trackRung φ Q hfrom.isTrackList) :
-    x = firstRungVertex φ Q hfrom.isTrackList h2 := by
-  rw [hstar a] at hx
-  obtain ⟨e, he, hea, rfl⟩ := hx
-  obtain ⟨f, hf, hfQ, hxf⟩ := (mem_trackRung_iff φ hfrom.isTrackList).mp hxR
-  have hef : e = f := congrArg Subtype.val (φ.injective (Subtype.ext hxf))
-  have hE : e = firstTrackEdge Q h2 :=
-    edge_eq_firstTrackEdge hfrom h2 (hef ▸ hfQ) hea.2
-  exact congrArg (fun z : H.edgeSet => (φ z : V)) (Subtype.ext hE)
-
-/-- A vertex of the rung of `Q` lying in the star of the last end of `Q` is the last vertex of
-the rung. -/
-theorem eq_lastRungVertex (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
-    {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length)
-    {x : V} (hx : x ∈ N b) (hxR : x ∈ trackRung φ Q hfrom.isTrackList) :
-    x = lastRungVertex φ Q hfrom.isTrackList h2 := by
-  rw [hstar b] at hx
-  obtain ⟨e, he, heb, rfl⟩ := hx
-  obtain ⟨f, hf, hfQ, hxf⟩ := (mem_trackRung_iff φ hfrom.isTrackList).mp hxR
-  have hef : e = f := congrArg Subtype.val (φ.injective (Subtype.ext hxf))
-  have hE : e = lastTrackEdge Q h2 :=
-    edge_eq_lastTrackEdge hfrom h2 (hef ▸ hfQ) heb.2
-  exact congrArg (fun z : H.edgeSet => (φ z : V)) (Subtype.ext hE)
-
-/-- The first vertex of the rung lies in the star of the first end of the track. -/
-theorem firstRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
-    {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length) :
-    firstRungVertex φ Q hfrom.isTrackList h2 ∈ N a := by
-  rw [hstar a]
-  exact ⟨firstTrackEdge Q h2, firstTrackEdge_mem hfrom.isTrackList h2,
-    ⟨firstTrackEdge_mem hfrom.isTrackList h2, firstTrackEdge_contains hfrom h2⟩, rfl⟩
-
-/-- The last vertex of the rung lies in the star of the last end of the track. -/
-theorem lastRungVertex_mem_star (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
-    {Q : List (Fin n)} {a b : Fin n} (hfrom : IsTrackFrom H Q a b) (h2 : 2 ≤ Q.length) :
-    lastRungVertex φ Q hfrom.isTrackList h2 ∈ N b := by
-  rw [hstar b]
-  exact ⟨lastTrackEdge Q h2, lastTrackEdge_mem hfrom.isTrackList h2,
-    ⟨lastTrackEdge_mem hfrom.isTrackList h2, lastTrackEdge_contains hfrom h2⟩, rfl⟩
-
-/-- A vertex of the rung lying in the star of the *second* vertex of the track is one of the
-first two vertices of the rung: the second vertex of the track lies on exactly the first two
-edges of the track. -/
-private theorem eq_first_or_second (hstar : ∀ d : Fin n, N d = edgeImage φ (H.incidenceSet d))
-    {Q : List (Fin n)} (hQ : IsTrackList H Q) (h3 : 3 ≤ Q.length)
-    {x : V} (hx : x ∈ N (Q[1]'(by omega))) (hxR : x ∈ trackRung φ Q hQ) :
-    x = firstRungVertex φ Q hQ (by omega) ∨ x = secondRungVertex φ Q hQ h3 := by
-  rw [hstar (Q[1]'(by omega))] at hx
-  obtain ⟨e, he, hea, rfl⟩ := hx
-  obtain ⟨f, hf, hfQ, hxf⟩ := (mem_trackRung_iff φ hQ).mp hxR
-  have hef : e = f := congrArg Subtype.val (φ.injective (Subtype.ext hxf))
-  obtain ⟨i, hi, hie⟩ := hef ▸ hfQ
-  have hnd : Q.Nodup := hQ.nodup
-  have hmem : Q[1]'(by omega) ∈ e := hea.2
-  rw [hie] at hmem
-  have hcase : (1 : ℕ) = i ∨ (1 : ℕ) = i + 1 := by
-    rcases Sym2.mem_iff.mp hmem with hh | hh
-    · exact Or.inl (hnd.getElem_inj_iff.mp hh)
-    · exact Or.inr (hnd.getElem_inj_iff.mp hh)
-  rcases hcase with hc | hc
-  · refine Or.inr ?_
-    subst hc
-    exact congrArg (fun z : H.edgeSet => (φ z : V)) (Subtype.ext hie)
-  · refine Or.inl ?_
-    have hi0 : i = 0 := by omega
-    subst hi0
-    exact congrArg (fun z : H.edgeSet => (φ z : V)) (Subtype.ext hie)
-
-/-! ## Completions built from tracks -/
-
-variable (h : StarStarContext G m J n H K φ N F P p₁ p₂ c₁ c₂)
-
+variable (h : StarStarContext J φ P p₁ p₂ c₁ c₂)
 include h
 
-/-- A track ending at `c₂`, whose rung starts at a neighbour of `p₁` in the first star and ends
-at a neighbour of `p₂`, is a completion in the sense of `PathCompletion`. -/
-private theorem completion_of_rung {Q : List (Fin n)} {u : Fin n}
-    (hfrom : IsTrackFrom H Q u c₂) (h2 : 2 ≤ Q.length)
-    (hfirst₁ : firstRungVertex φ Q hfrom.isTrackList h2 ∈ N c₁)
-    (hadj₁ : G.Adj p₁ (firstRungVertex φ Q hfrom.isTrackList h2))
-    (hadj₂ : G.Adj p₂ (lastRungVertex φ Q hfrom.isTrackList h2))
-    (honly : ∀ x ∈ trackRung φ Q hfrom.isTrackList, x ∈ N c₁ → G.Adj p₁ x →
-      x = firstRungVertex φ Q hfrom.isTrackList h2)
-    (havoid : ∀ x ∈ trackRung φ Q hfrom.isTrackList, x ∉ N c₁ ∩ N c₂) :
-    PathCompletion G K (N c₁ ∩ N c₂) p₁ p₂ (trackRung φ Q hfrom.isTrackList)
-      (firstRungVertex φ Q hfrom.isTrackList h2) (lastRungVertex φ Q hfrom.isTrackList h2) := by
-  refine ⟨trackRung_isPathFrom_ends φ hfrom h2, trackRung_subset_K φ Q hfrom.isTrackList,
-    hadj₁, hadj₂, ?_, ?_, havoid, ?_⟩
-  · intro x hx hadj
-    exact honly x hx
-        (StarStarContext.first_adj_mem h (trackRung_subset_K φ Q hfrom.isTrackList x hx)
-        hadj) hadj
-  · intro x hx hadj
-    exact eq_lastRungVertex (StarStarContext.star_eq h) hfrom h2
-      (StarStarContext.last_adj_mem h (trackRung_subset_K φ Q hfrom.isTrackList x hx) hadj) hx
-  · intro hcon
-    refine havoid _ (firstRungVertex_mem φ hfrom.isTrackList h2) ⟨hfirst₁, ?_⟩
-    rw [hcon]
-    exact lastRungVertex_mem_star (StarStarContext.star_eq h) hfrom h2
+/-- Let `T` be a track from `u` to `c₂` that does not use the edge `c₁c₂`. Suppose that `p₁` sees
+the edge `f` of `T` at `u` and no other edge of `T`, and that `p₂` sees an edge `g` of `T`. Then `P`
+has an even number of vertices exactly when `u` and `c₂` have the same colour. -/
+private theorem even_length_iff {T : List W} {u : W} (hT : IsTrackFrom H T u c₂)
+    (hno : s(c₁, c₂) ∉ trackEdges T) {f g : Sym2 W} (hf : f ∈ trackEdges T) (hg : g ∈ trackEdges T)
+    (hfH : f ∈ H.edgeSet) (hgH : g ∈ H.edgeSet) (huf : u ∈ f) (hp₁ : G.Adj p₁ (φ ⟨f, hfH⟩))
+    (hp₂ : G.Adj p₂ (φ ⟨g, hgH⟩)) (honly : ∀ (e : Sym2 W) (he : e ∈ H.edgeSet),
+      e ∈ trackEdges T → G.Adj p₁ (φ ⟨e, he⟩) → e = f) (col : H.Coloring Bool) :
+    Even P.length ↔ col u = col c₂ := by
+  have h2 : 2 ≤ T.length := by
+    obtain ⟨i, hi, -⟩ := hf
+    omega
+  have hc₁ := (h.mem_of_first_adj hfH hp₁).2
+  have hc₂ := (h.mem_of_last_adj hgH hp₂).2
+  have hboth : ∀ e ∈ trackEdges T, c₁ ∈ e → c₂ ∉ e := fun e he h₁ h₂ =>
+    hno ((Sym2.mem_and_mem_iff h.stars_ne).mp ⟨h₁, h₂⟩ ▸ he)
+  have hR := trackRung_isPathFrom_ends φ hT h2
+  rw [← (apply_eq_firstRungVertex_iff hT h2 hfH hf).mpr huf,
+    ← (apply_eq_lastRungVertex_iff hT h2 hgH hg).mpr hc₂] at hR
+  have hmem := fun x => mem_trackRung_iff φ hT.isTrackList (x := x)
+  have heven := h.even_of_pathCompletion ⟨hR, trackRung_subset_K φ T hT.isTrackList, hp₁, hp₂,
+    fun x hx hadj => ?_, fun x hx hadj => ?_, fun x hx hxs => ?_, fun hfg => ?_⟩
+  · rw [trackRung_length, Nat.even_add] at heven
+    exact heven.symm.trans (hT.even_pathLength_iff col)
+  · obtain ⟨e, he, heT, rfl⟩ := (hmem x).mp hx
+    exact apply_eq_of_edge_eq φ he hfH (honly e he heT hadj)
+  · obtain ⟨e, he, heT, rfl⟩ := (hmem x).mp hx
+    exact apply_eq_of_edge_eq φ he hgH
+      (hT.edge_eq_of_last_mem heT hg (h.mem_of_last_adj he hadj).2 hc₂)
+  · obtain ⟨e, he, heT, rfl⟩ := (hmem x).mp hx
+    exact hboth e heT ((apply_mem_vertexStar_iff he).mp hxs.1) ((apply_mem_vertexStar_iff he).mp
+      hxs.2)
+  · exact hboth f hf hc₁ (edge_eq_of_apply_eq φ hfH hgH hfg ▸ hc₂)
 
-private theorem opposite_parity {Q₁ Q₂ : List (Fin n)} {u : Fin n}
-    (hQ₁ : IsTrackFrom H Q₁ c₁ c₂) (hQ₂ : IsTrackFrom H Q₂ u c₂) (hadj : H.Adj u c₁) :
-    pathLength Q₁ % 2 ≠ pathLength Q₂ % 2 := by
-  obtain ⟨col⟩ := exists_boolColoring_of_isBipartite h.ready.isBipartite
-  have h₁ := even_pathLength_iff col hQ₁
-  have h₂ := even_pathLength_iff col hQ₂
-  have hne : col u ≠ col c₁ := col.valid hadj
-  simp only [Nat.even_iff] at h₁ h₂
-  rcases hb₁ : col c₁ <;> rcases hb₂ : col c₂ <;> rcases hbu : col u <;>
-    simp only [hb₁, hb₂, hbu] at h₁ h₂ hne <;> simp_all
+variable {D : Set W} (hc₁ : c₁ ∈ D) (hc₂ : c₂ ∈ D) (hconn : ConnectedSet H Dᶜ)
+include hc₁ hc₂ hconn
 
-/-! ## The two tracks, in either orientation -/
+/-- In the setting of `StarStarContext`, let `D` contain `c₁` and `c₂`, and let the vertices outside
+`D` form a connected set. If `p₁` sees an edge from `c₁` to a vertex outside `D` and `p₂` sees an
+edge from `c₂` to a vertex outside `D`, then `P` has an even number of vertices exactly when `c₁`
+and `c₂` have the same colour in a 2-colouring of `H`. -/
+theorem even_length_iff_of_connected (h₁ : (seenNeighbours φ p₁ c₁ \ D).Nonempty)
+    (h₂ : (seenNeighbours φ p₂ c₂ \ D).Nonempty) (col : H.Coloring Bool) :
+    Even P.length ↔ col c₁ = col c₂ := by
+  obtain ⟨a, ⟨ha, hpa⟩, haD⟩ := h₁
+  obtain ⟨b, ⟨hb, hpb⟩, hbD⟩ := h₂
+  obtain ⟨Q, hQ, hQD⟩ := hconn.exists_isTrackFrom haD hbD
+  have hT := hQ.cons_concat ((SimpleGraph.mem_edgeSet _).mp ha)
+    ((SimpleGraph.mem_edgeSet _).mp hb).symm (fun hc => hQD _ hc hc₁) (fun hc => hQD _ hc hc₂)
+    h.stars_ne
+  have hE := (trackEdges_cons_concat hQ.head?_eq hQ.getLast?_eq (u := c₁) (v := c₂)).superset
+  have hfT := hE (Or.inl rfl)
+  refine h.even_length_iff hT (hT.ends_edge_notMem ?_) hfT
+    (hE (Or.inr (Or.inl Sym2.eq_swap))) ha hb (Sym2.mem_mk_left _ _) hpa hpb
+    (fun e he heT hadj => hT.edge_eq_of_first_mem heT hfT (h.mem_of_first_adj he hadj).2
+      (Sym2.mem_mk_left _ _)) col
+  have := List.length_pos_of_ne_nil hQ.ne_nil
+  simp only [List.length_cons, List.length_append, List.length_nil]
+  omega
 
-/-- The two tracks of the two-clique case. The first is a track `Q₁` from `c₁` to `c₂` whose first
-edge is seen by `p₁` and whose last edge is seen by `p₂`. The second is a track `Q₂` that reaches
-`c₁` at its second vertex and ends at `c₂`, whose first edge is seen by `p₁`, whose second edge is
-not, and whose last edge is seen by `p₂`. Both avoid the edge set `E`. -/
-@[expose] def TracksFound (G : SimpleGraph V) {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set V)
-    (φ : H.lineGraph ≃g G.induce K) (p₁ p₂ : V) (c₁ c₂ : Fin n)
-    (E : Set (Sym2 (Fin n))) : Prop :=
-  ∃ (Q₁ Q₂ : List (Fin n)) (u : Fin n) (h₁ : 2 ≤ Q₁.length) (h₂ : 3 ≤ Q₂.length)
-    (hQ₁ : IsTrackFrom H Q₁ c₁ c₂) (hQ₂ : IsTrackFrom H Q₂ u c₂),
-    Q₂[1]'(by omega) = c₁ ∧
-    (∀ e ∈ trackEdges Q₁, e ∉ E) ∧ (∀ e ∈ trackEdges Q₂, e ∉ E) ∧
-    G.Adj p₁ (firstRungVertex φ Q₁ hQ₁.isTrackList h₁) ∧
-    G.Adj p₂ (lastRungVertex φ Q₁ hQ₁.isTrackList h₁) ∧
-    G.Adj p₁ (firstRungVertex φ Q₂ hQ₂.isTrackList (by omega)) ∧
-    ¬ G.Adj p₁ (secondRungVertex φ Q₂ hQ₂.isTrackList h₂) ∧
-    G.Adj p₂ (lastRungVertex φ Q₂ hQ₂.isTrackList (by omega))
+/-- Let `D` contain `c₁` and `c₂`, and let the vertices outside `D` form a connected set. Suppose
+`p₁` sees the edge from `c₁` to a vertex `x` outside `D`, does not see the edge from `c₁` to `y`,
+and `p₂` sees the edge from `c₂` to `z`. Then `y` does not reach `z` without passing through `D` or
+`x`. -/
+private theorem not_reachableIn {x y z : W} (hx : x ∈ seenNeighbours φ p₁ c₁) (hxD : x ∉ D)
+    (hy : H.Adj c₁ y) (hy₁ : y ∉ seenNeighbours φ p₁ c₁) (hz : z ∈ seenNeighbours φ p₂ c₂) :
+    ¬ ReachableIn H (Dᶜ \ {x}) y z := by
+  intro hr
+  obtain ⟨col⟩ := exists_boolColoring_of_isBipartite h.isBipartite
+  have hpar := h.even_length_iff_of_connected hc₁ hc₂ hconn ⟨x, hx, hxD⟩ ⟨z, hz, hr.mem_right.1⟩ col
+  obtain ⟨hx, hpx⟩ := hx
+  obtain ⟨hz, hpz⟩ := hz
+  have hadj := (SimpleGraph.mem_edgeSet _).mp hx
+  obtain ⟨Q, hQ, hQD, hT⟩ := hr.exists_track_through hc₁ hc₂ h.stars_ne hadj hxD hy
+    ((SimpleGraph.mem_edgeSet _).mp hz)
+  have hE : trackEdges (x :: c₁ :: (Q ++ [c₂])) =
+      insert s(c₁, x) (insert s(c₁, y) (insert s(z, c₂) (trackEdges Q))) := by
+    rw [trackEdges_cons_cons, trackEdges_cons_concat hQ.head?_eq hQ.getLast?_eq, Sym2.eq_swap]
+  -- the only edges of the track at `c₁` are `c₁x` and `c₁y`
+  have hat : ∀ e ∈ trackEdges (x :: c₁ :: (Q ++ [c₂])), c₁ ∈ e → e = s(c₁, x) ∨ e = s(c₁, y) := by
+    intro e he hce
+    rcases hE.subset he with rfl | rfl | rfl | heQ
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+    · exact (Sym2.mem_iff.mp hce).elim (fun hc => (hr.mem_right.1 (hc ▸ hc₁)).elim)
+        fun hc => (h.stars_ne hc).elim
+    · exact (hQD c₁ (ends_mem_of_mem_trackEdges heQ hce) hc₁).elim
+  have hpar' := h.even_length_iff hT (fun hno => ?_) (hE.superset (Or.inl rfl))
+    (hE.superset (Or.inr (Or.inr (Or.inl Sym2.eq_swap)))) hx hz (Sym2.mem_mk_right _ _) hpx hpz
+    (fun e he heT hadj' => (hat e heT (h.mem_of_first_adj he hadj').2).resolve_right ?_) col
+  · have hbool : ∀ a b c : Bool, (a = c ↔ b = c) → a = b := by decide
+    exact col.valid hadj (hbool _ _ _ (hpar.symm.trans hpar'))
+  · rcases hat _ hno (Sym2.mem_mk_left _ _) with hc | hc
+    · exact hxD (Sym2.congr_right.mp hc ▸ hc₂)
+    · exact hr.mem_left.1 (Sym2.congr_right.mp hc ▸ hc₂)
+  · rintro rfl
+    exact hy₁ ⟨he, hadj'⟩
 
-/-- The hypotheses of the two-clique case still hold after reversing `P` and exchanging the two
-ends. -/
-theorem StarStarContext.reverse : StarStarContext G m J n H K φ N F P.reverse p₂ p₁ c₂ c₁ :=
-  ⟨IsNonlocalAttachmentPath.reverse h.ready, h.star₂, h.star₁, h.last, h.first⟩
+/-- In the setting of `StarStarContext`, let `D` contain `c₁` and `c₂`, let no other vertex of `D`
+have a neighbour outside `D`, and let the vertices outside `D` form a connected set. For `i = 1, 2`,
+let `Xᵢ` be the set of vertices `x` outside `D` such that `pᵢ` sees the edge `cᵢx`. Suppose that
+`X₁` and `X₂` are nonempty and that `X₁ ∪ X₂` has at least two members. Then `p₁` sees all edges
+from `c₁` to vertices outside `D`, and `p₂` sees all edges from `c₂` to vertices outside `D`. -/
+theorem subset_seenNeighbours [Finite U] [Finite W]
+    (hD : ∀ d ∈ D, ∀ v ∉ D, H.Adj d v → d = c₁ ∨ d = c₂)
+    (h₁ : (seenNeighbours φ p₁ c₁ \ D).Nonempty) (h₂ : (seenNeighbours φ p₂ c₂ \ D).Nonempty)
+    (hlarge : (seenNeighbours φ p₁ c₁ \ D ∪ seenNeighbours φ p₂ c₂ \ D).Nontrivial) :
+    H.neighborSet c₁ \ D ⊆ seenNeighbours φ p₁ c₁ ∧
+      H.neighborSet c₂ \ D ⊆ seenNeighbours φ p₂ c₂ := by
+  by_contra hcon
+  have hY : ∃ y ∉ D, H.Adj c₁ y ∧ y ∉ seenNeighbours φ p₁ c₁ \ D ∨
+      H.Adj c₂ y ∧ y ∉ seenNeighbours φ p₂ c₂ \ D := by
+    rcases not_and_or.mp hcon with hs | hs <;> obtain ⟨y, hy, hys⟩ := Set.not_subset.mp hs
+    exacts [⟨y, hy.2, Or.inl ⟨hy.1, fun hc => hys hc.1⟩⟩,
+      ⟨y, hy.2, Or.inr ⟨hy.1, fun hc => hys hc.1⟩⟩]
+  have hcompl : ∀ {p c x}, x ∈ seenNeighbours φ p c \ D → ConnectedSet H ({c, x} : Set W)ᶜ :=
+    fun ⟨⟨hx, _⟩, _⟩ => h.cyclicallyThreeConnected.connectedSet_compl_pair_of_adj hx
+  rcases exists_reachableIn_through_parts hD hc₁ hc₂ h.stars_ne hconn
+    (Set.sdiff_subset_compl _ _) (Set.sdiff_subset_compl _ _) h₁ h₂ hlarge (fun _ => hcompl)
+    (fun _ => hcompl) hY with
+    ⟨x, hx, z, hz, y, hy, hy₁, hr⟩ | ⟨x, hx, z, hz, y, hy, hy₁, hr⟩
+  · exact h.not_reachableIn hc₁ hc₂ hconn hx.1 hx.2 hy (fun hc => hy₁ ⟨hc, hr.mem_left.1⟩) hz.1 hr
+  · exact h.reverse.not_reachableIn hc₂ hc₁ hconn hx.1 hx.2 hy
+      (fun hc => hy₁ ⟨hc, hr.mem_left.1⟩) hz.1 hr
 
-/-- The two tracks give two completions of opposite parity. -/
-private theorem completions_of_tracks {E : Set (Sym2 (Fin n))}
-    (hE : N c₁ ∩ N c₂ ⊆ edgeImage φ E) (ht : TracksFound G H K φ p₁ p₂ c₁ c₂ E) :
-    ∃ (S₁ S₂ : List V) (a₁ a₂ b₁ b₂ : V),
-      PathCompletion G K (N c₁ ∩ N c₂) p₁ p₂ S₁ a₁ a₂ ∧
-      PathCompletion G K (N c₁ ∩ N c₂) p₁ p₂ S₂ b₁ b₂ ∧
-      S₁.length % 2 ≠ S₂.length % 2 := by
-  classical
-  obtain ⟨Q₁, Q₂, u, h₁, h₂, hQ₁, hQ₂, hc, hd₁, hd₂, hp₁₁, hp₂₁, hp₁₂, hnp, hp₂₂⟩ := ht
-  have h₂' : 2 ≤ Q₂.length := by omega
-  have havoid : ∀ (Q : List (Fin n)) (hQ : IsTrackList H Q),
-      (∀ e ∈ trackEdges Q, e ∉ E) → ∀ x ∈ trackRung φ Q hQ, x ∉ N c₁ ∩ N c₂ := by
-    intro Q hQ hdisj x hx hmem
-    obtain ⟨f, hf, hfQ, rfl⟩ := (mem_trackRung_iff φ hQ).mp hx
-    exact hdisj f hfQ ((image_mem_iff hf).mp (hE hmem))
-  have hfirst₂ : firstRungVertex φ Q₂ hQ₂.1 h₂' ∈ N c₁ := by
-    rw [StarStarContext.star_eq h c₁]
-    refine ⟨firstTrackEdge Q₂ h₂', firstTrackEdge_mem hQ₂.1 h₂',
-      ⟨firstTrackEdge_mem hQ₂.1 h₂', ?_⟩, rfl⟩
-    rw [← hc]
-    exact Sym2.mem_mk_right _ _
-  refine ⟨trackRung φ Q₁ hQ₁.1, trackRung φ Q₂ hQ₂.1,
-    firstRungVertex φ Q₁ hQ₁.1 h₁, lastRungVertex φ Q₁ hQ₁.1 h₁,
-    firstRungVertex φ Q₂ hQ₂.1 h₂', lastRungVertex φ Q₂ hQ₂.1 h₂', ?_, ?_, ?_⟩
-  · exact completion_of_rung h hQ₁ h₁ (firstRungVertex_mem_star (StarStarContext.star_eq h) hQ₁ h₁)
-      hp₁₁ hp₂₁
-      (fun x hx hxN _ => eq_firstRungVertex (StarStarContext.star_eq h) hQ₁ h₁ hxN hx) (havoid _
-          _ hd₁)
-  · refine completion_of_rung h hQ₂ h₂' hfirst₂ hp₁₂ hp₂₂ ?_ (havoid _ _ hd₂)
-    intro x hx hxN hadj
-    have hxN' : x ∈ N (Q₂[1]'(by omega)) := by rw [hc]; exact hxN
-    rcases eq_first_or_second (StarStarContext.star_eq h) hQ₂.1 h₂ hxN' hx with hfirst | hsecond
-    · exact hfirst
-    · exact absurd (hsecond ▸ hadj) hnp
-  · have hu : H.Adj u c₁ := by
-      have h0 : Q₂[0]'(by omega) = u := getElem_zero_of_head? hQ₂.2.1 (by omega)
-      have hadj := hQ₂.1.2.2 0 (by omega)
-      rw [h0, hc] at hadj
-      exact hadj
-    rw [trackRung_length, trackRung_length]
-    exact opposite_parity h hQ₁ hQ₂ hu
-
-/-- If the two cliques meet only in the image of `E` and the two tracks exist in one of the two
-orientations, then `G` has two holes of different parity. -/
-theorem holes_of_tracks {E : Set (Sym2 (Fin n))}
-    (hE : N c₁ ∩ N c₂ ⊆ edgeImage φ E)
-    (ht : TracksFound G H K φ p₁ p₂ c₁ c₂ E ∨ TracksFound G H K φ p₂ p₁ c₂ c₁ E) :
-    ∃ C D : List V, IsHoleList G C ∧ IsHoleList G D ∧ C.length % 2 ≠ D.length % 2 := by
-  rcases ht with ht | ht
-  · obtain ⟨S₁, S₂, a₁, a₂, b₁, b₂, hc₁, hc₂, hpar⟩ := completions_of_tracks h hE ht
-    exact holes_of_pathCompletions h hc₁ hc₂ hpar
-  · have h' := StarStarContext.reverse h
-    have hE' : N c₂ ∩ N c₁ ⊆ edgeImage φ E := by
-      rw [Set.inter_comm]; exact hE
-    obtain ⟨S₁, S₂, a₁, a₂, b₁, b₂, hc₁, hc₂, hpar⟩ := completions_of_tracks h' hE' ht
-    exact holes_of_pathCompletions h' hc₁ hc₂ hpar
+end StarStarContext
 
 end PaperLib.PerfectGraph

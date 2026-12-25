@@ -9,25 +9,35 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ClosePath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
-import Mathlib.Data.List.GetD
-import Mathlib.Logic.Equiv.PartialEquiv
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SmallPaths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.LeapPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.ParityForm
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Complete vertices see the interior
 
-Let `P` be an odd path off an anticonnected set `X`, with `X`-complete ends and no `X`-complete
-edge. Then every `X`-complete vertex has a neighbour in the interior of `P`. This follows from the
-Roussel–Rubio lemma.
+Let `P` be an odd path and `X` an anticonnected set in a Berge graph. Suppose the ends of `P` are
+`X`-complete and no edge of `P` is. Then every `X`-complete vertex has a neighbour in the interior
+of `P`. This follows from the Roussel–Rubio lemma.
 
 ## Main results
 
+* `completeEdge_parity_or_exists_interior_adj`: the complete edges have the parity of the length, or
+  every complete vertex sees the interior
 * `exists_interior_adj_of_vertexComplete`: every complete vertex sees the interior
+* `exists_interior_adj_of_odd_path`: the case where no internal vertex is complete
+* `even_pathLength_of_no_interior_adj`: the path is even when a complete vertex misses the interior
+* `exists_vertexComplete_interior_of_no_interior_adj`: an odd path has a complete internal vertex
+  when a complete vertex misses the interior
+* `exists_vertexComplete_ne_last`: a complete vertex on an even path other than its last vertex
 
 ## References
 
@@ -43,204 +53,122 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-! ### Generic helpers -/
-
-section Helpers
-
 variable {V : Type*}
 
-/-- If `a, b` is a leap for an odd path `p` of length at least five, then a vertex adjacent to both
-`a` and `b` and having no neighbour in `interior p` cannot lie on `p` and closes the leap into an
-odd hole. -/
-private theorem false_of_leap_no_interior_adj {G : SimpleGraph V} (hG : IsBerge G)
-    {p : List V} {p₁ pn v a b : V} (hp : IsPathFrom G p p₁ pn) (hodd : Odd (pathLength p))
-    (h5 : 5 ≤ pathLength p) (hanp : a ∉ p) (hbnp : b ∉ p)
-    (hvna : v ≠ a) (hvnb : v ≠ b) (hva : G.Adj v a) (hvb : G.Adj v b)
-    (hleap : IsLeapForPath G p a b) (hcon : ∀ w ∈ interior p, ¬ G.Adj v w) : False := by
-  obtain ⟨-, -, hab, hnab, hadja, hadjb⟩ := hleap
-  have hpl := hp.isPathList
-  have hn6 : 6 ≤ p.length := by have := pathLength.eq_1 p; omega
-  have hmemint : ∀ (k : ℕ) (hk : k < p.length), 1 ≤ k → k ≤ p.length - 2 → p[k]'hk ∈ interior p :=
-    fun k hk h1 h2 => getElem_mem_interior hpl hk h1 (by omega)
-  have hvnp : v ∉ p := by
-    intro hvp
-    obtain ⟨k, hk, hkv⟩ := List.mem_iff_getElem.mp hvp
-    have hka := (hadja k hk).mp (by rw [hkv]; exact hva.symm)
-    have hkb := (hadjb k hk).mp (by rw [hkv]; exact hvb.symm)
-    rcases (by omega : k = 0 ∨ k = p.length - 1) with rfl | rfl
-    · exact hcon _ (hmemint 1 (by omega) (by omega) (by omega))
-        (by rw [← hkv]; exact (hp.adj_iff (i := 0) (j := 1) hk (by omega)).mpr (Or.inl rfl))
-    · exact hcon _ (hmemint (p.length - 2) (by omega) (by omega) (by omega)) (by
-        rw [← hkv]
-        exact (hp.adj_iff (i := p.length - 1)
-            (j := p.length - 2) hk (by omega)).mpr (Or.inr (by omega)))
-  let f : ℕ → V := fun j =>
-    if j = 0 then v else if j = 1 then a else if j = p.length then b else p.getD (j - 1) v
-  have hfcases : ∀ j ≤ p.length, (j = 0 ∧ f j = v) ∨ (j = 1 ∧ f j = a) ∨
-      (j = p.length ∧ f j = b) ∨
-      (∃ hj : j - 1 < p.length, 2 ≤ j ∧ j ≤ p.length - 1 ∧ f j = p[j - 1]'hj) := by
-    intro j hj
-    by_cases h0 : j = 0
-    · exact Or.inl ⟨h0, by simp [f, h0]⟩
-    by_cases h1 : j = 1
-    · exact Or.inr (Or.inl ⟨h1, by simp [f, h1]⟩)
-    by_cases hn : j = p.length
-    · exact Or.inr (Or.inr (Or.inl ⟨hn, by
-        dsimp only [f]; rw [ite_eq_right h0, ite_eq_right h1, ite_eq_left hn]⟩))
-    · exact Or.inr (Or.inr (Or.inr ⟨by omega, by omega, by omega, by
-        simp only [f, ite_eq_right h0, ite_eq_right h1, ite_eq_right hn]
-        exact List.getD_eq_getElem p v (by omega)⟩))
-  have hLp : ((List.range (p.length + 1)).map f).length = p.length + 1 := by simp
-  have hhole : IsHoleList G ((List.range (p.length + 1)).map f) := by
-    refine isHoleList_of_le (by rw [hLp]; omega) ?_ ?_
-    · refine List.Nodup.map_on ?_ List.nodup_range
-      intro x hx y hy hxy
-      rw [List.mem_range] at hx hy
-      rcases hfcases x (by omega) with ⟨rfl, hex⟩ | ⟨rfl, hex⟩ | ⟨rfl, hex⟩ | ⟨hkx, _, _, hex⟩ <;>
-        rcases hfcases y (by omega) with ⟨rfl, hey⟩ | ⟨rfl, hey⟩ | ⟨rfl, hey⟩ | ⟨hky, _, _, hey⟩
-      · rfl
-      · exact absurd (hex.symm.trans (hxy.trans hey)) hvna
-      · exact absurd (hex.symm.trans (hxy.trans hey)) hvnb
-      · exact absurd (hex.symm.trans (hxy.trans hey) ▸ List.getElem_mem hky) hvnp
-      · exact absurd (hey.symm.trans (hxy.symm.trans hex)) hvna
-      · rfl
-      · exact absurd (hex.symm.trans (hxy.trans hey)) hab
-      · exact absurd (hex.symm.trans (hxy.trans hey) ▸ List.getElem_mem hky) hanp
-      · exact absurd (hey.symm.trans (hxy.symm.trans hex)) hvnb
-      · exact absurd (hey.symm.trans (hxy.symm.trans hex)) hab
-      · rfl
-      · exact absurd (hex.symm.trans (hxy.trans hey) ▸ List.getElem_mem hky) hbnp
-      · exact absurd (hey.symm.trans (hxy.symm.trans hex) ▸ List.getElem_mem hkx) hvnp
-      · exact absurd (hey.symm.trans (hxy.symm.trans hex) ▸ List.getElem_mem hkx) hanp
-      · exact absurd (hey.symm.trans (hxy.symm.trans hex) ▸ List.getElem_mem hkx) hbnp
-      · have := hpl.nodup.getElem_inj_iff.mp (hex.symm.trans (hxy.trans hey)); omega
-    · intro i j hi hj hle
-      have hi' : i ≤ p.length := by rw [hLp] at hi; omega
-      have hj' : j ≤ p.length := by rw [hLp] at hj; omega
-      simp only [List.getElem_map, List.getElem_range]
-      rw [hLp, succ_mod_adj_iff (by omega) hi' hj' hle]
-      rcases hfcases i hi' with ⟨hi0, hfi⟩ | ⟨hi1, hfi⟩ | ⟨hin, hfi⟩ | ⟨hki, hi2, hi3, hfi⟩ <;>
-        rcases hfcases j hj' with ⟨hj0, hfj⟩ | ⟨hj1, hfj⟩ | ⟨hjn, hfj⟩ | ⟨hkj, hj2, hj3, hfj⟩
-      · rw [hfi, hfj]; exact iff_of_false G.irrefl (by omega)
-      · rw [hfi, hfj]; exact iff_of_true hva (Or.inl (by omega))
-      · rw [hfi, hfj]; exact iff_of_true hvb (Or.inr ⟨by omega, by omega⟩)
-      · rw [hfi, hfj]
-        exact iff_of_false (hcon _ (hmemint (j - 1) hkj (by omega) (by omega))) (by omega)
-      · omega
-      · rw [hfi, hfj]; exact iff_of_false G.irrefl (by omega)
-      · rw [hfi, hfj]; exact iff_of_false hnab (by omega)
-      · rw [hfi, hfj, hadja (j - 1) hkj]; omega
-      · omega
-      · omega
-      · rw [hfi, hfj]; exact iff_of_false G.irrefl (by omega)
-      · omega
-      · omega
-      · omega
-      · rw [hfi, hfj, G.adj_comm, hadjb (i - 1) hki]; omega
-      · rw [hfi, hfj, hp.adj_iff hki hkj]; omega
-  have hfin := hG.even_of_isHoleList hhole
-  simp only [List.length_map, List.length_range] at hfin
-  obtain ⟨r, hr⟩ := hfin; obtain ⟨k, hk⟩ := hodd; have := pathLength.eq_1 p; omega
+/-- Let `G` be Berge, let `X` be anticonnected, and let `p` be a path with `X`-complete ends. Then
+the number of `X`-complete edges of `p` has the same parity as the length of `p`, or `p` has odd
+length and every `X`-complete vertex is outside the interior of `p` and has a neighbour there. -/
+theorem completeEdge_parity_or_exists_interior_adj [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+    {X : Set V} (hX : AnticonnectedSet G X) {p : List V} {a b : V} (hp : IsPathFrom G p a b)
+    (ha : VertexComplete G a X) (hb : VertexComplete G b X) :
+    (listCompleteEdges G X p).ncard % 2 = pathLength p % 2 ∨ (Odd (pathLength p) ∧
+      ∀ z, VertexComplete G z X → z ∉ interior p ∧ ∃ w ∈ interior p, G.Adj z w) := by
+  rw [← hp.isPathList.ncard_edgeCompleteIndices]
+  refine (completeEdge_parity_or_leap_or_antipath hG hX hp ha hb).imp_right ?_
+  have hlen := hp.isPathList.length_eq_pathLength_add_one
+  rintro (⟨hodd, h5, x, hx, y, hy, hleap⟩ | ⟨h3, c, d, hcd, q, hq, hqodd, hqint⟩)
+  · refine ⟨hodd, fun z hz => ⟨fun hzp => ?_, ?_⟩⟩
+    · -- no internal vertex sees both vertices of the leap
+      obtain ⟨k, hk, hk1, hk2, rfl⟩ := mem_interior_iff_exists_getElem.mp hzp
+      obtain ⟨-, -, -, -, hxp, hyp⟩ := hleap
+      have := (hxp k hk).mp (hz x hx).symm
+      have := (hyp k hk).mp (hz y hy).symm
+      omega
+    · -- `z` sees both ends of the odd path through the leap, so it has a neighbour inside
+      obtain ⟨w, hw, hzw⟩ := exists_adj_interior_of_odd_pathLength hG
+        hleap.isPathFrom hleap.not_adj (hz x hx) (hz y hy) (by rwa [hleap.pathLength_eq])
+      rw [interior_cons_append_singleton] at hw
+      exact ⟨w, hw, hzw⟩
+  · -- both ends of the odd antipath have a nonneighbour in `X`, and `z` sees one of the ends
+    have hadj := hp.isPathList.adj_of_interior_eq_pair hcd
+    have h3q := hq.three_le_length_of_adj hadj
+    refine ⟨h3 ▸ ⟨1, rfl⟩, fun z hz => ?_⟩
+    have hzc : z ≠ c := by
+      rintro rfl
+      obtain ⟨x, hx, hzx⟩ := hq.isPathFrom.exists_interior_adj_head h3q
+      exact hzx.2 (hz x (hqint x hx))
+    have hzd : z ≠ d := by
+      rintro rfl
+      obtain ⟨x, hx, hzx⟩ := hq.isPathFrom.exists_interior_adj_last h3q
+      exact hzx.2 (hz x (hqint x hx))
+    refine ⟨by simp [hcd, hzc, hzd], ?_⟩
+    by_contra! hcon
+    exact Nat.not_even_iff_odd.mpr hqodd (even_pathLength_of_witness hG hadj hz
+      (hcon c (by simp [hcd])) (hcon d (by simp [hcd])) hq hqint)
 
-/-- If `p` has length three and `q` is an odd antipath between its two interior vertices with
-interior in `X`, then an `X`-complete vertex `v` missing `interior p` closes `q` into an odd
-antihole. -/
-private theorem false_of_short_antipath_no_interior_adj {G : SimpleGraph V} (hG : IsBerge G)
-    {X : Set V} {p q : List V} {p₁ pn cc dd v : V} (hp : IsPathFrom G p p₁ pn)
-    (h3 : pathLength p = 3) (hint : interior p = [cc, dd])
-    (hq : IsAntipathFrom G q cc dd) (hqodd : Odd (pathLength q))
-    (hqint : ∀ x ∈ interior q, x ∈ X)
-    (hvX : VertexComplete G v X) (hvnX : v ∉ X) (hcon : ∀ w ∈ interior p, ¬ G.Adj v w) : False := by
-  have hpl := hp.isPathList
-  have hlen4 : p.length = 4 := by have := pathLength.eq_1 p; omega
-  obtain ⟨x0, x1, x2, x3, rfl⟩ := length_eq_four hlen4
-  have hintv : interior [x0, x1, x2, x3] = [x1, x2] := rfl
-  rw [hintv] at hint
-  obtain ⟨rfl, rfl⟩ : cc = x1 ∧ dd = x2 := by simpa using hint.symm
-  have hadjcd : G.Adj cc dd := (hp.adj_iff (i := 1) (j := 2) (by simp) (by simp)).mpr (Or.inl rfl)
-  have hnvc : ¬ G.Adj v cc := hcon cc (by rw [hintv]; simp)
-  have hnvd : ¬ G.Adj v dd := hcon dd (by rw [hintv]; simp)
-  have hvnc : v ≠ cc := by rintro rfl; exact hnvd hadjcd
-  have hvnd : v ≠ dd := by rintro rfl; exact hnvc hadjcd.symm
-  have hcv : Gᶜ.Adj v cc := (G.compl_adj v cc).mpr ⟨hvnc, hnvc⟩
-  have hdv : Gᶜ.Adj v dd := (G.compl_adj v dd).mpr ⟨hvnd, hnvd⟩
-  have hqlen1 : pathLength q ≠ 1 := fun h1 =>
-    ((G.compl_adj cc dd).mp (isPathFrom_ends_adj_of_length_one hq h1)).2 hadjcd
-  have hqpos : 0 < q.length := path_length_pos hq.isPathList
-  have hm4 : 4 ≤ q.length := by obtain ⟨k, hk⟩ := hqodd; have := pathLength.eq_1 q; omega
-  have hq0 : q[0]'(by omega) = cc := getElem_zero_of_head? hq.head?_eq (by omega)
-  have hqlast : q[q.length - 1]'(by omega) = dd :=
-    getElem_last_of_getLast? hq.getLast?_eq (by omega)
-  have hvnq : v ∉ q := fun hvq =>
-    hvnX (hqint v ((mem_interior_iff_of_pathFrom hq).mpr ⟨hvq, hvnc, hvnd⟩))
-  let g : ℕ → V := fun k => if k = q.length then v else q.getD k v
-  have hgcases : ∀ k ≤ q.length,
-      (k = q.length ∧ g k = v) ∨ (∃ hk : k < q.length, g k = q[k]'hk) := fun k hk => by
-    by_cases h : k = q.length
-    · exact Or.inl ⟨h, by simp [g, h]⟩
-    · exact Or.inr ⟨by omega, by
-        simp only [g, ite_eq_right h]; exact List.getD_eq_getElem q v (by omega)⟩
-  have hLq : ((List.range (q.length + 1)).map g).length = q.length + 1 := by simp
-  have hhole : IsHoleList Gᶜ ((List.range (q.length + 1)).map g) := by
-    refine isHoleList_of_le (by rw [hLq]; omega) ?_ ?_
-    · refine List.Nodup.map_on ?_ List.nodup_range
-      intro x hx y hy hxy; rw [List.mem_range] at hx hy
-      rcases hgcases x (by omega) with ⟨rfl, hex⟩ | ⟨hkx, hex⟩ <;>
-        rcases hgcases y (by omega) with ⟨rfl, hey⟩ | ⟨hky, hey⟩
-      · rfl
-      · exact absurd (hex.symm.trans (hxy.trans hey) ▸ List.getElem_mem hky) hvnq
-      · exact absurd (hey.symm.trans (hxy.symm.trans hex) ▸ List.getElem_mem hkx) hvnq
-      · exact hq.nodup.getElem_inj_iff.mp (hex.symm.trans (hxy.trans hey))
-    · intro i j hi hj hle
-      have hi' : i ≤ q.length := by rw [hLq] at hi; omega
-      have hj' : j ≤ q.length := by rw [hLq] at hj; omega
-      simp only [List.getElem_map, List.getElem_range]
-      rw [hLq, succ_mod_adj_iff (by omega) hi' hj' hle]
-      rcases hgcases i hi' with ⟨hi1, hei⟩ | ⟨hki, hei⟩ <;>
-        rcases hgcases j hj' with ⟨hj1, hej⟩ | ⟨hkj, hej⟩
-      · rw [hei, hej]; exact iff_of_false (SimpleGraph.irrefl _) (by omega)
-      · omega
-      · rw [hei, hej]
-        refine ⟨fun hadj => by
-          by_contra hne
-          have hmem := getElem_mem_interior hq.isPathList hki (by omega) (by omega)
-          exact ((G.compl_adj _ _).mp hadj).2 (hvX _ (hqint _ hmem)).symm, fun h => by
-          rcases (by omega : i = 0 ∨ i = q.length - 1) with rfl | rfl
-          · rw [hq0]; exact hcv.symm
-          · rw [hqlast]; exact hdv.symm⟩
-      · rw [hei, hej, hq.adj_iff hki hkj]; omega
-  have hfin := hG.even_of_isHoleList_compl hhole
-  simp only [List.length_map, List.length_range] at hfin
-  obtain ⟨r, hr⟩ := hfin; obtain ⟨k, hk⟩ := hqodd; have := pathLength.eq_1 q; omega
-
-end Helpers
-
-variable {V : Type*}
-/-- Let `G` be Berge, let `X` be anticonnected, and let `P` be a path from `p₁` to `pₙ` off `X` with
-odd length, such that `p₁` and `pₙ` are `X`-complete, and no edge of `P` is `X`-complete. Then every
+/-- Let `G` be Berge, let `X` be anticonnected, and let `P` be a path of odd length from `p₁` to
+`pₙ` such that `p₁` and `pₙ` are `X`-complete, and no edge of `P` is `X`-complete. Then every
 `X`-complete vertex of `G` has a neighbour in the interior of `P`. This is statement 2.2 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem exists_interior_adj_of_vertexComplete [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (X :
-    Set V)
-    (hX : AnticonnectedSet G X) (p : List V) (p₁ pn : V)
-    (hp : IsPathFrom G p p₁ pn) (hpX : ∀ w ∈ p, w ∉ X)
-    (hodd : Odd (pathLength p))
-    (hp₁ : VertexComplete G p₁ X) (hpn : VertexComplete G pn X)
-    (hnoedge : ¬ ∃ u ∈ p, ∃ v ∈ p, EdgeComplete G X u v) :
-    ∀ v : V, VertexComplete G v X → ∃ w ∈ interior p, G.Adj v w := by
-  classical
-  intro v hvX
-  have hvnX : v ∉ X := fun hv => G.irrefl (hvX v hv)
-  have hlen1 : pathLength p ≠ 1 := fun h1 =>
-    hnoedge ⟨p₁, (isPathFrom_ends_mem hp).1, pn, (isPathFrom_ends_mem hp).2,
-      isPathFrom_ends_adj_of_length_one hp h1, hp₁, hpn⟩
-  by_contra hcon; push Not at hcon
-  rcases completeEdge_or_leap_or_short_antipath G hG X hX p p₁ pn hp hpX hodd hp₁ hpn with
-    hedge | ⟨h5, a, ha, b, hb, hleap⟩ | ⟨h3, cc, dd, hint, q, hq, hqodd, hqint⟩
-  · exact hnoedge hedge
-  · exact false_of_leap_no_interior_adj hG hp hodd h5 (fun h => hpX a h ha) (fun h => hpX b h hb)
-      (fun h => hvnX (by rw [h]; exact ha)) (fun h => hvnX (by rw [h]; exact hb))
-      (hvX a ha) (hvX b hb) hleap hcon
-  · exact false_of_short_antipath_no_interior_adj hG hp h3 hint hq hqodd hqint hvX hvnX hcon
+theorem exists_interior_adj_of_vertexComplete [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+    {X : Set V} (hX : AnticonnectedSet G X) {p : List V} {p₁ pn : V} (hp : IsPathFrom G p p₁ pn)
+    (hodd : Odd (pathLength p)) (hp₁ : VertexComplete G p₁ X) (hpn : VertexComplete G pn X)
+    (hnoedge : ¬ ∃ u ∈ p, ∃ v ∈ p, EdgeComplete G X u v) {v : V} (hv : VertexComplete G v X) :
+    ∃ w ∈ interior p, G.Adj v w := by
+  refine (((completeEdge_parity_or_exists_interior_adj hG hX hp hp₁ hpn).resolve_left
+    fun h => ?_).2 v hv).2
+  rw [listCompleteEdges_eq_empty fun u hu w hw hE => hnoedge ⟨u, hu, w, hw, hE⟩, Set.ncard_empty,
+    Nat.odd_iff.mp hodd] at h
+  omega
+
+/-- Let `G` be Berge, let `p` be an induced path of odd length at least three from `a` to `b`, and
+let `X` be anticonnected. Suppose `a` and `b` are `X`-complete, and no internal vertex of `p` is
+`X`-complete. Then every `X`-complete vertex has a neighbour in the interior of `p`. -/
+theorem exists_interior_adj_of_odd_path [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+    {p : List V} {a b : V} (hp : IsPathFrom G p a b) (hodd : Odd (pathLength p))
+    (h2 : 2 ≤ pathLength p) {X : Set V} (hX : AnticonnectedSet G X)
+    (hpX : ∀ w ∈ interior p, ¬ VertexComplete G w X)
+    (ha : VertexComplete G a X) (hb : VertexComplete G b X) {z : V} (hz : VertexComplete G z X) :
+    ∃ w ∈ interior p, G.Adj z w :=
+  exists_interior_adj_of_vertexComplete hG hX hp hodd ha hb
+    (hp.no_completeEdge_of_interior (hp.not_adj_of_two_le_pathLength h2) hpX) hz
+
+/-- Let `G` be Berge, let `p` be an induced path of length at least two from `a` to `b`, and let `X`
+be anticonnected. Suppose `a` and `b` are `X`-complete, and no internal vertex of `p` is
+`X`-complete. If some `X`-complete vertex has no neighbour in the interior of `p`, then `p` has even
+length. -/
+theorem even_pathLength_of_no_interior_adj [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+    {p : List V} {a b : V} (hp : IsPathFrom G p a b) (h2 : 2 ≤ pathLength p) {X : Set V}
+    (hX : AnticonnectedSet G X) (hpX : ∀ w ∈ interior p, ¬ VertexComplete G w X)
+    (ha : VertexComplete G a X) (hb : VertexComplete G b X) {z : V} (hz : VertexComplete G z X)
+    (hzp : ∀ w ∈ interior p, ¬ G.Adj z w) : Even (pathLength p) := by
+  by_contra hodd
+  obtain ⟨w, hw, hzw⟩ := exists_interior_adj_of_odd_path hG hp (Nat.not_even_iff_odd.mp hodd) h2 hX
+    hpX ha hb hz
+  exact hzp w hw hzw
+
+/-- Let `G` be Berge, let `p` be an induced path of odd length at least three from `a` to `b`, and
+let `X` be anticonnected. Suppose `a` and `b` are `X`-complete, and some `X`-complete vertex has no
+neighbour in the interior of `p`. Then some internal vertex of `p` is `X`-complete. -/
+theorem exists_vertexComplete_interior_of_no_interior_adj [Finite V] {G : SimpleGraph V}
+    (hG : IsBerge G) {p : List V} {a b : V} (hp : IsPathFrom G p a b) (hodd : Odd (pathLength p))
+    (h2 : 2 ≤ pathLength p) {X : Set V} (hX : AnticonnectedSet G X)
+    (ha : VertexComplete G a X) (hb : VertexComplete G b X) {z : V} (hz : VertexComplete G z X)
+    (hzp : ∀ w ∈ interior p, ¬ G.Adj z w) : ∃ w ∈ interior p, VertexComplete G w X := by
+  by_contra! h
+  exact Nat.not_even_iff_odd.mpr hodd
+    (even_pathLength_of_no_interior_adj hG hp h2 hX h ha hb hz hzp)
+
+/-- In a Berge graph, let `P` be a path of even length at least two from `n` to `m`, and let `X` be
+an anticonnected set to which `m` is complete. Let `r` and `z` be `X`-complete vertices such that
+`n` is the only neighbour of `r` on `P` and `m` is the only neighbour of `z` on `P`. Then some
+vertex of `P` other than `m` is `X`-complete. Indeed `P` with `r` put in front is an odd path, and
+`z` has no neighbour in its interior. -/
+theorem exists_vertexComplete_ne_last [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
+    (hX : AnticonnectedSet G X) {r n m z : V} {P : List V} (hP : IsPathFrom G P n m)
+    (h2 : 2 ≤ pathLength P) (heven : Even (pathLength P)) (hr : SeesOnly G P n r)
+    (hz : ∀ u ∈ P, (G.Adj z u ↔ u = m))
+    (hrX : VertexComplete G r X) (hmX : VertexComplete G m X) (hzX : VertexComplete G z X) :
+    ∃ u ∈ P, u ≠ m ∧ VertexComplete G u X := by
+  have hQ : IsPathFrom G (r :: P) r m := hP.cons_of_seesOnly hr
+  have hlen : pathLength (r :: P) = pathLength P + 1 := by
+    rw [pathLength_cons, hP.isPathList.length_eq_pathLength_add_one]
+  have hint : ∀ w ∈ interior (r :: P), w ∈ P ∧ w ≠ m := fun w hw =>
+    let ⟨hw, hwr, hwm⟩ := hQ.mem_interior_iff.mp hw
+    ⟨(List.mem_cons.mp hw).resolve_left hwr, hwm⟩
+  obtain ⟨w, hw, hwX⟩ := exists_vertexComplete_interior_of_no_interior_adj hG hQ
+    (hlen ▸ heven.add_one) (by omega) hX hrX hmX hzX
+    fun w hw h => (hint w hw).2 ((hz w (hint w hw).1).mp h)
+  exact ⟨w, (hint w hw).1, (hint w hw).2, hwX⟩
 
 end PaperLib.PerfectGraph

@@ -8,192 +8,201 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.BranchBetweenStars
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.ForbiddenConfigurations
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.RungCliqueFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.ThreeTracksPrism
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.VertexOntoTriangle
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.MixedCycle
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.ReturnTrack
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.LastEndStar
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.SplitAttachmentPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchContext
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarOnBranch
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Branches
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A branch-vertex and a branch
 
-This file treats the case where the attachments of `F \ {p₂}` lie at a branch-vertex `c` and those
-of `F \ {p₁}` lie in a branch `q`. When `c` is on `q`, a parity argument shows that `p₁` is complete
-to the clique at `c` minus the rung. When `c` is off `q`, ruling out links onto triangles shows that
-`p₂` sees an adjacent pair in the rung.
+This file treats the case where the attachments of `P` without `p₂` lie at a branch-vertex `c` and
+those of `P` without `p₁` lie in a branch `q`. The outcome is already known if `c` is on `q`, so let
+`c` be off `q`.
+
+First, `p₂` sees exactly the clique at an internal vertex `d` of `q`. If `p₁` sees an edge at `c`
+that misses `q`, this follows from a cycle through `q` that avoids `c`. If `p₁` sees both edges from
+`c` to the ends of `q`, this follows from the cycle formed by `q` and these two edges. If `p₁` sees
+only one of the two, then `c` can be replaced by that end of `q`.
+
+Second, `p₁` sees the whole clique at `c`. Otherwise some cycle of `H` through `q` leaves `c` along
+one edge that `p₁` sees and one that it misses. The path `P` read from `p₂` attaches to this cycle
+at `d`, so `p₁` sees both edges of the cycle at some vertex, which must be `c`.
 
 ## Main results
 
-* `pathAttachmentOutcome_of_branch_vertex_branch_attachments`: the branch-vertex and branch case
-* `pathAttachmentOutcome_of_branch_vertex_on_branch`: the subcase where the branch-vertex is on the
-  branch
+* `StarBranchContext.pathAttachmentOutcome`: the branch-vertex and branch case
 
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
   Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
-* F. Roussel, P. Rubio, *About skew partitions in minimal imperfect graphs*, J. Combin. Theory Ser.
-  B 83 (2001) 171–190, doi:10.1006/jctb.2001.2044
 -/
 
 public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
+variable {V U W : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
+  {H : SimpleGraph W} {K : Set V} {φ : H.lineGraph ≃g G.induce K}
+  {P : List V} {p₁ p₂ : V}
+  {c : W} {q : List W}
 
-variable {V : Type*}
-variable {G : SimpleGraph V} {m n : ℕ} {J : SimpleGraph (Fin m)}
-  {H : SimpleGraph (Fin n)} {K : Set V} {φ : H.lineGraph ≃g G.induce K}
-  {N : Fin n → Set V} {F : Set V} {P : List V} {p₁ p₂ : V}
-  {c : Fin n} {q : List (Fin n)}
+namespace StarBranchContext
 
-variable (h : StarBranchContext G m J n H K φ N F P p₁ p₂ c q)
-
+variable (h : StarBranchContext J φ P p₁ p₂ c q)
 include h
 
-/-- In the context `StarBranchContext`, if the branch-vertex `c` lies on the branch `q`, then
-`PathAttachmentOutcome` holds. Parity forces `p₁` to be complete to the clique at `c` outside the
-rung. -/
-theorem pathAttachmentOutcome_of_branch_vertex_on_branch (hcq : c ∈ q) :
-    PathAttachmentOutcome G n H K φ N P p₁ p₂ := by
-  classical
-  obtain ⟨b, Q, hQ, hfrom, hQeq, hb⟩ := orient_incident h hcq
-  have hQ2 : 2 ≤ Q.length := by
-    have he := firstTrackEdge_mem_trackEdges (branch_two_le_length h)
-    rw [← hQeq] at he
-    obtain ⟨i, hi, _⟩ := he
-    omega
-  obtain ⟨R, r, s, hR, hRset, hinter, hlastinter⟩ :=
-    exists_rung_meeting_stars_once (StarBranchContext.star_eq h) hfrom hQ2
-  have hRq : {x : V | x ∈ R} = edgeImage φ (trackEdges q) := by
-    rw [hRset, hQeq]
-  have hrmem : r ∈ N c ∩ edgeImage φ (trackEdges q) := by
-    rw [← hRq, hinter]
-    exact Set.mem_singleton r
-  have hcomplete : ∀ x ∈ N c \ {r}, G.Adj p₁ x := by
-    by_contra hn
-    push Not at hn
-    obtain ⟨s₂, hs₂, hns₂⟩ := hn
-    obtain ⟨s₁, hs₁, has₁⟩ := first_outside_branch h
-    have hs₁r : s₁ ∈ N c \ {r} :=
-      ⟨hs₁.1, fun hh => hs₁.2 (hh ▸ hrmem.2)⟩
-    obtain ⟨C, D, hC, hD, hparity⟩ :=
-      exists_holes_of_different_parity_of_branch_vertex_on_branch h hcq R r s hR hRq hinter s₁ s₂
-          hs₁r hs₂ has₁ hns₂
-    obtain ⟨u, hu⟩ := h.ready.1.even_of_isHoleList hC
-    obtain ⟨v, hv⟩ := h.ready.1.even_of_isHoleList hD
-    omega
-  refine Or.inr ⟨c, b, Q, R, r, s, h.star, hb, hQ, hfrom, hR.1,
-    hRset, hinter, hlastinter, Or.inl ⟨hcomplete, ?_, ?_⟩⟩
-  · obtain ⟨x, hx, ha⟩ := last_outside_star h
-    refine ⟨x, ⟨?_, ?_⟩, ha⟩
-    · rw [hRq]; exact hx.1
-    · exact fun hh => hx.2 (hh ▸ hrmem.1)
-  · have hoverlap : N c ∩ edgeImage φ (trackEdges q) ⊆ {r} := by
-      rw [← hRq, hinter]
-    simpa only [hRq] using edges_except_overlap h hoverlap
+/-- Every vertex of the appearance that `p₁` sees is given to an edge from `c` to a vertex of
+`seenNeighbours φ p₁ c`. -/
+private theorem exists_seenNeighbour {x : V} (hx : x ∈ K) (hadj : G.Adj p₁ x) :
+    ∃ y ∈ seenNeighbours φ p₁ c, ∃ hy : s(c, y) ∈ H.edgeSet, x = φ ⟨s(c, y), hy⟩ := by
+  obtain ⟨y, hy, rfl⟩ := exists_eq_apply_of_mem_vertexStar (h.first_adj_mem hx hadj)
+  exact ⟨y, ⟨hy, hadj⟩, hy, rfl⟩
 
-private theorem two_adjacent_neighbors (hcq : c ∉ q) :
-    ∃ r s : V, r ∈ edgeImage φ (trackEdges q) ∧ s ∈ edgeImage φ (trackEdges q) ∧
-      G.Adj r s ∧ ∀ x ∈ K, G.Adj p₂ x ↔ x = r ∨ x = s := by
-  classical
-  have hadj : ∀ r ∈ edgeImage φ (trackEdges q), ∀ s ∈ edgeImage φ (trackEdges q),
-      r ≠ s → G.Adj p₂ r → G.Adj p₂ s → G.Adj r s := by
-    intro r hr s hs hrs hpr hps
-    by_contra hn
-    obtain ⟨a, b, d, hl, hna, hnb⟩ :=
-      exists_link_of_last_end_nonadjacent_neighbours h hcq r s hr hs hrs hn hpr hps
-    exact no_link_with_two_nonneighbors h.ready.1 hl hna hnb
-  obtain ⟨r, hr, hpr⟩ := last_outside_star h
-  obtain ⟨s, hs, hps, hsr⟩ :
-      ∃ s ∈ edgeImage φ (trackEdges q), G.Adj p₂ s ∧ s ≠ r := by
-    by_contra hn
-    have huniq : ∀ x ∈ edgeImage φ (trackEdges q), G.Adj p₂ x → x = r := by
-      intro x hx hp
-      by_contra hxr
-      exact hn ⟨x, hx, hp, hxr⟩
-    obtain ⟨a, b, d, hl, hna, hnb⟩ := exists_link_of_last_end_unique_neighbour h hcq r hr.1
-        hpr huniq
-    exact no_link_with_two_nonneighbors h.ready.1 hl hna hnb
-  have hrs := hadj r hr.1 s hs hsr.symm hpr hps
-  refine ⟨r, s, hr.1, hs, hrs, ?_⟩
-  intro x hxK
-  constructor
-  · intro hpx
-    by_cases hxr : x = r
-    · exact Or.inl hxr
-    by_cases hxs : x = s
-    · exact Or.inr hxs
-    have hxR := StarBranchContext.last_adj_mem h hxK hpx
-    rcases no_outside_triangle h hxK hr.1 hs hrs with hn | hn
-    · exact (hn (hadj x hxR r hr.1 hxr hpx hpr)).elim
-    · exact (hn (hadj x hxR s hs hxs hpx hps)).elim
-  · rintro (rfl | rfl)
-    · exact hpr
-    · exact hps
+variable (hcq : c ∉ q)
+include hcq
 
-private theorem complete_star (hcq : c ∉ q) {r s : V}
-    (hr : r ∈ edgeImage φ (trackEdges q)) (hs : s ∈ edgeImage φ (trackEdges q))
-    (hrs : G.Adj r s) (hneighbors : ∀ x ∈ K, G.Adj p₂ x ↔ x = r ∨ x = s) :
-    ∀ x ∈ N c, G.Adj p₁ x := by
-  classical
-  by_contra hn
-  push Not at hn
-  obtain ⟨b, hb, hnb⟩ := hn
-  obtain ⟨a₀, ha₀, hpa₀⟩ := first_outside_branch h
-  obtain ⟨a, ha, hpa, hl⟩ := exists_link_of_mixed_clique h hcq r s hr hs hrs hneighbors
-    ⟨a₀, ha₀.1, hpa₀⟩ ⟨b, hb, hnb⟩
-  have haK : a ∈ K := StarBranchContext.star_subset h c ha
-  have hap : ¬ G.Adj a p₂ := by
-    intro hap
-    exact Set.disjoint_left.mp (star_disjoint_branch h hcq) ha (StarBranchContext.last_adj_mem h
-        haK hap.symm)
-  have harhs := no_outside_triangle h haK hr hs hrs
-  rcases adj_two_of_linked_onto_triangle G h.ready.1 a p₂ r s hl with hh | hh | hh
-  · exact hap hh.1
-  · exact hap hh.1
-  · rcases harhs with hh' | hh'
-    · exact hh' hh.1
-    · exact hh' hh.2
+/-- If `p₁` sees no edge at `c` except possibly the edge to an end `v` of `q`, then the outcome
+holds, since `c` can be replaced by `v`. -/
+private theorem outcome_of_seenNeighbours_subset [Finite U] {v : W}
+    (hv : v ∈ branchVertices H)
+    (hvq : v ∈ q) (hsub : seenNeighbours φ p₁ c ⊆ {v}) :
+    PathAttachmentOutcome φ P p₁ p₂ := by
+  have hfirst : attachments G ({x | x ∈ P} \ {p₂}) K ⊆ vertexStar φ v := by
+    rintro x ⟨hxK, z, ⟨hzF, hz₂⟩, hxz⟩
+    rcases h.edges_of_disjoint (disjoint_vertexStar_edgeImage φ hcq) z hzF x hxK
+      hxz.symm with hh | hh
+    · obtain ⟨y, hyS, hy, rfl⟩ := h.exists_seenNeighbour hxK (hh.1 ▸ hxz.symm)
+      obtain rfl : y = v := hsub hyS
+      exact (apply_mem_vertexStar_iff hy).mpr (Sym2.mem_mk_right _ _)
+    · exact (hz₂ hh.1).elim
+  exact pathAttachmentOutcome_of_mem
+    ⟨⟨h.toIsNonlocalAttachmentPath, hfirst, h.last⟩, hv, h.branch⟩ hvq
 
-private theorem nonincident (hcq : c ∉ q) :
-    PathAttachmentOutcome G n H K φ N P p₁ p₂ := by
-  obtain ⟨r, s, hr, hs, hrs, hneighbors⟩ := two_adjacent_neighbors h hcq
-  obtain ⟨d, hd, hNd⟩ := adjacent_pair_star h hr hs hrs
-  refine Or.inl ⟨c, d, no_common_branch h hcq hd,
-    complete_star h hcq hr hs hrs hneighbors, ?_, ?_⟩
-  · intro x hx
-    apply (hneighbors x (StarBranchContext.star_subset h d hx)).mpr
-    rwa [hNd] at hx
-  · intro x hx y hy ha
-    rcases edges_of_disjoint h (star_disjoint_branch h hcq) x hx y hy ha with hh | hh
-    · exact Or.inl hh
-    · refine Or.inr ⟨hh.1, ?_⟩
-      rw [hNd]
-      exact (hneighbors y hy).mp (hh.1 ▸ ha)
+/-- If `p₁` sees the edges from `c` to both ends of `q`, then `p₂` sees exactly the clique at some
+internal vertex of `q`. -/
+private theorem exists_star_of_adj_ends {a b : W} (hqe : IsTrackFrom H q a b)
+    (ha : a ∈ seenNeighbours φ p₁ c) (hb : b ∈ seenNeighbours φ p₁ c)
+    (hp₂ : ∃ (e : Sym2 W) (he : e ∈ H.edgeSet), e ∈ trackEdges q ∧ G.Adj p₂ (φ ⟨e, he⟩)) :
+    ∃ d ∈ interior q, ∀ x ∈ K, (G.Adj p₂ x ↔ x ∈ vertexStar φ d) := by
+  obtain ⟨hca, hpa⟩ := ha
+  obtain ⟨hcb, hpb⟩ := hb
+  -- `p₁` sees both edges of the track `[a, c, b]`
+  have hE : ∀ (e : Sym2 W) (he : e ∈ H.edgeSet), e ∈ trackEdges [a, c, b] →
+      c ∈ e ∧ G.Adj p₁ (φ ⟨e, he⟩) := by
+    intro e he heD
+    rcases (trackEdges_triple a c b).subset heD with rfl | rfl
+    · refine ⟨Sym2.mem_mk_right _ _, ?_⟩
+      rwa [apply_eq_of_edge_eq φ he hca Sym2.eq_swap]
+    · exact ⟨Sym2.mem_mk_left _ _, hpb⟩
+  obtain ⟨d, hd, hstar⟩ := h.exists_star_of_tracks (disjoint_vertexStar_edgeImage φ hcq)
+    (D := [a, c, b]) (isTrackFrom_triple ((SimpleGraph.mem_edgeSet _).mp hca).symm
+      ((SimpleGraph.mem_edgeSet _).mp hcb) (hqe.two_le_length_iff.mp h.branch_two_le_length)) hqe
+    (by simp [hcq]) (by simp) hcq
+    (fun e he heC => ⟨fun hadj => (h.mem_of_first_adj he hadj).2, fun hce => heC.elim
+      (fun heD => (hE e he heD).2) fun heq => (hcq (ends_mem_of_mem_trackEdges heq hce)).elim⟩)
+    (fun e he heD hadj => hcq (ends_mem_of_mem_trackEdges (h.mem_of_last_adj he hadj)
+      (hE e he heD).1)) hp₂
+  exact ⟨d, hd, h.adj_iff_mem_vertexStar h.branch hd hstar⟩
 
-omit h in
-/-- If the attachments of `F \ {p₂}` lie at the branch-vertex `c` and those of `F \ {p₁}` lie in the
-branch `q`, then `PathAttachmentOutcome` holds for `P`. -/
-theorem pathAttachmentOutcome_of_branch_vertex_branch_attachments
-    (hready : IsNonlocalAttachmentPath G m J n H K φ N F P p₁ p₂)
-    (hc : c ∈ branchVertices H) (hq : IsBranch H q)
-    (hX₁ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-        (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₂}) K} ⊆ H.incidenceSet c)
-    (hX₂ : {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-        (φ ⟨e, he⟩ : V) ∈ attachments G (F \ {p₁}) K} ⊆ trackEdges q) :
-    PathAttachmentOutcome G n H K φ N P p₁ p₂ := by
-  classical
-  have hfirst : attachments G (F \ {p₂}) K ⊆ N c := by
-    rw [hready.star_eq c]
-    exact attachments_subset_image hX₁
-  have ctx : StarBranchContext G m J n H K φ N F P p₁ p₂ c q :=
-    ⟨hready, hc, hq, hfirst, attachments_subset_image hX₂⟩
+/-- If `p₂` sees exactly the clique at the internal vertex `d` of `q`, then `p₁` sees the whole
+clique at `c`. -/
+private theorem adj_of_mem_star [Finite U] [Finite W] {d : W} (hd : d ∈ interior q)
+    (hstar : ∀ x ∈ K, (G.Adj p₂ x ↔ x ∈ vertexStar φ d)) {x : V} (hx : x ∈ vertexStar φ c) :
+    G.Adj p₁ x := by
+  by_contra hnx
+  obtain ⟨y, he, rfl⟩ := exists_eq_apply_of_mem_vertexStar hx
+  obtain ⟨x₀, hx₀, hpx₀⟩ := h.first_outside_branch
+  obtain ⟨y₀, hy₀S, hy₀, -⟩ := h.exists_seenNeighbour (vertexStar_subset hx₀.1) hpx₀
+  obtain ⟨Q, D, w₁, w₂, xA, xB, hQq, hQ, hD, hQD, ⟨hcA, hpA⟩, hAD, hxB, hBD⟩ :=
+    h.cyclicallyThreeConnected.exists_mixed_track h.branch hcq
+      ⟨y₀, (SimpleGraph.mem_edgeSet _).mp hy₀, hy₀S⟩
+      ⟨y, (SimpleGraph.mem_edgeSet _).mp he, by rintro ⟨_, hpy⟩; exact hnx hpy⟩
+  have hdQ : d ∈ interior Q := by
+    rcases hQq with hQq | hQq <;> rw [hQq]
+    exacts [hd, mem_interior_reverse.mpr hd]
+  have hQE : trackEdges Q = trackEdges q := by
+    rcases hQq with hQq | hQq <;> rw [hQq]
+    exact trackEdges_reverse q
+  have hdD : d ∉ D := by
+    intro hdD
+    obtain ⟨hd, hd₁, hd₂⟩ := (mem_interior_iff_of_nodup hQ.nodup hQ.head?_eq hQ.getLast?_eq).mp hdQ
+    exact (hQD d hd hdD).elim hd₁ hd₂
+  obtain ⟨d', hd', hseen⟩ := h.reverse.exists_star_of_tracks
+    (disjoint_vertexStar_edgeImage φ hcq).symm hQ hD hQD (interior_subset hdQ) hdD
+    (fun e he _ => (hstar _ (φ ⟨e, he⟩).property).trans (apply_mem_vertexStar_iff he))
+    (fun e he heQ hadj =>
+      hcq (ends_mem_of_mem_trackEdges (hQE ▸ heQ) (h.mem_of_first_adj he hadj).2))
+    ⟨_, hcA, hAD, hpA⟩
+  have hcd : c = d' := by
+    obtain ⟨e, heD, f, hfD, hef, hde, hdf⟩ := exists_two_edges_of_mem_interior hD.nodup hd'
+    have hmem : ∀ g ∈ trackEdges D, d' ∈ g → c ∈ g := fun g hgD hdg =>
+      have hg := hD.isTrackList.trackEdges_subset_edgeSet hgD
+      (h.mem_of_first_adj hg ((hseen g hg hgD).mpr hdg)).2
+    by_contra hne
+    exact hef (((Sym2.mem_and_mem_iff hne).mp ⟨hmem e heD hde, hde⟩).trans
+      ((Sym2.mem_and_mem_iff hne).mp ⟨hmem f hfD hdf, hdf⟩).symm)
+  have hcB := hD.isTrackList.trackEdges_subset_edgeSet hBD
+  exact hxB ⟨hcB, (hseen _ hcB hBD).mpr (by rw [← hcd]; exact Sym2.mem_mk_left _ _)⟩
+
+/-- If `p₂` sees exactly the clique at an internal vertex of `q`, then the first alternative of
+`PathAttachmentOutcome` holds. -/
+private theorem outcome_of_last_star [Finite U] [Finite W]
+    (hlast : ∃ d ∈ interior q, ∀ x ∈ K, (G.Adj p₂ x ↔ x ∈ vertexStar φ d)) :
+    PathAttachmentOutcome φ P p₁ p₂ := by
+  obtain ⟨d, hd, hstar⟩ := hlast
+  refine h.outcome_of_two_stars (disjoint_vertexStar_edgeImage φ hcq) (c₁ := c) ?_
+    (fun x hx => ⟨h.first_adj_mem hx, h.adj_of_mem_star hcq hd hstar⟩) hstar
+  rintro ⟨Q, hQ, hcQ, hdQ⟩
+  refine hcq (mem_of_trackEdges_subset
+    (h.cyclicallyThreeConnected.two_le_length_of_isBranch hQ) ?_ hcQ)
+  exact (h.cyclicallyThreeConnected.trackEdges_eq_of_mem_interior h.branch hQ hd hdQ).symm.subset
+
+omit hcq in
+/-- In the context `StarBranchContext`, `PathAttachmentOutcome` holds for `P`. -/
+theorem pathAttachmentOutcome [Finite U] [Finite W] : PathAttachmentOutcome φ P p₁ p₂ := by
   by_cases hcq : c ∈ q
-  · exact pathAttachmentOutcome_of_branch_vertex_on_branch ctx hcq
-  · exact nonincident ctx hcq
+  · exact h.pathAttachmentOutcome_of_mem hcq
+  have hq2 := h.branch_two_le_length
+  obtain ⟨a, b, hqe⟩ : ∃ a b, IsTrackFrom H q a b :=
+    ⟨_, _, h.branch.isTrackList.isTrackFrom (by omega)⟩
+  have hends := h.cyclicallyThreeConnected.branchEnds_mem_branchVertices h.branch hqe
+  have hp₂ : ∃ (e : Sym2 W) (he : e ∈ H.edgeSet), e ∈ trackEdges q ∧ G.Adj p₂ (φ ⟨e, he⟩) := by
+    obtain ⟨_, ⟨⟨e, he, heq, rfl⟩, -⟩, hadj⟩ := h.last_outside_star
+    exact ⟨e, he, heq, hadj⟩
+  by_cases hout : ∃ y ∈ seenNeighbours φ p₁ c, y ∉ q
+  · obtain ⟨y, ⟨hcy, hpy⟩, hyq⟩ := hout
+    obtain ⟨D, hD, hD3, hcD, hDq⟩ :=
+      h.cyclicallyThreeConnected.exists_return_track h.branch hqe h.star hcq
+    refine h.outcome_of_last_star hcq
+      (h.exists_star_of_track h.branch hqe hD hDq hD3 ?_ hcy hcq hyq hcD hpy hp₂)
+    rw [edgeImage_union]
+    exact Set.disjoint_union_right.mpr
+      ⟨disjoint_vertexStar_edgeImage φ hcD, disjoint_vertexStar_edgeImage φ hcq⟩
+  · have hsub : ∀ y ∈ seenNeighbours φ p₁ c, y = a ∨ y = b := fun y hy =>
+      hqe.eq_or_eq_of_notMem_interior (by_contra fun hyq => hout ⟨y, hy, hyq⟩)
+        (h.branch.notMem_interior hy.1 (fun hc => hcq (mem_of_mem_trackEdges hc).1)
+          (Sym2.mem_mk_right _ _))
+    by_cases h₀ : a ∈ seenNeighbours φ p₁ c
+    · by_cases h₁ : b ∈ seenNeighbours φ p₁ c
+      · exact h.outcome_of_last_star hcq (h.exists_star_of_adj_ends hcq hqe h₀ h₁ hp₂)
+      · exact h.outcome_of_seenNeighbours_subset hcq hends.1 (List.mem_of_mem_head? hqe.head?_eq)
+          fun y hy => (hsub y hy).resolve_right fun hc => h₁ (hc ▸ hy)
+    · exact h.outcome_of_seenNeighbours_subset hcq hends.2
+        (List.mem_of_mem_getLast? hqe.getLast?_eq) fun y hy =>
+          (hsub y hy).resolve_left fun hc => h₀ (hc ▸ hy)
+
+end StarBranchContext
 
 end PaperLib.PerfectGraph

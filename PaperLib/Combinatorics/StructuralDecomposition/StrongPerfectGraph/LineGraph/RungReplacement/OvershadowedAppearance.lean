@@ -9,13 +9,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.BalancedSkewFromSeparation
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.ConnectedLinkBetweenSides
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantOfOvershadowed
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantOutsideLineGraph
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.SeparationFromNoLink
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.DominantVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.LinkedSides
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.RungOfBranch
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.RungSystem
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.SeparatedSides
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.FromAppearance
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungSymmetry
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -23,7 +24,10 @@ import Mathlib.Tactic.TypeStar
 
 This file proves the main result about overshadowed appearances of line graphs. If a Berge graph has
 an overshadowed appearance of a 3-connected graph `J`, then some `J`-enlargement has a nondegenerate
-appearance or the graph has a balanced skew partition.
+appearance or the graph has a balanced skew partition. The appearance gives a rung system in which
+one rung has positive even length, and some vertex is dominant for the sets at its two ends. We take
+a maximal dominant set `Y`. Either some connected set links the two sides of the cutset given by
+`Y`, or no such set exists.
 
 ## Main results
 
@@ -42,85 +46,43 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*}
+variable {V U W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
 
-/-- Let `G` be Berge and let `L(H)` be an overshadowed appearance of a 3-connected graph `J` in `G`.
+/-- Suppose that `φ` sends the edges of `H` at `d` onto the vertices of `K` in `A`. If at most one
+edge at `d` is not sent to a neighbour of `v`, then at most one vertex of `A` in `K` is not a
+neighbour of `v`. -/
+private theorem subsingleton_diff_neighborSet (φ : H.lineGraph ≃g G.induce K) {d : W} {A : Set V}
+    (hd : ∀ e : H.edgeSet, d ∈ (e : Sym2 W) ↔ (φ e : V) ∈ A) {v : V}
+    (h : (H.incidenceSet d \ edgePreimage φ (G.neighborSet v)).Subsingleton) :
+    ((A ∩ K) \ G.neighborSet v).Subsingleton := by
+  rintro x ⟨⟨hxA, hxK⟩, hxv⟩ y ⟨⟨hyA, hyK⟩, hyv⟩
+  obtain ⟨e, he, rfl⟩ := exists_edge φ hxK
+  obtain ⟨f, hf, rfl⟩ := exists_edge φ hyK
+  obtain rfl : e = f := h ⟨⟨he, (hd ⟨e, he⟩).mpr hxA⟩, fun ⟨_, h⟩ => hxv h⟩
+    ⟨⟨hf, (hd ⟨f, hf⟩).mpr hyA⟩, fun ⟨_, h⟩ => hyv h⟩
+  rfl
+
+/-- Let `G` be Berge, and let some appearance of a 3-connected graph `J` in `G` be overshadowed.
 Then some `J`-enlargement has a nondegenerate appearance in `G` or `G` admits a balanced skew
-partition.
-
-See M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-Math. 164 (2006) 51–229. -/
-theorem enlargement_or_balancedSkewPartition_of_overshadowed [Finite V] {U W : Type*} [Finite U]
-    [Finite W] (G : SimpleGraph V) (hG : IsBerge G)
-    (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (H : SimpleGraph W) (K : Set V) (φ : H.lineGraph ≃g G.induce K)
-    (happ : IsAppearance G J H K)
-    (hover : IsOvershadowedAppearance G H K φ) :
-    (∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
-        ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V),
-          IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H') ∨
-      AdmitsBalancedSkewPartition G := by
-  classical
-  by_contra hcon
-  have hnoenl : ¬ (∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
-      ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V),
-        IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H') := fun h => hcon (Or.inl h)
-  have hnobal : ¬ AdmitsBalancedSkewPartition G := fun h => hcon (Or.inr h)
-  obtain ⟨B, c₁, c₂, hbranch, hfrom, hodd, hlen, v₀, hv₀₁, hv₀₂⟩ := hover
-  set N₁ : Set V := vertexStar G H K φ c₁ with hN₁
-  set N₂ : Set V := vertexStar G H K φ c₂ with hN₂
-  have hdom₀ : IsDominantFor G N₁ N₂ v₀ :=
-    ⟨nset_nonneighbours_subsingleton
-        G H K φ c₁ v₀ hv₀₁,
-     nset_nonneighbours_subsingleton
-        G H K φ c₂ v₀ hv₀₂⟩
-  obtain ⟨Y, hv₀Y, hYanti, hYdom, hYmax⟩ :=
-    exists_maximal_anticonnected (G := G)
-      (fun v => IsDominantFor G N₁ N₂ v) v₀ hdom₀
-  have hYne : Y.Nonempty := ⟨v₀, hv₀Y⟩
-  set X : Set V := {x : V | VertexComplete G x Y} with hX
-  set Rset : Set V := {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-    e ∈ trackEdges B ∧ x = (↑(φ ⟨e, he⟩) : V)} with hRset
-  set X₀ : Set V := X \ K with hX₀
-  set X₁ : Set V := X ∩ (N₁ ∪ N₂) with hX₁
-  set S : Set V := Rset \ X₁ with hS
-  set T : Set V := (K \ Rset) \ X₁ with hT
-  -- `V(Rc₁c₂) ⊆ V(L(H))`: the vertices of the rung are values of `φ`, hence lie in `K`.
-  have hRK : Rset ⊆ K := by
-    rintro x ⟨e, he, -, rfl⟩
-    exact Subtype.coe_prop _
-  -- No vertex of `L(H)` is `Bc₁c₂`-dominant, so `Y` is disjoint from `V(L(H))`.
-  have hYK : ∀ y ∈ Y, y ∉ K := fun y hy =>
-    dominant_not_mem_appearance
-      G J hJ H K φ happ B c₁ c₂ hbranch hfrom hlen y (hYdom y hy)
-  -- `S` and `T` are disjoint from the cutset `X₀ ∪ X₁ ∪ Y`.
-  have hSZ : ∀ x ∈ S, x ∉ (X₀ ∪ X₁ ∪ Y) := by
-    rintro x ⟨hxR, hxX₁⟩ ((⟨-, hxK⟩ | hx₁) | hxY)
-    · exact hxK (hRK hxR)
-    · exact hxX₁ hx₁
-    · exact hYK x hxY (hRK hxR)
-  have hTZ : ∀ x ∈ T, x ∉ (X₀ ∪ X₁ ∪ Y) := by
-    rintro x ⟨⟨hxK, -⟩, hxX₁⟩ ((⟨-, hxK'⟩ | hx₁) | hxY)
-    · exact hxK' hxK
-    · exact hxX₁ hx₁
-    · exact hYK x hxY hxK
-  have hSTdisj : Disjoint S T := by
-    refine Set.disjoint_left.2 ?_
-    rintro x ⟨hxR, -⟩ ⟨⟨-, hxR'⟩, -⟩
-    exact hxR' hxR
-  have hno : ∀ F : Set V, ConnectedSet G F → (∀ x ∈ F, x ∉ (X₀ ∪ X₁ ∪ Y)) →
-      (∃ s ∈ S, ∃ f ∈ F, G.Adj s f) → (∃ t ∈ T, ∃ f ∈ F, G.Adj t f) → False := by
-    intro F hFconn hFdisj hSF hTF
-    exact hcon (enlargement_or_balancedSkewPartition_of_connected_link G hG J hJ H K φ happ B c₁
-        c₂
-      hbranch hfrom hodd hlen Y hYne hYanti hYdom hYmax X X₀ X₁ Rset S T hX hRset hX₀ hX₁ hS hT
-      F hFconn hFdisj hSF hTF)
-  obtain ⟨L, M, hLM, hLMdisj, hLManti, hSL, hTM⟩ :=
-    exists_anticomplete_partition_of_no_link G (X₀ ∪ X₁ ∪ Y) S T hSZ hTZ
-        hSTdisj hno
-  exact hnobal (balancedSkewPartition_of_rung_separation G hG J hJ H K φ
-      happ B c₁ c₂
-    hbranch hfrom hodd hlen Y hYne hYanti hYdom hYmax X X₀ X₁ Rset S T hX hRset hX₀ hX₁ hS hT
-    L M hLM hLMdisj hLManti hSL hTM)
+partition. This is statement 7.5 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
+theorem enlargement_or_balancedSkewPartition_of_overshadowed [Finite V] [Finite U]
+    (hG : IsBerge G) {J : SimpleGraph U} (hJ : J.IsVertexConnected 3)
+    (h : HasOvershadowedAppearance G J) :
+    HasNondegenerateEnlargement G J ∨ AdmitsBalancedSkewPartition G := by
+  obtain ⟨n, H, K, φ, happ, D, d₁, d₂, v, hD, hDfrom, hodd, hlen, hv₁, hv₂⟩ := h
+  obtain ⟨S, N, R, hSN, hForms, -, rfl⟩ := happ.exists_stripSystem
+  have hchoice := rungChoice_of_formsLineGraph hJ hSN hForms
+  -- the long odd branch comes from a rung of positive even length
+  obtain ⟨c₁, c₂, hc, hc₁, hc₂, -, hlen'⟩ := exists_rung_of_branch hJ hSN hForms φ hD hDfrom
+  have hv : IsDominantFor G (rungHeads J R c₁) (rungHeads J R c₂) v := by
+    rw [IsDominantFor, hchoice.rungHeads_eq hSN, hchoice.rungHeads_eq hSN]
+    exact ⟨subsingleton_diff_neighborSet φ hc₁ hv₁, subsingleton_diff_neighborSet φ hc₂ hv₂⟩
+  obtain ⟨Y, hvY, hY⟩ := hv.exists_maximal_isDominantSet
+  have hdom : IsDominatedRung G J R c₁ c₂ Y :=
+    ⟨⟨hchoice.isRungSystem hG hJ hSN, hc, by grind, by omega⟩, hY⟩
+  by_cases hlink : ∃ F, IsLink G J R c₁ c₂ Y F
+  · obtain ⟨F, hF⟩ := hlink
+    exact Or.inl (hdom.hasNondegenerateEnlargement_of_isLink hG hJ hF)
+  · exact Or.inr (hdom.balancedSkewPartition_of_not_isLink hG hJ ⟨v, hvY⟩ (not_exists.mp hlink))
 
 end PaperLib.PerfectGraph

@@ -10,21 +10,21 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
 import PaperLib.Combinatorics.SimpleGraph.WeakPerfect.WeakPerfect
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Isomorphisms and minimum counterexamples
 
-The main proof takes a counterexample with as few vertices as possible among all finite graphs,
-while the formal statement fixes one vertex type. This file bridges the two. It shows that every
-finite graph is isomorphic to a graph on `Fin n`, so that a counterexample gives a minimum imperfect
-graph on some `Fin n`, and records the basic properties of minimum imperfect graphs.
+The main proof takes a counterexample with as few vertices as possible among all finite graphs.
+Every finite graph is isomorphic to a graph on some `Fin n`, so it is enough to compare graphs on
+these vertex types. This file shows that a counterexample gives a minimum imperfect graph on some
+`Fin n`, and that the complement of a minimum imperfect graph is minimum imperfect.
 
 ## Main results
 
 * `exists_minimumImperfect`: a minimum counterexample exists
-* `minimumImperfect_berge`: a minimum imperfect graph is Berge
-* `minimumImperfect_compl`: its complement is minimum imperfect
+* `MinimumImperfect.compl`: its complement is minimum imperfect
 
 ## References
 
@@ -42,44 +42,25 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-! ## The minimum counterexample transports -/
-
-section GroupC
-
-/-- Every finite graph is isomorphic to a graph on `Fin (Nat.card V)`. -/
-theorem exists_iso_fin [Finite V] (G : SimpleGraph V) :
-    ∃ H : SimpleGraph (Fin (Nat.card V)), Nonempty (G ≃g H) :=
-  ⟨G.map (Finite.equivFin V).toEmbedding, ⟨SimpleGraph.Iso.map (Finite.equivFin V) G⟩⟩
-
 /-- If some finite Berge graph is not perfect, then there is a minimum imperfect graph on some
 `Fin n`. -/
 theorem exists_minimumImperfect [Finite V] (G : SimpleGraph V) (hB : IsBerge G)
     (hP : ¬ G.IsPerfect) : ∃ (n : ℕ) (H : SimpleGraph (Fin n)), MinimumImperfect H := by
-  classical
-  have hex : ∃ n : ℕ, ∃ K : SimpleGraph (Fin n), IsBerge K ∧ ¬ K.IsPerfect := by
-    obtain ⟨H, ⟨e⟩⟩ := exists_iso_fin G
-    exact ⟨Nat.card V, H, (PaperLib.SimpleGraph.Iso.isBerge_iff e).mp hB,
+  have := Fintype.ofFinite V
+  have e := G.overFinIso rfl
+  -- take a counterexample on some `Fin n` with `n` as small as possible
+  obtain ⟨⟨n, H₀⟩, ⟨hB₀, hP₀⟩, hmin⟩ := exists_min_nat
+    (fun K : Σ n : ℕ, SimpleGraph (Fin n) => IsBerge K.2 ∧ ¬ K.2.IsPerfect) (fun K => K.1)
+    ⟨⟨_, _⟩, (PaperLib.SimpleGraph.Iso.isBerge_iff e).mp hB,
       fun h => hP ((SimpleGraph.Iso.isPerfect_iff e).mpr h)⟩
-  obtain ⟨H₀, hB₀, hP₀⟩ := Nat.find_spec hex
-  refine ⟨Nat.find hex, H₀, hB₀, hP₀, ?_⟩
-  intro m K hK hKP
-  simpa using Nat.find_min' hex ⟨K, hK, hKP⟩
+  exact ⟨n, H₀, hB₀, hP₀, fun m K hK hKP => by simpa using hmin ⟨m, K⟩ ⟨hK, hKP⟩⟩
 
 variable {G : SimpleGraph V}
 
-/-- A minimum imperfect graph is not perfect. -/
-theorem minimumImperfect_not_perfect (hG : MinimumImperfect G) : ¬ G.IsPerfect :=
-  hG.2.1
-
-/-- A minimum imperfect graph is Berge. -/
-theorem minimumImperfect_berge (hG : MinimumImperfect G) : IsBerge G :=
-  hG.1
-
 /-- The complement of a minimum imperfect graph is minimum imperfect. This uses Lovász's theorem
 that the complement of a perfect graph is perfect. -/
-theorem minimumImperfect_compl (hG : MinimumImperfect G) : MinimumImperfect Gᶜ :=
-  ⟨hG.1.compl, fun h => hG.2.1 (SimpleGraph.isPerfect_compl_iff_of_weakPerfect.mp h), hG.2.2⟩
-
-end GroupC
+theorem MinimumImperfect.compl (hG : MinimumImperfect G) : MinimumImperfect Gᶜ :=
+  ⟨hG.isBerge.compl, fun h =>
+    hG.not_isPerfect (SimpleGraph.isPerfect_compl_iff_of_weakPerfect.mp h), hG.card_le⟩
 
 end PaperLib.PerfectGraph

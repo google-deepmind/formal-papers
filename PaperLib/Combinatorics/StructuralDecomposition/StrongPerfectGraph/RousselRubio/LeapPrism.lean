@@ -10,9 +10,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.LeapPath
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -20,12 +22,11 @@ import Mathlib.Tactic.TypeStar
 
 A leap for a path `P` is a pair of nonadjacent vertices `a, b` where `a` sees exactly the first,
 second and last vertices of `P`, and `b` sees exactly the first, second to last and last. This file
-shows that a path of length at least four with a leap induces a long prism together with the leap.
-Many proofs use this right after the Roussel-Rubio lemma.
+shows that a path of length at least four together with a leap for it induces a long prism.
 
 ## Main results
 
-* `longPrism_of_leap`: the long prism
+* `IsLeapForPath.exists_isLongPrism`: the long prism
 
 ## References
 
@@ -39,131 +40,43 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- Both vertices of a leap for a path `p` of length at least four are disjoint from `p`. -/
-private theorem leap_ends_ne_path {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathList G p) (hn : 5 ≤ p.length)
-    (hA : ∀ i (hi : i < p.length), G.Adj a (p[i]'hi) ↔ i = 0 ∨ i = 1 ∨ i = p.length - 1)
-    (hB : ∀ i (hi : i < p.length), G.Adj b (p[i]'hi) ↔
-      i = 0 ∨ i = p.length - 2 ∨ i = p.length - 1) :
-    (∀ i (hi : i < p.length), a ≠ p[i]'hi) ∧ (∀ i (hi : i < p.length), b ≠ p[i]'hi) := by
-  refine ⟨fun i hi he => ?_, fun i hi he => ?_⟩
-  · have h0 : G.Adj (p[i]'hi) (p[0]'(by omega)) := he ▸ (hA 0 (by omega)).mpr (Or.inl rfl)
-    have hi1 : i = 1 := by
-      rcases (hp.adj_iff hi (by omega)).mp h0 with h | h <;> omega
-    subst hi1
-    exact G.irrefl (he ▸ (hA 1 (by omega)).mpr (Or.inr (Or.inl rfl)))
-  · have h0 : G.Adj (p[i]'hi) (p[0]'(by omega)) := he ▸ (hB 0 (by omega)).mpr (Or.inl rfl)
-    have hi1 : i = 1 := by
-      rcases (hp.adj_iff hi (by omega)).mp h0 with h | h <;> omega
-    subst hi1
-    have hlast : G.Adj (p[1]'(by omega)) (p[p.length - 1]'(by omega)) :=
-      he ▸ (hB (p.length - 1) (by omega)).mpr (Or.inr (Or.inr rfl))
-    rcases (hp.adj_iff (by omega) (by omega)).mp hlast with h | h <;> omega
-
-/-- Cross-edges between the two length-one rungs `[a, p_{k}]`, `[p₀, b]` and the interior path
-`p₁-⋯-p_{k-1}` of a leap match the prism requirements. -/
-private theorem leap_prism_cross_edges {G : SimpleGraph V} {p : List V} {a b : V}
-    (hp : IsPathList G p) (hn : 5 ≤ p.length) (hab_nadj : ¬ G.Adj a b)
-    (hA : ∀ i (hi : i < p.length), G.Adj a (p[i]'hi) ↔ i = 0 ∨ i = 1 ∨ i = p.length - 1)
-    (hB : ∀ i (hi : i < p.length), G.Adj b (p[i]'hi) ↔
-      i = 0 ∨ i = p.length - 2 ∨ i = p.length - 1)
-    (hanot : ∀ i (hi : i < p.length), a ≠ p[i]'hi)
-    (hbnot : ∀ i (hi : i < p.length), b ≠ p[i]'hi) :
-    let mid := (p.drop 1).take (p.length - 2 - 1 + 1)
-    (∀ u ∈ [a, p[p.length - 1]'(by omega)], ∀ v ∈ [p[0]'(by omega), b],
-      G.Adj u v ↔ (u = a ∧ v = p[0]'(by omega)) ∨ (u = p[p.length - 1]'(by omega) ∧ v = b)) ∧
-    (∀ u ∈ [a, p[p.length - 1]'(by omega)], ∀ v ∈ mid,
-      G.Adj u v ↔ (u = a ∧ v = p[1]'(by omega)) ∨
-        (u = p[p.length - 1]'(by omega) ∧ v = p[p.length - 2]'(by omega))) ∧
-    (∀ u ∈ [p[0]'(by omega), b], ∀ v ∈ mid,
-      G.Adj u v ↔ (u = p[0]'(by omega) ∧ v = p[1]'(by omega)) ∨
-        (u = b ∧ v = p[p.length - 2]'(by omega))) := by
-  intro mid
-  have h1le : 1 ≤ p.length - 2 := by omega
-  have haa0 : G.Adj a (p[0]'(by omega)) := (hA 0 (by omega)).mpr (Or.inl rfl)
-  have hbbn1 : G.Adj b (p[p.length - 1]'(by omega)) := (hB _ (by omega)).mpr (Or.inr (Or.inr rfl))
-  refine ⟨?_, ?_, ?_⟩
-  · intro u hu v hv
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu hv
-    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
-    · exact iff_of_true haa0 (Or.inl ⟨rfl, rfl⟩)
-    · refine iff_of_false hab_nadj ?_
-      rintro (⟨-, h⟩ | ⟨h, -⟩)
-      · exact hbnot 0 (by omega) h
-      · exact hanot _ (by omega) h
-    · refine iff_of_false (fun h => by
-        rcases (hp.adj_iff (by omega) (by omega)).mp h with h' | h' <;> omega) ?_
-      rintro (⟨h, -⟩ | ⟨-, h⟩)
-      · exact hanot _ (by omega) h.symm
-      · exact hbnot 0 (by omega) h.symm
-    · exact iff_of_true hbbn1.symm (Or.inr ⟨rfl, rfl⟩)
-  · intro u hu v hv
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    obtain ⟨c, hc, hc1, hc2, rfl⟩ := (mem_slice_iff p h1le (by omega)).mp hv
-    rcases hu with rfl | rfl
-    · rw [hA c hc]
-      refine ⟨fun h => Or.inl ⟨rfl, hp.nodup.getElem_inj_iff.mpr (by omega)⟩, ?_⟩
-      rintro (⟨-, h⟩ | ⟨h, -⟩)
-      · exact Or.inr (Or.inl (hp.nodup.getElem_inj_iff.mp h))
-      · exact absurd h (hanot _ (by omega))
-    · rw [hp.adj_iff (by omega) hc]
-      refine ⟨fun h => Or.inr ⟨rfl, hp.nodup.getElem_inj_iff.mpr (by omega)⟩, ?_⟩
-      rintro (⟨h, -⟩ | ⟨-, h⟩)
-      · exact absurd h.symm (hanot _ (by omega))
-      · have := hp.nodup.getElem_inj_iff.mp h; omega
-  · intro u hu v hv
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-    obtain ⟨c, hc, hc1, hc2, rfl⟩ := (mem_slice_iff p h1le (by omega)).mp hv
-    rcases hu with rfl | rfl
-    · rw [hp.adj_iff (by omega) hc]
-      refine ⟨fun h => Or.inl ⟨rfl, hp.nodup.getElem_inj_iff.mpr (by omega)⟩, ?_⟩
-      rintro (⟨-, h⟩ | ⟨h, -⟩)
-      · have := hp.nodup.getElem_inj_iff.mp h; omega
-      · exact absurd h.symm (hbnot 0 (by omega))
-    · rw [hB c hc]
-      refine ⟨fun h => Or.inr ⟨rfl, hp.nodup.getElem_inj_iff.mpr (by omega)⟩, ?_⟩
-      rintro (⟨h, -⟩ | ⟨-, h⟩)
-      · exact absurd h (hbnot 0 (by omega))
-      · exact Or.inr (Or.inl (hp.nodup.getElem_inj_iff.mp h))
-
-/-- If `a, b` is a leap for a path `p` of length at least four, then `G` contains a long prism. -/
-theorem longPrism_of_leap {G : SimpleGraph V} {p : List V} {a b : V}
+/-- If `a, b` is a leap for a path `p` of length at least four, then `G` contains a long prism. Its
+paths are the edge from `a` to the last vertex of `p`, the edge from the first vertex of `p` to `b`,
+and the interior of `p`. -/
+theorem IsLeapForPath.exists_isLongPrism {G : SimpleGraph V} {p : List V} {a b : V}
     (hleap : IsLeapForPath G p a b) (hlen : 4 ≤ pathLength p) :
-    ∃ (α β : Fin 3 → V) (Q₁ Q₂ Q₃ : List V), IsLongPrism G α β Q₁ Q₂ Q₃ := by
-  obtain ⟨hp, -, hab_ne, hab_nadj, hA, hB⟩ := hleap
-  have hn : 5 ≤ p.length := by
-    have : pathLength p = p.length - 1 := rfl
-    omega
-  obtain ⟨hanot, hbnot⟩ := leap_ends_ne_path hp hn hA hB
-  obtain ⟨hc12, hc13, hc23⟩ := leap_prism_cross_edges hp hn hab_nadj hA hB hanot hbnot
-  have haa0 : G.Adj a (p[0]'(by omega)) := (hA 0 (by omega)).mpr (Or.inl rfl)
-  have haa1 : G.Adj a (p[1]'(by omega)) := (hA 1 (by omega)).mpr (Or.inr (Or.inl rfl))
-  have haan : G.Adj a (p[p.length - 1]'(by omega)) := (hA _ (by omega)).mpr (Or.inr (Or.inr rfl))
-  have hbb0 : G.Adj b (p[0]'(by omega)) := (hB 0 (by omega)).mpr (Or.inl rfl)
-  have hbbn2 : G.Adj b (p[p.length - 2]'(by omega)) := (hB _ (by omega)).mpr (Or.inr (Or.inl rfl))
-  have hbbn1 : G.Adj b (p[p.length - 1]'(by omega)) := (hB _ (by omega)).mpr (Or.inr (Or.inr rfl))
-  have hslicefrom : IsPathFrom G ((p.drop 1).take (p.length - 2 - 1 + 1))
-      (p[1]'(by omega)) (p[p.length - 2]'(by omega)) :=
-    ⟨isPathList_slice hp (by omega) (by omega), head?_slice p (by omega) (by omega),
-      getLast?_slice p (by omega) (by omega)⟩
-  refine exists_isLongPrism_of_data (P₁ := [a, p[p.length - 1]'(by omega)])
-    (P₂ := [p[0]'(by omega), b]) (P₃ := (p.drop 1).take (p.length - 2 - 1 + 1))
-    haa0 haa1 ((hp.adj_iff (by omega) (by omega)).mpr (Or.inl rfl))
-    hbbn1.symm ((hp.adj_iff (by omega) (by omega)).mpr (Or.inr (by omega))) hbbn2
-    (hanot _ (by omega)) hab_ne (hanot _ (by omega))
-    (fun h => absurd (hp.nodup.getElem_inj_iff.mp h) (by omega))
-    (fun h => hbnot 0 (by omega) h.symm)
-    (fun h => absurd (hp.nodup.getElem_inj_iff.mp h) (by omega))
-    (fun h => absurd (hp.nodup.getElem_inj_iff.mp h) (by omega))
-    (fun h => hbnot 1 (by omega) h.symm)
-    (fun h => absurd (hp.nodup.getElem_inj_iff.mp h) (by omega))
-    (isPathFrom_pair haan) (isPathFrom_pair hbb0.symm) hslicefrom hc12 hc13 hc23 ?_
-  right; right
-  have hslicelen : ((p.drop 1).take (p.length - 2 - 1 + 1)).length = p.length - 2 :=
-    (length_slice p (by omega) (by omega)).trans (by omega)
-  have : pathLength ((p.drop 1).take (p.length - 2 - 1 + 1)) = p.length - 3 := by
-    simp only [pathLength, hslicelen]; omega
-  have hpl : pathLength p = p.length - 1 := rfl
-  omega
+    ∃ α β Q, IsLongPrism G α β Q := by
+  have hp := hleap.isPathList
+  have hn := hp.length_eq_pathLength_add_one
+  -- write `p` as `s-m-t`, where the path `m` goes from `u` to `v`
+  obtain ⟨s, t, m, u, v, rfl, hm⟩ : ∃ (s t : V) (m : List V) (u v : V),
+      p = s :: (m ++ [t]) ∧ IsPathFrom G m u v :=
+    ⟨_, _, _, _, _, hp.isPathFrom.eq_cons_interior_append
+      (hp.isPathFrom.ends_ne (by omega)),
+      hp.isPathFrom_interior (by omega)⟩
+  have hst : IsPathFrom G (s :: (m ++ [t])) s t := ⟨hp, rfl, List.getLast?_concat (l := s :: m)⟩
+  have hs := hst.adj_head_iff_of_cons_concat hm.head?_eq
+  have ht := hst.adj_last_iff_of_cons_concat hm.getLast?_eq
+  obtain ⟨ha, hb⟩ := hleap.adj_iff_of_cons_concat hm
+  obtain ⟨hap, hbp⟩ := hleap.notMem
+  obtain ⟨-, -, hab, hnab, hA, hB⟩ := hleap
+  have has : G.Adj a s := by simpa using hA 0
+  have hbs : G.Adj b s := by simpa using hB 0
+  have hat : G.Adj a t := by simpa using hA (m.length + 1)
+  have hbt : G.Adj b t := by simpa using hB (m.length + 1)
+  obtain ⟨hu, hv⟩ := hm.ends_mem
+  have hnst : ¬ G.Adj s t := hst.not_adj_of_two_le_pathLength (by omega)
+  have hne : s ≠ t := hst.ends_ne (by omega)
+  have hnd := hp.nodup
+  simp only [List.nodup_cons, List.nodup_append, List.mem_append, List.mem_singleton, not_or]
+    at hnd
+  simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false, not_or] at hap hbp
+  simp only [List.length_cons, List.length_append, List.length_nil] at hn
+  have hml : 2 ≤ pathLength m := by rw [pathLength.eq_1]; omega
+  refine ⟨_, _, _, isPrism_of_paths hat.ne hbs.ne' (hm.ends_ne (by omega))
+    (isPathFrom_pair hat) (isPathFrom_pair hbs.symm) hm ?_ ?_ ?_, 2, hml⟩ <;> unfold JoinedAtEnds
+  · simp [has, hbt.symm, hnab, mt G.adj_symm hnst, hat.ne, hat.ne', hbs.ne, hbs.ne']
+  · simp +contextual [ha, ht, hat.ne, hat.ne']
+  · simp +contextual [hs, hb, hbs.ne, hbs.ne']
 
 end PaperLib.PerfectGraph

@@ -8,26 +8,28 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Model.Host
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.DegenerateK4.TwoOddTracks
-import Mathlib.Data.List.GetD
-import Mathlib.Tactic.Lemma
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.CrossAdjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.FromAppearance
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungChoices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungSymmetry
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ZeroRungOfDegenerate
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A degenerate appearance of `K₄` is a knot
 
-In a degenerate appearance of `K₄`, four of the six tracks have length zero. The other two tracks
-give two paths, and the four single-edge tracks pair up into two antipaths of length one. This file
-shows that these four lists form a knot with odd paths. It is the first step toward finding a
-striation.
+An appearance of `K₄` in `G` consists of six paths of `G`, one for each edge of `K₄`. If it is
+degenerate, then the paths of the four edges of a four-cycle of `K₄` have a single vertex. This file
+shows that `G` then contains a knot. Its two paths are the paths of the two other edges, which have
+no common end. An antipath consists of the vertices of two opposite edges of the four-cycle.
 
 ## Main results
 
-* `exists_knot_of_degenerate_appearance`: the knot
+* `IsAppearance.nonempty_knot_of_degenerate`: the knot
 
 ## References
 
@@ -39,520 +41,203 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-! ### Generic list plumbing
+variable {V : Type*} {G : SimpleGraph V}
 
-The two paths of the knot are the edge-lists of the two tracks, which we build as
-`(List.range N).map f`.  These five lemmas are all we ever need about that shape. -/
+/-- If a `uv`-rung has length zero, then its vertex lies in `N u` and in `N v`. -/
+private theorem exists_mem_of_zero_rung {U : Type*} {J : SimpleGraph U} {S : U → U → Set V}
+    {N : U → Set V} {u v : U} {R : List V} (hR : IsUVRung G J S N u v R) (h0 : pathLength R = 0) :
+    ∃ x ∈ S u v, x ∈ N u ∧ x ∈ N v := by
+  obtain ⟨x, hx, hxS, hxu, -⟩ := hR.exists_head
+  obtain ⟨y, hy, -, hyv, -⟩ := hR.exists_last
+  obtain ⟨z, rfl⟩ : ∃ z, R = [z] := by
+    obtain ⟨_, _, hpath, -⟩ := hR.exists_isPathFrom
+    exact List.length_eq_one_iff.mp
+      (hpath.isPathList.length_eq_pathLength_add_one.trans (congrArg (· + 1) h0))
+  rw [List.mem_singleton] at hx hy
+  exact ⟨x, hxS, hxu, hx.trans hy.symm ▸ hyv⟩
 
-section RangeMap
+/-- Let `R` be a rung of positive length for the edge between `d 0` and `d 1`. Then its ends `f 0`
+and `f 1` are different, and the only vertices of `R` in the sets `N w` are `f 0 ∈ N (d 0)` and
+`f 1 ∈ N (d 1)`. -/
+private theorem exists_ends_of_rung {U : Type*} {J : SimpleGraph U} {S : U → U → Set V}
+    {N : U → Set V} (h : IsJStripSystem G J S N) {d : Fin 2 → U} {R : List V}
+    (hR : IsUVRung G J S N (d 0) (d 1) R) (hpos : 1 ≤ pathLength R) :
+    ∃ f : Fin 2 → V, IsPathFrom G R (f 0) (f 1) ∧ Function.Injective f ∧
+      ∀ v ∈ R, ∀ w, (v ∈ N w ↔ ∃ s, w = d s ∧ v = f s) := by
+  obtain ⟨a, b, hab, ha, hb⟩ := hR.exists_isPathFrom
+  have hne := hab.ends_ne hpos
+  refine ⟨![a, b], hab, fun s s' h' => ?_, fun v hv w => ⟨fun hw => ?_, ?_⟩⟩
+  · fin_cases s <;> fin_cases s'
+    exacts [rfl, absurd h' hne, absurd h'.symm hne, rfl]
+  · rcases h.eq_or_eq_of_mem_strip_of_mem_N hR.adj (hR.mem_strip v hv) hw with rfl | rfl
+    exacts [⟨0, rfl, (ha v hv).mp hw⟩, ⟨1, rfl, (hb v hv).mp hw⟩]
+  · rintro ⟨s, rfl, hs⟩
+    fin_cases s
+    exacts [(ha v hv).mpr hs, (hb v hv).mpr hs]
 
-variable {A : Type*}
+/-- Let `c 0 0, c 0 1, c 1 0, c 1 1` be different. The pairs `c 0 0, c 0 1` and `c 1 0, c 1 1` are
+different, they differ from all pairs `c 0 a, c 1 b`, and these four pairs are different. -/
+private theorem ne_edges_of_corners {U : Type*} {c : Fin 2 → Fin 2 → U}
+    (hc : ∀ {i s i' s'}, c i s = c i' s' → i = i' ∧ s = s') :
+    (∀ i, s(c i 0, c i 1) ≠ s(c (i + 1) 0, c (i + 1) 1)) ∧
+      (∀ i a b, s(c i 0, c i 1) ≠ s(c 0 a, c 1 b)) ∧
+        ∀ {a b a' b'}, s(c 0 a, c 1 b) = s(c 0 a', c 1 b') → a = a' ∧ b = b' := by
+  refine ⟨fun i h => ?_, fun i a b h => ?_, fun {a b a' b'} h => ?_⟩
+  · rcases Sym2.eq_iff.mp h with ⟨h, -⟩ | ⟨h, -⟩ <;>
+      exact absurd (hc h).1 ((by decide : ∀ i : Fin 2, i ≠ i + 1) i)
+  · rcases Sym2.eq_iff.mp h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
+      exact absurd ((hc h₁).1.symm.trans (hc h₂).1) (by decide)
+  · rcases Sym2.eq_iff.mp h with ⟨h₁, h₂⟩ | ⟨h₁, -⟩
+    exacts [⟨(hc h₁).2, (hc h₂).2⟩, absurd (hc h₁).1 (by decide)]
 
-/-- Length of mapping a function over `List.range N`. -/
-private theorem length_rangeMap (N : ℕ) (f : ℕ → A) : ((List.range N).map f).length = N := by simp
+/-- Suppose that the rung between `c 0 (t + σ 0 j)` and `c 1 (t + σ 1 j)` has length zero for all
+`j` and `t`. Then its vertex `q j t` lies in the sets `N w` for the two ends `w` of this edge, and
+in no other set `N w`. -/
+private theorem exists_vertices_of_zero_rungs {U : Type*} {S : U → U → Set V} {N : U → Set V}
+    {R : U → U → List V} (h : IsJStripSystem G ⊤ S N)
+    (hR : ∀ u v, u ≠ v → IsUVRung G ⊤ S N u v (R u v)) {c : Fin 2 → Fin 2 → U}
+    (hc : ∀ a b, c 0 a ≠ c 1 b) {σ : Fin 2 → Fin 2 → Fin 2}
+    (hzero : ∀ j t, pathLength (R (c 0 (t + σ 0 j)) (c 1 (t + σ 1 j))) = 0) :
+    ∃ q : Fin 2 → Fin 2 → V, ∀ j t, q j t ∈ S (c 0 (t + σ 0 j)) (c 1 (t + σ 1 j)) ∧
+      ∀ w, (q j t ∈ N w ↔ ∃ i, w = c i (t + σ i j)) := by
+  have hq : ∀ j t, ∃ x, x ∈ S (c 0 (t + σ 0 j)) (c 1 (t + σ 1 j)) ∧
+      ∀ w, (x ∈ N w ↔ ∃ i, w = c i (t + σ i j)) := by
+    intro j t
+    obtain ⟨x, hxS, hx⟩ := exists_mem_of_zero_rung (hR _ _ (hc _ _)) (hzero j t)
+    refine ⟨x, hxS, fun w => ⟨fun hw => ?_, ?_⟩⟩
+    · rcases h.eq_or_eq_of_mem_strip_of_mem_N (hc _ _) hxS hw with h' | h'
+      exacts [⟨0, h'⟩, ⟨1, h'⟩]
+    · rintro ⟨i, rfl⟩
+      exact (Fin.forall_fin_two (p := fun i => x ∈ N (c i (t + σ i j)))).mpr hx i
+  choose q hq using hq
+  exact ⟨q, hq⟩
 
-/-- Indexing into mapping a function over `List.range N`. -/
-private theorem getElem_rangeMap {N : ℕ} (f : ℕ → A) (i : ℕ)
-    (hi : i < ((List.range N).map f).length) : ((List.range N).map f)[i] = f i := by simp
-
-/-- Membership in mapping a function over `List.range N`. -/
-private theorem mem_rangeMap {N : ℕ} {f : ℕ → A} {a : A} :
-    a ∈ (List.range N).map f ↔ ∃ i, i < N ∧ f i = a := by
+/-- Let `R` be the vertices of a path in the strip of the edge between `c i 0` and `c i 1`, whose
+only vertex in `N (c i s)` is `p s`. Let `x` lie in the strip of the edge between `c 0 (t + τ 0)`
+and `c 1 (t + τ 1)`, and in the sets `N w` for the two ends `w` of this edge. Then `p (t + τ i)` is
+the only neighbour of `x` on the path. -/
+private theorem adj_iff_eq_end {U : Type*} {S : U → U → Set V} {N : U → Set V}
+    (h : IsJStripSystem G ⊤ S N) {c : Fin 2 → Fin 2 → U}
+    (hc : ∀ {i s i' s'}, c i s = c i' s' → i = i' ∧ s = s') {i : Fin 2} {R : Set V} {p : Fin 2 → V}
+    (hRS : R ⊆ S (c i 0) (c i 1)) (hp : ∀ v ∈ R, ∀ w, (v ∈ N w ↔ ∃ s, w = c i s ∧ v = p s))
+    {τ : Fin 2 → Fin 2} {t : Fin 2} {x : V} (hxS : x ∈ S (c 0 (t + τ 0)) (c 1 (t + τ 1)))
+    (hx : ∀ w, (x ∈ N w ↔ ∃ i, w = c i (t + τ i))) {v : V} (hv : v ∈ R) :
+    G.Adj v x ↔ v = p (t + τ i) := by
+  rw [h.adj_iff_exists_mem_N_of_ne_edges (fun h' => absurd (hc h').2 (by decide))
+    (fun h' => absurd (hc h').1 (by decide)) ((ne_edges_of_corners hc).2.1 i _ _) (hRS hv) hxS]
   constructor
-  · intro h
-    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
-    exact ⟨i, List.mem_range.mp hi, rfl⟩
-  · rintro ⟨i, hi, rfl⟩
-    exact List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩
+  · rintro ⟨w, hw, hw'⟩
+    obtain ⟨s, rfl, rfl⟩ := (hp v hv _).mp hw
+    obtain ⟨i', h'⟩ := (hx _).mp hw'
+    obtain ⟨rfl, rfl⟩ := hc h'
+    rfl
+  · rintro rfl
+    exact ⟨_, (hp _ hv _).mpr ⟨_, rfl, rfl⟩, (hx _).mpr ⟨i, rfl⟩⟩
 
-/-- The head of `(List.range (M + 1)).map f` is `f 0`. -/
-private theorem head?_rangeMap_succ (M : ℕ) (f : ℕ → A) :
-    ((List.range (M + 1)).map f).head? = some (f 0) := by
-  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by simp)]
-  simp
+/-- Let `(S, N)` be a strip system for a complete graph, with a rung `R u v` for every edge. Let
+`c 0 0, c 0 1, c 1 0, c 1 1` be different vertices of the complete graph, and let `σ` be a sign
+function with odd sum. Suppose that the rungs between `c 0 0` and `c 0 1` and between `c 1 0` and
+`c 1 1` have positive length, and that the rung between `c 0 (t + σ 0 j)` and `c 1 (t + σ 1 j)` has
+length zero for all `j` and `t`. Then `G` contains a knot. -/
+private theorem nonempty_knot_of_rungs {U : Type*} {S : U → U → Set V} {N : U → Set V}
+    {R : U → U → List V} (h : IsJStripSystem G ⊤ S N)
+    (hR : ∀ u v, u ≠ v → IsUVRung G ⊤ S N u v (R u v)) {c : Fin 2 → Fin 2 → U}
+    (hc : ∀ {i s i' s'}, c i s = c i' s' → i = i' ∧ s = s') {σ : Fin 2 → Fin 2 → Fin 2}
+    (hσ : σ 0 0 + σ 0 1 + σ 1 0 + σ 1 1 = 1)
+    (hzero : ∀ j t, pathLength (R (c 0 (t + σ 0 j)) (c 1 (t + σ 1 j))) = 0)
+    (hpos : ∀ i, 1 ≤ pathLength (R (c i 0) (c i 1))) : Nonempty (Knot G) := by
+  have hc₁ : ∀ i, c i 0 ≠ c i 1 := fun i h' => absurd (hc h').2 (by decide)
+  have hc₂ : ∀ a b, c 0 a ≠ c 1 b := fun a b h' => absurd (hc h').1 (by decide)
+  obtain ⟨hPP, hPQ, hQQ⟩ := ne_edges_of_corners hc
+  have hadj : ∀ {a b a' b' x y}, a ≠ b → a' ≠ b' → s(a, b) ≠ s(a', b') → x ∈ S a b → y ∈ S a' b' →
+      (G.Adj x y ↔ ∃ w, x ∈ N w ∧ y ∈ N w) := fun h₁ h₂ hne hx hy =>
+    h.adj_iff_exists_mem_N_of_ne_edges h₁ h₂ hne hx hy
+  -- the ends of the two paths
+  choose p hp hpinj hpw using fun i => exists_ends_of_rung h (d := c i) (hR _ _ (hc₁ i)) (hpos i)
+  have hpS : ∀ {i v}, v ∈ R (c i 0) (c i 1) → v ∈ S (c i 0) (c i 1) := fun hv =>
+    (hR _ _ (hc₁ _)).mem_strip _ hv
+  have hpmem : ∀ i s, p i s ∈ R (c i 0) (c i 1) := fun i =>
+    Fin.forall_fin_two.mpr (hp i).ends_mem
+  -- the ends of the two antipaths
+  obtain ⟨q, hq⟩ := exists_vertices_of_zero_rungs h hR hc₂ hzero
+  have hqS := fun j t => (hq j t).1
+  have hqN : ∀ j t i, q j t ∈ N (c i (t + σ i j)) := fun j t i => ((hq j t).2 _).mpr ⟨i, rfl⟩
+  have hqw : ∀ {j t w}, q j t ∈ N w → ∃ i, w = c i (t + σ i j) := fun hw => ((hq _ _).2 _).mp hw
+  have hqne : ∀ {j t j' t'}, q j t = q j' t' → t + σ 0 j = t' + σ 0 j' ∧ t + σ 1 j = t' + σ 1 j' :=
+    fun h' => hQQ (h.edge_eq_of_mem_strips (hc₂ _ _) (hc₂ _ _) (hqS _ _) (h' ▸ hqS _ _))
+  have hqinj : ∀ j, Function.Injective (q j) := fun j t t' h' => add_right_cancel (hqne h').1
+  -- the edges between a path and the ends of the antipaths
+  have hpq : ∀ i j t, ∀ v ∈ R (c i 0) (c i 1), (G.Adj v (q j t) ↔ v = p i (t + σ i j)) :=
+    fun i j t v hv => adj_iff_eq_end h hc (R := {v | v ∈ R (c i 0) (c i 1)}) (fun _ => hpS) (hpw i)
+      (τ := (σ · j)) (hqS j t) (hq j t).2 hv
+  -- the signs at the two antipaths agree for exactly one of the two paths
+  have hsign : ∀ σ : Fin 2 → Fin 2 → Fin 2, σ 0 0 + σ 0 1 + σ 1 0 + σ 1 1 = 1 → ∀ j t t',
+      (∃ i, t + σ i j = t' + σ i (j + 1)) ∧
+        ¬ (t + σ 0 j = t' + σ 0 (j + 1) ∧ t + σ 1 j = t' + σ 1 (j + 1)) := by decide
+  exact ⟨{
+    P := fun i => R (c i 0) (c i 1)
+    Q := fun j => [q j 0, q j 1]
+    p := p
+    q := q
+    sign := σ
+    isPathFrom := hp
+    isAntipathFrom := fun j => by
+      have hne : q j 0 ≠ q j 1 := (hqinj j).ne (by decide)
+      refine isPathFrom_pair ⟨hne, fun h' => ?_⟩
+      rw [hadj (hc₂ _ _) (hc₂ _ _) (fun h' => absurd (add_right_cancel (hQQ h').1) (by decide))
+        (hqS j 0) (hqS j 1)] at h'
+      obtain ⟨w, hw, hw'⟩ := h'
+      obtain ⟨i, rfl⟩ := hqw hw
+      obtain ⟨i', h'⟩ := hqw hw'
+      obtain ⟨rfl, h'⟩ := hc h'
+      exact absurd (add_right_cancel h') (by decide)
+    one_le_P := hpos
+    one_le_Q := fun j => le_rfl
+    disjoint_P := fun i v hv hv' =>
+      hPP i (h.edge_eq_of_mem_strips (hc₁ _) (hc₁ _) (hpS hv) (hpS hv'))
+    disjoint := fun i j v hv hv' => by
+      rcases List.mem_pair.mp hv' with rfl | rfl <;>
+        exact hPQ i _ _ (h.edge_eq_of_mem_strips (hc₁ _) (hc₂ _ _) (hpS hv) (hqS _ _))
+    anticomplete := fun i u hu w hw h' => by
+      obtain ⟨x, hx, hx'⟩ := (hadj (hc₁ _) (hc₁ _) (hPP i) (hpS hu) (hpS hw)).mp h'
+      obtain ⟨s, rfl, -⟩ := (hpw i u hu x).mp hx
+      obtain ⟨s', h', -⟩ := (hpw _ w hw _).mp hx'
+      exact absurd (hc h').1 ((by decide : ∀ i : Fin 2, i ≠ i + 1) i)
+    complete := fun j u hu w hw => by
+      have key : ∀ t t', G.Adj (q j t) (q (j + 1) t') := fun t t' => by
+        obtain ⟨⟨i, hi⟩, hne⟩ := hsign σ hσ j t t'
+        exact (hadj (hc₂ _ _) (hc₂ _ _) (fun h' => hne (hQQ h')) (hqS j t) (hqS _ t')).mpr
+          ⟨_, hqN j t i, hi ▸ hqN (j + 1) t' i⟩
+      rcases List.mem_pair.mp hu with rfl | rfl <;> rcases List.mem_pair.mp hw with rfl | rfl <;>
+        exact key _ _
+    adj_iff := hpq
+    not_adj_iff := fun i j s w hw => by
+      obtain ⟨t, rfl⟩ : ∃ t, w = q j t := by
+        rcases List.mem_pair.mp hw with rfl | rfl
+        exacts [⟨0, rfl⟩, ⟨1, rfl⟩]
+      rw [hpq i j t _ (hpmem i s), (hpinj i).eq_iff, (hqinj j).eq_iff]
+      exact (by decide : ∀ s t a : Fin 2, ¬ s = t + a ↔ t = s + a + 1) s t _
+    sign_sum := hσ }⟩
 
-/-- The last element of `(List.range (M + 1)).map f` is `f M`. -/
-private theorem getLast?_rangeMap_succ (M : ℕ) (f : ℕ → A) :
-    ((List.range (M + 1)).map f).getLast? = some (f M) := by
-  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by simp)]
-  simp
-
-end RangeMap
-
-/-! ### Two elementary facts -/
-
-variable {V : Type*}
-
-/-! ### The combinatorial core -/
-
-/-- Consecutive edges along an injective track are adjacent in the line graph exactly when their
-indices differ by one. -/
-private theorem adj_track_edges_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {Ψ : W → W → V} (key : ∀ a b c d : W, H.Adj a b → H.Adj c d →
-      (G.Adj (Ψ a b) (Ψ c d) ↔ (s(a, b) ≠ s(c, d) ∧ (a = c ∨ a = d ∨ b = c ∨ b = d))))
-    {N : ℕ} {r : ℕ → W} (hradj : ∀ i, i ≤ N → H.Adj (r i) (r (i + 1)))
-    (hrinj : ∀ i j, i ≤ N + 1 → j ≤ N + 1 → r i = r j → i = j)
-    {i j : ℕ} (hi : i ≤ N) (hj : j ≤ N) :
-    G.Adj (Ψ (r i) (r (i + 1))) (Ψ (r j) (r (j + 1))) ↔ (i + 1 = j ∨ j + 1 = i) := by
-  have req : ∀ a b, a ≤ N + 1 → b ≤ N + 1 → (r a = r b ↔ a = b) :=
-    fun a b ha hb => ⟨hrinj a b ha hb, fun h => by rw [h]⟩
-  rw [key _ _ _ _ (hradj i hi) (hradj j hj)]
-  constructor
-  · rintro ⟨hne, hm⟩
-    rw [req i j (by omega) (by omega), req i (j + 1) (by omega) (by omega),
-      req (i + 1) j (by omega) (by omega), req (i + 1) (j + 1) (by omega) (by omega)] at hm
-    rcases hm with h | h | h | h
-    · exact absurd (by rw [h]) hne
-    · exact Or.inr h.symm
-    · exact Or.inl h
-    · exfalso
-      apply hne
-      have : i = j := by omega
-      rw [this]
-  · intro h
-    refine ⟨fun heq => ?_, ?_⟩
-    · rw [Sym2.eq_iff, req i j (by omega) (by omega), req (i + 1) (j + 1) (by omega) (by omega),
-        req i (j + 1) (by omega) (by omega), req (i + 1) j (by omega) (by omega)] at heq
-      omega
-    · rcases h with h | h
-      · exact Or.inr (Or.inr (Or.inl (by rw [h])))
-      · exact Or.inr (Or.inl (by rw [h]))
-
-/-- Consecutive edges along an injective track have equal labels only at equal indices. -/
-private theorem eq_track_edges_iff {W : Type*} {H : SimpleGraph W} {Ψ : W → W → V}
-    (keyeq : ∀ a b c d : W, H.Adj a b → H.Adj c d → (Ψ a b = Ψ c d ↔ s(a, b) = s(c, d)))
-    {N : ℕ} {r : ℕ → W} (hradj : ∀ i, i ≤ N → H.Adj (r i) (r (i + 1)))
-    (hrinj : ∀ i j, i ≤ N + 1 → j ≤ N + 1 → r i = r j → i = j)
-    {i j : ℕ} (hi : i ≤ N) (hj : j ≤ N) :
-    Ψ (r i) (r (i + 1)) = Ψ (r j) (r (j + 1)) ↔ i = j := by
-  have req : ∀ a b, a ≤ N + 1 → b ≤ N + 1 → (r a = r b ↔ a = b) :=
-    fun a b ha hb => ⟨hrinj a b ha hb, fun h => by rw [h]⟩
-  rw [keyeq _ _ _ _ (hradj i hi) (hradj j hj), Sym2.eq_iff,
-    req i j (by omega) (by omega), req (i + 1) (j + 1) (by omega) (by omega),
-    req i (j + 1) (by omega) (by omega), req (i + 1) j (by omega) (by omega)]
-  omega
-
-/-- An injective sequence whose pairs are adjacent exactly at consecutive indices forms an induced
-path. -/
-private theorem isPathFrom_rangeMap {G : SimpleGraph V} {N : ℕ} {f : ℕ → V}
-    (heq : ∀ i j, i ≤ N → j ≤ N → (f i = f j ↔ i = j))
-    (hadj : ∀ i j, i ≤ N → j ≤ N → (G.Adj (f i) (f j) ↔ (i + 1 = j ∨ j + 1 = i))) :
-    IsPathFrom G ((List.range (N + 1)).map f) (f 0) (f N) := by
-  refine ⟨⟨by simp, ?_, ?_⟩, head?_rangeMap_succ N f, getLast?_rangeMap_succ N f⟩
-  · refine List.Nodup.map_on ?_ List.nodup_range
-    intro a ha b hb hab
-    rw [List.mem_range] at ha hb
-    exact (heq a b (by omega) (by omega)).mp hab
-  · intro i j hi hj
-    have hi' : i ≤ N := by rw [length_rangeMap] at hi; omega
-    have hj' : j ≤ N := by rw [length_rangeMap] at hj; omega
-    rw [getElem_rangeMap f i hi, getElem_rangeMap f j hj]
-    exact hadj i j hi' hj'
-
-/-- Characterise edges between an indexed path and a pair of distinct vertices attached to its
-two ends. -/
-private theorem edge_clause_of_rangeMap {G : SimpleGraph V} {N : ℕ} {f : ℕ → V} {u₁ u₂ : V}
-    (hu : u₁ ≠ u₂) (heq : ∀ i j, i ≤ N → j ≤ N → (f i = f j ↔ i = j))
-    (ha₁ : ∀ i, i ≤ N → (G.Adj (f i) u₁ ↔ i = 0))
-    (ha₂ : ∀ i, i ≤ N → (G.Adj (f i) u₂ ↔ i = N)) :
-    ∀ u ∈ (List.range (N + 1)).map f, ∀ w ∈ ({u₁, u₂} : Set V),
-      G.Adj u w ↔ ((u = f 0 ∧ w = u₁) ∨ (u = f N ∧ w = u₂)) := by
-  intro u hmem w hw
-  obtain ⟨i, hi, rfl⟩ := mem_rangeMap.mp hmem
-  have hi' : i ≤ N := by omega
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-  rcases hw with rfl | rfl
-  · rw [ha₁ i hi', heq i 0 hi' (by omega), heq i N hi' (by omega)]
-    constructor
-    · intro h; exact Or.inl ⟨h, rfl⟩
-    · rintro (⟨h, -⟩ | ⟨-, h⟩)
-      · exact h
-      · exact absurd h hu
-  · rw [ha₂ i hi', heq i 0 hi' (by omega), heq i N hi' (by omega)]
-    constructor
-    · intro h; exact Or.inr ⟨h, rfl⟩
-    · rintro (⟨-, h⟩ | ⟨h, -⟩)
-      · exact absurd h hu.symm
-      · exact h
-
-/-- Characterise nonedges between a two-vertex list `[u₁, u₂]` and the two ends of an indexed
-path. -/
-private theorem nonedge_clause_of_pair {G : SimpleGraph V} {N : ℕ} (hN : 1 ≤ N)
-    {f : ℕ → V} {u₁ u₂ : V} (hu : u₁ ≠ u₂) (hf0N : f 0 ≠ f N)
-    (ha₁ : ∀ i, i ≤ N → (G.Adj u₁ (f i) ↔ i = 0))
-    (ha₂ : ∀ i, i ≤ N → (G.Adj u₂ (f i) ↔ i = N)) :
-    ∀ u ∈ ([u₁, u₂] : List V), ∀ w ∈ ({f 0, f N} : Set V),
-      ¬ G.Adj u w ↔ ((w = f 0 ∧ u = u₂) ∨ (w = f N ∧ u = u₁)) := by
-  intro u hmem w hw
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-  rcases hmem with rfl | rfl <;> rcases hw with rfl | rfl
-  · rw [ha₁ 0 (by omega)]
-    constructor
-    · intro h; exact absurd rfl h
-    · rintro (⟨-, h⟩ | ⟨h, -⟩)
-      · exact absurd h hu
-      · exact absurd h hf0N
-  · rw [ha₁ N (by omega)]
-    exact ⟨fun _ => Or.inr ⟨rfl, rfl⟩, fun _ => by omega⟩
-  · rw [ha₂ 0 (by omega)]
-    exact ⟨fun _ => Or.inl ⟨rfl, rfl⟩, fun _ => by omega⟩
-  · rw [ha₂ N (by omega)]
-    constructor
-    · intro h; exact absurd rfl h
-    · rintro (⟨h, -⟩ | ⟨-, h⟩)
-      · exact absurd h hf0N.symm
-      · exact absurd h hu.symm
-
-/-- A line-graph isomorphism maps edges to vertices preserving adjacency and equality. -/
-private lemma lineGraph_edge_map {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : Set V}
-    (φ : H.lineGraph ≃g G.induce K) {a₀ b₀ : W} (h₀ : H.Adj a₀ b₀) :
-    ∃ Ψ : W → W → V,
-      (∀ a b c d : W, H.Adj a b → H.Adj c d →
-        (G.Adj (Ψ a b) (Ψ c d) ↔ (s(a, b) ≠ s(c, d) ∧ (a = c ∨ a = d ∨ b = c ∨ b = d)))) ∧
-      (∀ a b c d : W, H.Adj a b → H.Adj c d → (Ψ a b = Ψ c d ↔ s(a, b) = s(c, d))) := by
-  classical
-  refine ⟨fun a b => if h : H.Adj a b then ((φ ⟨s(a, b), h⟩ : ↥K) : V)
-      else ((φ ⟨s(a₀, b₀), h₀⟩ : ↥K) : V), ?_, ?_⟩
-  · intro a b c d hab hcd
-    simp only [dite_eq_left hab, dite_eq_left hcd]
-    have h1 : G.Adj ((φ ⟨s(a, b), hab⟩ : ↥K) : V) ((φ ⟨s(c, d), hcd⟩ : ↥K) : V)
-        ↔ H.lineGraph.Adj ⟨s(a, b), hab⟩ ⟨s(c, d), hcd⟩ := φ.map_adj_iff
-    rw [h1, SimpleGraph.lineGraph_adj_iff_exists]
-    constructor
-    · rintro ⟨hne, v, hv1, hv2⟩
-      exact ⟨fun h => hne (Subtype.ext h), (sym2_meet a b c d).mp ⟨v, hv1, hv2⟩⟩
-    · rintro ⟨hne, hm⟩
-      obtain ⟨v, hv1, hv2⟩ := (sym2_meet a b c d).mpr hm
-      exact ⟨fun h => hne (congrArg Subtype.val h), v, hv1, hv2⟩
-  · intro a b c d hab hcd
-    simp only [dite_eq_left hab, dite_eq_left hcd]
-    exact ⟨fun h => congrArg Subtype.val (φ.injective (Subtype.ext h)),
-      fun h => congrArg (fun e => ((φ e : ↥K) : V))
-        (Subtype.ext h : (⟨s(a, b), hab⟩ : H.edgeSet) = ⟨s(c, d), hcd⟩)⟩
-
-/-- A track edge is adjacent in `G` to a cross edge iff one endpoint matches on that track. -/
-private lemma adj_track_cross_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {Ψ : W → W → V} {M L : ℕ} {p q : ℕ → W}
-    (key : ∀ a b c d : W, H.Adj a b → H.Adj c d →
-      (G.Adj (Ψ a b) (Ψ c d) ↔ (s(a, b) ≠ s(c, d) ∧ (a = c ∨ a = d ∨ b = c ∨ b = d))))
-    (hpadj : ∀ i, i ≤ M → H.Adj (p i) (p (i + 1)))
-    (hpinj : ∀ i j, i ≤ M + 1 → j ≤ M + 1 → p i = p j → i = j)
-    (hpq : ∀ i j, i ≤ M + 1 → j ≤ L + 1 → p i ≠ q j)
-    {i s t : ℕ} (hi : i ≤ M) (hs : s ≤ M + 1) (ht : t ≤ L + 1) (hst : H.Adj (p s) (q t)) :
-    G.Adj (Ψ (p i) (p (i + 1))) (Ψ (p s) (q t)) ↔ (i = s ∨ i + 1 = s) := by
-  rw [key _ _ _ _ (hpadj i hi) hst]
-  constructor
-  · rintro ⟨-, (h | h | h | h)⟩
-    · exact Or.inl (hpinj _ _ (by omega) (by omega) h)
-    · exact absurd h (hpq _ _ (by omega) (by omega))
-    · exact Or.inr (hpinj _ _ (by omega) (by omega) h)
-    · exact absurd h (hpq _ _ (by omega) (by omega))
-  · intro h
-    refine ⟨fun heq => ?_, ?_⟩
-    · rcases Sym2.eq_iff.mp heq with ⟨-, h2⟩ | ⟨h1, -⟩
-      · exact hpq _ _ (by omega) (by omega) h2
-      · exact hpq _ _ (by omega) (by omega) h1
-    · rcases h with rfl | h
-      · exact Or.inl rfl
-      · exact Or.inr (Or.inr (Or.inl (by rw [h])))
-
-/-- Two cross edges are adjacent in `G` iff they are distinct and share one track endpoint. -/
-private lemma adj_cross_cross_iff {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {Ψ : W → W → V} {M L : ℕ} {p q : ℕ → W}
-    (key : ∀ a b c d : W, H.Adj a b → H.Adj c d →
-      (G.Adj (Ψ a b) (Ψ c d) ↔ (s(a, b) ≠ s(c, d) ∧ (a = c ∨ a = d ∨ b = c ∨ b = d))))
-    (hpinj : ∀ i j, i ≤ M + 1 → j ≤ M + 1 → p i = p j → i = j)
-    (hqinj : ∀ i j, i ≤ L + 1 → j ≤ L + 1 → q i = q j → i = j)
-    (hpq : ∀ i j, i ≤ M + 1 → j ≤ L + 1 → p i ≠ q j)
-    {s t s' t' : ℕ} (hs : s ≤ M + 1) (ht : t ≤ L + 1) (hs' : s' ≤ M + 1) (ht' : t' ≤ L + 1)
-    (h1 : H.Adj (p s) (q t)) (h2 : H.Adj (p s') (q t')) :
-    G.Adj (Ψ (p s) (q t)) (Ψ (p s') (q t')) ↔ (¬ (s = s' ∧ t = t') ∧ (s = s' ∨ t = t')) := by
-  rw [key _ _ _ _ h1 h2]
-  constructor
-  · rintro ⟨hne, hm⟩
-    refine ⟨fun ⟨rfl, rfl⟩ => hne rfl, ?_⟩
-    rcases hm with h | h | h | h
-    · exact Or.inl (hpinj _ _ (by omega) (by omega) h)
-    · exact absurd h (hpq _ _ (by omega) (by omega))
-    · exact absurd h.symm (hpq _ _ (by omega) (by omega))
-    · exact Or.inr (hqinj _ _ (by omega) (by omega) h)
-  · rintro ⟨hne, hm⟩
-    refine ⟨fun heq => ?_, ?_⟩
-    · rcases Sym2.eq_iff.mp heq with ⟨ha, hb⟩ | ⟨ha, -⟩
-      · exact hne ⟨hpinj _ _ (by omega) (by omega) ha, hqinj _ _ (by omega) (by omega) hb⟩
-      · exact hpq _ _ (by omega) (by omega) ha
-    · rcases hm with rfl | rfl
-      · exact Or.inl rfl
-      · exact Or.inr (Or.inr (Or.inr rfl))
-
-/-- A track edge is never equal to a cross edge between disjoint tracks. -/
-private lemma ne_track_cross {W : Type*} {H : SimpleGraph W} {Ψ : W → W → V} {M L : ℕ}
-    {p q : ℕ → W}
-    (keyeq : ∀ a b c d : W, H.Adj a b → H.Adj c d → (Ψ a b = Ψ c d ↔ s(a, b) = s(c, d)))
-    (hpadj : ∀ i, i ≤ M → H.Adj (p i) (p (i + 1)))
-    (hpq : ∀ i j, i ≤ M + 1 → j ≤ L + 1 → p i ≠ q j)
-    {i s t : ℕ} (hi : i ≤ M) (ht : t ≤ L + 1) (hst : H.Adj (p s) (q t)) :
-    Ψ (p i) (p (i + 1)) ≠ Ψ (p s) (q t) := by
-  intro h
-  rw [keyeq _ _ _ _ (hpadj i hi) hst, Sym2.eq_iff] at h
-  rcases h with ⟨-, h2⟩ | ⟨h1, -⟩
-  · exact hpq _ _ (by omega) (by omega) h2
-  · exact hpq _ _ (by omega) (by omega) h1
-
-/-- Two cross edges coincide iff both their track indices coincide. -/
-private lemma eq_cross_cross_iff {W : Type*} {H : SimpleGraph W} {Ψ : W → W → V} {M L : ℕ}
-    {p q : ℕ → W}
-    (keyeq : ∀ a b c d : W, H.Adj a b → H.Adj c d → (Ψ a b = Ψ c d ↔ s(a, b) = s(c, d)))
-    (hpinj : ∀ i j, i ≤ M + 1 → j ≤ M + 1 → p i = p j → i = j)
-    (hqinj : ∀ i j, i ≤ L + 1 → j ≤ L + 1 → q i = q j → i = j)
-    (hpq : ∀ i j, i ≤ M + 1 → j ≤ L + 1 → p i ≠ q j)
-    {s t s' t' : ℕ} (hs : s ≤ M + 1) (ht : t ≤ L + 1) (hs' : s' ≤ M + 1) (ht' : t' ≤ L + 1)
-    (h1 : H.Adj (p s) (q t)) (h2 : H.Adj (p s') (q t')) :
-    Ψ (p s) (q t) = Ψ (p s') (q t') ↔ (s = s' ∧ t = t') := by
-  rw [keyeq _ _ _ _ h1 h2, Sym2.eq_iff]
-  refine ⟨?_, fun ⟨rfl, rfl⟩ => Or.inl ⟨rfl, rfl⟩⟩
-  rintro (⟨ha, hb⟩ | ⟨ha, -⟩)
-  · exact ⟨hpinj _ _ (by omega) (by omega) ha, hqinj _ _ (by omega) (by omega) hb⟩
-  · exact absurd ha (hpq _ _ (by omega) (by omega))
-
-/-- A range-mapped list is disjoint from a two-element list when every entry avoids both values. -/
-private lemma disjoint_rangeMap_pair {N : ℕ} {f : ℕ → V} {u w : V}
-    (hu : ∀ i ≤ N, f i ≠ u) (hw : ∀ i ≤ N, f i ≠ w) :
-    ∀ v ∈ (List.range (N + 1)).map f, v ∉ [u, w] := by
-  intro v hv hv2
-  obtain ⟨i, hi, rfl⟩ := mem_rangeMap.mp hv
-  rcases List.mem_pair.mp hv2 with h | h
-  · exact hu i (by omega) h
-  · exact hw i (by omega) h
-
-/-- Line-graph images of two vertex-disjoint tracks are disjoint and anticomplete. -/
-private theorem rangeMap_disjoint_and_anticomplete {W : Type*} {G : SimpleGraph V}
-    {H : SimpleGraph W} {Ψ : W → W → V}
-    (key : ∀ a b c d, H.Adj a b → H.Adj c d →
-      (G.Adj (Ψ a b) (Ψ c d) ↔
-        (s(a, b) ≠ s(c, d) ∧ (a = c ∨ a = d ∨ b = c ∨ b = d))))
-    (keyeq : ∀ a b c d, H.Adj a b → H.Adj c d → (Ψ a b = Ψ c d ↔ s(a, b) = s(c, d)))
-    {M L : ℕ} {p q : ℕ → W}
-    (hpadj : ∀ i, i ≤ M → H.Adj (p i) (p (i + 1)))
-    (hqadj : ∀ j, j ≤ L → H.Adj (q j) (q (j + 1)))
-    (hpq : ∀ i j, i ≤ M + 1 → j ≤ L + 1 → p i ≠ q j) :
-    (∀ v ∈ (List.range (M + 1)).map (fun i => Ψ (p i) (p (i + 1))),
-        v ∉ (List.range (L + 1)).map (fun j => Ψ (q j) (q (j + 1)))) ∧
-      (∀ u ∈ (List.range (M + 1)).map (fun i => Ψ (p i) (p (i + 1))),
-        ∀ w ∈ (List.range (L + 1)).map (fun j => Ψ (q j) (q (j + 1))), ¬ G.Adj u w) := by
-  refine ⟨?_, ?_⟩
-  · intro v hv hv2
-    obtain ⟨i, hi, rfl⟩ := mem_rangeMap.mp hv; obtain ⟨j, hj, hj2⟩ := mem_rangeMap.mp hv2
-    have h := hj2.symm
-    rw [keyeq _ _ _ _ (hpadj i (by omega)) (hqadj j (by omega)), Sym2.eq_iff] at h
-    rcases h with ⟨h1, -⟩ | ⟨h1, -⟩ <;> exact hpq _ _ (by omega) (by omega) h1
-  · intro u hu w hw
-    obtain ⟨i, hi, rfl⟩ := mem_rangeMap.mp hu; obtain ⟨j, hj, rfl⟩ := mem_rangeMap.mp hw
-    rw [key _ _ _ _ (hpadj i (by omega)) (hqadj j (by omega))]
-    rintro ⟨-, h | h | h | h⟩ <;> exact hpq _ _ (by omega) (by omega) h
-
-/-- The two cross-edge pairs `[x₁, y₁]` and `[x₂, y₂]` form disjoint complete antiedges. -/
-private theorem cross_pairs_properties {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {Ψ : W → W → V} {M L : ℕ} {p q : ℕ → W}
-    (c1 : H.Adj (p 0) (q 0)) (c2 : H.Adj (p 0) (q (L + 1)))
-    (c3 : H.Adj (p (M + 1)) (q 0)) (c4 : H.Adj (p (M + 1)) (q (L + 1)))
-    (eqXX : ∀ s t s' t', s ≤ M + 1 → t ≤ L + 1 → s' ≤ M + 1 → t' ≤ L + 1 →
-      H.Adj (p s) (q t) → H.Adj (p s') (q t') →
-      (Ψ (p s) (q t) = Ψ (p s') (q t') ↔ (s = s' ∧ t = t')))
-    (adjXX : ∀ s t s' t', s ≤ M + 1 → t ≤ L + 1 → s' ≤ M + 1 → t' ≤ L + 1 →
-      H.Adj (p s) (q t) → H.Adj (p s') (q t') →
-      (G.Adj (Ψ (p s) (q t)) (Ψ (p s') (q t')) ↔ (¬ (s = s' ∧ t = t') ∧ (s = s' ∨ t = t')))) :
-    let x₁ := Ψ (p 0) (q 0)
-    let y₁ := Ψ (p (M + 1)) (q (L + 1))
-    let x₂ := Ψ (p 0) (q (L + 1))
-    let y₂ := Ψ (p (M + 1)) (q 0)
-    x₁ ≠ y₁ ∧ x₂ ≠ y₂ ∧ ¬ G.Adj x₁ y₁ ∧ ¬ G.Adj x₂ y₂ ∧
-      (∀ v ∈ ([x₁, y₁] : List V), v ∉ ([x₂, y₂] : List V)) ∧
-      (∀ u ∈ ([x₁, y₁] : List V), ∀ w ∈ ([x₂, y₂] : List V), G.Adj u w) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro h
-    have := (eqXX 0 0 (M + 1) (L + 1) (by omega) (by omega) (by omega) (by omega) c1 c4).mp h
-    omega
-  · intro h
-    have := (eqXX 0 (L + 1) (M + 1) 0 (by omega) (by omega) (by omega) (by omega) c2 c3).mp h
-    omega
-  · rw [adjXX 0 0 (M + 1) (L + 1) (by omega) (by omega) (by omega) (by omega) c1 c4]
-    rintro ⟨-, h | h⟩ <;> omega
-  · rw [adjXX 0 (L + 1) (M + 1) 0 (by omega) (by omega) (by omega) (by omega) c2 c3]
-    rintro ⟨-, h | h⟩ <;> omega
-  · intro v hv hv2
-    rcases List.mem_pair.mp hv with rfl | rfl <;> rcases List.mem_pair.mp hv2 with h | h <;>
-      have := (eqXX _ _ _ _ (by omega) (by omega) (by omega) (by omega)
-        (by assumption) (by assumption)).mp h <;> omega
-  · intro u hu w hw
-    rcases List.mem_pair.mp hu with rfl | rfl <;> rcases List.mem_pair.mp hw with rfl | rfl <;>
-      (rw [adjXX _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by assumption)
-        (by assumption)]; exact ⟨by omega, by omega⟩)
-
-/-- Build a knot with short antipaths and odd paths from the line-graph image of two disjoint
-odd tracks linked at their ends by four cross edges. -/
-private theorem knot_of_index_data {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {K : Set V}
-    (φ : H.lineGraph ≃g G.induce K) (M L : ℕ) (hM : 1 ≤ M) (hL : 1 ≤ L)
-    (hMo : Odd M) (hLo : Odd L) (p q : ℕ → W)
-    (hpadj : ∀ i, i ≤ M → H.Adj (p i) (p (i + 1)))
-    (hqadj : ∀ j, j ≤ L → H.Adj (q j) (q (j + 1)))
-    (hpinj : ∀ i j, i ≤ M + 1 → j ≤ M + 1 → p i = p j → i = j)
-    (hqinj : ∀ i j, i ≤ L + 1 → j ≤ L + 1 → q i = q j → i = j)
-    (hpq : ∀ i j, i ≤ M + 1 → j ≤ L + 1 → p i ≠ q j)
-    (c1 : H.Adj (p 0) (q 0)) (c2 : H.Adj (p 0) (q (L + 1)))
-    (c3 : H.Adj (p (M + 1)) (q 0)) (c4 : H.Adj (p (M + 1)) (q (L + 1))) :
-    ∃ P₁ P₂ Q₁ Q₂ : List V,
-      IsKnot G P₁ P₂ Q₁ Q₂ ∧
-      pathLength Q₁ = 1 ∧ pathLength Q₂ = 1 ∧
-      Odd (pathLength P₁) ∧ Odd (pathLength P₂) := by
-  obtain ⟨Ψ, key, keyeq⟩ := lineGraph_edge_map φ c1
-  have hqp : ∀ j i, j ≤ L + 1 → i ≤ M + 1 → q j ≠ p i := fun j i hj hi h => hpq i j hi hj h.symm
-  have hΨsymm : ∀ a b, H.Adj a b → Ψ a b = Ψ b a :=
-    fun a b hab => (keyeq a b b a hab hab.symm).mpr Sym2.eq_swap
-  have adjPX : ∀ i s t, i ≤ M → s ≤ M + 1 → t ≤ L + 1 → H.Adj (p s) (q t) →
-      (G.Adj (Ψ (p i) (p (i + 1))) (Ψ (p s) (q t)) ↔ (i = s ∨ i + 1 = s)) :=
-    fun _ _ _ hi hs ht hst => adj_track_cross_iff key hpadj hpinj hpq hi hs ht hst
-  have adjQX : ∀ j s t, j ≤ L → s ≤ M + 1 → t ≤ L + 1 → H.Adj (p s) (q t) →
-      (G.Adj (Ψ (q j) (q (j + 1))) (Ψ (p s) (q t)) ↔ (j = t ∨ j + 1 = t)) := by
-    intro j s t hj hs ht hst
-    rw [hΨsymm _ _ hst]; exact adj_track_cross_iff key hqadj hqinj hqp hj ht hs hst.symm
-  have eqPX : ∀ i s t, i ≤ M → t ≤ L + 1 → H.Adj (p s) (q t) →
-      Ψ (p i) (p (i + 1)) ≠ Ψ (p s) (q t) :=
-    fun _ _ _ hi ht hst => ne_track_cross keyeq hpadj hpq hi ht hst
-  have eqQX : ∀ j s t, j ≤ L → s ≤ M + 1 → H.Adj (p s) (q t) →
-      Ψ (q j) (q (j + 1)) ≠ Ψ (p s) (q t) := by
-    intro j s t hj hs hst
-    rw [hΨsymm _ _ hst]; exact ne_track_cross keyeq hqadj hqp hj hs hst.symm
-  let gp : ℕ → V := fun i => Ψ (p i) (p (i + 1))
-  let gq : ℕ → V := fun j => Ψ (q j) (q (j + 1))
-  let x₁ : V := Ψ (p 0) (q 0); let y₁ : V := Ψ (p (M + 1)) (q (L + 1))
-  let x₂ : V := Ψ (p 0) (q (L + 1)); let y₂ : V := Ψ (p (M + 1)) (q 0)
-  have egp : ∀ i j, i ≤ M → j ≤ M → (gp i = gp j ↔ i = j) :=
-    fun _ _ hi hj => eq_track_edges_iff keyeq hpadj hpinj hi hj
-  have egq : ∀ i j, i ≤ L → j ≤ L → (gq i = gq j ↔ i = j) :=
-    fun _ _ hi hj => eq_track_edges_iff keyeq hqadj hqinj hi hj
-  have apP : ∀ i j, i ≤ M → j ≤ M → (G.Adj (gp i) (gp j) ↔ (i + 1 = j ∨ j + 1 = i)) :=
-    fun _ _ hi hj => adj_track_edges_iff key hpadj hpinj hi hj
-  have aqQ : ∀ i j, i ≤ L → j ≤ L → (G.Adj (gq i) (gq j) ↔ (i + 1 = j ∨ j + 1 = i)) :=
-    fun _ _ hi hj => adj_track_edges_iff key hqadj hqinj hi hj
-  obtain ⟨hx1y1, hx2y2, nx1y1, nx2y2, hQdisj, hQcomp⟩ := cross_pairs_properties c1 c2 c3 c4
-    (fun _ _ _ _ hs ht hs' ht' h1 h2 =>
-      eq_cross_cross_iff keyeq hpinj hqinj hpq hs ht hs' ht' h1 h2)
-    (fun _ _ _ _ hs ht hs' ht' h1 h2 =>
-      adj_cross_cross_iff key hpinj hqinj hpq hs ht hs' ht' h1 h2)
-  obtain ⟨hPdisj, hPanti⟩ := rangeMap_disjoint_and_anticomplete key keyeq hpadj hqadj hpq
-  have hab1 : gp 0 ≠ gp M := fun h => by have := (egp 0 M (by omega) (by omega)).mp h; omega
-  have hab2 : gq 0 ≠ gq L := fun h => by have := (egq 0 L (by omega) (by omega)).mp h; omega
-  have apx1 : ∀ i, i ≤ M → (G.Adj (gp i) x₁ ↔ i = 0) :=
-    fun i hi => by rw [adjPX i 0 0 hi (by omega) (by omega) c1]; omega
-  have apy1 : ∀ i, i ≤ M → (G.Adj (gp i) y₁ ↔ i = M) :=
-    fun i hi => by rw [adjPX i (M + 1) (L + 1) hi (by omega) (by omega) c4]; omega
-  have apx2 : ∀ i, i ≤ M → (G.Adj (gp i) x₂ ↔ i = 0) :=
-    fun i hi => by rw [adjPX i 0 (L + 1) hi (by omega) (by omega) c2]; omega
-  have apy2 : ∀ i, i ≤ M → (G.Adj (gp i) y₂ ↔ i = M) :=
-    fun i hi => by rw [adjPX i (M + 1) 0 hi (by omega) (by omega) c3]; omega
-  have aqx1 : ∀ j, j ≤ L → (G.Adj (gq j) x₁ ↔ j = 0) :=
-    fun j hj => by rw [adjQX j 0 0 hj (by omega) (by omega) c1]; omega
-  have aqy1 : ∀ j, j ≤ L → (G.Adj (gq j) y₁ ↔ j = L) :=
-    fun j hj => by rw [adjQX j (M + 1) (L + 1) hj (by omega) (by omega) c4]; omega
-  have aqx2 : ∀ j, j ≤ L → (G.Adj (gq j) x₂ ↔ j = L) :=
-    fun j hj => by rw [adjQX j 0 (L + 1) hj (by omega) (by omega) c2]; omega
-  have aqy2 : ∀ j, j ≤ L → (G.Adj (gq j) y₂ ↔ j = 0) :=
-    fun j hj => by rw [adjQX j (M + 1) 0 hj (by omega) (by omega) c3]; omega
-  refine ⟨(List.range (M + 1)).map gp, (List.range (L + 1)).map gq, [x₁, y₁], [x₂, y₂],
-    ?_, by simp [pathLength], by simp [pathLength],
-    by simpa only [pathLength, length_rangeMap, Nat.add_sub_cancel] using hMo,
-    by simpa only [pathLength, length_rangeMap, Nat.add_sub_cancel] using hLo⟩
-  refine ⟨gp 0, gp M, gq 0, gq L, x₁, y₁, x₂, y₂,
-    isPathFrom_rangeMap egp apP, isPathFrom_rangeMap egq aqQ,
-    isPathFrom_pair ((SimpleGraph.compl_adj G _ _).mpr ⟨hx1y1, nx1y1⟩),
-    isPathFrom_pair ((SimpleGraph.compl_adj G _ _).mpr ⟨hx2y2, nx2y2⟩),
-    hPdisj,
-    disjoint_rangeMap_pair (fun i hi => eqPX i 0 0 hi (by omega) c1)
-      (fun i hi => eqPX i (M + 1) (L + 1) hi (by omega) c4),
-    disjoint_rangeMap_pair (fun i hi => eqPX i 0 (L + 1) hi (by omega) c2)
-      (fun i hi => eqPX i (M + 1) 0 hi (by omega) c3),
-    disjoint_rangeMap_pair (fun j hj => eqQX j 0 0 hj (by omega) c1)
-      (fun j hj => eqQX j (M + 1) (L + 1) hj (by omega) c4),
-    disjoint_rangeMap_pair (fun j hj => eqQX j 0 (L + 1) hj (by omega) c2)
-      (fun j hj => eqQX j (M + 1) 0 hj (by omega) c3),
-    hQdisj, by simp only [pathLength, length_rangeMap]; omega,
-    by simp only [pathLength, length_rangeMap]; omega, by simp [pathLength], by simp [pathLength],
-    hPanti, hQcomp,
-    edge_clause_of_rangeMap hx1y1 egp apx1 apy1, edge_clause_of_rangeMap hx2y2 egp apx2 apy2,
-    edge_clause_of_rangeMap hx1y1 egq aqx1 aqy1, ?_,
-    nonedge_clause_of_pair hM hx1y1 hab1 (fun i hi => by rw [SimpleGraph.adj_comm]; exact apx1 i hi)
-      (fun i hi => by rw [SimpleGraph.adj_comm]; exact apy1 i hi),
-    nonedge_clause_of_pair hM hx2y2 hab1 (fun i hi => by rw [SimpleGraph.adj_comm]; exact apx2 i hi)
-      (fun i hi => by rw [SimpleGraph.adj_comm]; exact apy2 i hi),
-    nonedge_clause_of_pair hL hx1y1 hab2 (fun j hj => by rw [SimpleGraph.adj_comm]; exact aqx1 j hj)
-      (fun j hj => by rw [SimpleGraph.adj_comm]; exact aqy1 j hj), ?_⟩
-  · intro u hu w hw
-    have hw' : w ∈ ({y₂, x₂} : Set V) := by
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw ⊢; tauto
-    exact edge_clause_of_rangeMap hx2y2.symm egq aqy2 aqx2 u hu w hw'
-  · intro u hu w hw
-    have hu' : u ∈ ([y₂, x₂] : List V) := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hu ⊢; tauto
-    exact nonedge_clause_of_pair hL hx2y2.symm hab2
-      (fun j hj => by rw [SimpleGraph.adj_comm]; exact aqy2 j hj)
-      (fun j hj => by rw [SimpleGraph.adj_comm]; exact aqx2 j hj) u hu' w hw
-
-/-! ### Existence of a knot from a degenerate appearance -/
-
-/-- If `G` contains a degenerate appearance of `K₄`, then `G` has a knot `(P₁, P₂, Q₁, Q₂)` in which
-`Q₁` and `Q₂` have length one and `P₁` and `P₂` have odd length. -/
-theorem exists_knot_of_degenerate_appearance (G : SimpleGraph V)
-    {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
-    (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
-    (hdeg : DegenerateK4Appearance H) :
-    ∃ P₁ P₂ Q₁ Q₂ : List V,
-      IsKnot G P₁ P₂ Q₁ Q₂ ∧
-      pathLength Q₁ = 1 ∧ pathLength Q₂ = 1 ∧
-      Odd (pathLength P₁) ∧ Odd (pathLength P₂) := by
-  classical
-  obtain ⟨⟨hsub, hbip⟩, ⟨φ⟩⟩ := happ
-  obtain ⟨P, Q, hP3, hQ3, htP, htQ, hdisj, hoP, hoQ, e1, e2, e3, e4⟩ :=
-    exists_two_tracks_of_degenerate hbip hsub hdeg
-  have hP0 : 0 < P.length := by omega
-  obtain ⟨pf, hpf⟩ : ∃ f : ℕ → Fin n, ∀ i, f i = P.getD i (P[0]'hP0) := ⟨_, fun _ => rfl⟩
-  obtain ⟨qf, hqf⟩ : ∃ f : ℕ → Fin n, ∀ j, f j = Q.getD j (P[0]'hP0) := ⟨_, fun _ => rfl⟩
-  have hpfv : ∀ (i : ℕ) (h : i < P.length), pf i = P[i] := by
-    intro i h; rw [hpf]; exact List.getD_eq_getElem P _ h
-  have hqfv : ∀ (j : ℕ) (h : j < Q.length), qf j = Q[j] := by
-    intro j h; rw [hqf]; exact List.getD_eq_getElem Q _ h
-  have hMe : P.length - 2 + 1 = P.length - 1 := by omega
-  have hLe : Q.length - 2 + 1 = Q.length - 1 := by omega
-  refine knot_of_index_data φ (P.length - 2) (Q.length - 2) (by omega) (by omega)
-    ?_ ?_ pf qf ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · rw [Nat.odd_iff] at hoP ⊢; omega
-  · rw [Nat.odd_iff] at hoQ ⊢; omega
-  · intro i hi
-    rw [hpfv i (by omega), hpfv (i + 1) (by omega)]
-    exact htP.2.2 i (by omega)
-  · intro j hj
-    rw [hqfv j (by omega), hqfv (j + 1) (by omega)]
-    exact htQ.2.2 j (by omega)
-  · intro i j hi hj h
-    rw [hpfv i (by omega), hpfv j (by omega)] at h
-    exact (List.Nodup.getElem_inj_iff htP.2.1).mp h
-  · intro i j hi hj h
-    rw [hqfv i (by omega), hqfv j (by omega)] at h
-    exact (List.Nodup.getElem_inj_iff htQ.2.1).mp h
-  · intro i j hi hj h
-    rw [hpfv i (by omega), hqfv j (by omega)] at h
-    refine hdisj P[i] (by apply List.getElem_mem) ?_
-    rw [h]
-    apply List.getElem_mem
-  · rw [hpfv 0 (by omega), hqfv 0 (by omega)]
-    exact e1
-  · rw [hLe, hpfv 0 (by omega), hqfv (Q.length - 1) (by omega)]
-    exact e2
-  · rw [hMe, hpfv (P.length - 1) (by omega), hqfv 0 (by omega)]
-    exact e3
-  · rw [hMe, hLe, hpfv (P.length - 1) (by omega), hqfv (Q.length - 1) (by omega)]
-    exact e4
+/-- If `G` contains a degenerate appearance of `K₄`, then `G` contains a knot. -/
+theorem IsAppearance.nonempty_knot_of_degenerate {n : ℕ} {H : SimpleGraph (Fin n)} {K : Set V}
+    (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K) (hdeg : DegenerateK4Appearance H) :
+    Nonempty (Knot G) := by
+  obtain ⟨S, N, R, hSN, hforms, -⟩ := happ.exists_stripSystem
+  obtain ⟨u₁, u₂, u₃, u₄, hu, -, ⟨h₁, h₂, h₃, h₄⟩, h₅, h₆⟩ :=
+    exists_zero_four_cycle_of_degenerate (by norm_num) hSN hforms ⟨SimpleGraph.Iso.refl⟩ hdeg
+  have hR := rungChoice_of_formsLineGraph (by norm_num) hSN hforms
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, List.nodup_nil,
+    and_true, not_or, not_false_eq_true] at hu
+  obtain ⟨⟨h₁₂, h₁₃, h₁₄⟩, ⟨h₂₃, h₂₄⟩, h₃₄⟩ := hu
+  refine nonempty_knot_of_rungs hSN (fun u v h => hforms.isUVRung u v h)
+    (c := ![![u₁, u₃], ![u₂, u₄]])
+    (σ := ![![0, 1], ![0, 0]]) ?_ (by decide) ?_ ?_
+  · intro i s i' s' h
+    fin_cases i <;> fin_cases s <;> fin_cases i' <;> fin_cases s' <;> simp_all
+  · refine Fin.forall_fin_two.mpr ⟨Fin.forall_fin_two.mpr ⟨h₁, h₃⟩,
+      Fin.forall_fin_two.mpr ⟨(hR.pathLength_symm h₂₃).trans h₂,
+        (hR.pathLength_symm (Ne.symm h₁₄)).trans h₄⟩⟩
+  · exact Fin.forall_fin_two.mpr ⟨Nat.one_le_iff_ne_zero.mpr h₅, Nat.one_le_iff_ne_zero.mpr h₆⟩
 
 end PaperLib.PerfectGraph

@@ -10,8 +10,8 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -19,13 +19,19 @@ import Mathlib.Tactic.TypeStar
 
 Arguments about subdivisions often cut a track between two positions. This file shows that the piece
 of a track from position `i` to position `j`, written `(R.drop i).take (j - i + 1)` as in
-`Basic/Path.lean`, is a track. It also shows how to choose a shortest piece from a set `A` to a set
-`B`, whose interior avoids both sets, and collects facts about reversing and extending tracks.
+`Basic/Path.lean`, is a track. It also collects facts about reversing tracks.
 
 ## Main results
 
-* `isTrackFrom_slice`: pieces are tracks
-* `exists_clean_subtrack`: a shortest piece from `A` to `B`
+* `IsTrackList.isTrackFrom_slice`: pieces are tracks
+* `IsTrackList.isTrackFrom`: a track runs from its first entry to its last entry
+* `IsTrackFrom.split`, `IsTrackFrom.exists_split`: a vertex cuts a track into two tracks
+* `IsTrackFrom.eq_of_trackEdges_subset`: a track is determined by its ends and its edges
+* `exists_first_trackEdge`, `IsTrackFrom.exists_first_edge`: the first edge of a track in a set, and
+  the part of the track before it
+* `IsTrackFrom.reverse`: a track read backwards is a track
+* `IsTrackFrom.exists_suffix`: the piece of a track from one of its vertices to its end
+* `IsTrackFrom.exists_without_last`: a track without its last vertex
 
 ## References
 
@@ -39,258 +45,209 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- A slice of a list is a sublist of it. -/
-private theorem slice_sublist (R : List W) (i j : ℕ) :
-    List.Sublist ((R.drop i).take (j - i + 1)) R :=
-  (List.take_sublist _ _).trans (List.drop_sublist _ _)
+/-- The first `m` vertices of a track form a track when `m` is positive. -/
+theorem IsTrackList.take {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R) {m : ℕ}
+    (hm : 0 < m) : IsTrackList H (R.take m) :=
+  isTrackList_iff_isChain.mpr ⟨by simp [hR.ne_nil, hm.ne'],
+    hR.nodup.sublist (List.take_sublist _ _), hR.isChain.take m⟩
 
-/-- A piece of a track is a track. -/
-theorem isTrackList_slice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
-    {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) : IsTrackList H ((R.drop i).take (j - i + 1)) := by
-  have hlen := length_slice R hij hj
-  refine ⟨?_, List.Nodup.sublist (slice_sublist R i j) hR.2.1, ?_⟩
-  · intro hc
-    rw [hc] at hlen
-    simp at hlen
-  · intro k hk
-    have hkb : k + 1 < j - i + 1 := by rw [hlen] at hk; exact hk
-    have h1 : i + k < R.length := by omega
-    have h2 : i + (k + 1) < R.length := by omega
-    rw [getElem_slice R (by omega), getElem_slice R hk]
-    exact hR.2.2 (i + k) (by omega)
+/-- A track without its first `m` vertices is a track when some vertex is left. -/
+theorem IsTrackList.drop {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R) {m : ℕ}
+    (hm : m < R.length) : IsTrackList H (R.drop m) :=
+  isTrackList_iff_isChain.mpr ⟨by simpa using hm,
+    hR.nodup.sublist (List.drop_sublist _ _), hR.isChain.drop m⟩
 
 /-- For `i ≤ j < |R|`, the piece of the track `R` from `i` to `j` is a track from `R[i]` to `R[j]`.
 -/
-theorem isTrackFrom_slice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
+theorem IsTrackList.isTrackFrom_slice {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
     {i j : ℕ} (hj : j < R.length) (hij : i ≤ j) :
     IsTrackFrom H ((R.drop i).take (j - i + 1)) (R[i]'(by omega)) (R[j]'hj) := by
   have hlen := length_slice R hij hj
-  refine ⟨isTrackList_slice hR hj hij, ?_, ?_⟩
+  refine ⟨(hR.drop (by omega)).take (Nat.succ_pos _), ?_, ?_⟩
   · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
     exact congrArg some (getElem_slice R (by omega))
   · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
     refine congrArg some ?_
     rw [getElem_slice R (by omega)]
-    exact getElem_eq_of_index_eq R (by omega) _ _
+    exact getElem_congr_idx (by omega)
 
-/-- If a track `R` has a vertex in `A` at an earlier position than a vertex in `B`, then it contains
-a track from a vertex of `A` to a vertex of `B`, with at least two vertices, whose interior avoids
-both `A` and `B`. -/
-theorem exists_clean_subtrack {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
-    {A B : Set W} {i₀ j₀ : ℕ} (hj₀ : j₀ < R.length) (hlt : i₀ < j₀)
-    (hA : R[i₀]'(by omega) ∈ A) (hB : R[j₀]'hj₀ ∈ B) :
-    ∃ (R' : List W) (a b : W), IsTrackFrom H R' a b ∧ a ∈ A ∧ b ∈ B ∧
-      2 ≤ R'.length ∧
-      (∀ w ∈ interior R', w ∉ A ∧ w ∉ B) ∧
-      (∀ w ∈ R', w ∈ R) := by
-  obtain ⟨i, j, h1, h2, h3, hi, hj, hiA, hjB, hclean⟩ :=
-    exists_clean_indices (R := R) (A := A) (B := B) (j₀ - i₀) i₀ j₀ le_rfl hj₀ hlt hA hB
-  refine ⟨(R.drop i).take (j - i + 1), R[i]'hi, R[j]'hj, isTrackFrom_slice hR hj (by omega),
-      hiA, hjB,
-      ?_, ?_,
-    fun w hw => mem_of_mem_slice hw⟩
-  · rw [length_slice R (by omega) hj]
-    omega
-  · intro w hw
-    obtain ⟨k, hk, hik, hkj, rfl⟩ := (mem_interior_slice_iff _ (by omega) hj).mp hw
-    exact hclean k hk hik hkj
+/-- A track runs from its first entry to its last entry. -/
+theorem IsTrackList.isTrackFrom {H : SimpleGraph W} {R : List W} (hR : IsTrackList H R)
+    (h : 0 < R.length) : IsTrackFrom H R (R[0]'h) (R[R.length - 1]'(by omega)) :=
+  ⟨hR, by rw [List.head?_eq_getElem?, List.getElem?_eq_getElem h],
+    by rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]⟩
 
-/-! ### Reversing a track, and hanging one more vertex on the end
+/-- A track without its first vertex is a track from its second vertex. -/
+theorem IsTrackFrom.tail {H : SimpleGraph W} {a b c : W} {l : List W}
+    (h : IsTrackFrom H (a :: c :: l) a b) : IsTrackFrom H (c :: l) c b :=
+  ⟨h.isTrackList.drop (m := 1) (by simp), rfl, by simpa using h.getLast?_eq⟩
 
-Tracks built from pieces also use reversal and appending a single adjacent vertex at the far
-end. The lemmas below give the corresponding track constructors and interior descriptions. -/
+/-- A vertex `c` of a track cuts it into two tracks that end and start at `c`. -/
+theorem IsTrackFrom.split {H : SimpleGraph W} {a b c : W} {l t : List W}
+    (h : IsTrackFrom H (l ++ c :: t) a b) :
+    IsTrackFrom H (l ++ [c]) a c ∧ IsTrackFrom H (c :: t) c b := by
+  have hd := h.isTrackList.drop (m := l.length) (by simp)
+  have ht := h.isTrackList.take (m := l.length + 1) (Nat.succ_pos _)
+  rw [List.drop_left] at hd
+  rw [List.take_length_add_append, List.take_succ_cons, List.take_zero] at ht
+  refine ⟨⟨ht, ?_, by simp⟩, hd, rfl, by simpa using h.getLast?_eq⟩
+  cases l <;> simpa using h.head?_eq
+
+/-- A vertex `z` of a track from `a` to `b` cuts it into a track from `a` to `z` and a track from
+`z` to `b`, and these share only `z`. -/
+theorem IsTrackFrom.exists_split {H : SimpleGraph W} {q : List W} {a b z : W}
+    (h : IsTrackFrom H q a b) (hz : z ∈ q) :
+    ∃ A D : List W, IsTrackFrom H A a z ∧ IsTrackFrom H D z b ∧ (∀ w ∈ A, w ∈ D → w = z) ∧
+      pathLength q = pathLength A + pathLength D ∧ trackEdges q = trackEdges A ∪ trackEdges D ∧
+      ∀ w, w ∈ q ↔ w ∈ A ∨ w ∈ D := by
+  obtain ⟨l, t, rfl⟩ := List.append_of_mem hz
+  refine ⟨l ++ [z], z :: t, h.split.1, h.split.2, fun w hw hw' => ?_, by simp [pathLength],
+    trackEdges_append_cons l t z, fun w => by simp; tauto⟩
+  by_contra hwz
+  exact List.disjoint_of_nodup_append h.nodup (by simpa [hwz] using hw) hw'
+
+/-- Two tracks with the same ends are equal if every edge of one is an edge of the other. The
+tracks start at the same vertex, so they have the same first edge, and the rest follows by induction
+on the length. -/
+theorem IsTrackFrom.eq_of_trackEdges_subset {H : SimpleGraph W} {t t' : List W} {u v : W}
+    (ht : IsTrackFrom H t u v) (ht' : IsTrackFrom H t' u v)
+    (hsub : trackEdges t ⊆ trackEdges t') : t = t' := by
+  induction t generalizing t' u with
+  | nil => exact absurd rfl ht.ne_nil
+  | cons a l ih =>
+    obtain rfl : a = u := by simpa using ht.head?_eq
+    obtain ⟨l', rfl⟩ := List.head?_eq_some_iff.mp ht'.head?_eq
+    cases l with
+    | nil =>
+      obtain rfl : a = v := by simpa using ht.getLast?_eq
+      have h : ¬ 2 ≤ (a :: l').length := fun h => ht'.two_le_length_iff.mp h rfl
+      rw [List.length_cons] at h
+      rw [List.eq_nil_of_length_eq_zero (l := l') (by omega)]
+    | cons b m =>
+      have hab : s(a, b) ∈ trackEdges (a :: l') := hsub (by simp [trackEdges_cons_cons])
+      cases l' with
+      | nil => simp [trackEdges_singleton] at hab
+      | cons b' m' =>
+        rw [trackEdges_cons_cons a b'] at hab hsub
+        rcases hab with hab | hab
+        · obtain rfl := Sym2.congr_right.mp hab
+          rw [ih ht.tail ht'.tail fun e he => ?_]
+          refine (hsub (trackEdges_cons_cons a b m ▸ Or.inr he)).resolve_left fun h => ?_
+          exact (List.nodup_cons.mp ht.nodup).1
+            (ends_mem_of_mem_trackEdges he (h ▸ Sym2.mem_mk_left a b))
+        · exact absurd (mem_of_mem_trackEdges hab).1 (List.nodup_cons.mp ht'.nodup).1
+
+/-- If some edge of a list lies in the set `E`, then the list has a first edge `xy` in `E`. No edge
+of the piece `l ++ [x]` before it lies in `E`. -/
+theorem exists_first_trackEdge {q : List W} {E : Set (Sym2 W)} (h : ∃ e ∈ trackEdges q, e ∈ E) :
+    ∃ (l : List W) (x y : W) (r : List W), q = l ++ x :: y :: r ∧ s(x, y) ∈ E ∧
+      ∀ e ∈ trackEdges (l ++ [x]), e ∉ E := by
+  induction q with
+  | nil =>
+    obtain ⟨_, ⟨i, hi, -⟩, -⟩ := h
+    simp at hi
+  | cons a q ih =>
+    cases q with
+    | nil => simp [trackEdges_singleton] at h
+    | cons b q =>
+      by_cases hab : s(a, b) ∈ E
+      · exact ⟨[], a, b, q, rfl, hab, by simp [trackEdges_singleton]⟩
+      · obtain ⟨l, x, y, r, hq, hxy, hl⟩ := ih (by
+          rw [trackEdges_cons_cons] at h
+          obtain ⟨e, rfl | he, heE⟩ := h
+          exacts [(hab heE).elim, ⟨e, he, heE⟩])
+        obtain ⟨t, ht⟩ : ∃ t, l ++ [x] = b :: t := by cases l <;> simp_all
+        refine ⟨a :: l, x, y, r, by rw [hq, List.cons_append], hxy, ?_⟩
+        rw [List.cons_append, ht, trackEdges_cons_cons, ← ht]
+        rintro e (rfl | he)
+        exacts [hab, hl e he]
+
+/-- Let some edge of a track from `a` lie in `S`. Then the track starts with a track `M` from `a` to
+some `x` with no edge in `S`, followed by an edge `xc` in `S`. -/
+theorem IsTrackFrom.exists_first_edge {H : SimpleGraph W} {q : List W} {a b : W}
+    {S : Set (Sym2 W)} (h : IsTrackFrom H q a b) (hS : ¬ Disjoint S (trackEdges q)) :
+    ∃ (M : List W) (x c : W), IsTrackFrom H M a x ∧ Disjoint S (trackEdges M) ∧ s(x, c) ∈ S ∧
+      s(x, c) ∈ trackEdges q ∧ c ∉ M ∧ ∀ w ∈ M, w ∈ q := by
+  obtain ⟨e, heS, he⟩ := Set.not_disjoint_iff.mp hS
+  obtain ⟨l, x, c, r, rfl, hxc, hl⟩ := exists_first_trackEdge ⟨e, he, heS⟩
+  refine ⟨l ++ [x], x, c, h.split.1, Set.disjoint_right.mpr hl, hxc, ?_, fun hc => ?_,
+    fun w hw => ?_⟩
+  · rw [trackEdges_append_cons, trackEdges_cons_cons]
+    exact Or.inr (Or.inl rfl)
+  · have hnd : ((l ++ [x]) ++ c :: r).Nodup := by simpa using h.nodup
+    exact List.disjoint_of_nodup_append hnd hc (by simp)
+  · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    tauto
+
+/-! ### Reversing a track
+
+Tracks built from pieces also use reversal and one more vertex at the far end. The lemmas below
+reverse tracks and describe the interior of the result. -/
 
 /-- The reverse of a track is a track. -/
-theorem isTrackList_reverse {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q) :
-    IsTrackList H q.reverse := by
-  refine ⟨by simp [hq.1], by simpa using hq.2.1, ?_⟩
-  intro i hi
-  have hi' : i + 1 < q.length := by simpa using hi
-  have hadj := hq.2.2 (q.length - 2 - i) (by omega)
-  have h1 : q.length - 1 - i = q.length - 2 - i + 1 := by omega
-  have h2 : q.length - 1 - (i + 1) = q.length - 2 - i := by omega
-  simp only [List.getElem_reverse]
-  rw [getElem_eq_of_index_eq q h1 (by omega) (by omega),
-    getElem_eq_of_index_eq q h2 (by omega) (by omega)]
-  exact hadj.symm
+private theorem isTrackList_reverse {H : SimpleGraph W} {q : List W} (hq : IsTrackList H q) :
+    IsTrackList H q.reverse :=
+  isTrackList_iff_isChain.mpr ⟨by simpa using hq.ne_nil, List.nodup_reverse.mpr hq.nodup,
+    List.isChain_reverse.mpr (hq.isChain.imp fun _ _ h => h.symm)⟩
 
 /-- The reverse of a track from `a` to `b` is a track from `b` to `a`. -/
-theorem isTrackFrom_reverse {H : SimpleGraph W} {q : List W} {a b : W}
+theorem IsTrackFrom.reverse {H : SimpleGraph W} {q : List W} {a b : W}
     (hq : IsTrackFrom H q a b) : IsTrackFrom H q.reverse b a := by
-  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
-  · rw [List.head?_reverse]; exact hq.2.2
-  · rw [List.getLast?_reverse]; exact hq.2.1
+  refine ⟨isTrackList_reverse hq.isTrackList, ?_, ?_⟩
+  · rw [List.head?_reverse]; exact hq.getLast?_eq
+  · rw [List.getLast?_reverse]; exact hq.head?_eq
+
+/-- A track between distinct vertices starts with its first vertex followed by an adjacent one. -/
+theorem IsTrackFrom.exists_eq_cons_cons {H : SimpleGraph W} {q : List W} {a b : W}
+    (h : IsTrackFrom H q a b) (hab : a ≠ b) :
+    ∃ (x : W) (l : List W), q = a :: x :: l ∧ H.Adj a x := by
+  match q, h with
+  | [], h => exact (h.ne_nil rfl).elim
+  | [_], h => exact (hab (Option.some.inj (h.head?_eq.symm.trans h.getLast?_eq))).elim
+  | c :: x :: l, h =>
+    obtain rfl : c = a := Option.some.inj h.head?_eq
+    exact ⟨x, l, rfl, h.isTrackList.adj 0 (by simp)⟩
+
+/-- A track from `a` to `b` through `r` contains a track from `r` to `b`. It misses `a` when `r` is
+not `a`. -/
+theorem IsTrackFrom.exists_suffix {H : SimpleGraph W} {q : List W} {a b r : W}
+    (h : IsTrackFrom H q a b) (hr : r ∈ q) :
+    ∃ Q : List W, IsTrackFrom H Q r b ∧ (∀ z ∈ Q, z ∈ q) ∧ (r ≠ a → a ∉ Q) := by
+  obtain ⟨s, t, rfl⟩ := List.append_of_mem hr
+  refine ⟨r :: t, h.split.2, fun z hz => List.mem_append_right s hz, fun hra haQ => ?_⟩
+  cases s with
+  | nil => exact hra (Option.some.inj h.head?_eq)
+  | cons x s =>
+    obtain rfl : x = a := Option.some.inj h.head?_eq
+    exact (List.nodup_cons.mp h.nodup).1 (List.mem_append_right s haQ)
+
+/-- A track from `a` to `b` with at least two vertices consists of a track from `a` that misses `b`
+and one more edge at `b`. -/
+theorem IsTrackFrom.exists_without_last {H : SimpleGraph W} {q : List W} {a b : W}
+    (h : IsTrackFrom H q a b) (h2 : 2 ≤ q.length) :
+    ∃ (x : W) (Q : List W), IsTrackFrom H Q a x ∧ Q.length + 1 = q.length ∧
+      (∀ z ∈ Q, z ∈ q ∧ z ≠ b) ∧ trackEdges q = insert s(b, x) (trackEdges Q) := by
+  have hr := h.reverse
+  rw [← List.length_reverse (as := q)] at h2 ⊢
+  rw [← trackEdges_reverse q]
+  simp only [← List.mem_reverse (as := q)]
+  match q.reverse, hr, h2 with
+  | c :: x :: l, hr, _ =>
+    obtain rfl : c = b := Option.some.inj hr.head?_eq
+    exact ⟨x, (x :: l).reverse, hr.tail.reverse, by simp,
+      fun z hz => ⟨List.mem_cons_of_mem _ (List.mem_reverse.mp hz), fun hc =>
+        (List.nodup_cons.mp hr.nodup).1 (hc ▸ List.mem_reverse.mp hz)⟩,
+      by rw [trackEdges_cons_cons, trackEdges_reverse]⟩
 
 /-- A branch read backwards is a branch. -/
 theorem IsBranch.reverse {H : SimpleGraph W} {q : List W} (hq : IsBranch H q) :
     IsBranch H q.reverse := by
-  refine ⟨isTrackList_reverse hq.1, ?_, ?_⟩
+  refine ⟨isTrackList_reverse hq.isTrackList, ?_, ?_⟩
   · intro v hv
-    exact hq.2.1 v (mem_interior_reverse.mp hv)
+    exact hq.notMem_branchVertices v (mem_interior_reverse.mp hv)
   · intro q' hq' hq'' hsub hmem
     rw [trackEdges_reverse]
-    refine hq.2.2 q' hq' hq'' ?_ fun v hv => hmem v (List.mem_reverse.mpr hv)
+    refine hq.maximal q' hq' hq'' ?_ fun v hv => hmem v (List.mem_reverse.mpr hv)
     rwa [trackEdges_reverse] at hsub
-
-/-- Hanging one further vertex on the far end of a track. -/
-private theorem isTrackList_concat {H : SimpleGraph W} {q : List W} {b x : W}
-    (hq : IsTrackList H q) (hlast : q.getLast? = some b) (hadj : H.Adj b x) (hx : x ∉ q) :
-    IsTrackList H (q ++ [x]) := by
-  have hqne : 0 < q.length := by
-    cases q with
-    | nil => exact absurd rfl hq.1
-    | cons _ _ => simp
-  have hb : q[q.length - 1]'(by omega) = b := by
-    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at hlast
-    exact Option.some_injective _ hlast
-  refine ⟨by simp, ?_, ?_⟩
-  · rw [List.nodup_append]
-    refine ⟨hq.2.1, List.nodup_singleton x, ?_⟩
-    intro a ha c hc
-    rw [List.mem_singleton] at hc
-    subst hc
-    exact fun hcon => hx (hcon ▸ ha)
-  · intro i hi
-    have hlen : (q ++ [x]).length = q.length + 1 := by simp
-    by_cases hc : i + 1 < q.length
-    · rw [List.getElem_append_left (by omega), List.getElem_append_left hc]
-      exact hq.2.2 i hc
-    · have hieq : i = q.length - 1 := by omega
-      rw [List.getElem_append_left (by omega), List.getElem_append_right (by omega)]
-      rw [getElem_eq_of_index_eq q hieq (by omega) (by omega), hb]
-      have hidx : i + 1 - q.length = 0 := by omega
-      have hlen1 : i + 1 - q.length < ([x] : List W).length := by
-        simp only [List.length_singleton]; omega
-      have : ([x] : List W)[i + 1 - q.length]'hlen1 = x := by
-        rw [getElem_eq_of_index_eq [x] hidx hlen1 (by simp)]
-        rfl
-      rw [this]
-      exact hadj
-
-/-- Adding a new vertex adjacent to the last vertex of a track gives a longer track. -/
-theorem isTrackFrom_concat {H : SimpleGraph W} {q : List W} {a b x : W}
-    (hq : IsTrackFrom H q a b) (hadj : H.Adj b x) (hx : x ∉ q) :
-    IsTrackFrom H (q ++ [x]) a x := by
-  refine ⟨isTrackList_concat hq.1 hq.2.2 hadj hx, ?_, by simp⟩
-  rw [List.head?_append, hq.2.1]
-  rfl
-
-/-- The interior of `q ++ [x]` is `q` minus its head: the vertex `x` is new, and the old last
-vertex of `q` has become internal. -/
-private theorem interior_concat {q : List W} (hq : q ≠ []) (x : W) :
-    interior (q ++ [x]) = q.tail := by
-  cases q with
-  | nil => exact absurd rfl hq
-  | cons a t => simp [interior]
-
-/-! ### `tail` and `dropLast` of a slice are slices
-
-Taking `tail` or `dropLast` of a slice yields another slice, so the interior of a slice, a reversed
-slice, or a reversed slice with one vertex appended is again a slice or its reverse. -/
-
-/-- Dropping the first vertex of a nontrivial slice advances the start index by one. -/
-private theorem tail_slice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i < j) :
-    ((R.drop i).take (j - i + 1)).tail = (R.drop (i + 1)).take (j - (i + 1) + 1) := by
-  have h1 := length_slice R (le_of_lt hij) hj
-  have h2 := length_slice R (Nat.succ_le_of_lt hij) hj
-  refine List.ext_getElem ?_ ?_
-  · rw [List.length_tail, h1, h2]
-    omega
-  · intro k hk1 hk2
-    have hb1 : k + 1 < ((R.drop i).take (j - i + 1)).length := by
-      rw [List.length_tail, h1] at hk1; rw [h1]; omega
-    have e1 : ((R.drop i).take (j - i + 1)).tail[k]'hk1 = R[i + (k + 1)]'(by
-        rw [h1] at hb1; omega) := by
-      rw [List.getElem_tail]
-      exact getElem_slice R hb1
-    have e2 : ((R.drop (i + 1)).take (j - (i + 1) + 1))[k]'hk2 = R[i + 1 + k]'(by
-        rw [h2] at hk2; omega) :=
-      getElem_slice R hk2
-    rw [e1, e2]
-    exact getElem_eq_of_index_eq R (by omega) _ _
-
-/-- Dropping the last vertex of a nontrivial slice decreases the end index by one. -/
-private theorem dropLast_slice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i < j) :
-    ((R.drop i).take (j - i + 1)).dropLast = (R.drop i).take (j - 1 - i + 1) := by
-  have h1 := length_slice R (le_of_lt hij) hj
-  have h2 := length_slice R (Nat.le_sub_one_of_lt hij) (by omega)
-  refine List.ext_getElem ?_ ?_
-  · rw [List.length_dropLast, h1, h2]
-    omega
-  · intro k hk1 hk2
-    have hb1 : k < ((R.drop i).take (j - i + 1)).length := by
-      rw [List.length_dropLast, h1] at hk1; rw [h1]; omega
-    have e1 : ((R.drop i).take (j - i + 1)).dropLast[k]'hk1 = R[i + k]'(by
-        rw [h1] at hb1; omega) := by
-      rw [List.getElem_dropLast]
-      exact getElem_slice R hb1
-    have e2 : ((R.drop i).take (j - 1 - i + 1))[k]'hk2 = R[i + k]'(by rw [h2] at hk2; omega) :=
-      getElem_slice R hk2
-    rw [e1, e2]
-
-/-- The interior of a slice is a slice. -/
-private theorem interior_slice (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i + 1 < j) :
-    interior ((R.drop i).take (j - i + 1)) = (R.drop (i + 1)).take (j - 1 - (i + 1) + 1) := by
-  rw [interior, tail_slice R hj (by omega), dropLast_slice R hj (by omega)]
-
-/-- The interior of a reversed slice followed by one vertex is the reverse of a shorter slice. -/
-private theorem interior_reverse_slice_concat (R : List W) {i j : ℕ} (hj : j < R.length)
-    (hij : i < j) (y : W) :
-    interior (((R.drop i).take (j - i + 1)).reverse ++ [y]) = ((R.drop i).take (j - 1 - i +
-        1)).reverse := by
-  have hlen := length_slice R (le_of_lt hij) hj
-  have hne : ((R.drop i).take (j - i + 1)).reverse ≠ [] := by
-    intro hc
-    rw [← List.length_eq_zero_iff, List.length_reverse, hlen] at hc
-    omega
-  rw [interior_concat hne, List.tail_reverse, dropLast_slice R hj hij]
-
-/-! ### Unconditional membership decoders
-
-The equality lemmas above require strict index inequalities (`i + 1 < j` or `i < j`). The
-membership characterizations below hold for all `i ≤ j`, covering single-vertex slices as well. -/
-
-/-- The vertices of `((R.drop i).take (j - i + 1)).dropLast` are the `R[k]` with `i ≤ k < j`. -/
-private theorem mem_dropLast_slice_iff (R : List W) {i j : ℕ} (hj : j < R.length) (hij : i ≤ j)
-    {x : W} :
-    x ∈ ((R.drop i).take (j - i + 1)).dropLast ↔ ∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k < j ∧
-        R[k]'h = x := by
-  have hlen := length_slice R hij hj
-  constructor
-  · intro hx
-    obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.mp hx
-    have hk' : k < ((R.drop i).take (j - i + 1)).length := by
-      rw [List.length_dropLast, hlen] at hk; rw [hlen]; omega
-    have hkb : k < j - i := by rw [List.length_dropLast, hlen] at hk; omega
-    refine ⟨i + k, by omega, by omega, by omega, ?_⟩
-    rw [← hkx, List.getElem_dropLast]
-    exact (getElem_slice R hk').symm
-  · rintro ⟨k, hk, hik, hkj, rfl⟩
-    have hk' : k - i < ((R.drop i).take (j - i + 1)).length := by rw [hlen]; omega
-    refine List.mem_iff_getElem.mpr ⟨k - i, by rw [List.length_dropLast, hlen]; omega, ?_⟩
-    rw [List.getElem_dropLast, getElem_slice R hk']
-    exact getElem_eq_of_index_eq R (by omega) _ _
-
-/-- For `i ≤ j < |R|`, the interior vertices of the reversed piece from `i` to `j` followed by `y`
-are the `R[k]` with `i ≤ k < j`. -/
-theorem mem_interior_reverse_concat_iff (R : List W) {i j : ℕ} (hj : j < R.length)
-    (hij : i ≤ j) (y : W) {x : W} :
-    x ∈ interior (((R.drop i).take (j - i + 1)).reverse ++ [y]) ↔
-      ∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k < j ∧ R[k]'h = x := by
-  have hlen := length_slice R hij hj
-  have hne : ((R.drop i).take (j - i + 1)).reverse ≠ [] := by
-    intro hc
-    rw [← List.length_eq_zero_iff, List.length_reverse, hlen] at hc
-    omega
-  rw [interior_concat hne, List.tail_reverse, List.mem_reverse,
-    mem_dropLast_slice_iff R hj hij]
-
-/-- A vertex lies on the reverse of the piece from `i` to `j` followed by `y` exactly when it is
-some `R[k]` with `i ≤ k ≤ j` or it is `y`. -/
-theorem mem_reverse_slice_concat_iff (R : List W) {i j : ℕ} (hj : j < R.length)
-    (hij : i ≤ j) (y : W) {x : W} :
-    x ∈ ((R.drop i).take (j - i + 1)).reverse ++ [y] ↔
-      (∃ (k : ℕ) (h : k < R.length), i ≤ k ∧ k ≤ j ∧ R[k]'h = x) ∨ x = y := by
-  rw [List.mem_append, List.mem_reverse, mem_slice_iff _ hij hj, List.mem_singleton]
 
 end PaperLib.PerfectGraph

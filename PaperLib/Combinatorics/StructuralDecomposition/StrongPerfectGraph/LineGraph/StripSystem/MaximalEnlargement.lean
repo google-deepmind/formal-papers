@@ -9,6 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import Mathlib.Tactic.TypeStar
 
@@ -23,13 +24,9 @@ N)` if every vertex of `(S, N)` is a vertex of `(S', N')`, each `S'_{uv}` meets 
 strip system with a strictly larger vertex set enlarges it. This file shows that over a finite
 vertex type every strip system enlarges to a maximal one.
 
-## Main definitions
-
-* `Enlarges`: one strip system enlarges another
-
 ## Main results
 
-* `exists_maximal_enlargement`: a maximal enlargement exists
+* `IsJStripSystem.exists_maximal_enlargement`: a maximal enlargement exists
 
 ## References
 
@@ -43,15 +40,6 @@ namespace PaperLib.PerfectGraph
 
 variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
 
-/-- `(S', N')` enlarges `(S, N)`: every vertex of `(S, N)` is a vertex of `(S', N')`, for every edge
-`uv` of `J` the strip `S'_{uv}` meets the vertex set of `(S, N)` exactly in `S_{uv}`, and `N_v ⊆
-N'_v` for every vertex `v`. The relation is not strict. -/
-@[expose] def Enlarges (J : SimpleGraph U) (S : U → U → Set V) (N : U → Set V)
-    (S' : U → U → Set V) (N' : U → Set V) : Prop :=
-  stripSystemVertices J S ⊆ stripSystemVertices J S' ∧
-  (∀ u v : U, J.Adj u v → S' u v ∩ stripSystemVertices J S = S u v) ∧
-  (∀ v : U, N v ⊆ N' v)
-
 private theorem enlarges_refl (S : U → U → Set V) (N : U → Set V) : Enlarges J S N S N :=
   ⟨subset_rfl, fun _ _ huv => Set.inter_eq_left.mpr (strip_subset_vertices huv), fun _ =>
     subset_rfl⟩
@@ -59,40 +47,24 @@ private theorem enlarges_refl (S : U → U → Set V) (N : U → Set V) : Enlarg
 private theorem enlarges_trans {S S' S'' : U → U → Set V} {N N' N'' : U → Set V}
     (h₁ : Enlarges J S N S' N') (h₂ : Enlarges J S' N' S'' N'') :
     Enlarges J S N S'' N'' := by
-  refine ⟨h₁.1.trans h₂.1, fun u v huv => ?_, fun v => (h₁.2.2 v).trans (h₂.2.2 v)⟩
+  refine ⟨h₁.subset.trans h₂.subset, fun u v huv => ?_,
+    fun v => (h₁.N_subset v).trans (h₂.N_subset v)⟩
   have hkey : S'' u v ∩ stripSystemVertices J S
       = (S'' u v ∩ stripSystemVertices J S') ∩ stripSystemVertices J S := by
-    rw [Set.inter_assoc, Set.inter_eq_right.mpr h₁.1]
-  rw [hkey, h₂.2.1 u v huv, h₁.2.1 u v huv]
+    rw [Set.inter_assoc, Set.inter_eq_right.mpr h₁.subset]
+  rw [hkey, h₂.strip_inter u v huv, h₁.strip_inter u v huv]
 
 /-- Over a finite vertex type, every `J`-strip system is enlarged by some maximal `J`-strip system.
 -/
-theorem exists_maximal_enlargement [Finite V] {S : U → U → Set V} {N : U → Set V}
+theorem IsJStripSystem.exists_maximal_enlargement [Finite V] {S : U → U → Set V} {N : U → Set V}
     (h : IsJStripSystem G J S N) :
     ∃ (S' : U → U → Set V) (N' : U → Set V),
       IsJStripSystem G J S' N' ∧ Enlarges J S N S' N' ∧ MaximalStripSystem G J S' N' := by
-  have := Fintype.ofFinite V
-  classical
-  set T : Set ℕ :=
-    {n | ∃ (S' : U → U → Set V) (N' : U → Set V),
-        IsJStripSystem G J S' N' ∧ Enlarges J S N S' N' ∧
-        (stripSystemVertices J S').ncard = n} with hT
-  have hTne : T.Nonempty := ⟨_, S, N, h, enlarges_refl S N, rfl⟩
-  have hTbdd : BddAbove T := by
-    refine ⟨Fintype.card V, ?_⟩
-    rintro n ⟨S', N', -, -, rfl⟩
-    calc (stripSystemVertices J S').ncard
-        ≤ (Set.univ : Set V).ncard := Set.ncard_le_ncard (Set.subset_univ _) Set.finite_univ
-      _ = Fintype.card V := by rw [Set.ncard_univ, Nat.card_eq_fintype_card]
-  obtain ⟨S', N', hSN', hext', hcard'⟩ : sSup T ∈ T := Nat.sSup_mem hTne hTbdd
-  refine ⟨S', N', hSN', hext', ?_⟩
-  rintro ⟨S'', N'', hSN'', hlt, hinter, hNsub⟩
-  have hext'' : Enlarges J S N S'' N'' :=
-    enlarges_trans hext' ⟨hlt.subset, hinter, hNsub⟩
-  have hmem : (stripSystemVertices J S'').ncard ∈ T := ⟨S'', N'', hSN'', hext'', rfl⟩
-  have hle : (stripSystemVertices J S'').ncard ≤ sSup T := le_csSup hTbdd hmem
-  have hgt : (stripSystemVertices J S').ncard < (stripSystemVertices J S'').ncard :=
-    Set.ncard_lt_ncard hlt (Set.toFinite _)
-  omega
+  obtain ⟨⟨S', N'⟩, ⟨hSN', hS'⟩, hmax⟩ := exists_max_nat
+    (fun T : (U → U → Set V) × (U → Set V) => IsJStripSystem G J T.1 T.2 ∧ Enlarges J S N T.1 T.2)
+    (fun T => (stripSystemVertices J T.1).ncard) (Nat.card V) (fun _ _ => Set.ncard_le_card _)
+    ⟨(S, N), h, enlarges_refl S N⟩
+  exact ⟨S', N', hSN', hS', fun S'' N'' hSN'' hS'' => Set.eq_of_subset_of_ncard_le hS''.subset
+    (hmax (S'', N'') ⟨hSN'', enlarges_trans hS' hS''⟩) (Set.toFinite _)⟩
 
 end PaperLib.PerfectGraph

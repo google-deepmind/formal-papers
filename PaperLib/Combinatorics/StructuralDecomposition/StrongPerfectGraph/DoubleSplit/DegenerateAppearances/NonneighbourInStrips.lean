@@ -8,38 +8,30 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.TwoJoinFromStrip
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.StriationPartition
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Anticomponent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedAttachments
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLoose
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.FourSets
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A resolving vertex with a nonneighbour on a strip
 
-Let `L` be a striation, and let `N` be a set of vertices off `L` whose neighbours resolve `L`. Let
-`N₁` be an anticomponent of `N` containing a vertex with a nonneighbour `u` in the strip `Sᵢ`. This
-file gives three steps toward a loose skew partition. First, the set `X` of vertices complete to
-`N₁` resolves `L`, by the connected set theorem for striations in the complement. Second, let `U` be
-the component of `V(G) \ (X ∪ N)` containing `u`. Then `U` meets `L` only inside `Sᵢ`, and the other
-strips have no neighbours in `U`. Third, these facts give a loose skew partition, with `N₁` and part
-of `X` on one side.
-
-## Main definitions
-
-* `verticesCompleteTo`: the vertices complete to a set
+Let `(S, T)` be a maximal striation, and let the other vertices be partitioned into the set `M` of
+vertices with local neighbours and the set `N` of vertices that resolve the striation. Suppose a
+vertex of `N` is not adjacent to a vertex `u` of the strip `Sᵢ`. This file shows that `G` then
+admits a balanced skew partition. Let `N₁` be the anticomponent of `N` that contains the vertex of
+`N`, and let `X` be the set of vertices complete to `N₁`. This set resolves the striation. Let `U`
+be the component of the complement of `X ∪ N` that contains `u`. Then `U` has no neighbours in the
+other strips. So `N₁` and the vertices of `X` with a neighbour in `U` form a cutset, and some vertex
+of `X` in another strip lies outside it.
 
 ## Main results
 
-* `verticesCompleteTo_resolves`: the complete vertices resolve the striation
-* `component_confined_to_strip`: the component stays in one strip
-* `admitsLooseSkewPartition_of_confined_component`: a loose skew partition
+* `MaximalStriationPartition.balancedSkewPartition_of_nonneighbour`: the balanced skew partition
 
 ## References
 
@@ -51,315 +43,109 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
+variable {V : Type*} {G : SimpleGraph V} {m n : ℕ} {S : Fin m → StripTriple V}
+  {T : Fin n → StripTriple V} {M N : Set V}
 
-variable {V : Type*}
+namespace MaximalStriationPartition
 
-/-- The set of vertices of `G` that are complete to `N₁`. -/
-@[expose] def verticesCompleteTo (G : SimpleGraph V) (N₁ : Set V) : Set V :=
-  {v : V | VertexComplete G v N₁}
+/-- Let `X` resolve the striation, let `u` be a vertex of the strip `Sᵢ`, and let `U` be a component
+of the complement of `X ∪ N` that contains `u`. Then `U` has no neighbours in the other strips. -/
+private theorem anticomplete_of_component [Finite V] (h : MaximalStriationPartition G S T M N)
+    {X : Set V} (hX : ResolvesStriation G S T X) {i : Fin m} {u : V} (hu : u ∈ (S i).vertices)
+    {U : Set V} (hU : IsComponent G (X ∪ N)ᶜ U) (huU : u ∈ U) {k : Fin m} (hki : k ≠ i) :
+    G.IsAntiCompleteBetween U (S k).vertices := by
+  have hL := h.toIsStriation
+  -- every vertex of `U` lies in `Sᵢ` or in a component of `M` with an attachment in `Sᵢ \ X`
+  let Good : V → Prop := fun v => v ∈ (S i).vertices ∨
+    ∃ F, IsComponent G M F ∧ v ∈ F ∧ ∃ a ∈ (S i).vertices, a ∉ X ∧ ∃ f ∈ F, G.Adj a f
+  have key : ∀ x ∉ X, Good x → ∀ y, G.Adj x y → (∀ k, y ∈ (S k).vertices → k = i) ∧
+      (∀ j, y ∈ (T j).vertices → y ∈ X) ∧ (y ∈ M → Good y) := by
+    rintro x hxX (hx | ⟨F, hF, hxF, a, ha, haX, f, hf, haf⟩) y hxy
+    · refine ⟨fun k hy => ?_, fun j hy => ?_, fun hy => ?_⟩
+      · by_contra hki
+        exact hL.anticomplete_strips hki hy hx hxy.symm
+      · exact (hX.mem_or_mem (Set.mem_iUnion_of_mem i hx) (Set.mem_iUnion_of_mem j hy)
+          hxy).resolve_left hxX
+      · obtain ⟨F, hF, hyF⟩ := exists_isComponent_mem G M hy
+        exact Or.inr ⟨F, hF, hyF, x, hx, hxX, y, hyF, hxy⟩
+    · have hloc := h.localForStriation_attachments hF
+      have haF : a ∈ attachments G F (striationVertices S T) :=
+        ⟨strip_subset_striationVertices S T i ha, f, hf, haf⟩
+      refine ⟨fun k hy => ?_, fun j hy => ?_, fun hy => ?_⟩
+      · exact hloc.eq_of_nonempty
+          ⟨y, ⟨strip_subset_striationVertices S T k hy, x, hxF, hxy.symm⟩, hy⟩ ⟨a, haF, ha⟩
+      · have hay : G.Adj a y := hloc.isCompleteBetween ⟨haF, Set.mem_iUnion_of_mem i ha⟩
+          ⟨⟨antistrip_subset_striationVertices S T j hy, x, hxF, hxy.symm⟩,
+            Set.mem_iUnion_of_mem j hy⟩
+        exact (hX.mem_or_mem (Set.mem_iUnion_of_mem i ha) (Set.mem_iUnion_of_mem j hy)
+          hay).resolve_left haX
+      · exact Or.inr ⟨F, hF, hF.mem_of_adj hxF hy hxy, a, ha, haX, f, hf, haf⟩
+  have hgood : ∀ v ∈ U, Good v := fun v hv =>
+    ((hU.connectedSet.reachableIn subset_rfl huU hv).mem_of_closed (C := {v | v ∈ U ∧ Good v})
+      (fun x hx y hy hxy => by
+        obtain ⟨hS, hT, hM⟩ := key x (fun hxX => hU.subset hx.1 (Or.inl hxX)) hx.2 y hxy
+        refine ⟨hy, ?_⟩
+        by_cases hyL : y ∈ striationVertices S T
+        · rcases hyL with hyL | hyL <;> obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hyL
+          · exact Or.inl (by rw [← hS k hk]; exact hk)
+          · exact (hU.subset hy (Or.inl (hT k hk))).elim
+        · exact hM ((h.mem_or_mem hyL).resolve_right fun hyN => hU.subset hy (Or.inr hyN)))
+      ⟨huU, Or.inl hu⟩).2
+  exact fun v hv y hy hvy =>
+    hki ((key v (fun hvX => hU.subset hv (Or.inl hvX)) (hgood v hv) y hvy).1 k hy)
 
-/-- Let `(S, T)` be a striation of `G`. Suppose the complement of `G` is Berge with no appearance of
-a `K₄`-enlargement in `G` or its complement and no overshadowed appearance of `K₄` in either, and
-`(T, S)` is a maximal striation of the complement. Let `N₁` be an anticomponent of `N` off the
-striation, such that each vertex of `N₁` has local neighbours for `(T, S)` in the complement. Then
-the vertices complete to `N₁` resolve `(S, T)`. -/
-theorem verticesCompleteTo_resolves [Finite V]
-    (G : SimpleGraph V) {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V)
-    (hL : IsStriation G S T)
-    (hGc : IsBerge Gᶜ)
-    (hnoenlc : ¬ ∃ (k : ℕ) (J' : SimpleGraph (Fin k)),
-      IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ (Appears Gᶜ J' ∨ Appears Gᶜᶜ J'))
-    (hnooverc : ¬ ∃ (k : ℕ) (H : SimpleGraph (Fin k)) (K' : Set V)
-      (φ : H.lineGraph ≃g Gᶜ.induce K'),
-      IsAppearance Gᶜ (⊤ : SimpleGraph (Fin 4)) H K' ∧ IsOvershadowedAppearance Gᶜ H K' φ)
-    (hnoovercc : ¬ ∃ (k : ℕ) (H : SimpleGraph (Fin k)) (K' : Set V)
-      (φ : H.lineGraph ≃g Gᶜᶜ.induce K'),
-      IsAppearance Gᶜᶜ (⊤ : SimpleGraph (Fin 4)) H K' ∧
-        IsOvershadowedAppearance Gᶜᶜ H K' φ)
-    (hmaxc : MaximalStriation Gᶜ T S)
-    (N N₁ : Set V) (hN₁ : IsComponent Gᶜ N N₁)
-    (hN₁sub : N₁ ⊆ (striationVertices S T)ᶜ)
-    (hNlocal : ∀ f ∈ N₁,
-      LocalForStriation Gᶜ T S (Gᶜ.neighborSet f ∩ striationVertices T S)) :
-    ResolvesStriation G S T (verticesCompleteTo G N₁) := by
-  classical
-  let X := verticesCompleteTo G N₁
-  let L := striationVertices S T
-  have hswap : striationVertices T S = L := striationVertices_swap S T
-  have hatt : attachments Gᶜ N₁ (striationVertices T S) = L \ X := by
-    ext v
-    constructor
-    · rintro ⟨hvL, f, hf, hvf⟩
-      have hvL' : v ∈ L := by rw [← hswap]; exact hvL
-      refine ⟨hvL', ?_⟩
-      intro hvX
-      exact ((SimpleGraph.compl_adj G v f).mp hvf).2 (hvX f hf)
-    · rintro ⟨hvL, hvX⟩
-      have hncomp : ¬ VertexComplete G v N₁ := hvX
-      simp only [VertexComplete] at hncomp
-      push Not at hncomp
-      obtain ⟨f, hf, hvf⟩ := hncomp
-      have hvfne : v ≠ f := by
-        intro h
-        subst f
-        exact (hN₁sub hf) hvL
-      refine ⟨?_, f, hf, (SimpleGraph.compl_adj G v f).mpr ⟨hvfne, hvf⟩⟩
-      rw [hswap]
-      exact hvL
-  have hlocal : LocalForStriation Gᶜ T S (L \ X) := by
-    rw [← hatt]
-    exact localForStriation_attachments_of_connected Gᶜ hGc hnoenlc
-      hnooverc hnoovercc n m T S hmaxc N₁
-      (by rw [hswap]; exact hN₁sub) hN₁.2.1 hNlocal
-  let X₀ : Set V := L ∩ X
-  have hX₀sub : X₀ ⊆ L := Set.inter_subset_left
-  have hdiff : L \ X₀ = L \ X := by
-    ext v
-    constructor
-    · rintro ⟨hvL, hv⟩
-      exact ⟨hvL, fun hvX => hv ⟨hvL, hvX⟩⟩
-    · rintro ⟨hvL, hvX⟩
-      exact ⟨hvL, fun hv => hvX hv.2⟩
-  have hres₀ : ResolvesStriation G S T X₀ :=
-    (resolves_iff_local_compl hL).mpr (by
-      rw [hdiff]
-      exact hlocal)
-  refine ⟨?_, ?_, ?_⟩
-  · intro j j' hj hj'
-    apply hres₀.1 j j'
-    · intro hsub
-      exact hj (fun v hv => hsub hv |>.2)
-    · intro hsub
-      exact hj' (fun v hv => hsub hv |>.2)
-  · intro i p hp
-    obtain ⟨v, hvp, hv⟩ := hres₀.2.1 i p hp
-    exact ⟨v, hvp, hv.2⟩
-  · intro u hu w hw huw
-    rcases hres₀.2.2 u hu w hw huw with huX | hwX
-    · exact Or.inl huX.2
-    · exact Or.inr hwX.2
+/-- Let the vertices off a maximal striation be partitioned into `M` and `N` as in
+`MaximalStriationPartition`. If some vertex of `N` is not adjacent to some vertex of a strip, then
+`G` admits a balanced skew partition. -/
+theorem balancedSkewPartition_of_nonneighbour [Finite V] (h : MaximalStriationPartition G S T M N)
+    {f : V} (hf : f ∈ N) {i : Fin m} {u : V} (hu : u ∈ (S i).vertices) (hfu : ¬ G.Adj f u) :
+    AdmitsBalancedSkewPartition G := by
+  have hL := h.toIsStriation
+  obtain ⟨N₁, hN₁, hfN₁⟩ : ∃ N₁, IsAnticomponent G N N₁ ∧ f ∈ N₁ := exists_isComponent_mem Gᶜ N hf
+  obtain ⟨X, hXdef⟩ : ∃ X, X = {v | VertexComplete G v N₁} := ⟨_, rfl⟩
+  have hX : ResolvesStriation G S T X := by
+    rw [hXdef]
+    exact h.resolvesStriation_vertexComplete hN₁
+  have hXN₁ : ∀ v ∈ X, VertexComplete G v N₁ := fun v hv => hXdef.subset hv
+  have hNX : ∀ v ∈ N, v ∈ N₁ ∨ v ∈ X := fun v hv => or_iff_not_imp_left.mpr fun hv₁ =>
+    hXdef.superset (hN₁.vertexComplete_of_notMem hv hv₁)
+  obtain ⟨U, hU, huU⟩ := exists_isComponent_mem G (X ∪ N)ᶜ (v := u) fun hu' =>
+    hu'.elim (fun huX => hfu (hXN₁ u huX f hfN₁).symm)
+      fun huN => h.notMem_of_mem_right huN (strip_subset_striationVertices S T i hu)
+  -- a neighbour of `U` outside `U` lies in `X` or in `N₁`
+  have hnbr : ∀ x ∈ U, ∀ v, G.Adj x v → v ∉ U → v ∈ X ∨ v ∈ N₁ := by
+    intro x hx v hxv hvU
+    by_contra! hv
+    exact hvU (hU.mem_of_adj hx (fun hv' => hv'.elim hv.1 fun hvN =>
+      (hNX v hvN).elim hv.2 hv.1) hxv)
+  -- some vertex of `X` on a rung through `u` has a neighbour in `U`
+  have hY : {v | v ∈ X ∧ ∃ x ∈ U, G.Adj x v}.Nonempty := by
+    obtain ⟨P, hP, huP⟩ := (hL.isStrip i).exists_isSRung_mem hu
+    obtain ⟨y, hyP, hyX⟩ := hX.exists_mem i hP
+    obtain ⟨x, -, hx, v, hvP, hvU, hxv⟩ :=
+      (hP.connectedSet.reachableIn subset_rfl huP hyP).exists_adj_of_mem_of_notMem huU
+        fun hyU => hU.subset hyU (Or.inl hyX)
+    exact ⟨v, (hnbr x hx v hxv hvU).resolve_right fun hv => h.notMem_of_mem_right (hN₁.subset hv)
+      (hP.mem_striationVertices_left hvP), x, hx, hxv⟩
+  -- a vertex `q` of `X` in another strip has no neighbour in `U`
+  obtain ⟨k, hik⟩ := hL.exists_ne_strip i
+  obtain ⟨P, hP⟩ := (hL.isStrip k).exists_isSRung
+  obtain ⟨q, hqP, hqX⟩ := hX.exists_mem k hP
+  have hq : q ∉ N₁ ∪ {v | v ∈ X ∧ ∃ x ∈ U, G.Adj x v} := by
+    rintro (hq | ⟨-, x, hx, hxq⟩)
+    · exact h.notMem_of_mem_right (hN₁.subset hq) (hP.mem_striationVertices_left hqP)
+    · exact h.anticomplete_of_component hX hu hU huU hik.symm hx
+        (hP.mem_vertices hqP) hxq
+  refine balancedSkewPartition_of_cutset h.isBerge ⟨f, hfN₁⟩ hY ⟨u, huU⟩
+    (Set.disjoint_left.mpr fun v hv hvU => hU.subset hvU (Or.inr (hN₁.subset hv)))
+    (Set.disjoint_left.mpr fun v hv hvU => hU.subset hvU (Or.inl hv.1))
+    ⟨q, fun hq' => hq'.elim hq fun hqU => hU.subset hqU (Or.inl hqX)⟩
+    (fun x hx y hy => (hXN₁ y hy.1 x hx).symm) (fun x hx v hxv => ?_)
+    (Or.inr (Or.inl ⟨q, hq, Or.inl (hXN₁ q hqX)⟩))
+  by_cases hvU : v ∈ U
+  · exact Or.inr hvU
+  · exact Or.inl ((hnbr x hx v hxv hvU).symm.imp_right fun hvX => ⟨hvX, x, hx, hxv⟩)
 
-/-- Let `(S, T)` be a striation, let `M ∪ N` be the set of vertices off it, let `X` resolve it, and
-suppose every component of `M` has local attachments. Let `u` be a vertex of `Sᵢ` outside `X ∪ N`,
-and let `U` be the component of the complement of `X ∪ N` that contains `u`. Then `U` meets the
-striation only inside `Sᵢ`, and every other strip is anticomplete to `U`. -/
-theorem component_confined_to_strip [Finite V]
-    (G : SimpleGraph V) {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V)
-    (M N X : Set V) (hL : IsStriation G S T)
-    (hpart : M ∪ N = (striationVertices S T)ᶜ)
-    (hres : ResolvesStriation G S T X)
-    (hattLocal : ∀ F : Set V, IsComponent G M F →
-      LocalForStriation G S T (attachments G F (striationVertices S T)))
-    (i : Fin m) (u : V) (huS : u ∈ stripVertices (S i))
-    (U : Set V) (hU : IsComponent G ((X ∪ N)ᶜ) U) (huU : u ∈ U) :
-    (U ∩ striationVertices S T ⊆ stripVertices (S i)) ∧
-      ∀ k : Fin m, k ≠ i → G.IsAntiCompleteBetween (stripVertices (S k)) U := by
-  classical
-  obtain ⟨-, -, -, -, -, -, -, -, -, hSanti, -⟩ := hL
-  let W : Set V := (X ∪ N)ᶜ
-  let Good : V → Prop := fun v =>
-    v ∈ stripVertices (S i) ∨
-      ∃ F : Set V, IsComponent G M F ∧ v ∈ F ∧
-        ∃ a ∈ attachments G F (striationVertices S T),
-          a ∈ stripVertices (S i) ∧ a ∉ X
-  have memM_of_offL : ∀ {v : V}, v ∈ W → v ∉ striationVertices S T → v ∈ M := by
-    intro v hvW hvL
-    have hvMN : v ∈ M ∪ N := by rw [hpart]; exact hvL
-    rcases hvMN with hvM | hvN
-    · exact hvM
-    · exact absurd hvN (fun h => hvW (Or.inr h))
-  have step : ∀ {x y : V}, x ∈ W → y ∈ W → G.Adj x y → Good x → Good y := by
-    intro x y hxW hyW hxy hxGood
-    have hxnotX : x ∉ X := fun h => hxW (Or.inl h)
-    have hynotX : y ∉ X := fun h => hyW (Or.inl h)
-    rcases hxGood with hxS | ⟨F, hF, hxF, a, haatt, haS, hanX⟩
-    · by_cases hyL : y ∈ striationVertices S T
-      · rcases hyL with hySs | hyTs
-        · obtain ⟨k, hySk⟩ := Set.mem_iUnion.mp hySs
-          by_cases hki : k = i
-          · exact Or.inl (hki ▸ hySk)
-          · exfalso
-            rcases lt_trichotomy k i with hki' | hki' | hik'
-            · exact hSanti k i hki' hySk hxS hxy.symm
-            · exact hki hki'
-            · exact hSanti i k hik' hxS hySk hxy
-        · exfalso
-          rcases hres.2.2 x (Set.mem_iUnion.mpr ⟨i, hxS⟩) y hyTs hxy with h | h
-          · exact hxnotX h
-          · exact hynotX h
-      · have hyM := memM_of_offL hyW hyL
-        obtain ⟨F, hF, hyF⟩ := exists_isComponent_mem G M hyM
-        exact Or.inr ⟨F, hF, hyF, x,
-          ⟨Or.inl (Set.mem_iUnion.mpr ⟨i, hxS⟩), y, hyF, hxy⟩, hxS, hxnotX⟩
-    · by_cases hyL : y ∈ striationVertices S T
-      · have hyatt : y ∈ attachments G F (striationVertices S T) :=
-          ⟨hyL, x, hxF, hxy.symm⟩
-        rcases hyL with hySs | hyTs
-        · obtain ⟨k, hySk⟩ := Set.mem_iUnion.mp hySs
-          have hki := (hattLocal F hF).1 i k
-            ⟨a, haatt, haS⟩ ⟨y, hyatt, hySk⟩
-          exact Or.inl (hki ▸ hySk)
-        · exfalso
-          have hay : G.Adj a y := (hattLocal F hF).2.2
-            ⟨haatt, Set.mem_iUnion.mpr ⟨i, haS⟩⟩ ⟨hyatt, hyTs⟩
-          rcases hres.2.2 a (Set.mem_iUnion.mpr ⟨i, haS⟩) y hyTs hay with h | h
-          · exact hanX h
-          · exact hynotX h
-      · have hyM := memM_of_offL hyW hyL
-        have hyF := component_add_adjacent hF hxF hyM hxy
-        exact Or.inr ⟨F, hF, hyF, a, haatt, haS, hanX⟩
-  have preserve : ∀ {x y : ↥U}, (G.induce U).Reachable x y → Good x.val → Good y.val := by
-    intro x y hr hx
-    obtain ⟨w⟩ := hr
-    induction w with
-    | nil => exact hx
-    | @cons x y z hadj w ih =>
-        apply ih
-        exact step (hU.1 x.property) (hU.1 y.property) hadj hx
-  have hUGood : ∀ v ∈ U, Good v := by
-    intro v hvU
-    exact preserve (hU.2.1 ⟨u, huU⟩ ⟨v, hvU⟩) (Or.inl huS)
-  constructor
-  · rintro v ⟨hvU, hvL⟩
-    rcases hUGood v hvU with hvS | ⟨F, hF, hvF, a, haatt, haS, hanX⟩
-    · exact hvS
-    · exact False.elim ((hpart ▸ (Set.mem_union_left N (hF.1 hvF))) hvL)
-  · intro k hki y hySk v hvU hyv
-    rcases hUGood v hvU with hvS | ⟨F, hF, hvF, a, haatt, haS, hanX⟩
-    · rcases lt_trichotomy k i with h | h | h
-      · exact hSanti k i h hySk hvS hyv
-      · exact hki h
-      · exact hSanti i k h hvS hySk hyv.symm
-    · have hyatt : y ∈ attachments G F (striationVertices S T) :=
-        ⟨Or.inl (Set.mem_iUnion.mpr ⟨k, hySk⟩), v, hvF, hyv⟩
-      have hik := (hattLocal F hF).1 i k
-        ⟨a, haatt, haS⟩ ⟨y, hyatt, hySk⟩
-      exact hki hik.symm
-
-/-- A connected set containing a vertex in `A` and a vertex outside `A` has an edge crossing `A`. -/
-private theorem connected_crossing_edge {G : SimpleGraph V} {P A : Set V}
-    (hP : ConnectedSet G P) {u v : V} (huP : u ∈ P) (huA : u ∈ A)
-    (hvP : v ∈ P) (hvA : v ∉ A) :
-    ∃ x ∈ P, x ∈ A ∧ ∃ y ∈ P, y ∉ A ∧ G.Adj x y := by
-  by_contra hno
-  push Not at hno
-  have preserve : ∀ {x y : ↥P}, (G.induce P).Reachable x y → x.val ∈ A → y.val ∈ A := by
-    intro x y hr hxA
-    obtain ⟨w⟩ := hr
-    induction w with
-    | nil => exact hxA
-    | @cons x y z hadj w ih =>
-        apply ih
-        by_contra hyA
-        exact hno x.val x.property hxA y.val y.property hyA hadj
-  exact hvA (preserve (hP ⟨u, huP⟩ ⟨v, hvP⟩) huA)
-
-/-- A vertex `q` in another strip resolved by `X` lies outside `U ∪ N₁ ∪ X'` and belongs to `X`. -/
-private theorem exists_witness_in_other_strip {G : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    {N N₁ U : Set V} (hL : IsStriation G S T) (hNsub : N ⊆ (striationVertices S T)ᶜ)
-    (hN₁N : N₁ ⊆ N) (hres : ResolvesStriation G S T (verticesCompleteTo G N₁))
-    (i : Fin m) (hconf : U ∩ striationVertices S T ⊆ stripVertices (S i))
-    (hanti : ∀ k : Fin m, k ≠ i → G.IsAntiCompleteBetween (stripVertices (S k)) U) :
-    ∃ q ∈ (U ∪ N₁ ∪ {x : V | x ∈ verticesCompleteTo G N₁ ∧ ∃ y ∈ U, G.Adj x y})ᶜ,
-      q ∈ verticesCompleteTo G N₁ := by
-  obtain ⟨hSstrip, -, hSdisj, -, -, -, -, hm, -⟩ := hL
-  obtain ⟨k, hki⟩ : ∃ k : Fin m, k ≠ i := by
-    by_cases hi : i = ⟨0, by omega⟩
-    · exact ⟨⟨1, by omega⟩, by rw [hi]; simp [Fin.ext_iff]⟩
-    · exact ⟨⟨0, by omega⟩, Ne.symm hi⟩
-  obtain ⟨P, hP⟩ := IsStrip.exists_sRung (hSstrip k)
-  obtain ⟨q, hqP, hqX⟩ := hres.2.1 k P hP
-  have hqSk : q ∈ stripVertices (S k) := (rung_connected_subset hP).2 hqP
-  have hqL : q ∈ striationVertices S T := Or.inl (Set.mem_iUnion.mpr ⟨k, hqSk⟩)
-  have hqNotU : q ∉ U := fun hqU => Set.disjoint_left.mp (hSdisj k i hki) hqSk (hconf ⟨hqU, hqL⟩)
-  have hqNotN₁ : q ∉ N₁ := fun hqN => hNsub (hN₁N hqN) hqL
-  have hqNotX' : q ∉ {x : V | x ∈ verticesCompleteTo G N₁ ∧ ∃ y ∈ U, G.Adj x y} :=
-    fun ⟨_, y, hyU, hqy⟩ => hanti k hki hqSk hyU hqy
-  exact ⟨q, fun h => h.elim (fun h => h.elim hqNotU hqNotN₁) hqNotX', hqX⟩
-
-/-- Let `(S, T)` be a striation, let `N` lie off it, and let `N₁` be an anticomponent of `N` whose
-complete vertices resolve the striation. Let `u` be a vertex of `Sᵢ` that is not complete to `N₁`,
-and let `U` be the component of the complement of the union of `N` and the vertices complete to `N₁`
-that contains `u`. If `U` meets the striation only inside `Sᵢ` and every other strip is anticomplete
-to `U`, then `G` admits a loose skew partition. -/
-theorem admitsLooseSkewPartition_of_confined_component [Finite V]
-    (G : SimpleGraph V) {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V)
-    (N N₁ : Set V) (hL : IsStriation G S T)
-    (hNsub : N ⊆ (striationVertices S T)ᶜ)
-    (hN₁ : IsComponent Gᶜ N N₁) (f : V) (hfN₁ : f ∈ N₁)
-    (hres : ResolvesStriation G S T (verticesCompleteTo G N₁))
-    (i : Fin m) (u : V) (huS : u ∈ stripVertices (S i))
-    (U : Set V)
-    (hU : IsComponent G ((verticesCompleteTo G N₁ ∪ N)ᶜ) U) (huU : u ∈ U)
-    (hconf : U ∩ striationVertices S T ⊆ stripVertices (S i))
-    (hanti : ∀ k : Fin m, k ≠ i → G.IsAntiCompleteBetween (stripVertices (S k)) U) :
-    AdmitsLooseSkewPartition G := by
-  classical
-  let X := verticesCompleteTo G N₁
-  let X' : Set V := {x : V | x ∈ X ∧ ∃ y ∈ U, G.Adj x y}
-  let V' : Set V := (U ∪ N₁ ∪ X')ᶜ
-  let A : Set V := U ∪ V'
-  let B : Set V := N₁ ∪ X'
-  have hN₁ne : N₁.Nonempty := ⟨f, hfN₁⟩
-  have hN₁N : N₁ ⊆ N := hN₁.1
-  have hUsubW : U ⊆ (X ∪ N)ᶜ := hU.1
-  have hNcover : N ⊆ N₁ ∪ X := by
-    intro x hxN
-    by_cases hxN₁ : x ∈ N₁
-    · exact Or.inl hxN₁
-    · exact Or.inr (vertexComplete_of_notMem_anticomponent hN₁ hxN hxN₁)
-  have hX'ne : X'.Nonempty := by
-    obtain ⟨P, hP, huP⟩ := IsStrip.exists_sRung_mem (hL.1 i) huS
-    obtain ⟨x, hxP, hxX⟩ := hres.2.1 i P hP
-    have hPdata := rung_connected_subset hP
-    obtain ⟨a, haP, haU, b, hbP, hbNotU, hab⟩ :=
-      connected_crossing_edge hPdata.1 huP huU hxP (fun hxU => hUsubW hxU (Or.inl hxX))
-    have hbNotN : b ∉ N := fun hbN => hNsub hbN (Or.inl (Set.mem_iUnion.mpr ⟨i, hPdata.2 hbP⟩))
-    have hbX : b ∈ X := by
-      by_contra hbX
-      exact hbNotU (component_add_adjacent hU haU (fun h => h.elim hbX hbNotN) hab)
-    exact ⟨b, hbX, a, haU, hab.symm⟩
-  obtain ⟨q₀, hq₀V, hq₀X⟩ := exists_witness_in_other_strip hL hNsub hN₁N hres i hconf hanti
-  have hAUB : A ∪ B = Set.univ := Set.eq_univ_of_forall fun x => by
-    by_cases hxU : x ∈ U
-    · exact Or.inl (Or.inl hxU)
-    by_cases hxN : x ∈ N₁
-    · exact Or.inr (Or.inl hxN)
-    by_cases hxX : x ∈ X'
-    · exact Or.inr (Or.inr hxX)
-    · exact Or.inl (Or.inr fun h => h.elim (fun h => h.elim hxU hxN) hxX)
-  have hABdisj : Disjoint A B := Set.disjoint_left.mpr (by
-    rintro x (hxU | hxV) (hxN | hxX)
-    · exact hUsubW hxU (Or.inr (hN₁N hxN))
-    · exact hUsubW hxU (Or.inl hxX.1)
-    · exact hxV (Or.inl (Or.inr hxN))
-    · exact hxV (Or.inr hxX))
-  have hUantiV : G.IsAntiCompleteBetween U V' := by
-    intro x hxU y hyV hxy
-    by_cases hyW : y ∈ (X ∪ N)ᶜ
-    · exact hyV (Or.inl (Or.inl (component_add_adjacent hU hxU hyW hxy)))
-    · have hyXN : y ∈ X ∪ N := by_contra fun h => hyW h
-      rcases hyXN with hyX | hyN
-      · exact hyV (Or.inr ⟨hyX, x, hxU, hxy.symm⟩)
-      · rcases hNcover hyN with hyN₁ | hyX
-        · exact hyV (Or.inl (Or.inr hyN₁))
-        · exact hyV (Or.inr ⟨hyX, x, hxU, hxy.symm⟩)
-  have hAncon : ¬ ConnectedSet G A :=
-    not_connectedSet_of_anticomplete_split rfl ⟨u, huU⟩ ⟨q₀, hq₀V⟩
-      (Set.disjoint_left.mpr fun _ hxU hxV => hxV (Or.inl (Or.inl hxU))) hUantiV
-  have hantiC : Gᶜ.IsAntiCompleteBetween N₁ X' := fun x hxN y hyX hxy =>
-    ((SimpleGraph.compl_adj G x y).mp hxy).2 (hyX.1 x hxN).symm
-  have hBnacon : ¬ AnticonnectedSet G B :=
-    not_connectedSet_of_anticomplete_split rfl hN₁ne hX'ne
-      (Set.disjoint_left.mpr fun x hxN₁ hxX' => (hxX'.1 x hxN₁).ne rfl) hantiC
-  have hskew : IsSkewPartition G A B := ⟨hAUB, hABdisj, hAncon, hBnacon⟩
-  have hN₁compB : IsAnticomponent G B N₁ :=
-    isComponent_of_split (isComponent_self hN₁.2.1) hN₁ne rfl hantiC
-  exact ⟨A, B, hskew, Or.inr ⟨q₀, Or.inr hq₀V, N₁, hN₁compB, hq₀X⟩⟩
+end MaximalStriationPartition
 
 end PaperLib.PerfectGraph

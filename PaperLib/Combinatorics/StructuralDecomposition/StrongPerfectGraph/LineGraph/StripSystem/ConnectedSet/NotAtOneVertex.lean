@@ -8,37 +8,36 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.NonlocalPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.AnyVertexType
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ChoiceFormsLineGraph
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.NonlocalPairTransfer
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.OneVertexCase.AttachmentIdentity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.OneVertexCase.FirstSubcase
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.RungChoices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.PrescribedRungs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.SymmetricRungChoice
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.MinimalSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.OneVertexEnlargement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.PathOutcome
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungChoices
 import Mathlib.Tactic.TypeStar
 
 /-!
-# The attachments are not all at one vertex of `J`
+# The attachments are not all at one vertex
 
-This file proves the second fact in the proof of the attachment theorem for strip systems. Let `(S,
-N)` be a maximal `J`-strip system in a Berge graph, and let `F` be a connected set outside it with
-no major vertex, whose set `X` of attachments is not local. Suppose `F` is minimal with this
-property. The file shows that for no vertex `v` of `J` does `X` lie in the union of the strips at
-`v`. Suppose it does. Since `X` is not local, it has a vertex `x` in some strip `S u v` but not in
-`N v`, and a vertex `x'` in another strip `S u' v`, and `{x, x'}` is not local. Choose rungs through
-`x` and `x'`. The result on paths with nonlocal attachments applies to the line graph they form. Its
-first outcome would give a nondegenerate appearance of a `J`-enlargement, so it is excluded. In its
-branch outcome only the first subcase can hold, with the branch of `uv` and its end at `v`. So on
-each rung at `v` other than the one to `u`, the attachments are exactly the vertex in `N v`. Since
-this holds for every choice of rungs, `X` minus `S u v` equals `N v` minus `S u v`. Then `F` could
-be added to the strip `S u v`, against maximality.
+Let `F` be a minimal connected set with nonlocal attachments to a maximal `J`-strip system `(S, N)`,
+and let `v` be a vertex of `J`. This file shows that some strip `S a b` with `a ≠ v` and `b ≠ v` has
+a vertex with a neighbour in `F`.
+
+Suppose not. Since the attachments are not local, there is an attachment `x ∉ N v`, say in `S v u`,
+and an attachment `x'` outside `S v u`, say in `S v c`. Let `y` be a vertex of a strip `S v w` with
+`w ≠ u`, and take a choice of rungs through `x`, `x'` and `y`. The attachments on these rungs are
+not local, so one of the two outcomes for a choice of rungs holds. The rungs of a traversal have
+neighbours in `F` at two disjoint edges, and these cannot both contain `v`. So the other outcome
+holds, and it says that on all rungs at `v` except one, the vertices with a neighbour in `F` are the
+vertices in `N v`. The exception is the rung through `x`. Hence `y` has a neighbour in `F` exactly
+when `y ∈ N v`. If `w = c` and `y ≠ x'`, no choice of rungs contains `x'` and `y`, and we first
+replace `x'` by an attachment in the strip of a third edge at `v`. So the vertices with a neighbour
+in `F` outside `S v u` are exactly the vertices of `N v`, and then the system is not maximal.
 
 ## Main results
 
-* `not_attachments_subset_strips_at_vertex`: the attachments are not all at one vertex
+* `MinimalNonlocalSet.exists_adj_off_vertex`: a strip away from `v` with a neighbour of `F`
 
 ## References
 
@@ -50,120 +49,141 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
+variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V}
+  {N : U → Set V} {F : Set V} {v : U}
 
-/-- Let `(S, N)` be a maximal `J`-strip system in a Berge graph `G`, where `J` is 3-connected, and
-suppose no `J`-enlargement has a nondegenerate appearance in `G`. Let `F` be a nonempty connected
-set outside the system with no major vertex, whose attachments are not local, and suppose every
-connected subset of `F` whose attachments are not local equals `F`. Suppose also that for every
-choice of rungs forming a line graph `L(H)`, the neighbours of no vertex of `F` saturate `L(H)`, and
-`L(H)` is nondegenerate if `J` is isomorphic to `K₄`. Then for no vertex `v` of `J` do the
-attachments of `F` lie in the union of the strips `S u v` at `v`. -/
-theorem not_attachments_subset_strips_at_vertex {V U : Type*} [Finite V] [Finite U]
-    (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
-    (hmax : MaximalStripSystem G J S N)
-    (hnoenl : ¬ ∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
-      ∃ (n : ℕ) (H' : SimpleGraph (Fin n)) (K' : Set V),
-        IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H')
-    (F : Set V) (hFcompl : F ⊆ (stripSystemVertices J S)ᶜ) (hFne : F.Nonempty)
-    (hFconn : ConnectedSet G F)
-    (hXnotlocal :
-      ¬ LocalForStripSystem J S N (attachments G F (stripSystemVertices J S)))
-    (hFmin : ∀ F₁ : Set V, F₁ ⊆ F → ConnectedSet G F₁ →
-      ¬ LocalForStripSystem J S N (attachments G F₁ (stripSystemVertices J S)) → F₁ = F)
-    (hallNotSat : ∀ (n : ℕ) (H : SimpleGraph (Fin n)) (R : U → U → List V) (K : Set V)
-        (φ : H.lineGraph ≃g G.induce K),
-        K = ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v} →
-        FormsLineGraph G J S N R H →
-        (∀ y ∈ F, ¬ SaturatesLineGraph H
-            {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet, (↑(φ ⟨e, he⟩) : V) ∈ G.neighborSet y}) ∧
-        (Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) → NondegenerateAppearance J H)) :
-    ¬ ∃ v : U, attachments G F (stripSystemVertices J S) ⊆
-        ⋃ (u : U) (_ : J.Adj u v), S u v := by
-  classical
-  rintro ⟨v, hXv⟩
-  obtain ⟨u, u', x, x', huv, hu'v, huu', hxX, hxS, hxNv, hx'X, hx'S, hx'notS,
-      hpair⟩ :=
-    exists_nonlocal_pair_at_vertex hSN
-      (attachments G F (stripSystemVertices J S)) hXnotlocal v hXv
-  obtain ⟨Puv, hPuv, hxPuv⟩ := IsJStripSystem.exists_rung hSN _ _ huv _ hxS
-  obtain ⟨Pu'v, hPu'v, hx'Pu'v⟩ := IsJStripSystem.exists_rung hSN _ _ hu'v _ hx'S
-  have hPvu : IsUVRung G J S N v u Puv.reverse :=
-    isUVRung_reverse hSN hPuv
-  have hPvu' : IsUVRung G J S N v u' Pu'v.reverse :=
-    isUVRung_reverse hSN hPu'v
-  obtain ⟨R, hR, hRsymm, hRvu, hRvu'⟩ :=
-    exists_symmetric_rungs_through_two G J S N hSN
-      v u u' huv.symm hu'v.symm huu' Puv.reverse Pu'v.reverse hPvu hPvu'
-  have hxR : x ∈ R v u := by
-    rw [hRvu, List.mem_reverse]
-    exact hxPuv
-  have hx'R : x' ∈ R v u' := by
-    rw [hRvu', List.mem_reverse]
-    exact hx'Pu'v
-  obtain ⟨n, H, hForms⟩ :=
-    exists_formsLineGraph_of_rungs
-      G hG J hJ S N hSN R hR hRsymm
-  obtain ⟨phi⟩ := hForms.2.nonempty_iso
-  let K : Set V := ⋃ (a : U) (b : U) (_ : J.Adj a b), {z : V | z ∈ R a b}
-  have hxK : x ∈ K := by
-    simp only [K, Set.mem_iUnion, Set.mem_ofPred_eq]
-    exact ⟨v, u, huv.symm, hxR⟩
-  have hx'K : x' ∈ K := by
-    simp only [K, Set.mem_iUnion, Set.mem_ofPred_eq]
-    exact ⟨v, u', hu'v.symm, hx'R⟩
-  have hFormsK : FormsLineGraph G J S N R H := hForms
-  have hphiK : H.lineGraph ≃g G.induce K := phi
-  obtain ⟨e, e', he, he', hphie, hphie', hepair⟩ :=
-    exists_nonlocal_preimage_pair
-      G J hJ S N hSN H R hFormsK hphiK v u v u' huv.symm hu'v.symm x x' hxR hx'R hpair
-  have heatt : (↑(hphiK ⟨e, he⟩) : V) ∈ attachments G F K := by
-    rw [hphie]
-    exact ⟨hxK, hxX.2⟩
-  have he'att : (↑(hphiK ⟨e', he'⟩) : V) ∈ attachments G F K := by
-    rw [hphie']
-    exact ⟨hx'K, hx'X.2⟩
-  have hnotlocal : ¬ LocalForLineGraph H
-      {f : Sym2 (Fin n) | ∃ hf : f ∈ H.edgeSet,
-        (↑(hphiK ⟨f, hf⟩) : V) ∈ attachments G F K} :=
-    attachmentEdges_not_local_of_pair
-      G H K F hphiK e e' he he' heatt he'att hepair
-  have hKsub : K ⊆ stripSystemVertices J S :=
-    rungUnion_subset_stripSystemVertices
-      G J S N R hR
-  have hFK : F ⊆ Kᶜ := fun z hzF hzK => (hFcompl hzF) (hKsub hzK)
-  have hclaim := hallNotSat n H R K hphiK rfl hFormsK
-  have hnomajor : ∀ y ∈ F, ¬ MajorForLineGraph G H K hphiK y := by
-    intro y hy hmajor
-    exact hclaim.1 y hy hmajor.2
-  let Nc : Fin n → Set V := fun c =>
-    {z : V | ∃ (f : Sym2 (Fin n)) (hf : f ∈ H.edgeSet),
-      f ∈ H.incidenceSet c ∧ z = (↑(hphiK ⟨f, hf⟩) : V)}
-  obtain ⟨Q, p1, p2, hQ, hQF, hout⟩ :=
-    exists_path_of_nonlocal_attachments_of_fintype
-      G hG J hJ n H K hFormsK.2.isBipartiteSubdivision hphiK Nc (fun _ => rfl) F hFK hFconn
-          hnotlocal hnomajor
-  rcases hout with hfirst | hbranch
-  · obtain ⟨c1, c2, hnb, hc1, hc2, hattach⟩ := hfirst
-    apply hnoenl
-    exact exists_enlargement_of_nonlocal_attachment_path
-      G hG J hJ n H K hFormsK.2 hphiK Nc
-        (fun _ => rfl) Q p1 p2 hQ (fun z hzQ => hFK (hQF z hzQ)) c1 c2 hnb hc1 hc2
-        hattach hclaim.2
-  · obtain ⟨b1, b2, q, Rline, r1, r2, hb1, hb2, hq, hqfrom, hRline, hRimage,
-        hr1, hr2, hcases⟩ := hbranch
-    have hcaseA :=
-      branch_outcome_forces_first_case
-        G J hJ S N hSN H R hFormsK hphiK Nc (fun _ => rfl) F v hXv Q p1 p2 hQ hQF
-        b1 b2 q Rline r1 r2 hb1 hb2 hq hqfrom hr1 hr2 hcases
-    have hidentity :=
-      attachments_diff_strip_eq_of_first_subcase
-        G J hJ S N hSN F v u x huv hxX hxS hxNv
-        hXv H R hFormsK hphiK hxR Nc (fun _ => rfl) Q p1 p2 hQ hQF b1 b2 q Rline
-        r1 r2 hb1 hb2 hq hqfrom hRimage hr1 hr2 hcaseA
-        hG hnoenl hFcompl hFconn hFmin hallNotSat
-    exact attachment_identity_contradicts_maximality
-      G J S N hSN hmax F hFcompl hFne hFconn hFmin u v huv x hxX hxS hxNv hidentity hJ
+/-- Suppose every strip with a neighbour of `F` belongs to an edge at `v`, and let `R` be a choice
+of rungs such that the attachments of `F` on the rungs are not local. Then on all rungs at `v`
+except possibly one, the vertices with a neighbour in `F` are exactly the vertices in `N v`. -/
+private theorem MinimalNonlocalSet.exists_adj_iff_of_choice [Finite V] [Finite U]
+    (h : MinimalNonlocalSet G J S N F)
+    (hv : ∀ a b : U, J.Adj a b → ∀ z ∈ S a b, (∃ f ∈ F, G.Adj z f) → a = v ∨ b = v)
+    {R : U → U → List V} (hR : RungChoice G J S N R)
+    (hX : ¬ LocalForStripSystem J S N (attachments G F (rungUnion J R))) :
+    ∃ u : U, ∀ w : U, J.Adj v w → w ≠ u → ∀ z ∈ R v w, ((∃ f ∈ F, G.Adj z f) ↔ z ∈ N v) := by
+  have hJ := h.isVertexConnected
+  have hRS : ∀ {a b : U} {z : V}, J.Adj a b → z ∈ R a b → z ∈ S a b := fun hab hz =>
+    (hR.isUVRung _ _ hab).mem_strip _ hz
+  obtain ⟨i, j, hij, ⟨⟨p, hp, hpN⟩, hends⟩ | ⟨P, p₁, p₂, hP, hPF, hT⟩⟩ :=
+    h.exists_traversal_or_end hR hX
+  · -- two edges at `i` have rungs with a neighbour of `p`, so `i` is `v`
+    have hi : ∀ w : U, J.Adj i w → w ≠ j → i = v ∨ w = v := by
+      intro w hiw hwj
+      obtain ⟨z, hz, hzS, hzN, -⟩ := (hR.isUVRung i w hiw).exists_head
+      exact hv i w hiw z hzS ⟨p, hp, hpN w hiw hwj z hz hzN⟩
+    have hiv : i = v := by
+      obtain ⟨w₁, hiw₁, hw₁j, -⟩ := hJ.exists_adj_ne_ne i j j
+      obtain ⟨w₂, hiw₂, hw₂j, hw₂₁⟩ := hJ.exists_adj_ne_ne i j w₁
+      exact (hi w₁ hiw₁ hw₁j).elim id fun e =>
+        (hi w₂ hiw₂ hw₂j).resolve_right fun e' => hw₂₁ (e'.trans e.symm)
+    rw [← hiv]
+    refine ⟨j, fun w hiw hwj z hz => ⟨fun hzF => ?_, fun hzN => ⟨p, hp, hpN w hiw hwj z hz hzN⟩⟩⟩
+    exact (hends z ⟨mem_rungUnion.mpr ⟨i, w, hiw, hz⟩, hzF⟩).resolve_right fun hzS =>
+      hwj (Sym2.congr_right.mp
+        (h.isJStripSystem.edge_eq_of_mem_strips hiw hij (hRS hiw hz) hzS))
+  · -- a traversal has two disjoint edges whose rungs have a neighbour in `F`
+    have hp₁ : p₁ ∈ F := hPF.subset hP.ends_mem.1
+    have hp₂ : p₂ ∈ F := hPF.subset hP.ends_mem.2
+    obtain ⟨w, w', hiw, hjw', hnd, -, -, ⟨z, hz, hzf⟩, z', hz', hzf'⟩ :=
+      hT.exists_disjoint_edges hJ hR hp₁ hp₂ s(i, j)
+    exfalso
+    rcases hv i w hiw z (hRS hiw hz) ⟨p₁, hp₁, hzf⟩ with rfl | rfl <;>
+      rcases hv j w' hjw' z' (hRS hjw' hz') ⟨p₂, hp₂, hzf'⟩ with rfl | rfl <;> simp at hnd
+
+/-- Suppose every strip with a neighbour of `F` belongs to an edge at `v`. Let `x ∈ S v u` and
+`x' ∈ S v c` have neighbours in `F`, where `c ≠ u` and `x ∉ N v`. Let `y` be a vertex of `S v w`
+with `w ≠ u`, and let `y = x'` if `w = c`. Then `y` has a neighbour in `F` exactly when `y ∈ N v`.
+-/
+private theorem MinimalNonlocalSet.adj_iff_of_two_adj [Finite V] [Finite U]
+    (h : MinimalNonlocalSet G J S N F)
+    (hv : ∀ a b : U, J.Adj a b → ∀ z ∈ S a b, (∃ f ∈ F, G.Adj z f) → a = v ∨ b = v)
+    {u c w : U} (hvu : J.Adj v u) (hvc : J.Adj v c) (hvw : J.Adj v w) (hcu : c ≠ u) (hwu : w ≠ u)
+    {x x' y : V} (hxS : x ∈ S v u) (hxN : x ∉ N v) (hx : ∃ f ∈ F, G.Adj x f)
+    (hx'S : x' ∈ S v c) (hx' : ∃ f ∈ F, G.Adj x' f) (hyS : y ∈ S v w) (hy : w = c → y = x') :
+    (∃ f ∈ F, G.Adj y f) ↔ y ∈ N v := by
+  have hSN := h.isJStripSystem
+  have hinj : ∀ {a b p q : U} {z z' : V}, J.Adj v p → J.Adj v q → J.Adj a b → z ∈ S v p →
+      z' ∈ S v q → z ∈ S a b → z' ∈ S a b → p = q := fun hvp hvq hab hz hz' hzab hzab' =>
+    Sym2.congr_right.mp ((hSN.edge_eq_of_mem_strips hvp hab hz hzab).trans
+      (hSN.edge_eq_of_mem_strips hvq hab hz' hzab').symm)
+  have hD : ∀ a b : U, J.Adj a b → (({x, x', y} : Set V) ∩ S a b).Subsingleton := by
+    rintro a b hab z ⟨hzD, hz⟩ z' ⟨hzD', hz'⟩
+    rcases hzD with rfl | rfl | rfl <;> rcases hzD' with rfl | rfl | rfl
+    · rfl
+    · exact absurd (hinj hvu hvc hab hxS hx'S hz hz') hcu.symm
+    · exact absurd (hinj hvu hvw hab hxS hyS hz hz') hwu.symm
+    · exact absurd (hinj hvc hvu hab hx'S hxS hz hz') hcu
+    · rfl
+    · exact (hy (hinj hvw hvc hab hyS hx'S hz' hz)).symm
+    · exact absurd (hinj hvw hvu hab hyS hxS hz hz') hwu
+    · exact hy (hinj hvw hvc hab hyS hx'S hz hz')
+    · rfl
+  obtain ⟨R, hR, hRD⟩ := hSN.exists_rungChoice_through {x, x', y} hD
+  have hxR := hRD v u hvu x (Or.inl rfl) hxS
+  have hx'R := hRD v c hvc x' (Or.inr (Or.inl rfl)) hx'S
+  have hyR := hRD v w hvw y (Or.inr (Or.inr rfl)) hyS
+  obtain ⟨u₀, hu₀⟩ := h.exists_adj_iff_of_choice hv hR fun hlocal =>
+    hSN.not_local_pair_at_vertex hvu hvc hcu.symm hxS hxN hx'S
+      (hlocal.mono (Set.insert_subset ⟨mem_rungUnion.mpr ⟨v, u, hvu, hxR⟩, hx⟩
+        (Set.singleton_subset_iff.mpr ⟨mem_rungUnion.mpr ⟨v, c, hvc, hx'R⟩, hx'⟩)))
+  -- the exceptional rung is the one through `x`
+  have huu₀ : u = u₀ := by
+    by_contra hne
+    exact hxN ((hu₀ u hvu hne x hxR).mp hx)
+  exact hu₀ w hvw (by rw [← huu₀]; exact hwu) y hyR
+
+/-- Let `F` be a minimal connected set with nonlocal attachments to `(S, N)`, as in
+`MinimalNonlocalSet`, and let `v` be a vertex of `J`. Then some edge `ab` of `J` with `a ≠ v` and
+`b ≠ v` has a vertex in its strip with a neighbour in `F`. -/
+theorem MinimalNonlocalSet.exists_adj_off_vertex [Finite V] [Finite U]
+    (h : MinimalNonlocalSet G J S N F) (v : U) :
+    ∃ a b : U, J.Adj a b ∧ a ≠ v ∧ b ≠ v ∧ ∃ z ∈ S a b, ∃ f ∈ F, G.Adj z f := by
+  have hSN := h.isJStripSystem
+  by_contra hcon
+  have hv : ∀ a b : U, J.Adj a b → ∀ z ∈ S a b, (∃ f ∈ F, G.Adj z f) → a = v ∨ b = v := by
+    intro a b hab z hz hzF
+    by_contra hne
+    obtain ⟨ha, hb⟩ := not_or.mp hne
+    exact hcon ⟨a, b, hab, ha, hb, z, hz, hzF⟩
+  have hat : ∀ z ∈ attachments G F (stripSystemVertices J S), ∃ u : U, J.Adj v u ∧ z ∈ S v u := by
+    rintro z ⟨hzV, hzF⟩
+    obtain ⟨a, b, hab, hzS⟩ := mem_stripSystemVertices_iff.mp hzV
+    rcases hv a b hab z hzS hzF with rfl | rfl
+    · exact ⟨_, hab, hzS⟩
+    · exact ⟨_, hab.symm, (hSN.symm _ _ hab).subset hzS⟩
+  obtain ⟨x, hxX, hxN⟩ : ∃ x ∈ attachments G F (stripSystemVertices J S), x ∉ N v :=
+    Set.not_subset.mp fun hsub => h.not_local (Or.inl ⟨v, hsub⟩)
+  obtain ⟨u, hvu, hxS⟩ := hat x hxX
+  obtain ⟨x', hx'X, hx'S⟩ : ∃ x ∈ attachments G F (stripSystemVertices J S), x ∉ S v u :=
+    Set.not_subset.mp fun hsub => h.not_local (Or.inr ⟨v, u, hvu, hsub⟩)
+  obtain ⟨c, hvc, hx'c⟩ := hat x' hx'X
+  have hcu : c ≠ u := by
+    rintro rfl
+    exact hx'S hx'c
+  -- off the strip `S v u`, the vertices of the strips at `v` with a neighbour in `F` are in `N v`
+  have hother : ∀ w : U, J.Adj v w → w ≠ u → ∀ y ∈ S v w,
+      ((∃ f ∈ F, G.Adj y f) ↔ y ∈ N v) := by
+    intro w hvw hwu y hyS
+    by_cases hwc : w = c
+    · obtain ⟨b, hvb, hbu, hbc⟩ := h.isVertexConnected.exists_adj_ne_ne v u c
+      obtain ⟨z, hzN, hzS⟩ := hSN.stripSystemNuv_nonempty hvb
+      have hz := (h.adj_iff_of_two_adj hv hvu hvc hvb hcu hbu hxS hxN hxX.2 hx'c hx'X.2 hzS
+        fun e => absurd e hbc).mpr hzN
+      exact h.adj_iff_of_two_adj hv hvu hvb hvw hbu hwu hxS hxN hxX.2 hzS hz hyS
+        fun e => absurd (e.symm.trans hwc) hbc
+    · exact h.adj_iff_of_two_adj hv hvu hvc hvw hcu hwu hxS hxN hxX.2 hx'c hx'X.2 hyS
+        fun e => absurd e hwc
+  obtain ⟨-, f, hf, hxf⟩ := hxX
+  refine h.false_of_adj_iff hvu.symm hf hxf ((hSN.symm v u hvu).subset hxS) hxN
+    fun a b hab hne y hyS => ?_
+  by_cases ha : a = v
+  · rw [ha] at hab hne hyS
+    exact hother b hab (fun e => hne (by rw [e, Sym2.eq_swap])) y hyS
+  by_cases hb : b = v
+  · rw [hb] at hab hne hyS
+    exact hother a hab.symm (fun e => hne (by rw [e])) y ((hSN.symm a v hab).subset hyS)
+  · exact ⟨fun hyF => ((hv a b hab y hyS hyF).elim ha hb).elim, fun hyN =>
+      ((hSN.eq_or_eq_of_mem_strip_of_mem_N hab hyS hyN).elim (fun e => ha e.symm)
+        fun e => hb e.symm).elim⟩
 
 end PaperLib.PerfectGraph

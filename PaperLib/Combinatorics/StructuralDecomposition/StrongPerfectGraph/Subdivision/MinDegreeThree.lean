@@ -9,17 +9,18 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Realize
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Dirac.DegreeFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Dirac.Induction
+import PaperLib.Combinatorics.GraphMinor.K4MinorFree
+import PaperLib.Combinatorics.GraphMinor.Subdivision.Subcubic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.WitnessSubgraph
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Minimum degree three gives a subdivision of `K₄`
 
 Every finite nonempty simple graph in which every vertex has degree at least three contains a
-subdivision of `K₄` as a subgraph. This is a theorem of Dirac (1952). It is used to find a
-subdivision of `K₄` inside the root graph of a line graph.
+subdivision of `K₄` as a subgraph. This is a theorem of Dirac (1952). PaperLib has Dirac's theorem
+for `K₄` minors, and a graph with a `K₄` minor contains a subdivision of `K₄`, since `K₄` has
+maximum degree three.
 
 ## Main results
 
@@ -45,20 +46,15 @@ theorem exists_k4_subdivision_subgraph_of_min_degree_three
     (hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard) :
     ∃ S : J.Subgraph, IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe := by
   classical
-  let root : U := Classical.choice (inferInstance : Nonempty U)
-  have hcard : 2 ≤ Nat.card U := by
-    have hrootDegree := hdeg root
-    have hlt :=
-      ncard_neighborSet_lt_card J root
-    omega
-  have hcondition :
-      DegreeCondition J root none :=
-          by
-    intro x _
-    exact hdeg x
-  exact
-    exists_subgraph_isSubdivision_of_hasK4Datum
-      (hasK4Datum_of_degreeCondition
-        J root none hcard hcondition)
+  have := Fintype.ofFinite U
+  have hdeg' : ∀ u : U, 3 ≤ J.degree u := fun u => by
+    rw [← SimpleGraph.card_neighborSet_eq_degree, Set.fintypeCard_eq_ncard]
+    exact hdeg u
+  -- a vertex and its neighbours give at least four vertices
+  obtain ⟨u⟩ := ‹Nonempty U›
+  have hcard : 4 ≤ Fintype.card U := (hdeg' u).trans_lt (J.degree_lt_card_verts u)
+  exact isTopologicalMinor_iff_exists_subgraph_isSubdivision.mp
+    (SimpleGraph.isMinor_completeGraph_fin4_iff_isTopologicalMinor.mp
+      (SimpleGraph.isMinor_completeGraph_fin4_of_four_le_card_of_three_le_degree hcard hdeg'))
 
 end PaperLib.PerfectGraph

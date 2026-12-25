@@ -8,26 +8,35 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.PartitionCases
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.Reduction
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.StriationPartition
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.AttachedComponent
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.NonneighbourInStrips
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.DegenerateAppearances.TwoJoinFromStrip
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.LongAntirung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.TwoVertexStrips
 import Mathlib.Tactic.TypeStar
 
 /-!
 # The outcome of a maximal striation
 
-Let `G` be Berge with no appearance of a `K₄`-enlargement and no overshadowed appearance of `K₄`, in
-`G` or its complement. Take a maximal striation and split the remaining vertices into those whose
-neighbourhood in the striation is local and those whose neighbourhood resolves it. This file shows
-that `G` is then a double split graph, or has a balanced skew partition or a proper 2-join in `G` or
-its complement, or `K₄` appears in neither.
+Let `(S, T)` be a maximal striation, and let the other vertices be partitioned into the set `M` of
+vertices with local neighbours and the set `N` of vertices that resolve the striation. This file
+shows that `DoubleSplitOutcome` holds. If some vertex of `N` has a nonneighbour on a strip, then `G`
+admits a balanced skew partition. So we may assume that `N` is complete to the strips and, by taking
+complements, that `M` has no neighbours on the antistrips. If `M` and `N` are both nonempty, a
+component of `M` and an anticomponent of `N` give a balanced skew partition. If only `M` is
+nonempty, a component of `M` with no attachments or a middle vertex of an antistrip gives a balanced
+skew partition, and otherwise one strip with the components attached to it is one side of a proper
+2-join. If both sets are empty, there is a proper 2-join in `G` or its complement, unless every
+strip and antistrip has two vertices, and then `G` is a double split graph.
 
 ## Main results
 
-* `outcome_of_maximalStriation`: the four outcomes
+* `MaximalStriationPartition.outcome`: the four outcomes
 
 ## References
 
@@ -39,68 +48,97 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
+variable {V : Type*} [Finite V] {G : SimpleGraph V} {m n : ℕ} {S : Fin m → StripTriple V}
+  {T : Fin n → StripTriple V} {M N : Set V}
 
-/-- Let `G` be Berge with no appearance of a `K₄`-enlargement and no overshadowed appearance of `K₄`
-in `G` or `Gᶜ`. Let `(S, T)` be a maximal striation, and split the other vertices into disjoint sets
-`M` and `N`, where vertices of `M` have local neighbourhoods in the striation and vertices of `N`
-resolve it. Then `G` is a double split graph, or admits a balanced skew partition, or `G` or `Gᶜ`
-admits a proper 2-join, or `K₄` appears in neither `G` nor `Gᶜ`. -/
-theorem outcome_of_maximalStriation
-    {V : Type*} [Finite V]
-    (G : SimpleGraph V)
-    (hG : IsBerge G)
-    (hnoenl : ¬ ∃ (k : ℕ) (J' : SimpleGraph (Fin k)),
-      IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧
-        (Appears G J' ∨ Appears Gᶜ J'))
-    (hnoover : ¬ ∃ (k : ℕ) (H : SimpleGraph (Fin k)) (K' : Set V)
-      (φ : H.lineGraph ≃g G.induce K'),
-      IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K' ∧
-        IsOvershadowedAppearance G H K' φ)
-    (hnoovercompl : ¬ ∃ (k : ℕ) (H : SimpleGraph (Fin k)) (K' : Set V)
-      (φ : H.lineGraph ≃g Gᶜ.induce K'),
-      IsAppearance Gᶜ (⊤ : SimpleGraph (Fin 4)) H K' ∧
-        IsOvershadowedAppearance Gᶜ H K' φ)
-    (hcard : 8 ≤ Nat.card V)
-    (m n : ℕ)
-    (S : Fin m → Set V × Set V × Set V)
-    (T : Fin n → Set V × Set V × Set V)
-    (hmax : MaximalStriation G S T)
-    (M N : Set V)
-    (hpartition : M ∪ N = (striationVertices S T)ᶜ)
-    (hdisjoint : Disjoint M N)
-    (hMlocal : ∀ v ∈ M,
-      LocalForStriation G S T (G.neighborSet v ∩ striationVertices S T))
-    (hNresolves : ∀ v ∈ N,
-      ResolvesStriation G S T (G.neighborSet v ∩ striationVertices S T)) :
-    IsDoubleSplitGraph G ∨
-      AdmitsBalancedSkewPartition G ∨
-      (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨
-      (¬ Appears G (⊤ : SimpleGraph (Fin 4)) ∧
-        ¬ Appears Gᶜ (⊤ : SimpleGraph (Fin 4))) := by
-  classical
-  have hsetup : MaximalStriationPartition G S T M N :=
-    ⟨hG, hnoenl, hnoover, hnoovercompl, hcard, hmax, hpartition, hdisjoint,
-      hMlocal, hNresolves⟩
-  by_cases hc1 : ∃ f ∈ N, ∃ u ∈ (⋃ i : Fin m, stripVertices (S i)), ¬ G.Adj f u
-  · exact doubleSplitOutcome_of_nonneighbour_in_strips hsetup hc1
-  · by_cases hc1' : ∃ f ∈ M, ∃ u ∈ (⋃ j : Fin n, stripVertices (T j)), ¬ Gᶜ.Adj f u
-    · exact doubleSplitOutcome_of_compl
-        (doubleSplitOutcome_of_nonneighbour_in_strips (MaximalStriationPartition.compl hsetup) hc1')
-    · -- Every vertex in `N` is complete to the strips and every vertex in `M` is anticomplete to
-      -- the antistrips.
-      have hbal : BalancedOutsidePartition G S T M N := by
-        push Not at hc1 hc1'
-        refine ⟨hc1, fun f hf u hu hadj => ?_⟩
-        exact ((SimpleGraph.compl_adj G f u).mp (hc1' f hf u hu)).2 hadj
-      rcases Set.eq_empty_or_nonempty M with hM | hM
-      · rcases Set.eq_empty_or_nonempty N with hN | hN
-        · exact doubleSplitOutcome_of_no_outside_vertices hsetup hM hN
-        · exact doubleSplitOutcome_of_compl
-            (doubleSplitOutcome_of_no_resolving_vertices (MaximalStriationPartition.compl hsetup)
-              (BalancedOutsidePartition.compl hsetup hbal) hM hN)
-      · rcases Set.eq_empty_or_nonempty N with hN | hN
-        · exact doubleSplitOutcome_of_no_resolving_vertices hsetup hbal hN hM
-        · exact doubleSplitOutcome_of_both_kinds hsetup hbal hM hN
+/-- Suppose every vertex off the striation is local and has no neighbour in an antistrip, and no
+antistrip has a middle vertex. If some strip does not have exactly two vertices, or some vertex lies
+off the striation, then `DoubleSplitOutcome` holds. -/
+private theorem outcome_of_no_middle_vertices (h : MaximalStriationPartition G S T M ∅)
+    (hM : ∀ f ∈ M, ∀ w ∈ ⋃ j, (T j).vertices, ¬ G.Adj f w)
+    (hmid : ∀ j, (T j).middle = ∅)
+    (hi : (∃ i, (S i).vertices.ncard ≠ 2) ∨ M.Nonempty) : DoubleSplitOutcome G := by
+  by_cases hun : ∃ F, IsComponent G M F ∧ F.Nonempty ∧
+      attachments G F (striationVertices S T) = ∅
+  · obtain ⟨F, hF, hFne, hatt⟩ := hun
+    exact Or.inr (Or.inl (h.balancedSkewPartition_of_unattached hF hFne hatt))
+  have hMeq : (striationVertices S T)ᶜ = M := by rw [← h.union_eq, Set.union_empty]
+  have hatt : ∀ F, IsComponent G M F → F.Nonempty →
+      (attachments G F (striationVertices S T)).Nonempty ∧
+        ∃ k, attachments G F (striationVertices S T) ⊆ (S k).vertices := fun F hF hFne =>
+    ⟨Set.ne_empty_iff_nonempty.mp fun he => hun ⟨F, hF, hFne, he⟩,
+      h.attachments_subset_strip hM hF⟩
+  obtain ⟨i, hi⟩ : ∃ i, 2 < (S i).vertices.ncard ∨ ∃ F, IsComponent G M F ∧ F.Nonempty ∧
+      attachments G F (striationVertices S T) ⊆ (S i).vertices := by
+    rcases hi with ⟨i, hi⟩ | ⟨v, hv⟩
+    · exact ⟨i, Or.inl (((h.toIsStriation.isStrip i).two_le_ncard).lt_of_ne hi.symm)⟩
+    · obtain ⟨F, hF, hvF⟩ := exists_isComponent_mem G M hv
+      obtain ⟨i, hi⟩ := h.attachments_subset_strip hM hF
+      exact ⟨i, Or.inr ⟨F, hF, ⟨v, hvF⟩, hi⟩⟩
+  exact Or.inr (Or.inr (Or.inl (Or.inl (h.toIsStriation.admitsProper2Join_of_strip
+    (by rwa [hMeq]) hmid (by rwa [hMeq])))))
+
+/-- Suppose every vertex off the striation is local and has no neighbour in an antistrip, and there
+is such a vertex. Then `DoubleSplitOutcome` holds. -/
+private theorem outcome_of_no_resolving_vertices (h : MaximalStriationPartition G S T M ∅)
+    (hM : ∀ f ∈ M, ∀ w ∈ ⋃ j, (T j).vertices, ¬ G.Adj f w) (hMne : M.Nonempty) :
+    DoubleSplitOutcome G := by
+  by_cases hmid : ∀ j, (T j).middle = ∅
+  · exact outcome_of_no_middle_vertices h hM hmid (Or.inr hMne)
+  · push Not at hmid
+    obtain ⟨j, z, hz⟩ := hmid
+    exact Or.inr (Or.inl (h.balancedSkewPartition_of_middle_vertex hM hMne hz))
+
+/-- If every vertex lies in the striation, then `DoubleSplitOutcome` holds. -/
+private theorem outcome_of_no_outside_vertices (h : MaximalStriationPartition G S T ∅ ∅) :
+    DoubleSplitOutcome G := by
+  have hL := h.toIsStriation
+  -- if no strip has a middle vertex, then the 2-join lies in the complement
+  have hcompl : (∀ i, (S i).middle = ∅) → (∃ j, (T j).vertices.ncard ≠ 2) →
+      DoubleSplitOutcome G := fun hmid hj => DoubleSplitOutcome.of_compl
+    (outcome_of_no_middle_vertices h.compl (fun _ hf => hf.elim) hmid (Or.inl hj))
+  have hpair : ∀ {H : SimpleGraph V} {R : StripTriple V}, IsStrip H R →
+      R.vertices.ncard = 2 → R.middle = ∅ := by
+    rintro H R hR hcard
+    obtain ⟨a, b, rfl⟩ := hR.exists_eq_of_ncard_eq_two hcard
+    rfl
+  by_cases hmid : ∀ j, (T j).middle = ∅
+  · by_cases hS : ∀ i, (S i).vertices.ncard = 2
+    · by_cases hT : ∀ j, (T j).vertices.ncard = 2
+      · refine Or.inl (hL.isDoubleSplitGraph_of_two_vertices ?_ hS hT)
+        rw [← compl_compl (striationVertices S T), ← h.union_eq, Set.union_empty, Set.compl_empty]
+      · push Not at hT
+        exact hcompl (fun i => hpair (hL.isStrip i) (hS i)) hT
+    · push Not at hS
+      exact outcome_of_no_middle_vertices h (fun _ hf => hf.elim) hmid (Or.inl hS)
+  · push Not at hmid
+    obtain ⟨j, z, hz⟩ := hmid
+    exact hcompl (middle_eq_empty_of_middle_vertex h.isBerge hL hz) ⟨j, fun hcard =>
+      (hpair (hL.isAntistrip j) hcard).subset hz⟩
+
+/-- Let `(S, T)` be a maximal striation, and let the other vertices be partitioned into the set `M`
+of vertices with local neighbours and the set `N` of vertices that resolve the striation, as in
+`MaximalStriationPartition`. Then `DoubleSplitOutcome` holds. -/
+theorem MaximalStriationPartition.outcome (h : MaximalStriationPartition G S T M N) :
+    DoubleSplitOutcome G := by
+  by_cases hN : ∀ f ∈ N, ∀ u ∈ ⋃ i, (S i).vertices, G.Adj f u
+  swap
+  · push Not at hN
+    obtain ⟨f, hf, u, hu, hfu⟩ := hN
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hu
+    exact Or.inr (Or.inl (h.balancedSkewPartition_of_nonneighbour hf hi hfu))
+  by_cases hM : ∀ f ∈ M, ∀ w ∈ ⋃ j, (T j).vertices, ¬ G.Adj f w
+  swap
+  · push Not at hM
+    obtain ⟨f, hf, w, hw, hfw⟩ := hM
+    obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hw
+    exact Or.inr (Or.inl (admitsBalancedSkewPartition_compl.mp
+      (h.compl.balancedSkewPartition_of_nonneighbour hf hj fun hfw' => hfw'.2 hfw)))
+  rcases M.eq_empty_or_nonempty with rfl | hMne <;> rcases N.eq_empty_or_nonempty with rfl | hNne
+  · exact outcome_of_no_outside_vertices h
+  · exact DoubleSplitOutcome.of_compl (outcome_of_no_resolving_vertices h.compl
+      (fun f hf u hu hfu => hfu.2 (hN f hf u hu)) hNne)
+  · exact outcome_of_no_resolving_vertices h hM hMne
+  · exact Or.inr (Or.inl (h.balancedSkewPartition_of_both_kinds hM hN hMne hNne))
 
 end PaperLib.PerfectGraph

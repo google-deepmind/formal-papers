@@ -13,22 +13,28 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K4AppearanceCount
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Basic
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Eleven classes of Berge graphs
+# Classes of Berge graphs
 
-The proof of the decomposition theorem for Berge graphs works through eleven classes `F₁, …, F₁₁` of
-Berge graphs. Most classes are defined from an earlier one by forbidding one more kind of induced
-subgraph, in the graph or in its complement. The forbidden shapes include line graphs of bipartite
-subdivisions of `K₄`, the line graph of `K₃,₃`, prisms, double diamonds, wheels and pseudowheels,
-which are defined in other files. This file defines the eleven classes as the predicates `InF1` to
-`InF11`.
+The proof of the decomposition theorem for Berge graphs works through classes `F₁, …, F₁₁` of Berge
+graphs. From `F₄` on, each class is the previous one with one more kind of induced subgraph
+forbidden, in the graph or in its complement. The forbidden shapes are line graphs of bipartite
+subdivisions of `K₄`, prisms, double diamonds, odd wheels, pseudowheels and wheels, which are
+defined in other files.
+
+This file defines the classes `F₃, …, F₁₁` as the predicates `InF3` to `InF11`. Each one extends the
+one before, so a graph in a later class has all the properties of the earlier ones. For example
+`h.isBerge` works for `h : InF9 G`. The classes `F₁` and `F₂` are not defined, because they only
+serve the steps that exclude appearances of `K₄`. The results of these steps are stated for all
+Berge graphs instead.
 
 ## Main definitions
 
-* `InF1`: Berge graphs whose appearances of `K₄` are all degenerate
-* `InF2`: graphs in `F₁` with complement in `F₁` and no line graph of `K₃,₃`
 * `InF3`: Berge graphs with no appearance of `K₄` in the graph or its complement
 * `InF4`: graphs in `F₃` with no even prism
 * `InF5`: graphs in `F₄` with no long prism in the graph or its complement
@@ -36,7 +42,8 @@ which are defined in other files. This file defines the eleven classes as the pr
 * `InF7`: graphs in `F₆` with no odd wheel in the graph or its complement
 * `InF8`: graphs in `F₇` with no pseudowheel in the graph or its complement
 * `InF9`: graphs in `F₈` with no wheel in the graph or its complement
-* `InF10`: graphs in `F₉` with no vertex seeing three consecutive vertices of a long hole
+* `InF10`: graphs in `F₉` where no vertex sees three consecutive vertices of a long hole, in the
+  graph or its complement
 * `InF11`: graphs in `F₁₀` whose antiholes all have length four
 
 ## References
@@ -44,228 +51,136 @@ which are defined in other files. This file defines the eleven classes as the pr
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
   Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
 -/
+
 public section
 
 namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-/-- `G` is in `F₁` if `G` is Berge and every induced subgraph of `G` that is isomorphic to
-the line graph `L(H)` of a bipartite subdivision `H` of `K₄` is degenerate. Being degenerate is a
-property of `H`: some cycle of length four in `H` contains the four vertices of degree three. -/
-@[expose] def InF1 (G : SimpleGraph V) : Prop :=
-  IsBerge G ∧
-    ∀ (n : ℕ) (H : SimpleGraph (Fin n)),
-      IsBipartiteSubdivision (⊤ : SimpleGraph (Fin 4)) H →
-        (∃ K : Set V, Nonempty (G.induce K ≃g H.lineGraph)) →
-          DegenerateK4Appearance H
-
-/-- `G` is in `F₂` if `G` is Berge, both `G` and `Ḡ` are in `F₁`, and no induced
-subgraph of `G` is isomorphic to the line graph of `K₃,₃`. -/
-@[expose] def InF2 (G : SimpleGraph V) : Prop :=
-  IsBerge G ∧ InF1 G ∧ InF1 Gᶜ ∧
-    ¬ ∃ K : Set V,
-        Nonempty (G.induce K ≃g (completeBipartiteGraph (Fin 3) (Fin 3)).lineGraph)
-
-/-- `G` is in `F₃` if `G` is Berge and, for every bipartite subdivision `H` of `K₄`, no
-induced subgraph of `G` or of `Ḡ` is isomorphic to the line graph `L(H)`. -/
-@[expose] def InF3 (G : SimpleGraph V) : Prop :=
-  IsBerge G ∧
-    ∀ (n : ℕ) (H : SimpleGraph (Fin n)),
-      IsBipartiteSubdivision (⊤ : SimpleGraph (Fin 4)) H →
-        (¬ ∃ K : Set V, Nonempty (G.induce K ≃g H.lineGraph)) ∧
-          (¬ ∃ K : Set V, Nonempty (Gᶜ.induce K ≃g H.lineGraph))
+/-- `G` is in `F₃` if `G` is Berge and neither `G` nor `Ḡ` has an appearance of `K₄`: no induced
+subgraph of either one is the line graph of a bipartite subdivision of `K₄`. -/
+structure InF3 (G : SimpleGraph V) : Prop where
+  /-- The graph is Berge. -/
+  isBerge : IsBerge G
+  /-- `K₄` does not appear in the graph. -/
+  not_appears : ¬ Appears G (⊤ : SimpleGraph (Fin 4))
+  /-- `K₄` does not appear in the complement. -/
+  not_appears_compl : ¬ Appears Gᶜ (⊤ : SimpleGraph (Fin 4))
 
 /-- `G` is in `F₄` if `G` is in `F₃` and no induced subgraph of `G` is an even prism. -/
-@[expose] def InF4 (G : SimpleGraph V) : Prop :=
-  InF3 G ∧
-    ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃
+structure InF4 (G : SimpleGraph V) : Prop extends InF3 G where
+  /-- The graph has no even prism. -/
+  not_isEvenPrism : ¬ ∃ a b R, IsEvenPrism G a b R
 
-/-- `G` is in `F₅` if `G` is in `F₄` and no induced subgraph of `G` or of `Ḡ` is a long
-prism. A prism is long if at least one of its three paths has length more than one. -/
-@[expose] def InF5 (G : SimpleGraph V) : Prop :=
-  InF4 G ∧
-    (¬ ∃ (a b : Fin 3 → V) (P₁ P₂ P₃ : List V), IsLongPrism G a b P₁ P₂ P₃) ∧
-      (¬ ∃ (a b : Fin 3 → V) (P₁ P₂ P₃ : List V), IsLongPrism Gᶜ a b P₁ P₂ P₃)
+/-- `G` is in `F₅` if `G` is in `F₄` and no induced subgraph of `G` or of `Ḡ` is a long prism. A
+prism is long if at least one of its three paths has length more than one. -/
+structure InF5 (G : SimpleGraph V) : Prop extends InF4 G where
+  /-- The graph has no long prism. -/
+  not_isLongPrism : ¬ ∃ a b R, IsLongPrism G a b R
+  /-- The complement has no long prism. -/
+  not_isLongPrism_compl : ¬ ∃ a b R, IsLongPrism Gᶜ a b R
 
-/-- `G` is in `F₆` if `G` is in `F₅` and no induced subgraph of `G` is isomorphic to a
-double diamond. -/
-@[expose] def InF6 (G : SimpleGraph V) : Prop :=
-  InF5 G ∧
-    ¬ ∃ a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ : V,
-        IsDoubleDiamond G a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄
+/-- `G` is in `F₆` if `G` is in `F₅` and no induced subgraph of `G` is isomorphic to a double
+diamond. -/
+structure InF6 (G : SimpleGraph V) : Prop extends InF5 G where
+  /-- The graph has no double diamond. -/
+  not_isDoubleDiamond : ¬ ∃ a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ : V, IsDoubleDiamond G a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄
 
 /-- `G` is in `F₇` if `G` is in `F₆` and neither `G` nor `Ḡ` contains an odd wheel. -/
-@[expose] def InF7 (G : SimpleGraph V) : Prop :=
-  InF6 G ∧
-    (¬ ∃ (C : List V) (Y : Set V), IsOddWheel G C Y) ∧
-      (¬ ∃ (C : List V) (Y : Set V), IsOddWheel Gᶜ C Y)
+structure InF7 (G : SimpleGraph V) : Prop extends InF6 G where
+  /-- The graph has no odd wheel. -/
+  not_isOddWheel : ¬ ∃ (C : List V) (Y : Set V), IsOddWheel G C Y
+  /-- The complement has no odd wheel. -/
+  not_isOddWheel_compl : ¬ ∃ (C : List V) (Y : Set V), IsOddWheel Gᶜ C Y
 
 /-- `G` is in `F₈` if `G` is in `F₇` and neither `G` nor `Ḡ` contains a pseudowheel. -/
-@[expose] def InF8 (G : SimpleGraph V) : Prop :=
-  InF7 G ∧
-    (¬ ∃ (X Y : Set V) (P : List V), IsPseudowheel G X Y P) ∧
-      (¬ ∃ (X Y : Set V) (P : List V), IsPseudowheel Gᶜ X Y P)
+structure InF8 (G : SimpleGraph V) : Prop extends InF7 G where
+  /-- The graph has no pseudowheel. -/
+  not_isPseudowheel (X Y : Set V) (P : List V) (p₁ pₙ : V) : ¬ IsPseudowheel G X Y P p₁ pₙ
+  /-- The complement has no pseudowheel. -/
+  not_isPseudowheel_compl (X Y : Set V) (P : List V) (p₁ pₙ : V) :
+    ¬ IsPseudowheel Gᶜ X Y P p₁ pₙ
 
 /-- `G` is in `F₉` if `G` is in `F₈` and neither `G` nor `Ḡ` contains a wheel. -/
-@[expose] def InF9 (G : SimpleGraph V) : Prop :=
-  InF8 G ∧
-    (¬ ∃ (C : List V) (Y : Set V), IsWheel G C Y) ∧
-      (¬ ∃ (C : List V) (Y : Set V), IsWheel Gᶜ C Y)
+structure InF9 (G : SimpleGraph V) : Prop extends InF8 G where
+  /-- The graph has no wheel. -/
+  not_isWheel : ¬ ∃ (C : List V) (Y : Set V), IsWheel G C Y
+  /-- The complement has no wheel. -/
+  not_isWheel_compl : ¬ ∃ (C : List V) (Y : Set V), IsWheel Gᶜ C Y
 
-/-- `G` is in `F₁₀` if `G` is in `F₉` and, for every hole `C` of length at least six in
-`G`, no vertex of `G` is adjacent to three consecutive vertices of `C`. The same must hold in
-`Ḡ`. -/
-@[expose] def InF10 (G : SimpleGraph V) : Prop :=
-  InF9 G ∧
-    (∀ C : List V, IsHoleList G C → 6 ≤ C.length →
-        ¬ ∃ v x y z : V,
-            (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
-              G.Adj v x ∧ G.Adj v y ∧ G.Adj v z) ∧
-      (∀ C : List V, IsHoleList Gᶜ C → 6 ≤ C.length →
-          ¬ ∃ v x y z : V,
-              (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧
-                Gᶜ.Adj v x ∧ Gᶜ.Adj v y ∧ Gᶜ.Adj v z)
+/-- `G` is in `F₁₀` if `G` is in `F₉` and, for every hole `C` of length at least six in `G`, no
+vertex of `G` is adjacent to three consecutive vertices of `C`. The same must hold in `Ḡ`. -/
+structure InF10 (G : SimpleGraph V) : Prop extends InF9 G where
+  /-- No vertex is adjacent to three consecutive vertices of a hole of length at least six. -/
+  not_exists_adj_consecutive {C : List V} (hC : IsHoleList G C) (h6 : 6 ≤ C.length) :
+    ¬ ∃ v x y z : V, IsRimNeighbours G C y x z ∧ G.Adj v x ∧ G.Adj v y ∧ G.Adj v z
+  /-- In the complement, no vertex is adjacent to three consecutive vertices of a hole of length at
+  least six. -/
+  not_exists_adj_consecutive_compl {C : List V} (hC : IsHoleList Gᶜ C) (h6 : 6 ≤ C.length) :
+    ¬ ∃ v x y z : V, IsRimNeighbours Gᶜ C y x z ∧ Gᶜ.Adj v x ∧ Gᶜ.Adj v y ∧ Gᶜ.Adj v z
 
 /-- `G` is in `F₁₁` if `G` is in `F₁₀` and every antihole of `G` has length four. -/
-@[expose] def InF11 (G : SimpleGraph V) : Prop :=
-  InF10 G ∧ ∀ c : List V, IsAntiholeList G c → c.length = 4
+structure InF11 (G : SimpleGraph V) : Prop extends InF10 G where
+  /-- Every antihole has length four. -/
+  length_eq_four {c : List V} (hc : IsAntiholeList G c) : c.length = 4
 
-end PaperLib.PerfectGraph
+/-! ### Example -/
 
-namespace PaperLib.PerfectGraph
+section Examples
 
-/-! ### The parts of the definitions
+/-- The graph with two vertices and one edge is in `F₁₁`, since each excluded configuration has more
+than two vertices. -/
+private theorem inF11_top_fin_two : InF11 (⊤ : SimpleGraph (Fin 2)) := by
+  have hlen {l : List (Fin 2)} (hl : l.Nodup) : l.length ≤ 2 := by simpa using hl.length_le_card
+  have happ (G : SimpleGraph (Fin 2)) : ¬ Appears G (⊤ : SimpleGraph (Fin 4)) := by
+    rintro ⟨n, H, K, hH, ⟨φ⟩⟩
+    have h := hH.eight_le_edgeSet_ncard
+    rw [Set.ncard_congr' φ.toEquiv] at h
+    have hK := Set.ncard_le_card K
+    rw [Nat.card_fin] at hK
+    omega
+  have hprism {G : SimpleGraph (Fin 2)} {a b : Fin 3 → Fin 2} {R : Fin 3 → List (Fin 2)}
+      (h : IsPrism G a b R) : False := by
+    have ha : Function.Injective a := fun i j hij => by_contra fun hne => (h.adj_a hne).ne hij
+    simpa using Fintype.card_le_of_injective a ha
+  have hhole {G : SimpleGraph (Fin 2)} {C : List (Fin 2)} (hC : IsHoleList G C) : False := by
+    have := hlen hC.nodup
+    have := hC.four_le_length
+    omega
+  have hwheel {G : SimpleGraph (Fin 2)} {C : List (Fin 2)} {Y : Set (Fin 2)} (h : IsWheel G C Y) :
+      False := hhole h.isHoleList
+  have hpseudo {G : SimpleGraph (Fin 2)} {X Y : Set (Fin 2)} {P : List (Fin 2)} {p q : Fin 2}
+      (h : IsPseudowheel G X Y P p q) : False := by
+    have := hlen h.isPathFrom.nodup
+    have := h.five_le_length
+    omega
+  exact
+    { isBerge := PaperLib.SimpleGraph.isBerge_top
+      not_appears := happ _
+      not_appears_compl := happ _
+      not_isEvenPrism := fun ⟨_, _, _, h⟩ => hprism h.toIsPrism
+      not_isLongPrism := fun ⟨_, _, _, h⟩ => hprism h.toIsPrism
+      not_isLongPrism_compl := fun ⟨_, _, _, h⟩ => hprism h.toIsPrism
+      not_isDoubleDiamond := fun ⟨_, _, _, _, _, _, _, _, h⟩ => absurd (hlen h.nodup) (by simp)
+      not_isOddWheel := fun ⟨_, _, h⟩ => hwheel h.toIsWheel
+      not_isOddWheel_compl := fun ⟨_, _, h⟩ => hwheel h.toIsWheel
+      not_isPseudowheel := fun _ _ _ _ _ => hpseudo
+      not_isPseudowheel_compl := fun _ _ _ _ _ => hpseudo
+      not_isWheel := fun ⟨_, _, h⟩ => hwheel h
+      not_isWheel_compl := fun ⟨_, _, h⟩ => hwheel h
+      not_exists_adj_consecutive := fun hC _ => (hhole hC).elim
+      not_exists_adj_consecutive_compl := fun hC _ => (hhole hC).elim
+      length_eq_four := fun hc => (hhole hc).elim }
 
-Each class is defined as the previous class together with one more condition. These lemmas name
-the parts, so that proofs can write `hG.isBerge` or `hG.inF6` instead of chains of projections. -/
+/-- The graph with two vertices and one edge is in all the classes. -/
+example : let G := (⊤ : SimpleGraph (Fin 2))
+    InF3 G ∧ InF4 G ∧ InF5 G ∧ InF6 G ∧ InF7 G ∧ InF8 G ∧ InF9 G ∧ InF10 G ∧ InF11 G :=
+  have h := inF11_top_fin_two
+  ⟨h.toInF3, h.toInF4, h.toInF5, h.toInF6, h.toInF7, h.toInF8, h.toInF9, h.toInF10, h⟩
 
-open PaperLib.SimpleGraph (IsBerge)
-
-variable {V : Type*} {G : SimpleGraph V}
-
-/-- A graph in `F₁` is Berge. -/
-theorem InF1.isBerge (h : InF1 G) : IsBerge G := h.1
-
-/-- A graph in `F₂` is Berge. -/
-theorem InF2.isBerge (h : InF2 G) : IsBerge G := h.1
-
-/-- A graph in `F₂` is in `F₁`. -/
-theorem InF2.inF1 (h : InF2 G) : InF1 G := h.2.1
-
-/-- The complement of a graph in `F₂` is in `F₁`. -/
-theorem InF2.inF1_compl (h : InF2 G) : InF1 Gᶜ := by
-  obtain ⟨-, -, hF1c, -⟩ := h
-  exact hF1c
-
-/-- A graph in `F₃` is Berge. -/
-theorem InF3.isBerge (h : InF3 G) : IsBerge G := h.1
-
-/-- A graph in `F₄` is in `F₃`. -/
-theorem InF4.inF3 (h : InF4 G) : InF3 G := h.1
-
-/-- A graph in `F₄` is Berge. -/
-theorem InF4.isBerge (h : InF4 G) : IsBerge G := h.1.1
-
-/-- A graph in `F₄` has no even prism. -/
-theorem InF4.not_isEvenPrism (h : InF4 G) :
-    ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃ := h.2
-
-/-- A graph in `F₅` is in `F₄`. -/
-theorem InF5.inF4 (h : InF5 G) : InF4 G := h.1
-
-/-- A graph in `F₅` is Berge. -/
-theorem InF5.isBerge (h : InF5 G) : IsBerge G := h.inF4.isBerge
-
-/-- A graph in `F₅` has no long prism. -/
-theorem InF5.not_isLongPrism (h : InF5 G) :
-    ¬ ∃ (a b : Fin 3 → V) (P₁ P₂ P₃ : List V), IsLongPrism G a b P₁ P₂ P₃ := h.2.1
-
-/-- The complement of a graph in `F₅` has no long prism. -/
-theorem InF5.not_isLongPrism_compl (h : InF5 G) :
-    ¬ ∃ (a b : Fin 3 → V) (P₁ P₂ P₃ : List V), IsLongPrism Gᶜ a b P₁ P₂ P₃ := h.2.2
-
-/-- A graph in `F₆` is in `F₅`. -/
-theorem InF6.inF5 (h : InF6 G) : InF5 G := h.1
-
-/-- A graph in `F₆` is Berge. -/
-theorem InF6.isBerge (h : InF6 G) : IsBerge G := h.1.isBerge
-
-/-- A graph in `F₆` has no double diamond. -/
-theorem InF6.not_isDoubleDiamond (h : InF6 G) :
-    ¬ ∃ a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ : V, IsDoubleDiamond G a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ := h.2
-
-/-- A graph in `F₇` is in `F₆`. -/
-theorem InF7.inF6 (h : InF7 G) : InF6 G := h.1
-
-/-- A graph in `F₇` is Berge. -/
-theorem InF7.isBerge (h : InF7 G) : IsBerge G := h.1.isBerge
-
-/-- A graph in `F₇` has no odd wheel. -/
-theorem InF7.not_isOddWheel (h : InF7 G) : ¬ ∃ (C : List V) (Y : Set V), IsOddWheel G C Y :=
-  h.2.1
-
-/-- The complement of a graph in `F₇` has no odd wheel. -/
-theorem InF7.not_isOddWheel_compl (h : InF7 G) :
-    ¬ ∃ (C : List V) (Y : Set V), IsOddWheel Gᶜ C Y := h.2.2
-
-/-- A graph in `F₈` is in `F₇`. -/
-theorem InF8.inF7 (h : InF8 G) : InF7 G := h.1
-
-/-- A graph in `F₈` is Berge. -/
-theorem InF8.isBerge (h : InF8 G) : IsBerge G := h.1.isBerge
-
-/-- A graph in `F₈` has no pseudowheel. -/
-theorem InF8.not_isPseudowheel (h : InF8 G) :
-    ¬ ∃ (X Y : Set V) (P : List V), IsPseudowheel G X Y P := h.2.1
-
-/-- The complement of a graph in `F₈` has no pseudowheel. -/
-theorem InF8.not_isPseudowheel_compl (h : InF8 G) :
-    ¬ ∃ (X Y : Set V) (P : List V), IsPseudowheel Gᶜ X Y P := h.2.2
-
-/-- A graph in `F₉` is in `F₈`. -/
-theorem InF9.inF8 (h : InF9 G) : InF8 G := h.1
-
-/-- A graph in `F₉` is Berge. -/
-theorem InF9.isBerge (h : InF9 G) : IsBerge G := h.1.isBerge
-
-/-- A graph in `F₉` has no wheel. -/
-theorem InF9.not_isWheel (h : InF9 G) : ¬ ∃ (C : List V) (Y : Set V), IsWheel G C Y := h.2.1
-
-/-- The complement of a graph in `F₉` has no wheel. -/
-theorem InF9.not_isWheel_compl (h : InF9 G) : ¬ ∃ (C : List V) (Y : Set V), IsWheel Gᶜ C Y :=
-  h.2.2
-
-/-- A graph in `F₁₀` is in `F₉`. -/
-theorem InF10.inF9 (h : InF10 G) : InF9 G := h.1
-
-/-- A graph in `F₁₀` is Berge. -/
-theorem InF10.isBerge (h : InF10 G) : IsBerge G := h.1.isBerge
-
-/-- In a graph in `F₁₀`, no vertex is adjacent to three consecutive vertices of a hole of length at
-least six. -/
-theorem InF10.not_exists_adj_consecutive (h : InF10 G) {C : List V} (hC : IsHoleList G C)
-    (h6 : 6 ≤ C.length) :
-    ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧ G.Adj v x ∧ G.Adj v y ∧ G.Adj v z :=
-  h.2.1 C hC h6
-
-/-- In the complement of a graph in `F₁₀`, no vertex is adjacent to three consecutive vertices of a
-hole of length at least six. -/
-theorem InF10.not_exists_adj_consecutive_compl (h : InF10 G) {C : List V}
-    (hC : IsHoleList Gᶜ C) (h6 : 6 ≤ C.length) :
-    ¬ ∃ v x y z : V, (∃ k : ℕ, [x, y, z] <+: C.rotate k) ∧ Gᶜ.Adj v x ∧ Gᶜ.Adj v y ∧ Gᶜ.Adj v z :=
-  h.2.2 C hC h6
-
-/-- A graph in `F₁₁` is in `F₁₀`. -/
-theorem InF11.inF10 (h : InF11 G) : InF10 G := h.1
-
-/-- A graph in `F₁₁` is Berge. -/
-theorem InF11.isBerge (h : InF11 G) : IsBerge G := h.1.isBerge
-
-/-- Every antihole of a graph in `F₁₁` has length four. -/
-theorem InF11.length_eq_four (h : InF11 G) {c : List V} (hc : IsAntiholeList G c) :
-    c.length = 4 := h.2 c hc
+end Examples
 
 end PaperLib.PerfectGraph

@@ -9,8 +9,7 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
-public import Mathlib.Order.CompletePartialOrder
-import Mathlib.SetTheory.ZFC.PSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.TypeStar
 
@@ -22,8 +21,7 @@ A frame `(z, A₀)` is a vertex `z` and a nonempty connected set `A₀` that con
 `A₀` in which no term after the first is complete to the earlier terms. Write `Xᵢ` for the set `{x₀,
 …, xᵢ}`, and `Aᵢ` for the union of the connected sets that contain `A₀` and contain neither a
 neighbour of `z` nor an `Xᵢ`-complete vertex. This file defines frames, wheel systems, hubs,
-`Y`-diamonds, `Y`-squares and polished `Y`-diamonds. It also defines optimal wheels, kites and
-tails.
+`Y`-diamonds, `Y`-squares and polished `Y`-diamonds. It also defines kites and tails.
 
 ## Main definitions
 
@@ -31,11 +29,13 @@ tails.
 * `wheelSystemX`: the set of the first terms of a sequence
 * `wheelSystemA`: the sets `Aᵢ` of a wheel system
 * `IsWheelSystem`: wheel systems
+* `IsPartialHub`: the conditions shared by hubs, `Y`-diamonds and `Y`-squares
 * `IsHubForWheelSystem`: hubs for a wheel system
+* `IsYWheelSystem`: the conditions shared by `Y`-diamonds and `Y`-squares
 * `IsYDiamond`: `Y`-diamonds
 * `IsYSquare`: `Y`-squares
 * `IsPolishedYDiamond`: polished `Y`-diamonds
-* `OptimalWheel`: wheels whose hub cannot be enlarged
+* `HasSmallerSystem`: diamonds and squares that are smaller than one of height `t`
 * `IsKite`: kites for a wheel
 * `IsTail`: tails for a rim vertex
 
@@ -49,7 +49,7 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- The pair `(z, A₀)` is a frame: `A₀` is a nonempty connected set that does not contain `z` and
 contains no neighbour of `z`. -/
@@ -98,68 +98,88 @@ structure IsWheelSystem (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → 
   /-- Every term is adjacent to `z`. -/
   adj : ∀ j ≤ t, G.Adj z (x j)
 
-/-- The set `Y` is a hub for the wheel system: `Y` is nonempty, anticonnected, and disjoint from `A₀
-∪ {z}`, the vertices `z, x₀, …, x_{t-1}` are `Y`-complete, and `x_t` is not. -/
-structure IsHubForWheelSystem (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ)
-    (Y : Set V) : Prop where
+variable {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {t : ℕ} {Y : Set V}
+
+/-- No term of a wheel system for the frame `(z, A₀)` is `z`. -/
+theorem IsWheelSystem.ne_z (hws : IsWheelSystem G z A₀ x t) (j : ℕ) (hj : j ≤ t) : x j ≠ z :=
+  (hws.notMem_and_ne j hj).2
+
+/-- Two terms of a wheel system with different indices are different. -/
+theorem IsWheelSystem.term_ne (hws : IsWheelSystem G z A₀ x t) {i j : ℕ} (hi : i ≤ t) (hj : j ≤ t)
+    (hij : i ≠ j) : x i ≠ x j :=
+  mt (hws.inj i hi j hj) hij
+
+/-- The conditions that hubs, `Y`-diamonds and `Y`-squares share. The sequence `x₀, …, x_t` is a
+wheel system, `Y` is nonempty and anticonnected, the terms `x₀, …, x_{t-1}` are `Y`-complete, and
+`x_t` is not. -/
+structure IsPartialHub (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ) (Y : Set V) :
+    Prop where
   /-- The sequence is a wheel system. -/
   isWheelSystem : IsWheelSystem G z A₀ x t
   /-- The set `Y` is nonempty. -/
   nonempty : Y.Nonempty
   /-- The set `Y` is anticonnected. -/
   anticonnected : AnticonnectedSet G Y
-  /-- The set `Y` is disjoint from `A₀ ∪ {z}`. -/
-  notMem_and_ne : ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z
-  /-- The vertex `z` is `Y`-complete. -/
-  vertexComplete_center : VertexComplete G z Y
   /-- The terms `x₀, …, x_{t-1}` are `Y`-complete. -/
   vertexComplete_lt : ∀ i < t, VertexComplete G (x i) Y
   /-- The last term is not `Y`-complete. -/
   not_vertexComplete_last : ¬ VertexComplete G (x t) Y
 
-/-- The wheel system is a `Y`-diamond. The set `Y` is nonempty, anticonnected, and disjoint from `z`
-and the terms, the terms `x₀, …, x_{t-1}` are `Y`-complete, and `x_t` is not. Moreover `t ≥ 3`, the
-term `x_t` is `X_{t-2}`-complete, and `x_t` has a neighbour in `A_{t-2}`. -/
-structure IsYDiamond (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ)
-    (Y : Set V) : Prop where
-  /-- The sequence is a wheel system. -/
-  isWheelSystem : IsWheelSystem G z A₀ x t
-  /-- The set `Y` is nonempty. -/
-  nonempty : Y.Nonempty
-  /-- The set `Y` is anticonnected. -/
-  anticonnected : AnticonnectedSet G Y
+/-- If `Y` satisfies the conditions of `IsPartialHub`, then it contains no term. For `j < t` this
+holds because `xⱼ` is `Y`-complete. If `x_t` were in `Y`, it would be `X_{t-1}`-complete. -/
+theorem IsPartialHub.term_notMem (h : IsPartialHub G z A₀ x t Y) {j : ℕ} (hj : j ≤ t) :
+    x j ∉ Y := by
+  intro hmem
+  obtain hlt | rfl := hj.lt_or_eq
+  · exact G.irrefl (h.vertexComplete_lt j hlt _ hmem)
+  have h1 := h.isWheelSystem.one_le
+  refine h.isWheelSystem.not_vertexComplete j h1 le_rfl ?_
+  rintro _ ⟨k, hk, rfl⟩
+  exact (h.vertexComplete_lt k (by omega) _ hmem).symm
+
+/-- The set `Y` is a hub for the wheel system `x₀, …, x_t`: `Y` is nonempty, anticonnected, and
+disjoint from `A₀ ∪ {z}`, the vertices `z, x₀, …, x_{t-1}` are `Y`-complete, and `x_t` is not. -/
+structure IsHubForWheelSystem (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ)
+    (Y : Set V) : Prop extends IsPartialHub G z A₀ x t Y where
+  /-- The set `Y` is disjoint from `A₀ ∪ {z}`. -/
+  notMem_and_ne : ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z
+  /-- The vertex `z` is `Y`-complete. -/
+  vertexComplete_center : VertexComplete G z Y
+
+/-- A hub for a wheel system does not contain `z`. -/
+theorem IsHubForWheelSystem.center_notMem (h : IsHubForWheelSystem G z A₀ x t Y) : z ∉ Y :=
+  fun hz => (h.notMem_and_ne z hz).2 rfl
+
+/-- The conditions that `Y`-diamonds and `Y`-squares share. The sequence `x₀, …, x_t` is a wheel
+system with `t ≥ 3`. The set `Y` is nonempty, anticonnected, and contains neither `z` nor any term.
+The terms `x₀, …, x_{t-1}` are `Y`-complete, and `x_t` is not. -/
+structure IsYWheelSystem (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ)
+    (Y : Set V) : Prop extends IsPartialHub G z A₀ x t Y where
   /-- The set `Y` contains neither `z` nor any term. -/
   notMem : z ∉ Y ∧ ∀ i ≤ t, x i ∉ Y
-  /-- The terms `x₀, …, x_{t-1}` are `Y`-complete. -/
-  vertexComplete_lt : ∀ i < t, VertexComplete G (x i) Y
-  /-- The last term is not `Y`-complete. -/
-  not_vertexComplete_last : ¬ VertexComplete G (x t) Y
   /-- The sequence has at least four terms. -/
   three_le : 3 ≤ t
+
+/-- If `Y` satisfies the conditions of `IsPartialHub` for `x₀, …, x_t` with `t ≥ 3` and `z` is not
+in `Y`, then it satisfies the conditions of `IsYWheelSystem`, because it contains no term. -/
+theorem IsPartialHub.isYWheelSystem (h : IsPartialHub G z A₀ x t Y) (hz : z ∉ Y) (ht : 3 ≤ t) :
+    IsYWheelSystem G z A₀ x t Y :=
+  ⟨h, ⟨hz, fun _ => h.term_notMem⟩, ht⟩
+
+/-- The wheel system is a `Y`-diamond: besides the conditions of `IsYWheelSystem`, the term `x_t` is
+`X_{t-2}`-complete and has a neighbour in `A_{t-2}`. -/
+structure IsYDiamond (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ)
+    (Y : Set V) : Prop extends IsYWheelSystem G z A₀ x t Y where
   /-- The last term is `X_{t-2}`-complete. -/
   vertexComplete_last : VertexComplete G (x t) (wheelSystemX x (t - 2))
   /-- The last term has a neighbour in `A_{t-2}`. -/
   exists_adj : ∃ a ∈ wheelSystemA G z A₀ x (t - 2), G.Adj (x t) a
 
-/-- The wheel system is a `Y`-square. The conditions on `Y` are those of a `Y`-diamond, and `t ≥ 3`.
-Moreover `x_t` is adjacent to `x_{t-1}`, has no neighbour in `A_{t-2}`, and has a neighbour in
-`A_{t-1}` that itself has a neighbour in `A_{t-2}`. -/
+/-- The wheel system is a `Y`-square: besides the conditions of `IsYWheelSystem`, the term `x_t` is
+adjacent to `x_{t-1}`, has no neighbour in `A_{t-2}`, and has a neighbour in `A_{t-1}` that itself
+has a neighbour in `A_{t-2}`. -/
 structure IsYSquare (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ)
-    (Y : Set V) : Prop where
-  /-- The sequence is a wheel system. -/
-  isWheelSystem : IsWheelSystem G z A₀ x t
-  /-- The set `Y` is nonempty. -/
-  nonempty : Y.Nonempty
-  /-- The set `Y` is anticonnected. -/
-  anticonnected : AnticonnectedSet G Y
-  /-- The set `Y` contains neither `z` nor any term. -/
-  notMem : z ∉ Y ∧ ∀ i ≤ t, x i ∉ Y
-  /-- The terms `x₀, …, x_{t-1}` are `Y`-complete. -/
-  vertexComplete_lt : ∀ i < t, VertexComplete G (x i) Y
-  /-- The last term is not `Y`-complete. -/
-  not_vertexComplete_last : ¬ VertexComplete G (x t) Y
-  /-- The sequence has at least four terms. -/
-  three_le : 3 ≤ t
+    (Y : Set V) : Prop extends IsYWheelSystem G z A₀ x t Y where
   /-- The last term is adjacent to the term before it. -/
   adj_last : G.Adj (x t) (x (t - 1))
   /-- The last term has no neighbour in `A_{t-2}`. -/
@@ -172,9 +192,7 @@ structure IsYSquare (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (
 neighbour in `A_{t-3}`, `x_{t-1}` has a neighbour in `A_{t-3}`, and some vertex of `A_{t-2}` is
 adjacent to both `x_t` and `x_{t-1}` and has a neighbour in `A_{t-3}`. -/
 structure IsPolishedYDiamond (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (t : ℕ)
-    (Y : Set V) : Prop where
-  /-- The wheel system is a `Y`-diamond. -/
-  isYDiamond : IsYDiamond G z A₀ x t Y
+    (Y : Set V) : Prop extends isYDiamond : IsYDiamond G z A₀ x t Y where
   /-- The sequence has at least five terms. -/
   four_le : 4 ≤ t
   /-- The term `x_{t-1}` is not `X_{t-3}`-complete. -/
@@ -182,16 +200,20 @@ structure IsPolishedYDiamond (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ
   /-- The last term has no neighbour in `A_{t-3}`. -/
   not_adj : ∀ a ∈ wheelSystemA G z A₀ x (t - 3), ¬ G.Adj (x t) a
   /-- The term `x_{t-1}` has a neighbour in `A_{t-3}`. -/
-  exists_adj : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a
+  exists_adj_sub_one : ∃ a ∈ wheelSystemA G z A₀ x (t - 3), G.Adj (x (t - 1)) a
   /-- Some vertex of `A_{t-2}` is adjacent to `x_t` and `x_{t-1}` and has a neighbour in
   `A_{t-3}`. -/
   exists_common_adj : ∃ a ∈ wheelSystemA G z A₀ x (t - 2),
     G.Adj a (x t) ∧ G.Adj a (x (t - 1)) ∧
       ∃ b ∈ wheelSystemA G z A₀ x (t - 3), G.Adj a b
 
-/-- The wheel `(C, Y)` is optimal: no wheel `(C', Y')` has `Y` strictly inside `Y'`. -/
-@[expose] def OptimalWheel (G : SimpleGraph V) (C : List V) (Y : Set V) : Prop :=
-  IsWheel G C Y ∧ ¬ ∃ (C' : List V) (Y' : Set V), IsWheel G C' Y' ∧ Y ⊂ Y'
+/-- There is a `Y`-diamond or a `Y`-square of height `t - 1`, or a polished `Y`-diamond of height
+`t`. These are the systems with hub `Y` that count as smaller than a diamond or square of height
+`t`. -/
+@[expose] def HasSmallerSystem (G : SimpleGraph V) (z : V) (A₀ : Set V) (t : ℕ) (Y : Set V) :
+    Prop :=
+  (∃ x : ℕ → V, IsYDiamond G z A₀ x (t - 1) Y) ∨ (∃ x : ℕ → V, IsYSquare G z A₀ x (t - 1) Y) ∨
+    ∃ x : ℕ → V, IsPolishedYDiamond G z A₀ x t Y
 
 /-- The vertex `y` is a kite for the wheel `(C, Y)`: it lies outside `Y` and `C`, is not
 `Y`-complete, has at least four neighbours in `C`, and is adjacent to three consecutive `Y`-complete
@@ -208,34 +230,29 @@ structure IsKite (G : SimpleGraph V) (C : List V) (Y : Set V) (y : V) : Prop whe
   /-- The vertex `y` has at least four neighbours on the rim. -/
   four_le_ncard : 4 ≤ {c : V | c ∈ C ∧ G.Adj y c}.ncard
   /-- The vertex `y` is adjacent to three consecutive `Y`-complete rim vertices. -/
-  exists_consecutive : ∃ a b c : V, (∃ k : ℕ, [a, b, c] <+: C.rotate k) ∧
-    G.Adj y a ∧ G.Adj y b ∧ G.Adj y c ∧
-    VertexComplete G a Y ∧ VertexComplete G b Y ∧ VertexComplete G c Y
+  exists_consecutive : ∃ a b c : V, IsRimNeighbours G C b a c ∧
+    ∀ v ∈ ({a, b, c} : Set V), G.Adj y v ∧ VertexComplete G v Y
 
 /-- The path `T` is a tail for the rim vertex `z` of the wheel `(C, Y)`, whose rim neighbours are
 `x₀` and `x₁`. The path `T` runs from `z` to a rim vertex other than `z, x₀, x₁`, and avoids `x₀`
-and `x₁`. The vertices `x₀, z, x₁` are `Y`-complete, and some `Y`-complete rim edge avoids all
+and `x₁`. The vertices `z, x₀, x₁` are `Y`-complete, and some `Y`-complete rim edge avoids all
 three. The second vertex of `T` is adjacent to `x₀` and `x₁`, and no internal vertex of `T` lies in
 `Y` or is `Y`-complete. -/
 structure IsTail (G : SimpleGraph V) (C : List V) (Y : Set V) (z : V) (x₀ x₁ : V)
     (T : List V) : Prop where
   /-- The pair `(C, Y)` is a wheel. -/
   isWheel : IsWheel G C Y
-  /-- The vertex `z` is on the rim. -/
-  mem : z ∈ C
-  /-- The rim neighbours of `z` are exactly the distinct vertices `x₀` and `x₁`. -/
-  rim_neighbours : x₀ ≠ x₁ ∧ x₀ ∈ C ∧ x₁ ∈ C ∧ G.Adj z x₀ ∧ G.Adj z x₁ ∧
-    ∀ c ∈ C, G.Adj z c → c = x₀ ∨ c = x₁
+  /-- The vertices `x₀` and `x₁` are the rim neighbours of `z`. -/
+  isRimNeighbours : IsRimNeighbours G C z x₀ x₁
   /-- The path avoids `x₀` and `x₁`. -/
   ne_of_mem : ∀ v ∈ T, v ≠ x₀ ∧ v ≠ x₁
   /-- The path runs from `z` to a rim vertex other than `z`, `x₀` and `x₁`. -/
-  exists_end : ∃ w : V, IsPathFrom G T z w ∧ w ∈ C ∧ w ≠ z ∧ w ≠ x₀ ∧ w ≠ x₁
-  /-- The vertices `x₀, z, x₁` are `Y`-complete, and some `Y`-complete rim edge avoids them. -/
-  complete : (VertexComplete G x₀ Y ∧ VertexComplete G z Y ∧
-      VertexComplete G x₁ Y) ∧
-    ∃ u v : V, u ∈ C ∧ v ∈ C ∧
-      (u ≠ x₀ ∧ u ≠ z ∧ u ≠ x₁) ∧ (v ≠ x₀ ∧ v ≠ z ∧ v ≠ x₁) ∧
-      EdgeComplete G Y u v
+  exists_end : ∃ w ∈ {v | v ∈ C} \ {z, x₀, x₁}, IsPathFrom G T z w
+  /-- The vertices `z`, `x₀` and `x₁` are `Y`-complete. -/
+  vertexComplete : ∀ v ∈ ({z, x₀, x₁} : Set V), VertexComplete G v Y
+  /-- Some `Y`-complete rim edge avoids `z`, `x₀` and `x₁`. -/
+  exists_edge : ∃ u ∈ {v | v ∈ C} \ {z, x₀, x₁}, ∃ v ∈ {v | v ∈ C} \ {z, x₀, x₁},
+    EdgeComplete G Y u v
   /-- The second vertex of the path is adjacent to `x₀` and `x₁`. -/
   exists_second : ∃ (y : V) (R : List V), T = z :: y :: R ∧ G.Adj y x₀ ∧ G.Adj y x₁
   /-- No internal vertex of the path lies in `Y` or is `Y`-complete. -/
@@ -268,6 +285,171 @@ example : IsWheelSystem wheelSystemWitness 0 {2, 3} (fun n => if n = 0 then 1 el
     exact absurd (h 1 ⟨0, le_rfl, rfl⟩) (by decide)
   adj j hj := by interval_cases j <;> decide
 
+/-- In the hole `0, 1, 2, 3, 4`, the pair of `z = 0` and `A₀ = {2, 3}` is a frame. -/
+example : IsFrame wheelSystemWitness 0 {2, 3} where
+  nonempty := ⟨2, by decide⟩
+  connectedSet := connectedSet_of_forall_reachableIn (by
+    rintro a (rfl | rfl) b (rfl | rfl)
+    exacts [.refl (by decide), .of_adj (by decide) (by decide) (by decide),
+      .of_adj (by decide) (by decide) (by decide), .refl (by decide)])
+  notMem := by decide
+  not_adj := by decide
+
+/-- The graph of the examples of diamonds and squares below. The vertex `z = 0` is adjacent to the
+terms `1, 2, 3, 4, 5`, to the hub `9`, and to the last term `10` of the square. The set `A₀` is the
+edge `67`. The vertex `6` is adjacent to `1, 3, 4`, and `7` is adjacent to `2`. The vertex `8` is
+adjacent to `6` and to all terms except `3`. The hub `9` is adjacent to `1, 2, 3, 4`. The vertex `5`
+is adjacent to `1, 2, 3`, and `10` is adjacent to `3`. -/
+private def diamondWitness : SimpleGraph (Fin 11) :=
+  SimpleGraph.fromRel fun a b => (a, b) ∈
+    [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 9), (0, 10), (6, 7), (6, 1), (6, 3), (6, 4),
+      (7, 2), (8, 6), (8, 1), (8, 2), (8, 4), (8, 5), (8, 10), (9, 1), (9, 2), (9, 3), (9, 4),
+      (5, 1), (5, 2), (5, 3), (10, 3)]
+
+private instance : DecidableRel diamondWitness.Adj := fun a b => by
+  unfold diamondWitness; infer_instance
+
+/-- The terms `1, 2, 3, 4, 5` of the diamond. -/
+private def diamondTerms (n : ℕ) : Fin 11 := [1, 2, 3, 4, 5].getD n 0
+
+/-- The terms `1, 2, 3, 10` of the square. -/
+private def squareTerms (n : ℕ) : Fin 11 := [1, 2, 3, 10].getD n 0
+
+private theorem vertexComplete_terms {x : ℕ → Fin 11} {v : Fin 11} {i : ℕ} :
+    VertexComplete diamondWitness v (wheelSystemX x i) ↔ ∀ j ≤ i, diamondWitness.Adj v (x j) :=
+  ⟨fun h j hj => h _ ⟨j, hj, rfl⟩, fun h _ ⟨j, hj, e⟩ => e ▸ h j hj⟩
+
+private theorem connectedSet_diamondWitness {S : Set (Fin 11)} (h6 : 6 ∈ S)
+    (hS : ∀ a ∈ S, a = 6 ∨ diamondWitness.Adj a 6) : ConnectedSet diamondWitness S :=
+  connectedSet_of_reachableIn (b := 6) fun a ha =>
+    (hS a ha).elim (fun h => h ▸ .refl ha) (.of_adj ha h6)
+
+private theorem isWheelSystem_diamondWitness {x : ℕ → Fin 11} {t : ℕ}
+    (h : x = diamondTerms ∧ t = 4 ∨ x = squareTerms ∧ t = 3) :
+    IsWheelSystem diamondWitness 0 {6, 7} x t where
+  one_le := by rcases h with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> decide
+  inj := by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+  notMem_and_ne := by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+  start := by
+    have hX : ({x 0, x 1} : Set (Fin 11)) = wheelSystemX x 1 := by
+      ext v
+      simp [wheelSystemX, Nat.le_one_iff_eq_zero_or_eq_one, or_and_right, exists_or]
+    simp only [hX, vertexComplete_terms]
+    rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> decide
+  exists_connectedSet i h2 ht := by
+    simp only [vertexComplete_terms]
+    rcases h2.eq_or_lt with rfl | h3
+    · refine ⟨{6, 7}, subset_rfl, connectedSet_diamondWitness (by decide) (by decide), ?_⟩
+      rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> decide
+    · refine ⟨{6, 7, 8}, Set.pair_subset (by decide) (by decide),
+        connectedSet_diamondWitness (by decide) (by decide), ?_⟩
+      rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> interval_cases i <;> decide
+  not_vertexComplete i h1 ht := by
+    rw [vertexComplete_terms]
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> interval_cases i <;> decide
+  adj := by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+
+private theorem vertexComplete_hub {v : Fin 11} :
+    VertexComplete diamondWitness v {9} ↔ v ∈ ({0, 1, 2, 3, 4} : Set (Fin 11)) := by
+  simp only [VertexComplete, Set.mem_singleton_iff, forall_eq]
+  revert v
+  decide
+
+private theorem isPartialHub_diamondWitness {x : ℕ → Fin 11} {t : ℕ}
+    (h : x = diamondTerms ∧ t = 4 ∨ x = squareTerms ∧ t = 3) :
+    IsPartialHub diamondWitness 0 {6, 7} x t {9} where
+  isWheelSystem := isWheelSystem_diamondWitness h
+  nonempty := Set.singleton_nonempty 9
+  anticonnected := anticonnectedSet_singleton 9
+  vertexComplete_lt := by
+    simp only [vertexComplete_hub]
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+  not_vertexComplete_last := by
+    rw [vertexComplete_hub]
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
+
+/-- The set `{9}` is a hub for the terms `1, 2, 3, 4, 5`, since `z = 0` is adjacent to `9`. -/
+private theorem isHubForWheelSystem_diamondTerms :
+    IsHubForWheelSystem diamondWitness 0 {6, 7} diamondTerms 4 {9} where
+  toIsPartialHub := isPartialHub_diamondWitness (Or.inl ⟨rfl, rfl⟩)
+  notMem_and_ne := by decide
+  vertexComplete_center := by rw [vertexComplete_hub]; decide
+
+/-- The conditions that diamonds and squares share hold for the terms `1, 2, 3, 4, 5`. -/
+private theorem isYWheelSystem_diamondTerms :
+    IsYWheelSystem diamondWitness 0 {6, 7} diamondTerms 4 {9} :=
+  isHubForWheelSystem_diamondTerms.isYWheelSystem (by decide) (by decide)
+
+/-- The vertices `6, 7` are in all sets `Aᵢ` with `i ≥ 1`, for both sequences of terms. -/
+private theorem mem_wheelSystemA {x : ℕ → Fin 11} (hx : x = diamondTerms ∨ x = squareTerms)
+    {v : Fin 11} (hv : v ∈ ({6, 7} : Set (Fin 11))) :
+    v ∈ wheelSystemA diamondWitness 0 {6, 7} x 1 := by
+  refine ⟨{6, 7}, ⟨subset_rfl, connectedSet_diamondWitness (by decide) (by decide), by decide, ?_⟩,
+    hv⟩
+  simp only [vertexComplete_terms]
+  rcases hx with rfl | rfl <;> decide
+
+/-- The vertex `8` is in `A₂` for both sequences of terms, because it is not adjacent to `3`. -/
+private theorem eight_mem_wheelSystemA {x : ℕ → Fin 11}
+    (hx : x = diamondTerms ∨ x = squareTerms) :
+    8 ∈ wheelSystemA diamondWitness 0 {6, 7} x 2 := by
+  refine ⟨{6, 7, 8}, ⟨Set.pair_subset (by decide) (by decide),
+    connectedSet_diamondWitness (by decide) (by decide), by decide, ?_⟩, by decide⟩
+  simp only [vertexComplete_terms]
+  rcases hx with rfl | rfl <;> decide
+
+/-- Neither `5` nor `10` has a neighbour in `A₁`. Their neighbours are neighbours of `z`, or they
+are complete to the first two terms. -/
+private theorem not_adj_wheelSystemA {x : ℕ → Fin 11} (hx : x = diamondTerms ∨ x = squareTerms)
+    {u : Fin 11} (hu : u = 5 ∨ u = 10) :
+    ∀ a ∈ wheelSystemA diamondWitness 0 {6, 7} x 1, ¬ diamondWitness.Adj u a := by
+  rintro a ⟨B, ⟨-, -, hz, hX⟩, ha⟩
+  have hza := hz a ha
+  have hXa := hX a ha
+  rw [vertexComplete_terms] at hXa
+  clear hz hX ha
+  revert a
+  rcases hx with rfl | rfl <;> rcases hu with rfl | rfl <;> decide
+
+private theorem isYDiamond_diamondTerms :
+    IsYDiamond diamondWitness 0 {6, 7} diamondTerms 4 {9} where
+  toIsYWheelSystem := isYWheelSystem_diamondTerms
+  vertexComplete_last := by rw [vertexComplete_terms]; decide
+  exists_adj := ⟨8, eight_mem_wheelSystemA (Or.inl rfl), by decide⟩
+
+/-- The wheel system `1, 2, 3, 4, 5` is a diamond: the last term `5` is adjacent to `1, 2, 3` and to
+the vertex `8` of `A₂`. -/
+example : IsYDiamond diamondWitness 0 {6, 7} diamondTerms 4 {9} := isYDiamond_diamondTerms
+
+/-- The wheel system `1, 2, 3, 10` is a square: the last term `10` is adjacent to `3`. It has no
+neighbour in `A₁`, but it is adjacent to the vertex `8` of `A₂`, which is adjacent to `6`. -/
+example : IsYSquare diamondWitness 0 {6, 7} squareTerms 3 {9} where
+  toIsYWheelSystem :=
+    (isPartialHub_diamondWitness (Or.inr ⟨rfl, rfl⟩)).isYWheelSystem (by decide) le_rfl
+  adj_last := by decide
+  not_adj := not_adj_wheelSystemA (Or.inr rfl) (Or.inr rfl)
+  exists_adj := ⟨8, eight_mem_wheelSystemA (Or.inr rfl), by decide, 6,
+    mem_wheelSystemA (Or.inr rfl) (by decide), by decide⟩
+
+private theorem isPolishedYDiamond_diamondTerms :
+    IsPolishedYDiamond diamondWitness 0 {6, 7} diamondTerms 4 {9} where
+  isYDiamond := isYDiamond_diamondTerms
+  four_le := le_rfl
+  not_vertexComplete := by rw [vertexComplete_terms]; decide
+  not_adj := not_adj_wheelSystemA (Or.inl rfl) (Or.inl rfl)
+  exists_adj_sub_one := ⟨6, mem_wheelSystemA (Or.inl rfl) (by decide), by decide⟩
+  exists_common_adj := ⟨8, eight_mem_wheelSystemA (Or.inl rfl), by decide, by decide, 6,
+    mem_wheelSystemA (Or.inl rfl) (by decide), by decide⟩
+
+/-- The diamond `1, 2, 3, 4, 5` is polished: the vertex `8` of `A₂` is adjacent to the last two
+terms and to the vertex `6` of `A₁`. -/
+example : IsPolishedYDiamond diamondWitness 0 {6, 7} diamondTerms 4 {9} :=
+  isPolishedYDiamond_diamondTerms
+
+/-- A polished diamond of height `4` counts as a smaller system than a diamond of height `4`. -/
+example : HasSmallerSystem diamondWitness 0 {6, 7} 4 {9} :=
+  Or.inr (Or.inr ⟨diamondTerms, isPolishedYDiamond_diamondTerms⟩)
+
 /-- The graph used in the kite and tail witnesses below: the hole `0, 1, 2, 3, 4, 5`, the hub `6`
 adjacent to `0, 1, 2, 3, 4`, and the vertex `7` adjacent to `0, 1, 2, 4`. -/
 private def kiteWitness : SimpleGraph (Fin 8) :=
@@ -294,8 +476,7 @@ private theorem isWheel_kiteWitness : IsWheel kiteWitness [0, 1, 2, 3, 4, 5] {6}
     interval_cases i <;> interval_cases j <;> decide +revert
   six_le_length := by decide
   nonempty := Set.singleton_nonempty 6
-  anticonnected := fun p q =>
-      Subtype.ext (p.property.trans q.property.symm) ▸ SimpleGraph.Reachable.refl p
+  anticonnected := anticonnectedSet_singleton 6
   notMem v hv h := by
     rw [Set.mem_singleton_iff] at h
     subst h
@@ -316,23 +497,24 @@ example : IsKite kiteWitness [0, 1, 2, 3, 4, 5] {6} 7 where
   four_le_ncard := by
     rw [Set.ncard_eq_toFinset_card']
     decide
-  exists_consecutive := ⟨0, 1, 2, ⟨0, by decide⟩, by decide, by decide, by decide,
-    vertexComplete_kiteWitness (by decide), vertexComplete_kiteWitness (by decide),
-    vertexComplete_kiteWitness (by decide)⟩
+  exists_consecutive := ⟨0, 1, 2,
+    ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩, by
+      rintro v (rfl | rfl | rfl)
+      all_goals exact ⟨by decide, vertexComplete_kiteWitness (by decide)⟩⟩
 
 /-- The path `1, 7, 4` is a tail for the rim vertex `1`, whose rim neighbours are `0` and `2`. -/
 example : IsTail kiteWitness [0, 1, 2, 3, 4, 5] {6} 1 0 2 [1, 7, 4] where
   isWheel := isWheel_kiteWitness
-  mem := by decide
-  rim_neighbours := ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
+  isRimNeighbours :=
+    ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
   ne_of_mem := by decide
-  exists_end := ⟨4, ⟨⟨by simp, by decide, fun i j hi hj => by
+  exists_end := ⟨4, by simp, ⟨by simp, by decide, fun i j hi hj => by
       simp only [List.length_cons, List.length_nil] at hi hj
-      interval_cases i <;> interval_cases j <;> decide +revert⟩, rfl, rfl⟩,
-    by decide, by decide, by decide, by decide⟩
-  complete := ⟨⟨vertexComplete_kiteWitness (by decide), vertexComplete_kiteWitness (by decide),
-      vertexComplete_kiteWitness (by decide)⟩, 3, 4, by decide, by decide, by decide, by decide,
-    ⟨by decide, vertexComplete_kiteWitness (by decide), vertexComplete_kiteWitness (by decide)⟩⟩
+      interval_cases i <;> interval_cases j <;> decide +revert⟩, rfl, rfl⟩
+  vertexComplete := by
+    rintro v (rfl | rfl | rfl) <;> exact vertexComplete_kiteWitness (by decide)
+  exists_edge := ⟨3, by simp, 4, by simp, by decide, vertexComplete_kiteWitness (by decide),
+    vertexComplete_kiteWitness (by decide)⟩
   exists_second := ⟨7, [4], rfl, by decide, by decide⟩
   interior_notMem v hv := by
     obtain rfl : v = 7 := by simpa [interior] using hv

@@ -8,21 +8,26 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.CrossingPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackWalk
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A track between two sets meeting them only at its ends
 
 Let `S` be a connected set containing two nonempty sets `A` and `B`. This file finds a track inside
-`S` from a vertex of `A` to a vertex of `B` that meets `A` and `B` only at its ends. Take any track
-from `A` to `B` in `S` and cut it at the last vertex in `A` and the first vertex in `B` after it. It
-is used in the proofs about subdivisions with no even track.
+`S` from a vertex of `A` to a vertex of `B` that meets `A` and `B` only at its ends. The induced
+path of `Basic/CrossingPath.lean` is such a track.
 
 ## Main results
 
-* `exists_track_meeting_sets_only_at_ends`: the track
+* `ReachableIn.exists_isTrackFrom`: a track between two vertices that reach each other in a set
+* `ConnectedSet.exists_isTrackFrom`: a track between two vertices of a connected set
+* `ConnectedSet.exists_track_meeting_sets_only_at_ends`: a track between two sets that meets them
+  only at its ends
 
 ## References
 
@@ -34,76 +39,24 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- The closed slice of `P` from index `i` to index `j`. -/
-private def endpointCleanSlice {V : Type*} (P : List V) (i j : ℕ) : List V :=
-  (P.drop i).take (j - i + 1)
+/-- Two vertices that reach each other inside `S` are joined by a track inside `S`. -/
+theorem ReachableIn.exists_isTrackFrom {V : Type*} {H : SimpleGraph V} {S : Set V} {a b : V}
+    (h : ReachableIn H S a b) : ∃ P : List V, IsTrackFrom H P a b ∧ ∀ v ∈ P, v ∈ S := by
+  classical
+  obtain ⟨p, hp⟩ := h.exists_walk
+  exact ⟨p.bypass.support, isTrackFrom_support p.bypass_isPath,
+    fun v hv => hp v (p.support_bypass_subset_support hv)⟩
 
-/-- The length of `endpointCleanSlice P i j` is `j - i + 1`. -/
-private theorem endpointCleanSlice_length {V : Type*} (P : List V) {i j : ℕ}
-    (hj : j < P.length) (hij : i ≤ j) :
-    (endpointCleanSlice P i j).length = j - i + 1 := by
-  simp only [endpointCleanSlice, List.length_take, List.length_drop]
-  omega
-
-/-- Indexing into `endpointCleanSlice P i j` shifts the index by `i`. -/
-private theorem endpointCleanSlice_getElem {V : Type*} (P : List V) {i j k : ℕ}
-    (hk : k < (endpointCleanSlice P i j).length) (hik : i + k < P.length) :
-    (endpointCleanSlice P i j)[k]'hk = P[i + k]'hik := by
-  simp only [endpointCleanSlice, List.getElem_take, List.getElem_drop]
-
-/-- Every `endpointCleanSlice` is a sublist of the ambient list. -/
-private theorem endpointCleanSlice_sublist {V : Type*} (P : List V) (i j : ℕ) :
-    List.Sublist (endpointCleanSlice P i j) P :=
-  (List.take_sublist _ _).trans (List.drop_sublist _ _)
-
-/-- A slice of a track list is a track between its boundary entries. -/
-private theorem endpointCleanSlice_track {V : Type*} {H : SimpleGraph V} {P : List V}
-    (hP : IsTrackList H P) {i j : ℕ} (hj : j < P.length) (hij : i ≤ j) :
-    IsTrackFrom H (endpointCleanSlice P i j) (P[i]'(by omega)) (P[j]'hj) := by
-  have hlen := endpointCleanSlice_length P hj hij
-  have htrack : IsTrackList H (endpointCleanSlice P i j) := by
-    refine ⟨?_, List.Nodup.sublist (endpointCleanSlice_sublist P i j) hP.2.1, ?_⟩
-    · intro hc
-      rw [hc] at hlen
-      simp at hlen
-    · intro k hk
-      have hkb : k + 1 < j - i + 1 := by rw [hlen] at hk; exact hk
-      have h1 : i + k < P.length := by omega
-      have h2 : i + (k + 1) < P.length := by omega
-      rw [endpointCleanSlice_getElem P (by omega) h1,
-        endpointCleanSlice_getElem P hk h2]
-      exact hP.2.2 (i + k) (by omega)
-  refine ⟨htrack, ?_, ?_⟩
-  · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-    exact congrArg some (endpointCleanSlice_getElem P (by omega) (by omega))
-  · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
-    refine congrArg some ?_
-    rw [endpointCleanSlice_getElem P (by omega)
-      (by omega : i + ((endpointCleanSlice P i j).length - 1) < P.length)]
-    congr 1
-    omega
-
-/-- Membership in `endpointCleanSlice P i j` corresponds to indices between `i` and `j`. -/
-private theorem endpointCleanSlice_mem_iff {V : Type*} {P : List V} {i j : ℕ}
-    (hj : j < P.length) (hij : i ≤ j) {x : V} :
-    x ∈ endpointCleanSlice P i j ↔
-      ∃ (k : ℕ) (hk : k < P.length), i ≤ k ∧ k ≤ j ∧ P[k]'hk = x := by
-  have hlen := endpointCleanSlice_length P hj hij
-  constructor
-  · intro hx
-    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hx
-    exact ⟨i + k, by omega, by omega, by omega,
-      (endpointCleanSlice_getElem P hk (by omega)).symm⟩
-  · rintro ⟨k, hk, hik, hkj, rfl⟩
-    refine List.mem_iff_getElem.mpr ⟨k - i, by omega, ?_⟩
-    rw [endpointCleanSlice_getElem P (by omega) (by omega : i + (k - i) < P.length)]
-    congr 1
-    omega
+/-- Any two vertices of a connected set `S` are joined by a track inside `S`. -/
+theorem ConnectedSet.exists_isTrackFrom {V : Type*} {H : SimpleGraph V} {S : Set V}
+    (hS : ConnectedSet H S) {a b : V} (ha : a ∈ S) (hb : b ∈ S) :
+    ∃ P : List V, IsTrackFrom H P a b ∧ ∀ v ∈ P, v ∈ S :=
+  (hS.reachableIn subset_rfl ha hb).exists_isTrackFrom
 
 /-- Let `S` be a connected set of `H`, and let `A, B ⊆ S` be nonempty. Then there are `a ∈ A`, `b ∈
 B` and a track from `a` to `b` inside `S` that meets `A` only at `a` and `B` only at `b`. -/
-theorem exists_track_meeting_sets_only_at_ends
-    {V : Type*} (H : SimpleGraph V) (S A B : Set V)
+theorem ConnectedSet.exists_track_meeting_sets_only_at_ends
+    {V : Type*} {H : SimpleGraph V} {S : Set V} (A B : Set V)
     (hS : ConnectedSet H S)
     (hA : A.Nonempty) (hB : B.Nonempty)
     (hAS : A ⊆ S) (hBS : B ⊆ S) :
@@ -112,97 +65,12 @@ theorem exists_track_meeting_sets_only_at_ends
       (∀ v ∈ P, v ∈ S) ∧
       (∀ v ∈ P, v ∈ A → v = a) ∧
       (∀ v ∈ P, v ∈ B → v = b) := by
-  classical
-  by_cases hAB : (A ∩ B).Nonempty
-  · obtain ⟨x, hxA, hxB⟩ := hAB
-    refine ⟨x, hxA, x, hxB, [x], ?_, ?_, ?_, ?_⟩
-    · exact ⟨⟨by simp, by simp, by simp⟩, by simp, by simp⟩
-    · intro v hv
-      have hvx : v = x := by simpa using hv
-      simpa [hvx] using hAS hxA
-    · intro v hv _
-      simpa using hv
-    · intro v hv _
-      simpa using hv
-  · obtain ⟨a₀, ha₀⟩ := hA
-    obtain ⟨b₀, hb₀⟩ := hB
-    have hab : a₀ ≠ b₀ := by
-      intro hab
-      apply hAB
-      exact ⟨a₀, ha₀, hab ▸ hb₀⟩
-    obtain ⟨w, hw⟩ := hS.exists_isPath ⟨a₀, hAS ha₀⟩ ⟨b₀, hBS hb₀⟩
-    let f : H.induce S →g H :=
-      { toFun := fun z => z.val
-        map_rel' := fun h => h }
-    let p : H.Walk a₀ b₀ := w.map f
-    have hp : p.IsPath := by
-      exact (w.isPath_map_iff_of_injective Subtype.val_injective).2 hw
-    let P₀ : List V := p.support
-    have hP₀ : IsTrackFrom H P₀ a₀ b₀ := by
-      refine ⟨⟨p.support_ne_nil, hp.support_nodup, ?_⟩, ?_, ?_⟩
-      · exact List.isChain_iff_getElem.mp p.isChain_adj_support
-      · rw [List.head?_eq_some_head p.support_ne_nil]
-        exact congrArg some p.head_support
-      · rw [List.getLast?_eq_some_getLast p.support_ne_nil]
-        exact congrArg some p.getLast_support
-    have hP₀S : ∀ v ∈ P₀, v ∈ S := by
-      intro v hv
-      dsimp only [P₀, p] at hv
-      rw [SimpleGraph.Walk.support_map] at hv
-      obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hv
-      exact z.property
-    have hlenpos : 0 < P₀.length := List.length_pos_of_ne_nil hP₀.1.1
-    have hlen2 : 2 ≤ P₀.length := by
-      by_contra h
-      have hone : P₀.length = 1 := by omega
-      obtain ⟨x, hx⟩ := List.length_eq_one_iff.mp hone
-      have hhead := hP₀.2.1
-      have hlast := hP₀.2.2
-      rw [hx] at hhead hlast
-      simp only [List.head?_cons, List.getLast?_singleton, Option.some.injEq] at hhead hlast
-      exact hab (hhead.symm.trans hlast)
-    have hfirst : P₀[0]'hlenpos = a₀ := by
-      have h := hP₀.2.1
-      rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hlenpos] at h
-      exact Option.some_inj.mp h
-    have hlast : P₀[P₀.length - 1]'(by omega) = b₀ := by
-      have h := hP₀.2.2
-      rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
-      exact Option.some_inj.mp h
-    obtain ⟨i, j, -, hij, -, hi, hj, hiA, hjB, hclean⟩ :=
-      exists_clean_indices (R := P₀) (A := A) (B := B) (P₀.length - 1)
-        0 (P₀.length - 1) le_rfl (by omega) (by omega) (hfirst ▸ ha₀) (hlast ▸ hb₀)
-    let a : V := P₀[i]'hi
-    let b : V := P₀[j]'hj
-    let P : List V := endpointCleanSlice P₀ i j
-    have hPtrack : IsTrackFrom H P a b :=
-      endpointCleanSlice_track hP₀.1 hj (by omega)
-    refine ⟨a, hiA, b, hjB, P, hPtrack, ?_, ?_, ?_⟩
-    · intro v hv
-      exact hP₀S v ((endpointCleanSlice_sublist P₀ i j).subset hv)
-    · intro v hv hvA
-      obtain ⟨k, hk, hik, hkj, hkv⟩ :=
-        (endpointCleanSlice_mem_iff hj (by omega)).mp hv
-      have hki : k = i := by
-        by_contra hne
-        have hik' : i < k := by omega
-        by_cases hkj' : k < j
-        · exact (hclean k hk hik' hkj').1 (hkv ▸ hvA)
-        · have hkj_eq : k = j := by omega
-          apply hAB
-          exact ⟨P₀[j]'hj, hkj_eq ▸ hkv ▸ hvA, hjB⟩
-      exact hkv.symm.trans (by simp [a, hki])
-    · intro v hv hvB
-      obtain ⟨k, hk, hik, hkj, hkv⟩ :=
-        (endpointCleanSlice_mem_iff hj (by omega)).mp hv
-      have hkj_eq : k = j := by
-        by_contra hne
-        have hkj' : k < j := by omega
-        by_cases hik' : i < k
-        · exact (hclean k hk hik' hkj').2 (hkv ▸ hvB)
-        · have hik_eq : k = i := by omega
-          apply hAB
-          exact ⟨P₀[i]'hi, hiA, hik_eq ▸ hkv ▸ hvB⟩
-      exact hkv.symm.trans (by simp [b, hkj_eq])
+  obtain ⟨u, hu⟩ := hA
+  obtain ⟨v, hv⟩ := hB
+  obtain ⟨P, a, b, hP, hPS, hPA, hPB⟩ := hS.exists_path_between (L := (· ∈ A)) (R := (· ∈ B))
+    ⟨u, hAS hu, hu⟩ ⟨v, hBS hv, hv⟩
+  obtain ⟨ha, hb⟩ := hP.ends_mem
+  exact ⟨a, (hPA a ha).mpr rfl, b, (hPB b hb).mpr rfl, P, hP.isTrackFrom, hPS,
+    fun v hv => (hPA v hv).mp, fun v hv => (hPB v hv).mp⟩
 
 end PaperLib.PerfectGraph

@@ -42,20 +42,14 @@ variable {V : Type*}
 /-- If a graph `G` in `F₅` contains a double diamond as an induced subgraph, then `G` or its
 complement admits a proper 2-join, or `G` admits a balanced skew partition. This is statement 14.3
 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem proper2Join_or_balancedSkewPartition_of_doubleDiamond [Finite V] (G : SimpleGraph V) (hG :
-    InF5 G)
+theorem proper2Join_or_balancedSkewPartition_of_doubleDiamond [Finite V] (G : SimpleGraph V)
+    (hG : InF5 G)
     (hdd : ∃ a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄ : V, IsDoubleDiamond G a₁ a₂ a₃ a₄ b₁ b₂ b₃ b₄) :
     (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨ AdmitsBalancedSkewPartition G := by
-  classical
-  by_contra hcon
-  -- Assume `G` and `Gᶜ` have no proper 2-join and `G` has no balanced skew partition.
-  have h2G : ¬ AdmitsProper2Join G := fun h => hcon (Or.inl (Or.inl h))
-  have h2Gc : ¬ AdmitsProper2Join Gᶜ := fun h => hcon (Or.inl (Or.inr h))
-  have hno : ¬ AdmitsBalancedSkewPartition G := fun h => hcon (Or.inr h)
-  -- The double diamond contains a cube, hence `G` has a maximal cube.
-  obtain ⟨a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄, hdd'⟩ := hdd
-  obtain ⟨A, B, C, D, hcube⟩ :=
-    exists_maximalCube G ⟨_, _, _, _, isCube_of_doubleDiamond hdd'⟩
-  exact false_of_maximalCube hG h2G h2Gc hno hcube
+  by_contra! h
+  -- the double diamond contains a cube, hence `G` has a maximal cube
+  obtain ⟨a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄, hdd⟩ := hdd
+  obtain ⟨A, B, C, D, hcube⟩ := hdd.isCube.exists_maximalCube
+  exact CubeSetup.false_of_maximalCube ⟨hcube, hG, h.2⟩ h.1.1 h.1.2
 
 end PaperLib.PerfectGraph

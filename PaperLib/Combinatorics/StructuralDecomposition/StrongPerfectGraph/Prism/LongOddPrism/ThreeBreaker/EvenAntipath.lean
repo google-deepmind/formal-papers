@@ -8,22 +8,23 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.BreakerContext
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteUnionAnticonnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AntipathParity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SmallPaths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.EvenPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.MixedParity
-import Mathlib.Tactic.TypeStar
 
 /-!
 # Even antipaths through one side
 
-If the skew partition is not balanced, any two adjacent vertices of `A ∪ C` are joined by an even
-antipath with interior in `X ∪ Y ∪ B`.
+The setting is that of `ThreeBreakerContext`. If the skew partition is not balanced, then any two
+adjacent vertices `u` and `v` of `A ∪ C` are joined by an even antipath with interior in
+`X ∪ Y ∪ B`. Each of them misses a vertex of `B`, and `a₀` misses all of `B`. So there is an
+antipath from `u` to `v` whose interior consists of at most two vertices of `B` and perhaps `a₀`.
 
 ## Main results
 
@@ -39,208 +40,99 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
+variable {V : Type*} {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V}
 
-/-- Every vertex of `A ∪ C` has a nonneighbour in `B`. -/
-private theorem exists_nonadj_B_of_mem_AC {G : SimpleGraph V} {A C B : Set V}
-    {a₀ b₀ : V} {R₀ x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
-    {z : V} (hz : z ∈ A ∪ C) : ∃ b ∈ B, ¬ G.Adj z b := by
-  obtain ⟨hAB, -, hBC⟩ := c.strip_stepConnected.disjoint
-  have hACnotB : z ∉ B := fun hzB =>
-    hz.elim (fun hzA => (Set.disjoint_left.mp hAB hzA) hzB)
-      (fun hzC => (Set.disjoint_left.mp hBC hzB) hzC)
-  have hzStrip : z ∈ A ∪ B ∪ C := hz.elim (fun h => Or.inl (Or.inl h)) Or.inr
-  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hzR⟩ := c.strip_stepConnected.exists_step z hzStrip
-  have hb₁R : b₁ ∈ R₁ := List.mem_of_mem_getLast? hs.rung₁.isPathFrom.2.2
-  have hb₂R : b₂ ∈ R₂ := List.mem_of_mem_getLast? hs.rung₂.isPathFrom.2.2
-  have hb₁B : b₁ ∈ B := hs.rung₁.right_mem
-  have hb₂B : b₂ ∈ B := hs.rung₂.right_mem
-  rcases hzR with hzR₁ | hzR₂
-  · refine ⟨b₂, hb₂B, fun hzb₂ => ?_⟩
-    rcases (hs.adj_iff z hzR₁ b₂ hb₂R).mp hzb₂ with hleft | hright
-    · exact (Set.disjoint_left.mp hAB hs.rung₂.left_mem) (hleft.2 ▸ hb₂B)
-    · exact hACnotB (hright.1.symm ▸ hb₁B)
-  · refine ⟨b₁, hb₁B, fun hzb₁ => ?_⟩
-    rcases (hs.adj_iff b₁ hb₁R z hzR₂).mp hzb₁.symm with hleft | hright
-    · exact (Set.disjoint_left.mp hAB hs.rung₁.left_mem) (hleft.1 ▸ hb₁B)
-    · exact hACnotB (hright.2.symm ▸ hb₂B)
+namespace ThreeBreakerContext
 
-/-- A 4-vertex path from `y ∈ Y` to `b ∈ B` with interior in `A ∪ C` yields mixed parity with
-`exists_even_path` and contradicts the absence of a balanced skew partition. -/
-private theorem false_of_four_path_mixed_parity [Finite V] {G : SimpleGraph V} {A C B : Set V}
-    {a₀ b₀ : V} {R₀ x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
+/-- Suppose the skew partition does not lead to a balanced one. If `s` and `t` are vertices of
+`A ∪ C` and `b ∈ B`, then `a₀-s-t-b` is not a path. Otherwise `a₀` and `b` are also joined by an
+even path with interior in `A ∪ C`. -/
+private theorem not_isPathList_four [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     (hskew : IsSkewPartition G (breakerSide G A C B x)ᶜ (breakerSide G A C B x))
-    (hno : ¬ AdmitsBalancedSkewPartition G)
-    {y b s t : V} (hyY : y ∈ breakerCompleteSet G A C B x) (hbB : b ∈ B)
-    (hsAC : s ∈ A ∪ C) (htAC : t ∈ A ∪ C) (hyb : ¬ G.Adj y b) (hybne : y ≠ b)
-    (hpodd : IsPathFrom G [y, s, t, b] y b) : False := by
-  have hpoddInt : ∀ z ∈ interior [y, s, t, b], z ∈ (breakerSide G A C B x)ᶜ := by
-    intro z hz
-    have hz' : z = s ∨ z = t := by
-      simp only [interior, List.dropLast_cons_of_ne_nil, List.dropLast_singleton,
-        List.tail_cons, List.mem_cons, List.not_mem_nil, or_false, ne_eq,
-        List.cons_ne_nil, not_false_eq_true] at hz
-      exact hz
-    rcases hz' with rfl | rfl
-    · exact c.AC_disjoint_W z hsAC
-    · exact c.AC_disjoint_W z htAC
-  obtain ⟨p, hp, hpint, hpeven⟩ :=
-    ThreeBreakerContext.exists_even_path c (Or.inl hyY) (Or.inr hbB) hyb hybne
-  have hpint' : ∀ z ∈ interior p, z ∈ (breakerSide G A C B x)ᶜ :=
-    fun z hz => c.AC_disjoint_W z (hpint z hz)
-  exact hno (isLoose_and_balanced_of_mixed_parity G c.isBerge
-    (breakerSide G A C B x)ᶜ (breakerSide G A C B x) hskew (Or.inl
-      ⟨y, b, [y, s, t, b], p,
-        Or.inl (Or.inr hyY), Or.inr hbB, hpodd, hpoddInt,
-        ⟨1, rfl⟩, hp, hpint', hpeven⟩)).2
+    (hno : ¬ AdmitsBalancedSkewPartition G) {s t b : V} (hs : s ∈ A ∪ C) (ht : t ∈ A ∪ C)
+    (hb : b ∈ B) : ¬ IsPathList G [a₀, s, t, b] := by
+  intro h
+  have hP : IsPathFrom G [a₀, s, t, b] a₀ b := ⟨h, rfl, rfl⟩
+  obtain ⟨p, hp, hint, heven⟩ := c.exists_even_path (Or.inl c.a₀_mem_breakerCompleteSet) (Or.inr hb)
+    (c.isBanister.isLeftStar.anticomplete b (Or.inl hb))
+    fun h => c.isBanister.isLeftStar.notMem (h ▸ Or.inl (Or.inr hb))
+  exact hno (isLoose_and_balanced_of_mixed_parity G c.isBerge _ _ hskew (Or.inl
+    ⟨a₀, b, _, p, Or.inr (Or.inl c.a₀_mem_breakerCompleteSet), Or.inr (Or.inr hb), hP,
+      List.forall_mem_cons.mpr ⟨c.notMem_breakerSide s hs,
+        List.forall_mem_singleton.mpr (c.notMem_breakerSide t ht)⟩,
+      (by decide : Odd 3), hp, fun z hz => c.notMem_breakerSide z (hint z hz), heven⟩)).2
 
-/-- If `a₀` lies in the interior of the antipath `q` between adjacent vertices `u, v ∈ A ∪ C` with
-interior in `B ∪ {a₀}`, then `pathLength q` is even. -/
-private theorem even_pathLength_of_a₀_mem_interior [Finite V] {G : SimpleGraph V} {A C B : Set V}
-    {a₀ b₀ : V} {R₀ x q : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
-    (hskew : IsSkewPartition G (breakerSide G A C B x)ᶜ (breakerSide G A C B x))
-    (hno : ¬ AdmitsBalancedSkewPartition G)
-    {u v : V} (hu : u ∈ A ∪ C) (hv : v ∈ A ∪ C) (huv : G.Adj u v)
-    (hq : IsAntipathFrom G q u v) (hqint₀ : ∀ z ∈ interior q, z ∈ B ∪ ({a₀} : Set V))
-    (hQlen3 : 3 ≤ q.length) (ha₀int : a₀ ∈ interior q) :
-    Even (pathLength q) := by
-  obtain ⟨⟨-, hqNd, -⟩, -, -⟩ := id hq
-  have hQlenEq : q.length = pathLength q + 1 := length_eq_pathLength_add_one hq.1
-  obtain ⟨i, hi, hi1, hi2, hiEq⟩ := exists_getElem_of_mem_interior hq.1 ha₀int
-  have hnear : ∀ (k : ℕ) (hk : k < q.length), 1 ≤ k → k + 2 ≤ q.length →
-      k = i ∨ i + 1 = k ∨ k + 1 = i := by
-    intro k hk hk1 hk2
-    by_cases hki : k = i
-    · exact Or.inl hki
-    have hkB : (q[k]'hk) ∈ B := by
-      rcases hqint₀ (q[k]'hk) (getElem_mem_interior hq.1 hk hk1 hk2) with hkB | hk₀
-      · exact hkB
-      · exact absurd (hqNd.getElem_inj_iff.mp ((Set.mem_singleton_iff.mp hk₀).trans hiEq.symm)) hki
-    have hne : q[i]'hi ≠ q[k]'hk := fun he => hki (hqNd.getElem_inj_iff.mp he).symm
-    have hnadj : ¬ G.Adj (q[i]'hi) (q[k]'hk) := by
-      rw [hiEq]
-      exact c.leftStar_a₀.anticomplete (q[k]'hk) (Or.inl hkB)
-    exact Or.inr ((hq.1.adj_iff hi hk).mp ((G.compl_adj _ _).mpr ⟨hne, hnadj⟩))
-  have hi_le_two : i ≤ 2 := by
-    rcases hnear 1 (by omega) (by omega) (by omega) with h | h | h <;> omega
-  have hQlen5 : q.length ≤ 5 := by
-    rcases hnear (q.length - 2) (by omega) (by omega) (by omega) with h | h | h <;> omega
-  by_contra hnotEven
-  have hoddmod : pathLength q % 2 = 1 := Nat.odd_iff.mp (Nat.not_even_iff_odd.mp hnotEven)
-  have hQlen4 : q.length = 4 := by omega
-  obtain ⟨x₀, x₁, x₂, x₃, rfl⟩ := length_eq_four hQlen4
-  have h01c : Gᶜ.Adj x₀ x₁ :=
-    (hq.1.adj_iff (i := 0) (j := 1) (by omega) (by omega)).mpr (Or.inl rfl)
-  have h12c : Gᶜ.Adj x₁ x₂ :=
-    (hq.1.adj_iff (i := 1) (j := 2) (by omega) (by omega)).mpr (Or.inl rfl)
-  have h23c : Gᶜ.Adj x₂ x₃ :=
-    (hq.1.adj_iff (i := 2) (j := 3) (by omega) (by omega)).mpr (Or.inl rfl)
-  have h02ne : x₀ ≠ x₂ :=
-    path_ne_of_ne_index hq.1 (i := 0) (j := 2) (by omega) (by omega) (by omega)
-  have h03ne : x₀ ≠ x₃ :=
-    path_ne_of_ne_index hq.1 (i := 0) (j := 3) (by omega) (by omega) (by omega)
-  have h13ne : x₁ ≠ x₃ :=
-    path_ne_of_ne_index hq.1 (i := 1) (j := 3) (by omega) (by omega) (by omega)
-  have h02 : G.Adj x₀ x₂ := by
-    by_contra hn
-    have := (hq.1.adj_iff (i := 0) (j := 2) (by omega) (by omega)).mp
-      ((G.compl_adj _ _).mpr ⟨h02ne, hn⟩)
-    omega
-  have h13 : G.Adj x₁ x₃ := by
-    by_contra hn
-    have := (hq.1.adj_iff (i := 1) (j := 3) (by omega) (by omega)).mp
-      ((G.compl_adj _ _).mpr ⟨h13ne, hn⟩)
-    omega
-  have hx₀u : x₀ = u := Option.some.inj hq.2.1
-  have hx₃v : x₃ = v := Option.some.inj hq.2.2
-  have h03 : G.Adj x₀ x₃ := by rw [hx₀u, hx₃v]; exact huv
-  have hx₀AC : x₀ ∈ A ∪ C := hx₀u ▸ hu
-  have hx₃AC : x₃ ∈ A ∪ C := hx₃v ▸ hv
-  have haCases : a₀ = x₁ ∨ a₀ = x₂ := by
-    simp only [interior, List.dropLast_cons_of_ne_nil, List.dropLast_singleton,
-      List.tail_cons, List.mem_cons, List.not_mem_nil, or_false, ne_eq,
-      List.cons_ne_nil, not_false_eq_true] at ha₀int
-    exact ha₀int
-  rcases haCases with rfl | rfl
-  · have hx₂B : x₂ ∈ B := by
-      have hx₂int : x₂ ∈ interior [x₀, a₀, x₂, x₃] :=
-        List.mem_cons_of_mem _ (List.mem_singleton_self _)
-      rcases hqint₀ x₂ hx₂int with hx₂B | hx₂a
-      · exact hx₂B
-      · exact absurd (Set.mem_singleton_iff.mp hx₂a).symm h12c.1
-    have hnd : [a₀, x₃, x₀, x₂].Nodup := by
-      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-        not_false_eq_true, List.nodup_nil, and_true]
-      exact ⟨⟨h13ne, h01c.1.symm, h12c.1⟩, ⟨h03ne.symm, h23c.1.symm⟩, h02ne⟩
-    have hpodd : IsPathFrom G [a₀, x₃, x₀, x₂] a₀ x₂ :=
-      ⟨isPathList_four hnd h13 h03.symm h02 (fun h => h01c.2 h.symm) h12c.2
-        (fun h => h23c.2 h.symm), rfl, rfl⟩
-    exact false_of_four_path_mixed_parity c hskew hno c.a₀_mem_Y hx₂B hx₃AC hx₀AC
-      h12c.2 h12c.1 hpodd
-  · have hx₁B : x₁ ∈ B := by
-      have hx₁int : x₁ ∈ interior [x₀, x₁, a₀, x₃] := List.mem_cons_self
-      rcases hqint₀ x₁ hx₁int with hx₁B | hx₁a
-      · exact hx₁B
-      · exact absurd (Set.mem_singleton_iff.mp hx₁a) h12c.1
-    have hnd : [a₀, x₀, x₃, x₁].Nodup := by
-      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-        not_false_eq_true, List.nodup_nil, and_true]
-      exact ⟨⟨h02ne.symm, h23c.1, h12c.1.symm⟩, ⟨h03ne, h01c.1⟩, h13ne.symm⟩
-    have hpodd : IsPathFrom G [a₀, x₀, x₃, x₁] a₀ x₁ :=
-      ⟨isPathList_four hnd h02.symm h03 h13.symm h23c.2 (fun h => h12c.2 h.symm)
-        h01c.2, rfl, rfl⟩
-    exact false_of_four_path_mixed_parity c hskew hno c.a₀_mem_Y hx₁B hx₀AC hx₃AC
-      (fun h => h12c.2 h.symm) h12c.1.symm hpodd
+/-- Let `u` and `v` be adjacent vertices of `A ∪ C` that see `a₀`. Let `b` and `b'` be vertices of
+`B` such that `u` misses `b` and sees `b'`, and `v` misses `b'` and sees `b`. Then `u-b-a₀-b'-v` is
+an antipath. The vertices `b` and `b'` are adjacent, since otherwise `b₀` closes the antipath
+`u-b-b'-v` to an antihole of odd length. -/
+private theorem isAntipathFrom_five (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) {u v b b' : V}
+    (hu : u ∈ A ∪ C) (hv : v ∈ A ∪ C) (hb : b ∈ B) (hb' : b' ∈ B) (huv : G.Adj u v)
+    (hua : G.Adj u a₀) (hva : G.Adj v a₀) (hub : ¬ G.Adj u b) (hub' : G.Adj u b')
+    (hvb : G.Adj v b) (hvb' : ¬ G.Adj v b') : IsAntipathFrom G [u, b, a₀, b', v] u v := by
+  have hS : ∀ z ∈ A ∪ C, z ∈ A ∪ B ∪ C := fun z hz => hz.imp_left Or.inl
+  have hne : ∀ z ∈ A ∪ C, ∀ y ∈ B, z ≠ y := fun z hz y hy h =>
+    c.notMem_breakerSide z hz (h ▸ Or.inr (Or.inr hy))
+  have ha₀ : ∀ y ∈ B, ¬ G.Adj a₀ y ∧ a₀ ≠ y := fun y hy =>
+    ⟨c.isBanister.isLeftStar.anticomplete y (Or.inl hy),
+      fun h => c.isBanister.isLeftStar.notMem (h ▸ Or.inl (Or.inr hy))⟩
+  have hbb' : b ≠ b' := fun h => hub (h ▸ hub')
+  have hvb'' := hne v hv b' hb'
+  have h₀ : IsAntipathFrom G [b', v] b' v := isPathFrom_pair ⟨hvb''.symm, fun h => hvb' h.symm⟩
+  by_cases hadj : G.Adj b b'
+  · have h₁ : IsAntipathFrom G [a₀, b', v] a₀ v :=
+      h₀.cons (ha₀ b' hb').2 (by simp [(ha₀ b' hb').1, hva.symm, hvb''])
+    have h₂ : IsAntipathFrom G [b, a₀, b', v] b v := h₁.cons (ha₀ b hb).2.symm
+      (by simp [hadj, hvb.symm, (ha₀ b' hb').2.symm, hva.ne, G.adj_comm b a₀, (ha₀ b hb).1])
+    exact h₂.cons (hne u hu b hb)
+      (by simp [hub, hua, hub', huv, (ha₀ b hb).2, hbb'.symm, hvb.ne])
+  · have h₁ : IsAntipathFrom G [b, b', v] b v :=
+      h₀.cons hbb' (by simp [hadj, hvb.symm, hvb''])
+    have h₂ : IsAntipathFrom G [u, b, b', v] u v := h₁.cons (hne u hu b hb)
+      (by simp [hub, hub', huv, hbb'.symm, hvb.ne])
+    have hb₀ := c.isBanister.isRightStar
+    exact absurd (even_pathLength_of_witness c.isBerge huv hb₀.complete (hb₀.anticomplete u hu)
+      (hb₀.anticomplete v hv) h₂ (by simp [interior, hb, hb'])) (by decide : ¬ Even 3)
 
-/-- If the complement of `breakerSide` and `breakerSide` form a skew partition and `G` has no
-balanced skew partition, then any two adjacent vertices of `A ∪ C` are joined by an even antipath
-with interior in `breakerSide`. -/
-theorem ThreeBreakerContext.exists_even_antipath [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀
-    b₀ : V}
-    {R₀ : List V}
-    {x : List V} (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
+/-- If the complement of `X ∪ Y ∪ B` and this set form a skew partition and `G` has no balanced skew
+partition, then any two adjacent vertices `u` and `v` of `A ∪ C` are joined by an even antipath with
+interior in `X ∪ Y ∪ B`. If `u` and `v` both miss some vertex of `B`, or if both miss `a₀`, then
+this vertex gives an antipath of length two. -/
+theorem exists_even_antipath [Finite V] (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x)
     (hskew : IsSkewPartition G (breakerSide G A C B x)ᶜ (breakerSide G A C B x))
-    (hno : ¬ AdmitsBalancedSkewPartition G)
-    {u v : V} (hu : u ∈ A ∪ C) (hv : v ∈ A ∪ C) (huv : G.Adj u v) :
+    (hno : ¬ AdmitsBalancedSkewPartition G) {u v : V} (hu : u ∈ A ∪ C) (hv : v ∈ A ∪ C)
+    (huv : G.Adj u v) :
     ∃ q : List V, IsAntipathFrom G q u v ∧ (∀ z ∈ interior q, z ∈ breakerSide G A C B x) ∧
       Even (pathLength q) := by
-  classical
-  have hACsubStrip : A ∪ C ⊆ A ∪ B ∪ C := fun _ hz =>
-    hz.elim (fun h => Or.inl (Or.inl h)) Or.inr
-  have hanti : G.IsAntiCompleteBetween ({a₀} : Set V) B := fun z hz b hb =>
-    (Set.mem_singleton_iff.mp hz) ▸ c.leftStar_a₀.anticomplete b (Or.inl hb)
-  have hB₀anti : AnticonnectedSet G (B ∪ ({a₀} : Set V)) := by
-    rw [Set.union_comm]
-    exact anticonnectedSet_union_of_anticomplete G {a₀} B hanti
-      (Set.singleton_nonempty a₀) c.B_nonempty
-  have hB₀subW : B ∪ ({a₀} : Set V) ⊆ breakerSide G A C B x := by
-    rintro z (hzB | hz₀)
-    · exact Or.inr hzB
-    · exact (Set.mem_singleton_iff.mp hz₀) ▸ Or.inl (Or.inr c.a₀_mem_Y)
-  have huout : u ∉ B ∪ ({a₀} : Set V) := fun h => c.AC_disjoint_W u hu (hB₀subW h)
-  have hvout : v ∉ B ∪ ({a₀} : Set V) := fun h => c.AC_disjoint_W v hv (hB₀subW h)
-  obtain ⟨bu, hbuB, hbu⟩ := exists_nonadj_B_of_mem_AC c hu
-  obtain ⟨bv, hbvB, hbv⟩ := exists_nonadj_B_of_mem_AC c hv
-  obtain ⟨q, hq, hqint₀⟩ := exists_antipath_interior_in hB₀anti huout hvout
-    ⟨bu, Or.inl hbuB, hbu⟩ ⟨bv, Or.inl hbvB, hbv⟩
-  have hqintW : ∀ z ∈ interior q, z ∈ breakerSide G A C B x := fun z hz => hB₀subW (hqint₀ z hz)
-  refine ⟨q, hq, hqintW, ?_⟩
-  have hQlen3 : 3 ≤ q.length := three_le_length_of_not_adj hq huv.ne (fun hc => hc.2 huv)
-  have hQlenEq : q.length = pathLength q + 1 := length_eq_pathLength_add_one hq.1
-  by_cases ha₀int : a₀ ∈ interior q
-  · exact even_pathLength_of_a₀_mem_interior c hskew hno hu hv huv hq hqint₀ hQlen3 ha₀int
-  · have hqintB : ∀ z ∈ interior q, z ∈ B := fun z hz =>
-      (hqint₀ z hz).resolve_right (fun hz₀ => ha₀int ((Set.mem_singleton_iff.mp hz₀) ▸ hz))
-    by_cases hlen4 : 4 ≤ q.length
-    · have hb₀u : b₀ ≠ u := fun h => c.rightStar_b₀.notMem (h.symm ▸ hACsubStrip hu)
-      have hb₀v : b₀ ≠ v := fun h => c.rightStar_b₀.notMem (h.symm ▸ hACsubStrip hv)
-      have hb₀q : b₀ ∉ q := fun hbq =>
-        c.rightStar_b₀.notMem (Or.inl (Or.inr
-          (hqintB b₀ ((mem_interior_iff_of_pathFrom hq).mpr ⟨hbq, hb₀u, hb₀v⟩))))
-      obtain ⟨k, hk⟩ := even_length_of_antipath_closed_by_vertex c.isBerge hq hlen4 hb₀q
-        hb₀u hb₀v (c.rightStar_b₀.anticomplete u hu) (c.rightStar_b₀.anticomplete v hv)
-        (fun z hz => c.rightStar_b₀.complete z (hqintB z hz))
-      exact ⟨k - 1, by omega⟩
-    · exact ⟨1, by omega⟩
+  have hB : ∀ z ∈ A ∪ C, ∃ b ∈ B, ¬ G.Adj z b := fun z hz => not_vertexComplete_iff.mp fun h =>
+    c.stepConnected.notMem_of_vertexComplete_right h (hz.imp_left Or.inl)
+  have hBW : ∀ b ∈ B, b ∈ breakerSide G A C B x := fun b hb => Or.inr (Or.inr hb)
+  have ha₀W : a₀ ∈ breakerSide G A C B x := Or.inr (Or.inl c.a₀_mem_breakerCompleteSet)
+  have hne : ∀ z ∈ A ∪ C, ∀ w ∈ breakerSide G A C B x, z ≠ w := fun z hz w hw h =>
+    c.notMem_breakerSide z hz (h ▸ hw)
+  have ha₀ := c.isBanister.isLeftStar
+  have ha₀B : ∀ b ∈ B, ¬ G.Adj a₀ b := fun b hb => ha₀.anticomplete b (Or.inl hb)
+  have ha₀b : ∀ b ∈ B, a₀ ≠ b := fun b hb h => ha₀.notMem (h ▸ Or.inl (Or.inr hb))
+  by_cases htwo : ∃ w ∈ breakerSide G A C B x, ¬ G.Adj u w ∧ ¬ G.Adj v w
+  · obtain ⟨w, hw, huw, hvw⟩ := htwo
+    exact ⟨[u, w, v], ⟨isPathList_of_two_edges huv.ne ⟨hne u hu w hw, huw⟩
+      ⟨(hne v hv w hw).symm, fun h => hvw h.symm⟩ fun h => h.2 huv, rfl, rfl⟩,
+      List.forall_mem_singleton.mpr hw, (by decide : Even 2)⟩
+  push Not at htwo
+  obtain ⟨b, hb, hub⟩ := hB u hu
+  obtain ⟨b', hb', hvb'⟩ := hB v hv
+  have hvb := htwo b (hBW b hb) hub
+  have hub' : G.Adj u b' := by_contra fun h => hvb' (htwo b' (hBW b' hb') h)
+  by_cases hua : G.Adj u a₀
+  · by_cases hva : G.Adj v a₀
+    · exact ⟨_, c.isAntipathFrom_five hu hv hb hb' huv hua hva hub hub' hvb hvb',
+        by simp [interior, hBW b hb, hBW b' hb', ha₀W], (by decide : Even 4)⟩
+    · exact absurd (isPathList_four_iff.mpr ⟨hua.symm, huv, hvb, fun h => hva h.symm, ha₀B b hb,
+        hub⟩) (c.not_isPathList_four hskew hno hu hv hb)
+  · have hva := htwo a₀ ha₀W hua
+    exact absurd (isPathList_four_iff.mpr ⟨hva.symm, huv.symm, hub', fun h => hua h.symm, ha₀B b'
+      hb', hvb'⟩) (c.not_isPathList_four hskew hno hv hu hb')
+
+end ThreeBreakerContext
 
 end PaperLib.PerfectGraph

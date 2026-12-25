@@ -8,27 +8,31 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.GraphMinor.TTree
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.HoleMinusVertex
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedMap
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Adjoining a vertex with a given neighbourhood
+# Paths and holes after adjoining a vertex
 
-This file defines `adjoinVertex G S`: the graph `G` with one new vertex adjacent
-exactly to the vertices of `S`. It lives on `V ⊕ Unit`, and the new vertex is `Sum.inr ()`. Paths,
-holes and antiholes of `G` are exactly those of the new graph that avoid the new vertex, by the
-transport along `Sum.inl` in `Basic/InducedMap.lean`. The construction is used in the proof that a
-minimum imperfect graph has no balanced skew partition.
-
-## Main definitions
-
-* `adjoinVertex`: `G` with one new vertex adjacent exactly to `S`
+The graph `G.attachCliqueGraph S` is `G` with one new vertex `none`, adjacent exactly to the
+vertices of `S`. An old vertex `a` becomes `some a`. This file compares the paths, holes and
+antiholes of `G` with those of the new graph.
 
 ## Main results
 
-* `isHoleList_map_inl`: holes of `G` are the holes of `adjoinVertex G S` avoiding the new vertex
-* `exists_eq_map_inl`: a list avoiding the new vertex comes from a list of old vertices
+* `isPathFrom_map_some`: paths of `G` are those of `G.attachCliqueGraph S` that avoid the new vertex
+* `even_length_of_attachCliqueGraph_hole`, `even_length_of_attachCliqueGraph_antihole`: if `G` is
+  Berge, then holes and antiholes that avoid the new vertex are even
+* `IsHoleList.exists_path_of_attachCliqueGraph`,
+  `IsHoleList.exists_antipath_of_attachCliqueGraph_compl`: deleting the new vertex from a hole or an
+  antihole leaves a path or an antipath of `G`
 
 ## References
 
@@ -40,108 +44,84 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V W : Type*}
+open PaperLib.SimpleGraph (IsBerge)
 
-/-! ### The definition -/
+variable {V : Type*} (G : SimpleGraph V) (S : Set V)
 
-/-- The graph on `V ⊕ Unit` obtained from `G` by adding one new vertex `Sum.inr ()` whose neighbours
-are exactly the vertices `Sum.inl a` with `a ∈ S`. On the old vertices it agrees with `G`. -/
-@[expose] def adjoinVertex (G : SimpleGraph V) (S : Set V) : SimpleGraph (V ⊕ Unit) where
-  Adj x y :=
-    match x, y with
-    | Sum.inl a, Sum.inl b => G.Adj a b
-    | Sum.inl a, Sum.inr _ => a ∈ S
-    | Sum.inr _, Sum.inl b => b ∈ S
-    | Sum.inr _, Sum.inr _ => False
-  symm := by
-    refine ⟨?_⟩
-    rintro (a | u) (b | v) h
-    · exact (h : G.Adj a b).symm
-    · exact (h : a ∈ S)
-    · exact (h : b ∈ S)
-    · exact (h : False)
-  loopless := by
-    constructor
-    rintro (a | u) h
-    · exact G.loopless.irrefl a (h : G.Adj a a)
-    · exact (h : False)
+/-- Paths of `G` from `u` to `v` are exactly the paths of `G.attachCliqueGraph S` from `some u` to
+`some v` avoiding the new vertex. -/
+theorem isPathFrom_map_some (p : List V) (u v : V) :
+    IsPathFrom G p u v ↔ IsPathFrom (G.attachCliqueGraph S) (p.map some) (some u) (some v) :=
+  (isPathFrom_map_iff (SimpleGraph.attachCliqueGraphSomeEmbedding G S)).symm
 
-/-! ### (a) The four defining adjacency equations -/
+/-- A list avoiding the new vertex is the image of a list of old vertices. -/
+private theorem exists_eq_map_some {ℓ : List (Option V)} (h : ∀ x ∈ ℓ, x ≠ none) :
+    ∃ ℓ₀ : List V, ℓ₀.map some = ℓ := by
+  rw [← Set.mem_range, Set.range_list_map]
+  exact fun x hx => Option.ne_none_iff_exists.mp (h x hx)
 
-/-- Two old vertices are adjacent in `adjoinVertex G S` exactly when they are adjacent
-in `G`. -/
-@[simp]
-theorem adjoinVertex_adj_inl_inl (G : SimpleGraph V) (S : Set V) (a b : V) :
-    (adjoinVertex G S).Adj (Sum.inl a) (Sum.inl b) ↔ G.Adj a b := by
-  exact Iff.rfl
+/-! ### Holes and antiholes of the new graph -/
 
-/-- The new vertex is adjacent to exactly the old vertices lying in `S`. -/
-@[simp]
-theorem adjoinVertex_adj_inl_inr (G : SimpleGraph V) (S : Set V) (a : V) (u : Unit) :
-    (adjoinVertex G S).Adj (Sum.inl a) (Sum.inr u) ↔ a ∈ S := by
-  exact Iff.rfl
+variable {G S} {c : List (Option V)}
 
-/-- The new vertex is adjacent to exactly the old vertices lying in `S`. -/
-@[simp]
-theorem adjoinVertex_adj_inr_inl (G : SimpleGraph V) (S : Set V) (b : V) (u : Unit) :
-    (adjoinVertex G S).Adj (Sum.inr u) (Sum.inl b) ↔ b ∈ S := by
-  exact Iff.rfl
+/-- If `G` is Berge, then every hole of `G.attachCliqueGraph S` that avoids the new vertex is
+even. -/
+theorem even_length_of_attachCliqueGraph_hole (hG : IsBerge G)
+    (hc : IsHoleList (G.attachCliqueGraph S) c) (hz : none ∉ c) : Even c.length := by
+  obtain ⟨c, rfl⟩ := exists_eq_map_some fun x hx h => hz (h ▸ hx)
+  rw [List.length_map]
+  exact hG.even_of_isHoleList
+    ((isHoleList_map_iff (SimpleGraph.attachCliqueGraphSomeEmbedding G S)).mp hc)
 
-/-- There is only one new vertex, and no loop at it. -/
-theorem adjoinVertex_not_adj_inr_inr (G : SimpleGraph V) (S : Set V) (u v : Unit) :
-    ¬ (adjoinVertex G S).Adj (Sum.inr u) (Sum.inr v) := by
-  exact id
+/-- If `G` is Berge, then every antihole of `G.attachCliqueGraph S` that avoids the new vertex is
+even. -/
+theorem even_length_of_attachCliqueGraph_antihole (hG : IsBerge G)
+    (hc : IsHoleList (G.attachCliqueGraph S)ᶜ c) (hz : none ∉ c) : Even c.length := by
+  obtain ⟨c, rfl⟩ := exists_eq_map_some fun x hx h => hz (h ▸ hx)
+  rw [List.length_map]
+  exact hG.even_of_isHoleList_compl ((isHoleList_map_iff (SimpleGraph.Embedding.complEquiv
+    (SimpleGraph.attachCliqueGraphSomeEmbedding G S))).mp hc)
 
-/-! ### (b) The complement -/
+/-- Let the graph `K` contain `H` on its old vertices. Deleting the new vertex from a hole of `K`
+leaves a path of `H`, and the new vertex sees its two ends but no internal vertex. -/
+private theorem exists_path_of_hole {H : SimpleGraph V} {K : SimpleGraph (Option V)} (f : H ↪g K)
+    (hf : ⇑f = some) (hc : IsHoleList K c) (hz : none ∈ c) :
+    ∃ (q : List V) (a b : V), IsPathFrom H q a b ∧ q.length + 1 = c.length ∧ K.Adj none (some a) ∧
+      K.Adj none (some b) ∧ ∀ w ∈ interior q, ¬ K.Adj none (some w) := by
+  obtain ⟨q, a, b, hq, hqlen, hmem, hadj⟩ := hc.exists_path_minus_vertex hz
+  obtain ⟨q, rfl⟩ := exists_eq_map_some fun x hx => ((hmem x).mp hx).2
+  obtain ⟨ha, hb⟩ := hq.ends_mem
+  obtain ⟨a, -, rfl⟩ := List.mem_map.mp ha
+  obtain ⟨b, -, rfl⟩ := List.mem_map.mp hb
+  have hqH : IsPathFrom H q a b := (isPathFrom_map_iff f).mp (by simpa only [hf] using hq)
+  refine ⟨q, a, b, hqH, by rw [← hqlen, List.length_map], (hadj _ ha).mpr (Or.inl rfl),
+    (hadj _ hb).mpr (Or.inr rfl), fun w hw hwz => ?_⟩
+  obtain ⟨hwq, hwa, hwb⟩ := hqH.mem_interior_iff.mp hw
+  exact ((hadj (some w) (List.mem_map_of_mem hwq)).mp hwz).elim
+    (fun h => hwa (Option.some_injective _ h)) fun h => hwb (Option.some_injective _ h)
 
-/-- Complementation commutes with the inclusion of the old vertices. -/
-theorem adjoinVertex_compl_adj_inl_inl (G : SimpleGraph V) (S : Set V) (a b : V) :
-    ((adjoinVertex G S)ᶜ).Adj (Sum.inl a) (Sum.inl b) ↔ Gᶜ.Adj a b :=
-  (compl_adj_iff_of_induced_injection Sum.inl_injective
-    (fun a b => (adjoinVertex_adj_inl_inl G S a b).symm) a b).symm
+/-- Deleting the new vertex from a hole of `G.attachCliqueGraph S` leaves a path of `G`. Its two
+ends lie in `S` and its internal vertices do not. -/
+theorem IsHoleList.exists_path_of_attachCliqueGraph (hc : IsHoleList (G.attachCliqueGraph S) c)
+    (hz : none ∈ c) :
+    ∃ (q : List V) (a b : V), IsPathFrom G q a b ∧ q.length + 1 = c.length ∧ a ∈ S ∧ b ∈ S ∧
+      ∀ w ∈ interior q, w ∉ S :=
+  exists_path_of_hole (SimpleGraph.attachCliqueGraphSomeEmbedding G S) rfl hc hz
 
-/-! ### (c) Transport of paths and holes along `Sum.inl` -/
-
-/-- Paths of `G` are exactly the paths of `adjoinVertex G S` avoiding the new vertex. -/
-theorem isPathList_map_inl (G : SimpleGraph V) (S : Set V) (p : List V) :
-    IsPathList G p ↔ IsPathList (adjoinVertex G S) (p.map Sum.inl) :=
-  isPathList_map Sum.inl_injective (fun a b => (adjoinVertex_adj_inl_inl G S a b).symm) p
-
-/-- Holes of `G` are exactly the holes of `adjoinVertex G S` avoiding the new vertex. -/
-theorem isHoleList_map_inl (G : SimpleGraph V) (S : Set V) (c : List V) :
-    IsHoleList G c ↔ IsHoleList (adjoinVertex G S) (c.map Sum.inl) :=
-  isHoleList_map Sum.inl_injective (fun a b => (adjoinVertex_adj_inl_inl G S a b).symm) c
-
-/-- The complement version of `isHoleList_map_inl` (antiholes). -/
-theorem isHoleList_compl_map_inl (G : SimpleGraph V) (S : Set V) (c : List V) :
-    IsHoleList Gᶜ c ↔ IsHoleList ((adjoinVertex G S)ᶜ) (c.map Sum.inl) :=
-  isHoleList_map Sum.inl_injective (fun a b => (adjoinVertex_compl_adj_inl_inl G S a b).symm) c
-
-/-- Transport of a path with named ends. -/
-theorem isPathFrom_map_inl (G : SimpleGraph V) (S : Set V) (p : List V) (u v : V) :
-    IsPathFrom G p u v ↔
-      IsPathFrom (adjoinVertex G S) (p.map Sum.inl) (Sum.inl u) (Sum.inl v) :=
-  isPathFrom_map Sum.inl_injective (fun a b => (adjoinVertex_adj_inl_inl G S a b).symm) p u v
-
-/-- Transport of an antipath with named ends. -/
-theorem isPathFrom_compl_map_inl (G : SimpleGraph V) (S : Set V) (p : List V) (u v : V) :
-    IsPathFrom Gᶜ p u v ↔
-      IsPathFrom ((adjoinVertex G S)ᶜ) (p.map Sum.inl) (Sum.inl u) (Sum.inl v) :=
-  isPathFrom_map Sum.inl_injective (fun a b => (adjoinVertex_compl_adj_inl_inl G S a b).symm)
-    p u v
-
-/-! ### (e) Lists over `V ⊕ Unit` avoiding the new vertex come from `V` -/
-
-/-- A list over `V ⊕ Unit` with no entry equal to the new vertex is the image of a
-list over `V` of the same length.  (Take `ℓ₀ := ℓ.filterMap Sum.getLeft?`.) -/
-theorem exists_eq_map_inl {ℓ : List (V ⊕ Unit)} (h : ∀ x ∈ ℓ, x ≠ Sum.inr ()) :
-    ∃ ℓ₀ : List V, ℓ = ℓ₀.map Sum.inl ∧ ℓ₀.length = ℓ.length := by
-  induction ℓ with
-  | nil => exact ⟨[], rfl, rfl⟩
-  | cons x t ih =>
-      obtain ⟨t₀, ht, htlen⟩ := ih (fun y hy => h y (List.mem_cons_of_mem _ hy))
-      rcases x with a | u
-      · exact ⟨a :: t₀, by rw [List.map_cons, ← ht], by simp [htlen]⟩
-      · exact absurd (by cases u; rfl) (h (Sum.inr u) (by simp))
+/-- Deleting the new vertex from an antihole of `G.attachCliqueGraph S` leaves an antipath of `G`.
+Its two ends are adjacent and lie outside `S`, and its internal vertices lie in `S`. -/
+theorem IsHoleList.exists_antipath_of_attachCliqueGraph_compl
+    (hc : IsHoleList (G.attachCliqueGraph S)ᶜ c) (hz : none ∈ c) :
+    ∃ (q : List V) (a b : V), IsAntipathFrom G q a b ∧ q.length + 1 = c.length ∧ a ∉ S ∧ b ∉ S ∧
+      G.Adj a b ∧ ∀ w ∈ interior q, w ∈ S := by
+  obtain ⟨q, a, b, hq, hqlen, ha, hb, hint⟩ := exists_path_of_hole (SimpleGraph.Embedding.complEquiv
+    (SimpleGraph.attachCliqueGraphSomeEmbedding G S)) rfl hc hz
+  have hq2 : 2 ≤ pathLength q := by
+    have := hc.four_le_length
+    rw [pathLength.eq_1]
+    omega
+  exact ⟨q, a, b, hq, hqlen, ha.2, hb.2, by_contra fun hab => hq.not_adj_of_two_le_pathLength hq2
+    ⟨hq.ends_ne (by omega), hab⟩,
+    fun w hw => by_contra fun hwS => hint w hw ⟨by simp, hwS⟩⟩
 
 end PaperLib.PerfectGraph

@@ -10,33 +10,41 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.ComponentAttachments
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.DisjointStripEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.IntersectingStripEnds
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.AttachmentsInEndSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.MajorSaturation
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.MaximalStripSystem
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.NoMajorVertices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.SelectedStrip
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.StripSide
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.RungReplacement.OvershadowedAppearance
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.LocalAttachments
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.EnlargementRungs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.FromAppearance
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.SelectedStripSeparation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.MaximalEnlargement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.NondegenerateChoices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.K33
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Berge graphs containing a large line graph
 
-This file proves the main result about appearances of line graphs. If `L(J)` appears in a Berge
-graph `G` for a 3-connected `J`, and no `J`-enlargement has a nondegenerate appearance, then `G` is
-a line graph or it has a proper 2-join or a balanced skew partition. It is the line graph case of
-the decomposition theorem for Berge graphs.
+This file proves the main result about appearances of line graphs. Let `L(H₀)` be an appearance in a
+Berge graph `G` of a 3-connected graph `J`, and suppose no `J`-enlargement has a nondegenerate
+appearance in `G`. If `L(H₀)` is degenerate, suppose also that `H₀` and `J` are both `K₃,₃` and that
+no `J`-enlargement appears in `Gᶜ`. Then `G` is `L(H₀)`, or `G` has a proper 2-join or a balanced
+skew partition.
+
+The proof enlarges the strip system of the appearance to a maximal one. Suppose `G` has no balanced
+skew partition. Then no vertex is major for this strip system, so every component outside it
+attaches inside a single strip. If the strips with these components are only the rungs of the
+appearance, then `G` is `L(H₀)`. Otherwise some strip with its components gives one side of a proper
+2-join or a balanced skew partition.
 
 ## Main results
 
-* `lineGraph_or_proper2Join_or_balancedSkewPartition`: under the stated appearance conditions, a
-  Berge graph is a line graph of a bipartite graph or has a proper 2-join or a balanced skew
-  partition
+* `lineGraph_or_proper2Join_or_balancedSkewPartition`: under these hypotheses, `G` is isomorphic to
+  `L(H₀)`, or `H₀` is not `K₃,₃` and `G` has a proper 2-join, or `G` has a balanced skew partition
 
 ## References
 
@@ -50,140 +58,42 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- Every neighbour outside a component of `Set.univ \ A` lies in `A`. -/
-private theorem mem_of_adj_not_mem_component_sdiff {V : Type*} (G : SimpleGraph V) (A F : Set V)
-    (hF : IsComponent G (Set.univ \ A) F) {f x : V} (hf : f ∈ F) (hxF : x ∉ F)
-    (hfx : G.Adj f x) : x ∈ A := by
-  by_contra hxA
-  have hxZ : x ∈ Set.univ \ A := ⟨Set.mem_univ x, hxA⟩
-  have hconn : ConnectedSet G (F ∪ {x}) :=
-    connectedSet_union_singleton hF.2.1 ⟨f, hf, hfx.symm⟩
-  have hsub : F ∪ {x} ⊆ Set.univ \ A :=
-    Set.union_subset hF.1 (Set.singleton_subset_iff.mpr hxZ)
-  have heq : F ∪ {x} = F := hF.2.2 (F ∪ {x}) Set.subset_union_left hsub hconn
-  exact hxF (heq ▸ Set.mem_union_right F (Set.mem_singleton x))
-
-/-- When `G` has no balanced skew partition and every component outside a strip system attaches
-locally, each nonempty outside component attaches nonempty-wise inside a unique strip and inside no
-end set. -/
-private theorem unique_strip_of_local_outside {V U : Type*} [Finite V] [Finite U]
-    (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (S : U → U → Set V) (N : U → Set V) (hS : IsJStripSystem G J S N)
-    (hnotBalanced : ¬ AdmitsBalancedSkewPartition G)
-    (hLocal : ∀ F : Set V, IsComponent G (Set.univ \ stripSystemVertices J S) F →
-      LocalForStripSystem J S N (attachments G F (stripSystemVertices J S))) :
-    ∀ F : Set V, IsComponent G (Set.univ \ stripSystemVertices J S) F → F.Nonempty →
-      ∃! T : Set V,
-        IsStripOfStripSystem J S T ∧
-          (attachments G F (stripSystemVertices J S)).Nonempty ∧
-          attachments G F (stripSystemVertices J S) ⊆ T ∧
-          ∀ v : U, ¬ attachments G F (stripSystemVertices J S) ⊆ N v := by
-  classical
-  intro F hF hFne
-  have hZdisj : Disjoint (Set.univ \ stripSystemVertices J S) (stripSystemVertices J S) :=
-    Set.disjoint_left.2 fun _ hxZ hxS => hxZ.2 hxS
-  have hOutside : ∀ f ∈ F, ∀ x : V, x ∉ F → G.Adj f x → x ∈ stripSystemVertices J S :=
-    fun _ hf _ hxF hfx =>
-      mem_of_adj_not_mem_component_sdiff G (stripSystemVertices J S) F hF hf hxF hfx
-  have hnotN : ∀ v : U, ¬ attachments G F (stripSystemVertices J S) ⊆ N v := fun v hattach =>
-    hnotBalanced (not_attachments_subset_N G hG J hJ S N hS
-      (Set.univ \ stripSystemVertices J S) hZdisj F hF hFne hOutside v hattach)
-  rcases hLocal F hF with ⟨v, hNv⟩ | ⟨u, v, huv, hstrip⟩
-  · exact False.elim (hnotN v hNv)
-  · have hattne : (attachments G F (stripSystemVertices J S)).Nonempty := by
-      rw [← Set.ne_empty_iff_nonempty]
-      intro heq
-      exact hnotN u (by rw [heq]; exact Set.empty_subset _)
-    refine ⟨S u v, ⟨⟨u, v, huv, rfl⟩, hattne, hstrip, hnotN⟩, ?_⟩
-    intro T hT
-    rcases hT.1 with ⟨w, x, hwx, rfl⟩
-    obtain ⟨a, ha⟩ := hattne
-    exact strip_eq_of_mem_strips hS hwx huv (hT.2.2.1 ha) (hstrip ha)
-
-/-- The union of the covering rungs of a strip system equals the appearance vertex set `K₀`. -/
-private theorem iUnion_rungs_eq_of_cover {V U : Type*} {n : ℕ}
-    (G : SimpleGraph V) (J : SimpleGraph U) (H₀ : SimpleGraph (Fin n)) (K₀ : Set V)
-    (S₀ : U → U → Set V) (N₀ : U → Set V) (R₀ : U → U → List V)
-    (hS₀K₀ : stripSystemVertices J S₀ = K₀)
-    (hForms₀ : FormsLineGraph G J S₀ N₀ R₀ H₀)
-    (hCover : ∀ u v : U, J.Adj u v → ∀ x ∈ S₀ u v, x ∈ R₀ u v) :
-    ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R₀ u v} = K₀ := by
-  rw [← hS₀K₀]
-  ext x
-  rw [mem_stripSystemVertices_iff]
-  simp only [Set.mem_iUnion, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨u, v, huv, hx⟩
-    rcases hForms₀.1 u v huv with ⟨-, _, _, _, hsub, -, -⟩
-    exact ⟨u, v, huv, hsub x hx⟩
-  · rintro ⟨u, v, huv, hx⟩
-    exact ⟨u, v, huv, hCover u v huv x hx⟩
-
-/-- A maximal strip system in a Berge graph without balanced skew partitions or forbidden
-enlargements has no major vertices. -/
-private theorem majorForStripSystem_eq_empty_of_maximal {V U : Type*} [Finite V] [Finite U]
-    (G : SimpleGraph V) (hG : IsBerge G) (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (hnoenl : ¬ ∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
-      ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V),
-        IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H')
-    (n : ℕ) (H₀ : SimpleGraph (Fin n)) (K₀ : Set V)
-    (happ : IsAppearance G J H₀ K₀)
-    (hdeg : DegenerateAppearance J H₀ →
-      Nonempty (H₀ ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∧
-      Nonempty (J ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∧
-      ¬ ∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧ Appears Gᶜ J')
-    (S₀ : U → U → Set V) (N₀ : U → Set V) (R₀ : U → U → List V)
-    (hS₀ : IsJStripSystem G J S₀ N₀)
-    (hS₀nondeg : NondegenerateAppearance J H₀ → NondegenerateStripSystem G J S₀ N₀)
-    (hR₀K₀ : ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R₀ u v} = K₀)
-    (S : U → U → Set V) (N : U → Set V)
-    (hS : IsJStripSystem G J S N)
-    (hEnlarges : Enlarges J S₀ N₀ S N)
-    (hMaximal : MaximalStripSystem G J S N)
-    (hOldRungs : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R₀ u v))
-    (hForms : FormsLineGraph G J S N R₀ H₀)
-    (hnotBalanced : ¬ AdmitsBalancedSkewPartition G) :
-    {y : V | MajorForStripSystem G J S N y} = ∅ ∧
-    ∀ F : Set V, IsComponent G (Set.univ \ stripSystemVertices J S) F →
-      LocalForStripSystem J S N (attachments G F (stripSystemVertices J S)) := by
-  classical
-  obtain ⟨hNoOvershadowed, hLocalWithMajor⟩ :=
-    not_overshadowed_and_local_of_maximal G hG J hJ n H₀ S₀ N₀ hS₀ hS₀nondeg
-      S N hS hMaximal hEnlarges hnotBalanced hnoenl hdeg
-  have hNoOvershadowed' :
-      (Nonempty (J ≃g (⊤ : SimpleGraph (Fin 4))) ∨
-        Nonempty (J ≃g completeBipartiteGraph (Fin 3) (Fin 3))) →
-      ¬ ∃ (m : ℕ) (H : SimpleGraph (Fin m)) (K : Set V)
-        (φ : H.lineGraph ≃g G.induce K),
-          IsAppearance G J H K ∧ IsOvershadowedAppearance G H K φ := fun hK => by
-    rintro ⟨m, H, K, φ, hAppearance, hOvershadowed⟩
-    exact hNoOvershadowed hK m H K φ hAppearance hOvershadowed
-  have hYempty : {y : V | MajorForStripSystem G J S N y} = ∅ :=
-    majorForStripSystem_eq_empty G hG J hJ S N hS hnotBalanced hLocalWithMajor (fun _ Y' hY' =>
-      saturatesStripSystem_of_major_anticomponent
-        G hG J hJ n H₀ K₀ happ R₀ hR₀K₀ S N hS
-        hOldRungs hnotBalanced hdeg hNoOvershadowed' _ rfl Y' hY' _ rfl)
-      n H₀ hdeg R₀ hForms
-  refine ⟨hYempty, fun F hF => hLocalWithMajor F ?_⟩
-  rw [hYempty, Set.union_empty, Set.compl_eq_univ_sdiff]
-  exact hF
-
 variable {V : Type*}
 
-/-- Let `G` be Berge and let `L(J)` appear in `G` through `H₀`, where `J` is 3-connected and no
+/-- Let the rungs `R` of a strip system form `L(H₀)`. If the ends of some rung are different, then
+`H₀` is not `K₃,₃`. The branch of this rung has an interior vertex, but all vertices of `K₃,₃` are
+branch-vertices. -/
+private theorem isEmpty_iso_k33_of_disjoint_ends {U W : Type*} [Finite U] [Finite W]
+    {G : SimpleGraph V} {J : SimpleGraph U} {H₀ : SimpleGraph W} {S : U → U → Set V}
+    {N : U → Set V} {R : U → U → List V} (hJ : J.IsVertexConnected 3) (hS : IsJStripSystem G J S N)
+    (hF : FormsLineGraph G J S N R H₀) {b₁ b₂ : U} (hb : J.Adj b₁ b₂)
+    (hdisj : Disjoint (N b₁ ∩ {x | x ∈ R b₁ b₂}) (N b₂ ∩ {x | x ∈ R b₁ b₂})) :
+    IsEmpty (H₀ ≃g completeBipartiteGraph (Fin 3) (Fin 3)) := by
+  refine ⟨fun e => ?_⟩
+  obtain ⟨φ⟩ := hF.isAppearance.nonempty_iso
+  obtain ⟨_, B, hB⟩ := exists_branch_dictionary hJ hS hF φ
+  obtain ⟨s, t, hp, hs, ht⟩ := (hF.isUVRung b₁ b₂ hb).exists_isPathFrom
+  have hsR := hp.ends_mem.1
+  have hpos := hp.one_le_pathLength_of_ends_ne fun h =>
+    Set.disjoint_left.mp hdisj ⟨(hs s hsR).mpr rfl, hsR⟩ ⟨(ht s hsR).mpr h, hsR⟩
+  have hlen := hB.pathLength_eq hb
+  have hB3 : 3 ≤ (B b₁ b₂).length := by
+    simp only [pathLength] at hlen hpos
+    omega
+  obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil _ (interior_ne_nil hB3)
+  exact (hB.isBranch hb).notMem_branchVertices w hw (mem_branchVertices_iff.mpr
+    ((Nat.card_congr (e.mapNeighborSet w)).trans (ncard_neighborSet_k33 _)).ge)
+
+/-- Let `G` be Berge and let `L(H₀)` be an appearance in `G` of a 3-connected graph `J`, where no
 `J`-enlargement has a nondegenerate appearance in `G`. Suppose also that if the appearance is
 degenerate then `H₀` and `J` are `K₃,₃` and no `J`-enlargement appears in `Gᶜ`. Then `G` is
 isomorphic to `L(H₀)`, or `H₀` is not `K₃,₃` and `G` admits a proper 2-join, or `G` admits a
-balanced skew partition.
-
-See M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-Math. 164 (2006) 51–229. -/
-theorem lineGraph_or_proper2Join_or_balancedSkewPartition [Finite V] {U : Type*} [Finite U] (G :
-    SimpleGraph V) (hG : IsBerge G)
-    (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (hnoenl : ¬ ∃ (m : ℕ) (J' : SimpleGraph (Fin m)), IsJEnlargement J J' ∧
-      ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V),
-        IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H')
+balanced skew partition. This is statement 8.6 of Chudnovsky, Robertson, Seymour and Thomas (2006),
+which is announced there as statement 5.4. -/
+theorem lineGraph_or_proper2Join_or_balancedSkewPartition [Finite V] {U : Type*} [Finite U]
+    (G : SimpleGraph V) (hG : IsBerge G)
+    (J : SimpleGraph U) (hJ : J.IsVertexConnected 3)
+    (hnoenl : ¬ HasNondegenerateEnlargement G J)
     (n : ℕ) (H₀ : SimpleGraph (Fin n)) (K₀ : Set V)
     (happ : IsAppearance G J H₀ K₀)
     (hdeg : DegenerateAppearance J H₀ →
@@ -193,50 +103,48 @@ theorem lineGraph_or_proper2Join_or_balancedSkewPartition [Finite V] {U : Type*}
     Nonempty (G ≃g H₀.lineGraph) ∨
     (¬ Nonempty (H₀ ≃g completeBipartiteGraph (Fin 3) (Fin 3)) ∧ AdmitsProper2Join G) ∨
     AdmitsBalancedSkewPartition G := by
-  classical
-  by_contra hgoal
-  push Not at hgoal
-  obtain ⟨hnotLine, hnotTwoJoin, hnotBalanced⟩ := hgoal
-  obtain ⟨S₀, N₀, R₀, hS₀, hS₀K₀, hForms₀, hCover, _, hS₀nondeg⟩ :=
-    exists_stripSystem_of_appearance G J H₀ K₀ happ
-  have hR₀K₀ : ⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R₀ u v} = K₀ :=
-    iUnion_rungs_eq_of_cover G J H₀ K₀ S₀ N₀ R₀ hS₀K₀ hForms₀ hCover
-  obtain ⟨S, N, hS, hEnlarges, hMaximal⟩ := exists_maximal_enlargement hS₀
-  have hOldRungs : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R₀ u v) := fun u v huv =>
-    isUVRung_of_enlarges_of_threeConnected hJ hS₀ hS hEnlarges (hForms₀.1 u v huv)
-  have hForms : FormsLineGraph G J S N R₀ H₀ :=
-    formsLineGraph_of_enlarges hJ hS₀ hS hEnlarges hForms₀
-  obtain ⟨-, hLocal⟩ :=
-    majorForStripSystem_eq_empty_of_maximal G hG J hJ hnoenl n H₀ K₀ happ hdeg
-      S₀ N₀ R₀ hS₀ hS₀nondeg hR₀K₀ S N hS hEnlarges hMaximal hOldRungs hForms hnotBalanced
-  let Z : Set V := Set.univ \ stripSystemVertices J S
-  have hZeq : Z = (stripSystemVertices J S)ᶜ := (Set.compl_eq_univ_sdiff _).symm
-  have hLocalUnique :=
-    unique_strip_of_local_outside G hG J hJ S N hS hnotBalanced hLocal
-  have hEndgame :=
-    lineGraph_xor_selected_strip
-      G J H₀ K₀ S₀ S N₀ N R₀ hS₀K₀ hForms₀ hCover hS hEnlarges hOldRungs (fun F hF hFne => by
-        obtain ⟨_, ⟨⟨u, v, huv, rfl⟩, hattne, hstrip, -⟩, -⟩ := hLocalUnique F hF hFne
-        exact ⟨u, v, huv, hattne, hstrip⟩)
-  rcases hEndgame with hline | ⟨⟨b₁, b₂, hb₁b₂, hselected⟩, _⟩
-  · exact hnotLine.false hline.some
-  · by_cases hEnds : Disjoint (N b₁ ∩ S b₁ b₂) (N b₂ ∩ S b₁ b₂)
-    · obtain ⟨hjoin, hnotK33⟩ :=
-        proper2Join_of_disjoint_strip_ends
-          G J hJ S N hS Z hZeq hLocalUnique b₁ b₂ hb₁b₂ hselected S₀ N₀ R₀ H₀
-          hS₀ hForms₀ (hOldRungs b₁ b₂ hb₁b₂) hEnds
-      exact hnotTwoJoin ⟨fun e => hnotK33 ⟨e⟩⟩ ⟨_, _, hjoin⟩
-    · have hIntersects : (N b₁ ∩ S b₁ b₂ ∩ (N b₂ ∩ S b₁ b₂)).Nonempty :=
-        Set.not_disjoint_iff.mp hEnds
-      obtain ⟨hcover, hdisj, hA₁ne, hA₁sub, _, _,
-        hB₁ne, hB₁sub, _, hB₂ne, hB₂sub, _,
-        hcross, _, _, _, _, hAcard, hBmiddle, _⟩ :=
-        separation_of_selected_strip
-          G J hJ S N hS Z hZeq hLocalUnique b₁ b₂ hb₁b₂ hselected
-      exact hnotBalanced
-        (admitsBalancedSkewPartition_of_intersecting_ends
-          G hG _ _ _ _ _ _ ⟨hcover, hdisj⟩ ⟨hA₁ne, hA₁sub⟩
-          ⟨hB₁ne, hB₁sub⟩ ⟨hB₂ne, hB₂sub⟩ hcross hAcard hBmiddle (by
-            simpa [Set.inter_assoc, Set.inter_left_comm, Set.inter_comm] using hIntersects))
+  by_contra! hgoal
+  obtain ⟨hline, hjoin, hskew⟩ := hgoal
+  have hnoover : ¬ HasOvershadowedAppearance G J := fun h =>
+    (enlargement_or_balancedSkewPartition_of_overshadowed hG hJ h).elim hnoenl hskew
+  -- take a maximal strip system, and rungs in it that form `L(H₀)`
+  obtain ⟨S₀, N₀, R, hS₀, hF₀, -, -⟩ := happ.exists_stripSystem
+  obtain ⟨S, N, hS, hE, hmax⟩ := hS₀.exists_maximal_enlargement
+  have hF := formsLineGraph_of_enlarges hJ hS₀ hS hE hF₀
+  -- if some choice of rungs is degenerate, then so is the appearance `L(H₀)`
+  have hdeg' : ∀ (m : ℕ) (H : SimpleGraph (Fin m)) (R' : U → U → List V),
+      FormsLineGraph G J S N R' H → DegenerateAppearance J H → DegenerateAppearance J H₀ :=
+    fun m H R' hF' h => by_contra fun h₀ => nondegenerateAppearance_of_formsLineGraph hG hJ hS
+      ⟨n, H₀, R, hF, h₀⟩ hnoover hF' h
+  have hlocal := localForStripSystem_attachments_of_no_major G hG J hJ S N hS hmax hnoenl fun h₄ =>
+    ⟨⟨n, H₀, R, hF, fun h => not_nonempty_iso_top_four_of_iso_k33 (hdeg h).2.1 h₄⟩, hnoover⟩
+  have hmajor := not_majorForStripSystem hG hJ hS hskew hlocal
+    (fun Y hY hYm => saturatesStripSystem_of_anticonnected_major hG hJ hS hskew hnoover
+      (fun m H R' hF' h => (hdeg (hdeg' m H R' hF' h)).2) hY hYm) hF fun h => (hdeg h).2.1
+  -- so every component outside the strip system attaches inside a single strip
+  have hstrips : AttachesToStrips G J S := by
+    intro F hFc hFne
+    have hnot : ∀ v, ¬ attachments G F (stripSystemVertices J S) ⊆ N v := fun v hv =>
+      hskew (balancedSkewPartition_of_attachments_subset_N hG hJ hS hFc hFne hv)
+    rcases hlocal F hFc.subset hFc.connectedSet fun f _ => hmajor f with ⟨v, hv⟩ | ⟨u, v, huv, hsub⟩
+    · exact absurd hv (hnot v)
+    · exact ⟨u, v, huv, Set.ne_empty_iff_nonempty.mp fun h => hnot u (h ▸ Set.empty_subset _),
+        hsub⟩
+  by_cases hall : ∀ b₁ b₂, J.Adj b₁ b₂ → {x | x ∈ R b₁ b₂} = stripSide G J S b₁ b₂
+  · -- the rungs contain all vertices of `G`
+    obtain ⟨φ⟩ := hF.isAppearance.nonempty_iso
+    have huniv : rungUnion J R = Set.univ := Set.eq_univ_of_forall fun x => by
+      obtain ⟨b₁, b₂, hb, hx⟩ := hstrips.exists_mem_stripSide x
+      exact mem_rungUnion.mpr ⟨b₁, b₂, hb, (hall b₁ b₂ hb).superset hx⟩
+    rw [huniv] at φ
+    exact hline.false (SimpleGraph.induceUnivIso G |>.symm.trans φ.symm)
+  · push Not at hall
+    obtain ⟨b₁, b₂, hb, hne⟩ := hall
+    have hRb := hF.isUVRung b₁ b₂ hb
+    by_cases hdisj : Disjoint (N b₁ ∩ stripSide G J S b₁ b₂) (N b₂ ∩ stripSide G J S b₁ b₂)
+    · have hsub := fun u => Set.inter_subset_inter_right (N u) hRb.subset_stripSide
+      exact hjoin (isEmpty_iso_k33_of_disjoint_ends hJ hS hF hb (hdisj.mono (hsub b₁) (hsub b₂)))
+        ⟨_, _, _, _, _, _, isProper2Join_stripSide hJ hS hstrips hRb hne hdisj⟩
+    · exact hskew (balancedSkewPartition_of_not_disjoint_ends hG hJ hS hstrips hRb hne hdisj)
 
 end PaperLib.PerfectGraph

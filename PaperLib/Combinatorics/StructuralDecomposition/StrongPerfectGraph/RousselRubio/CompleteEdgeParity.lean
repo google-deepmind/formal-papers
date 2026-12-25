@@ -9,9 +9,11 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathCompleteEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInHole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.TypeStar
@@ -19,14 +21,18 @@ import Mathlib.Tactic.TypeStar
 /-!
 # Parity of complete edges
 
-Let `P` be a path or hole off an anticonnected set `X`, and let `Q` be a subpath with `X`-complete
-ends. Then the number of `X`-complete edges of `Q` has the parity of the length of `Q`, or the ends
-of `Q` are the only `X`-complete vertices of `P`. For a hole, the number of complete edges is even,
-or there are exactly two complete vertices and they are adjacent.
+Let `X` be an anticonnected set in a Berge graph, let `P` be a path or hole, and let `Q` be a
+subpath with `X`-complete ends. Then the number of `X`-complete edges of `Q` has the parity of the
+length of `Q`, or the ends of `Q` are the only `X`-complete vertices of `P`. For a hole, the number
+of complete edges is even, or there are exactly two complete vertices and they are adjacent.
 
 ## Main results
 
 * `completeEdge_parity`: the parity statement
+* `odd_ncard_listCompleteEdges_of_no_interior_adj`: an odd path with complete ends has an odd number
+  of complete edges when a complete vertex misses its interior
+* `even_completeEdges_of_three`, `even_completeEdges_of_not_adj`: with three complete vertices, or
+  two nonadjacent ones, a hole has an even number of complete edges
 
 ## References
 
@@ -40,586 +46,147 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-! ### Encoding infrastructure
+variable {V : Type*} {G : SimpleGraph V} {X : Set V} {p q : List V}
 
-The lemmas in this section are bookkeeping for the list encoding of paths, holes and their arcs,
-plus the counting of `X`-complete edges. -/
-
-section Helpers
-
-variable {V : Type*}
-
-/-- The set of `X`-complete edges spanned by a list of vertices. -/
-@[expose] def listCompleteEdges (G : SimpleGraph V) (X : Set V) (l : List V) : Set (Sym2 V) :=
-  {e : Sym2 V | ∃ u ∈ l, ∃ v ∈ l, e = s(u, v) ∧ EdgeComplete G X u v}
-
-private theorem completeEdgeSet_congr {G : SimpleGraph V} {X : Set V} {l₁ l₂ : List V}
-    (h : ∀ w, w ∈ l₁ ↔ w ∈ l₂) : listCompleteEdges G X l₁ = listCompleteEdges G X l₂ := by
-  ext e
-  constructor
-  · rintro ⟨u, hu, v, hv, he, hE⟩
-    exact ⟨u, (h u).mp hu, v, (h v).mp hv, he, hE⟩
-  · rintro ⟨u, hu, v, hv, he, hE⟩
-    exact ⟨u, (h u).mpr hu, v, (h v).mpr hv, he, hE⟩
-
-private theorem completeEdgeSet_eq_empty {G : SimpleGraph V} {X : Set V} {l : List V}
-    (h : ∀ u ∈ l, ∀ v ∈ l, G.Adj u v → ¬ (VertexComplete G u X ∧ VertexComplete G v X)) :
-    listCompleteEdges G X l = ∅ := by
-  ext e
-  simp only [Set.mem_empty_iff_false, iff_false]
-  rintro ⟨u, hu, v, hv, -, hE⟩
-  exact h u hu v hv hE.1 ⟨hE.2.1, hE.2.2⟩
-
-private theorem completeEdgeSet_split [Finite V] {G : SimpleGraph V} {X : Set V} {q q₁ q₂ : List V}
-    (hs1 : ∀ w ∈ q₁, w ∈ q) (hs2 : ∀ w ∈ q₂, w ∈ q)
-    (hcover : ∀ u ∈ q, ∀ v ∈ q, G.Adj u v → ((u ∈ q₁ ∧ v ∈ q₁) ∨ (u ∈ q₂ ∧ v ∈ q₂)))
-    (hdisj : ∀ u ∈ q₁, ∀ v ∈ q₁, u ∈ q₂ → v ∈ q₂ → ¬ G.Adj u v) :
-    (listCompleteEdges G X q).ncard = (listCompleteEdges G X q₁).ncard + (listCompleteEdges G X
-        q₂).ncard := by
-  have hunion : listCompleteEdges G X q = listCompleteEdges G X q₁ ∪ listCompleteEdges G X q₂ := by
-    ext e
-    constructor
-    · rintro ⟨u, hu, v, hv, rfl, hE⟩
-      rcases hcover u hu v hv hE.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact Or.inl ⟨u, h1, v, h2, rfl, hE⟩
-      · exact Or.inr ⟨u, h1, v, h2, rfl, hE⟩
-    · rintro (⟨u, hu, v, hv, he, hE⟩ | ⟨u, hu, v, hv, he, hE⟩)
-      · exact ⟨u, hs1 u hu, v, hs1 v hv, he, hE⟩
-      · exact ⟨u, hs2 u hu, v, hs2 v hv, he, hE⟩
-  have hd : Disjoint (listCompleteEdges G X q₁) (listCompleteEdges G X q₂) := by
-    rw [Set.disjoint_left]
-    rintro e ⟨u, hu, v, hv, rfl, hE⟩ ⟨u', hu', v', hv', he, hE'⟩
-    rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact hdisj u hu v hv hu' hv' hE.1
-    · exact hdisj u hu v hv hv' hu' hE.1
-  rw [hunion, Set.ncard_union_eq hd (Set.toFinite _) (Set.toFinite _)]
-
-/-- A proper arc of a hole (an initial segment shorter than the whole cycle) is a path. -/
-private theorem isPathList_hole_take {G : SimpleGraph V} {cl : List V} (hc : IsHoleList G cl)
-    {t : ℕ} (h1 : 1 ≤ t) (h2 : t + 1 ≤ cl.length) : IsPathList G (cl.take t) := by
-  obtain ⟨hlen, hnd, hadj⟩ := hc
-  have hlt : (cl.take t).length = t := by simp only [List.length_take]; omega
-  refine ⟨?_, List.Nodup.sublist (List.take_sublist t cl) hnd, ?_⟩
-  · intro hnil
-    rw [hnil] at hlt; simp only [List.length_nil] at hlt; omega
-  · intro i j hi hj
-    rw [hlt] at hi hj
-    have hi' : i < cl.length := by omega
-    have hj' : j < cl.length := by omega
-    have ei : (cl.take t)[i]'(by omega) = ((cl)[i]'hi') := by simp only [List.getElem_take]
-    have ej : (cl.take t)[j]'(by omega) = ((cl)[j]'hj') := by simp only [List.getElem_take]
-    rw [ei, ej, hadj i j hi' hj',
-      Nat.mod_eq_of_lt (show i + 1 < cl.length by omega),
-      Nat.mod_eq_of_lt (show j + 1 < cl.length by omega)]
-    omega
-
-private theorem head?_take {l : List V} {t : ℕ} (h1 : 1 ≤ t) (h2 : t ≤ l.length) :
-    (l.take t).head? = some (l[0]'(by omega)) := by
-  have hlt : (l.take t).length = t := by simp only [List.length_take]; omega
-  rw [head?_eq_getElem_zero _ (by omega)]
-  congr 1
-  simp only [List.getElem_take]
-
-private theorem getLast?_take_eq_some {l : List V} {t : ℕ} (h1 : 1 ≤ t) (h2 : t ≤ l.length) :
-    (l.take t).getLast? = some (l[t - 1]'(by omega)) := by
-  have hlt : (l.take t).length = t := by simp only [List.length_take]; omega
-  rw [getLast?_eq_getElem_pred (by omega)]
-  congr 1
-  simp only [hlt, List.getElem_take]
-
-private theorem getElem_append_mid (s q t : List V) (i : ℕ) (hi : i < q.length)
-    (h : s.length + i < (s ++ q ++ t).length) :
-    (s ++ q ++ t)[s.length + i]'h = q[i]'hi := by
-  rw [List.getElem_append_left (by simp only [List.length_append]; omega),
-    List.getElem_append_right (by omega)]
-  have e : s.length + i - s.length = i := by omega
-  simp only [e]
-
-/-- Transport of the "no neighbour outside" property from a path `q` to a contiguous
-block `q'` of it, described by an index window `[lo, hi]`. -/
-private theorem sub_nbr_block {G : SimpleGraph V} {p q q' : List V} (hql : IsPathList G q)
-    (hnbr : ∀ v ∈ p, v ∉ q → ∀ w ∈ interior q, ¬ G.Adj v w)
-    {lo hi : ℕ} (hhi : hi < q.length)
-    (hmem' : ∀ (c : ℕ) (hc : c < q.length), lo ≤ c → c ≤ hi → (q[c]'hc) ∈ q')
-    (hint' : ∀ w ∈ interior q',
-        ∃ (c : ℕ) (hc : c < q.length), lo < c ∧ c < hi ∧ (q[c]'hc) = w) :
-    ∀ v ∈ p, v ∉ q' → ∀ w ∈ interior q', ¬ G.Adj v w := by
-  classical
-  intro v hv hvq' w hw hadj
-  obtain ⟨c, hc, hlo, hhic, rfl⟩ := hint' w hw
-  by_cases hvq : v ∈ q
-  · obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hvq
-    have hrel := (hql.adj_iff hm hc).mp hadj
-    exact hvq' (hmem' m hm (by omega) (by omega))
-  · exact hnbr v hv hvq _ (getElem_mem_interior hql hc (by omega) (by omega)) hadj
-
-/-- Splitting a path `q` at an interior index `i` partitions its `X`-complete edges between
-`q.take (i + 1)` and `q.drop i`. -/
-private theorem completeEdgeSet_split_path_at [Finite V] {G : SimpleGraph V} {X : Set V} {q :
-    List V}
-    (hql : IsPathList G q) {i : ℕ} (hi : i < q.length) :
-    (listCompleteEdges G X q).ncard = (listCompleteEdges G X (q.take (i + 1))).ncard +
-        (listCompleteEdges
-        G X (q.drop i)).ncard := by
-  have hboth : ∀ u : V, u ∈ q.take (i + 1) → u ∈ q.drop i → u = q[i]'hi := by
-    intro u h1 h2
-    obtain ⟨m, hm, hmlt, hme⟩ := mem_take_iff_exists_getElem.mp h1
-    obtain ⟨m', hm', hm'ge, hm'e⟩ := mem_drop_iff_exists_le_getElem.mp h2
-    have hmm : m = m' := by
-      by_contra hne
-      exact path_ne_of_ne_index hql hm hm' hne (hme.trans hm'e.symm)
-    subst hmm
-    have hmi : m = i := by omega
-    subst hmi
-    exact hme.symm
-  refine completeEdgeSet_split (fun z hz => List.take_subset _ _ hz) (fun z hz =>
-      List.drop_subset _ _ hz)
-    ?_ ?_
-  · intro u hu v hv huv
-    obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hu
-    obtain ⟨m', hm', rfl⟩ := List.getElem_of_mem hv
-    have hrel := (hql.adj_iff hm hm').mp huv
-    rcases le_or_gt (max m m') i with h | h
-    · exact Or.inl ⟨mem_take_iff_exists_getElem.mpr ⟨m, hm, by omega, rfl⟩,
-        mem_take_iff_exists_getElem.mpr ⟨m', hm', by omega, rfl⟩⟩
-    · exact Or.inr ⟨mem_drop_iff_exists_le_getElem.mpr ⟨m, hm, by omega, rfl⟩,
-        mem_drop_iff_exists_le_getElem.mpr ⟨m', hm', by omega, rfl⟩⟩
-  · intro u hu1 v hv1 hu2 hv2 huv
-    rw [hboth u hu1 hu2, hboth v hv1 hv2] at huv
-    exact G.irrefl huv
-
-/-- Base case of `key`: when no interior vertex of `q` is `X`-complete and the ends are adjacent,
-`q` is the single edge `[a, b]` and the parity holds. -/
-private theorem key_base_adj {G : SimpleGraph V} {X : Set V}
-    {q : List V} {a b : V} (hq : IsPathFrom G q a b)
-    (hca : VertexComplete G a X) (hcb : VertexComplete G b X) (hab : G.Adj a b) :
-    (listCompleteEdges G X q).ncard % 2 = pathLength q % 2 := by
-  have hql : IsPathList G q := hq.isPathList
-  have hqpos : 0 < q.length := path_length_pos hql
-  have hq0 : q[0]'hqpos = a := getElem_zero_of_head? hq.head?_eq hqpos
-  have hqlast : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hq.getLast?_eq hqpos
-  have hlen2 : q.length = 2 := by
-    by_contra hcon
-    rcases (by omega : q.length = 1 ∨ 3 ≤ q.length) with h | h
-    · exact G.ne_of_adj hab (by rw [← hq0, ← hqlast]; congr 1; omega)
-    · refine path_ends_not_adj hql h ?_
-      have e0 : q[0]'(by omega) = a := hq0
-      have e1 : q[q.length - 1]'(by omega) = b := hqlast
-      rw [e0, e1]; exact hab
-  obtain ⟨x, y, hxy⟩ := List.length_eq_two.mp hlen2
-  have hxa : x = a := by have hh := hq.head?_eq; rw [hxy] at hh; simpa using hh
-  have hyb : y = b := by have hh := hq.getLast?_eq; rw [hxy] at hh; simpa using hh
-  rw [hxa, hyb] at hxy
-  have hXedeq : listCompleteEdges G X q = {s(a, b)} := by
-    rw [hxy]; ext e; constructor
-    · rintro ⟨u, hu, v, hv, rfl, hE⟩
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hu hv
-      rcases hu with rfl | rfl <;> rcases hv with rfl | rfl
-      · exact absurd hE.1 G.irrefl
-      · rfl
-      · exact Sym2.eq_swap
-      · exact absurd hE.1 G.irrefl
-    · intro he
-      rw [Set.mem_singleton_iff] at he
-      exact ⟨a, by simp, b, by simp, he, hab, hca, hcb⟩
-  rw [hXedeq, Set.ncard_singleton, pathLength.eq_1, hlen2]
-
-/-- Base case of `key`: when no interior vertex of `q` is `X`-complete and the ends are
-nonadjacent, either `q` is even (with no `X`-complete edges) or `a, b` are the only `X`-complete
-vertices on `p`. -/
-private theorem key_base_nonadj [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
-    (hX : AnticonnectedSet G X) {p q : List V} {a b : V}
-    (hpX : ∀ w ∈ p, w ∉ X) (hsub : ∀ w ∈ q, w ∈ p)
-    (hnbr : ∀ v ∈ p, v ∉ q → ∀ w ∈ interior q, ¬ G.Adj v w)
-    (hq : IsPathFrom G q a b) (hca : VertexComplete G a X) (hcb : VertexComplete G b X)
-    (honly : ∀ u ∈ q, VertexComplete G u X → u = a ∨ u = b) (hab : ¬ G.Adj a b) :
+/-- Let `q` be a path inside a path or hole `p`, with `X`-complete ends `a` and `b`. Then the number
+of `X`-complete edges of `q` has the parity of the length of `q`, or `a` and `b` are the only
+`X`-complete vertices of `p`. -/
+private theorem completeEdge_parity_or_only_ends [Finite V] (hG : IsBerge G)
+    (hX : AnticonnectedSet G X) (hp : IsPathList G p ∨ IsHoleList G p) (hqp : ∀ x ∈ q, x ∈ p)
+    {a b : V} (hq : IsPathFrom G q a b) (ha : VertexComplete G a X) (hb : VertexComplete G b X) :
     (listCompleteEdges G X q).ncard % 2 = pathLength q % 2 ∨
       ∀ w ∈ p, VertexComplete G w X → w = a ∨ w = b := by
-  have hnoedge_fn : ∀ u ∈ q, ∀ v ∈ q, G.Adj u v →
-      ¬ (VertexComplete G u X ∧ VertexComplete G v X) := by
-    intro u hu v hv huv ⟨hcu, hcv⟩
-    rcases honly u hu hcu with rfl | rfl <;> rcases honly v hv hcv with rfl | rfl
-    · exact G.irrefl huv
-    · exact hab huv
-    · exact hab huv.symm
-    · exact G.irrefl huv
-  rcases Nat.even_or_odd (pathLength q) with hev | hoddq
-  · left
-    rw [completeEdgeSet_eq_empty hnoedge_fn, Set.ncard_empty, Nat.even_iff.mp hev]
-  · right
-    intro z hzp hcz
-    by_contra hcon; push Not at hcon
-    have hzq : z ∉ q := fun hz => (honly z hz hcz).elim hcon.1 hcon.2
-    have hnoedge : ¬ ∃ u ∈ q, ∃ v ∈ q, EdgeComplete G X u v := fun ⟨u, hu, v, hv, hE⟩ =>
-      hnoedge_fn u hu v hv hE.1 ⟨hE.2.1, hE.2.2⟩
-    obtain ⟨y, hy, hadjy⟩ := exists_interior_adj_of_vertexComplete G hG X hX q a b hq
-      (fun z hz => hpX z (hsub z hz)) hoddq hca hcb hnoedge z hcz
-    exact hnbr z hzp hzq y hy hadjy
+  refine (completeEdge_parity_or_exists_interior_adj hG hX hq ha hb).imp_right fun h w hw hwX => ?_
+  by_contra! hne
+  obtain ⟨hwi, x, hx, hwx⟩ := h.2 w hwX
+  exact not_adj_interior_of_mem hp hq.isPathList hqp hw
+    (fun hwq => hwi (hq.mem_interior_iff.mpr ⟨hwq, hne⟩)) hx hwx
 
-/-- The two facts extracted from "`Q` is a subpath of the path or hole `P`" are `hsub`
-(vertices of `Q` are vertices of `P`) and `hnbr` (a vertex of `P` outside `Q` has no
-neighbour in `Q*`); both are inherited by the two halves of `Q`. -/
-private theorem key [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
-    (hX : AnticonnectedSet G X)
-    {p : List V} (hpX : ∀ w ∈ p, w ∉ X) :
-    ∀ (n : ℕ) (q : List V) (a b : V), q.length ≤ n →
-      (∀ w ∈ q, w ∈ p) →
-      (∀ v ∈ p, v ∉ q → ∀ w ∈ interior q, ¬ G.Adj v w) →
-      IsPathFrom G q a b → VertexComplete G a X → VertexComplete G b X →
-      ((listCompleteEdges G X q).ncard % 2 = pathLength q % 2 ∨
-        (∀ w ∈ p, VertexComplete G w X → w = a ∨ w = b)) := by
-  classical
-  intro n
-  induction n with
-  | zero =>
-    intro q a b hn _ _ hq _ _
-    exact absurd (List.length_eq_zero_iff.mp (Nat.le_zero.mp hn)) hq.ne_nil
-  | succ n ih =>
-    intro q a b hn hsub hnbr hq hca hcb
-    have hql : IsPathList G q := hq.isPathList
-    have hqpos : 0 < q.length := path_length_pos hql
-    have hq0 : q[0]'hqpos = a := getElem_zero_of_head? hq.head?_eq hqpos
-    have hqlast : q[q.length - 1]'(by omega) = b := getElem_last_of_getLast? hq.getLast?_eq hqpos
-    by_cases hint : ∃ w ∈ interior q, VertexComplete G w X
-    · obtain ⟨w, hw, hcw⟩ := hint
-      obtain ⟨i, hi, hi1, hi2, rfl⟩ := exists_getElem_of_mem_interior hql hw
-      have hq1len : (q.take (i + 1)).length = i + 1 := by simp only [List.length_take]; omega
-      have hq2len : (q.drop i).length = q.length - i := by simp only [List.length_drop]
-      have hq1l : IsPathList G (q.take (i + 1)) := isPathList_take hql (by omega)
-      have hq2l : IsPathList G (q.drop i) := isPathList_drop hql (by omega)
-      have hq1from : IsPathFrom G (q.take (i + 1)) a (q[i]'hi) :=
-        ⟨hq1l, by rw [head?_take (by omega) (by omega), hq0],
-          by rw [getLast?_take_eq_some (by omega) (by omega)]; congr 1⟩
-      have hq2from : IsPathFrom G (q.drop i) (q[i]'hi) b :=
-        ⟨hq2l, by rw [List.head?_drop, List.getElem?_eq_getElem hi],
-          by rw [List.getLast?_drop, ite_eq_right (by omega)]; exact hq.getLast?_eq⟩
-      have hnbr1 : ∀ v ∈ p, v ∉ q.take (i + 1) →
-          ∀ z ∈ interior (q.take (i + 1)), ¬ G.Adj v z :=
-        sub_nbr_block (lo := 0) (hi := i) hql hnbr hi
-          (fun c hc _ hci => mem_take_iff_exists_getElem.mpr ⟨c, hc, by omega, rfl⟩)
-          (fun z hz => by
-            obtain ⟨c, hc, hc1, hc2, hce⟩ := exists_getElem_of_mem_interior hq1l hz
-            rw [hq1len] at hc2
-            exact ⟨c, by omega, by omega, by omega, by rw [← hce]; simp only [List.getElem_take]⟩)
-      have hnbr2 : ∀ v ∈ p, v ∉ q.drop i → ∀ z ∈ interior (q.drop i), ¬ G.Adj v z :=
-        sub_nbr_block (lo := i) (hi := q.length - 1) hql hnbr (by omega)
-          (fun c hc hci _ => mem_drop_iff_exists_le_getElem.mpr ⟨c, hc, by omega, rfl⟩)
-          (fun z hz => by
-            obtain ⟨c, hc, hc1, hc2, hce⟩ := exists_getElem_of_mem_interior hq2l hz
-            rw [hq2len] at hc2
-            exact ⟨i + c, by omega, by omega, by omega,
-              by rw [← hce]; simp only [List.getElem_drop]⟩)
-      have hres1 := ih (q.take (i + 1)) a (q[i]'hi) (by omega)
-        (fun z hz => hsub z (List.take_subset _ _ hz)) hnbr1 hq1from hca hcw
-      have hres2 := ih (q.drop i) (q[i]'hi) b (by omega)
-        (fun z hz => hsub z (List.drop_subset _ _ hz)) hnbr2 hq2from hcw hcb
-      have hpar1 := hres1.resolve_right fun hcon => by
-        rcases hcon b (hsub b (isPathFrom_ends_mem hq).2) hcb with h | h
-        · rw [← hq0, ← hqlast] at h
-          exact path_ne_of_ne_index hql (by omega) hqpos (by omega) h
-        · rw [← hqlast] at h
-          exact path_ne_of_ne_index hql (by omega) hi (by omega) h
-      have hpar2 := hres2.resolve_right fun hcon => by
-        rcases hcon a (hsub a (isPathFrom_ends_mem hq).1) hca with h | h
-        · rw [← hq0] at h
-          exact path_ne_of_ne_index hql hqpos hi (by omega) h
-        · rw [← hq0, ← hqlast] at h
-          exact path_ne_of_ne_index hql hqpos (by omega) (by omega) h
-      have hsplit := completeEdgeSet_split_path_at (X := X) hql hi
-      left
-      rw [pathLength.eq_1] at hpar1 hpar2 ⊢
-      rw [hq1len] at hpar1
-      rw [hq2len] at hpar2
+/-- The two paths inside a hole between two nonadjacent vertices together have all edges of the
+hole, and they have no common edge. -/
+private theorem ncard_listCompleteEdges_eq_add [Finite V] {C P Q : List V} (hC : IsHoleList G C)
+    {u v : V}
+    (hP : IsPathFrom G P u v) (hQ : IsPathFrom G Q u v) (hadj : ¬ G.Adj u v)
+    (hmem : ∀ x, x ∈ C ↔ x ∈ P ∨ x ∈ Q) (hPQ : ∀ x ∈ P, x ∈ Q → x = u ∨ x = v) :
+    (listCompleteEdges G X C).ncard =
+      (listCompleteEdges G X P).ncard + (listCompleteEdges G X Q).ncard := by
+  have hends : ∀ x, x = u ∨ x = v → x ∈ P ∧ x ∈ Q := by
+    rintro x (rfl | rfl)
+    exacts [⟨hP.ends_mem.1, hQ.ends_mem.1⟩, ⟨hP.ends_mem.2, hQ.ends_mem.2⟩]
+  -- an edge of the hole has both ends on the same path
+  have hedge : ∀ x ∈ C, ∀ y ∈ C, G.Adj x y → x ∈ P → y ∉ P → x ∈ Q := by
+    intro x _ y hy hxy hx hyP
+    by_contra hxQ
+    exact not_adj_interior_of_mem (Or.inr hC) hP.isPathList (fun z hz => (hmem z).mpr (Or.inl hz))
+      hy hyP (hP.mem_interior_iff.mpr ⟨hx, not_or.mp fun h => hxQ (hends x h).2⟩) hxy.symm
+  rw [← Set.ncard_union_eq ?_ (Set.toFinite _) (Set.toFinite _)]
+  · congr 1
+    refine Set.Subset.antisymm ?_ (Set.union_subset ?_ ?_)
+    · rintro _ ⟨x, hx, y, hy, rfl, hE⟩
+      by_cases hxP : x ∈ P <;> by_cases hyP : y ∈ P
+      · exact Or.inl ⟨x, hxP, y, hyP, rfl, hE⟩
+      · exact Or.inr ⟨x, hedge x hx y hy hE.1 hxP hyP, y, ((hmem y).mp hy).resolve_left hyP,
+          rfl, hE⟩
+      · exact Or.inr ⟨x, ((hmem x).mp hx).resolve_left hxP, y, hedge y hy x hx hE.1.symm hyP hxP,
+          rfl, hE⟩
+      · exact Or.inr ⟨x, ((hmem x).mp hx).resolve_left hxP, y, ((hmem y).mp hy).resolve_left hyP,
+          rfl, hE⟩
+    · exact listCompleteEdges_subset fun x hx _ _ _ => (hmem x).mpr (Or.inl hx)
+    · exact listCompleteEdges_subset fun x hx _ _ _ => (hmem x).mpr (Or.inr hx)
+  · rw [Set.disjoint_left]
+    rintro _ ⟨x, hx, y, hy, rfl, hE⟩ ⟨x', hx', y', hy', he, -⟩
+    have hQ' : x ∈ Q ∧ y ∈ Q := by
+      rcases Sym2.eq_iff.mp he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      exacts [⟨hx', hy'⟩, ⟨hy', hx'⟩]
+    rcases hPQ x hx hQ'.1 with rfl | rfl <;> rcases hPQ y hy hQ'.2 with rfl | rfl
+    exacts [G.irrefl hE.1, hadj hE.1, hadj hE.1.symm, G.irrefl hE.1]
+
+/-- Let `G` be Berge, let `X` be anticonnected, and let `C` be a hole. If `C` has two distinct
+nonadjacent `X`-complete vertices, then it has an even number of `X`-complete edges. -/
+theorem even_completeEdges_of_not_adj [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
+    (hX : AnticonnectedSet G X) {C : List V} (hC : IsHoleList G C)
+    {u v : V} (hu : u ∈ C ∧ VertexComplete G u X) (hv : v ∈ C ∧ VertexComplete G v X)
+    (huv : u ≠ v) (hadj : ¬ G.Adj u v) :
+    Even (listCompleteEdges G X C).ncard := by
+  obtain ⟨P, hP, hPC⟩ := hC.exists_path_of_mem hu.1 hv.1
+  obtain ⟨Q, hQ, hmem, hPQ, hlen⟩ := hC.exists_complementary_path hP hPC huv hadj
+  have hparity : ∀ {q : List V}, IsPathFrom G q u v → (∀ x ∈ q, x ∈ C) →
+      (listCompleteEdges G X q).ncard % 2 = pathLength q % 2 ∨ listCompleteEdges G X C = ∅ :=
+    fun hq hqC => (completeEdge_parity_or_only_ends hG hX (Or.inr hC) hqC hq hu.2 hv.2).imp_right
+      fun h => listCompleteEdges_eq_empty_of_not_adj h hadj
+  rcases hparity hP hPC with h | h
+  · rcases hparity hQ fun x hx => (hmem x).mpr (Or.inr hx) with h' | h'
+    · have := Nat.even_iff.mp (hG.even_of_isHoleList hC)
+      rw [ncard_listCompleteEdges_eq_add hC hP hQ hadj hmem hPQ, Nat.even_iff]
       omega
-    · push Not at hint
-      have honly : ∀ u ∈ q, VertexComplete G u X → u = a ∨ u = b := fun u hu hcu => by
-        by_contra hcon; push Not at hcon
-        exact hint u ((mem_interior_iff_of_pathFrom hq).mpr ⟨hu, hcon.1, hcon.2⟩) hcu
-      by_cases hab : G.Adj a b
-      · exact Or.inl (key_base_adj hq hca hcb hab)
-      · exact key_base_nonadj hG hX hpX hsub hnbr hq hca hcb honly hab
+    · simp [h']
+  · simp [h]
 
-private theorem rotate_take_left (l : List V) {n t : ℕ} (hn : n ≤ l.length)
-    (ht : t + n ≤ l.length) :
-    (l.rotate n).take t = (l.drop n).take t := by
-  rw [List.rotate_eq_drop_append_take hn,
-    List.take_append_of_le_length (by simp only [List.length_drop]; omega)]
-
-private theorem rotate_take_right (l : List V) {n s : ℕ} (hn : n ≤ l.length) (hs : s ≤ n) :
-    (l.rotate n).take (l.length - n + s) = l.drop n ++ l.take s := by
-  rw [List.rotate_eq_drop_append_take hn, List.take_append]
-  congr 1
-  · exact List.take_of_length_le (by simp only [List.length_drop]; omega)
-  · rw [show l.length - n + s - (l.drop n).length = s by simp only [List.length_drop]; omega,
-      List.take_take, Nat.min_eq_left hs]
-
-/-- A vertex of the path `P` outside a contiguous subpath `Q` has no neighbour in `Q*`. -/
-private theorem path_infix_no_outside_nbr {G : SimpleGraph V} {p q : List V}
-    (hp : IsPathList G p) (hq : IsPathList G q) (hinf : q <:+: p) :
-    ∀ v ∈ p, v ∉ q → ∀ w ∈ interior q, ¬ G.Adj v w := by
-  classical
-  obtain ⟨s, t, hst⟩ := hinf
-  subst hst
-  intro v hv hvq w hw hadj
-  obtain ⟨kk, hkk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hq hw
-  obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hv
-  have hlenp : (s ++ q ++ t).length = s.length + q.length + t.length := by
-    simp only [List.length_append]
-  have hsk : s.length + kk < (s ++ q ++ t).length := by omega
-  have eqk : (s ++ q ++ t)[s.length + kk]'hsk = (q[kk]'hkk) :=
-    getElem_append_mid s q t kk hkk hsk
-  rw [← eqk] at hadj
-  have hrel := (hp.adj_iff hm hsk).mp hadj
-  obtain ⟨j, hj, hmj⟩ : ∃ (j : ℕ) (_ : j < q.length), m = s.length + j := by
-    rcases hrel with h | h
-    · exact ⟨kk - 1, by omega, by omega⟩
-    · exact ⟨kk + 1, by omega, by omega⟩
-  subst hmj
-  exact hvq (by rw [getElem_append_mid s q t j hj hm]; exact List.getElem_mem hj)
-
-/-- A vertex of the hole `C` outside an arc `Q` (an initial segment of `C`) has no
-neighbour in `Q*`. -/
-private theorem hole_prefix_no_outside_nbr {G : SimpleGraph V} {r q : List V}
-    (hr : IsHoleList G r) (hq : IsPathList G q) (hpre : q <+: r) :
-    ∀ v ∈ r, v ∉ q → ∀ w ∈ interior q, ¬ G.Adj v w := by
-  classical
-  intro v hv hvq w hw hadj
-  obtain ⟨kk, hkk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hq hw
-  obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hv
-  have hql : q.length ≤ r.length := hpre.length_le
-  have hkr : kk < r.length := by omega
-  have eqk : (q[kk]'hkk) = (r[kk]'hkr) := hpre.getElem hkk
-  rw [eqk] at hadj
-  have hres := hole_adj_index hr hm hkr hadj
-  have h4 : 4 ≤ r.length := hr.1
-  have hmq : m < q.length := by omega
-  have heq : (q[m]'hmq) = (r[m]'hm) := hpre.getElem hmq
-  refine hvq ?_
-  rw [← heq]
-  exact List.getElem_mem hmq
-
-/-- Splitting a hole `p` at two nonadjacent indices `ia < ib` partitions its `X`-complete edges
-between the two complementary arcs. -/
-private theorem completeEdgeSet_split_hole_at [Finite V] {G : SimpleGraph V} {X : Set V} {p :
-    List V}
-    (hphole : IsHoleList G p) {ia ib : ℕ} (hia : ia < p.length) (hib : ib < p.length)
-    (h2 : ia + 2 ≤ ib) (hnab : ¬ G.Adj (p[ia]'hia) (p[ib]'hib)) :
-    (listCompleteEdges G X p).ncard =
-      (listCompleteEdges G X ((p.drop ia).take (ib - ia + 1))).ncard +
-        (listCompleteEdges G X (p.drop ib ++ p.take (ia + 1))).ncard := by
-  have hmemA1 : ∀ (c : ℕ) (hc : c < p.length), ia ≤ c → c ≤ ib →
-      p[c]'hc ∈ (p.drop ia).take (ib - ia + 1) :=
-    fun c hc h1 h2' => (mem_slice_iff p (by omega) hib).mpr ⟨c, hc, h1, h2', rfl⟩
-  have hmemA2 : ∀ (c : ℕ) (hc : c < p.length), ib ≤ c ∨ c ≤ ia →
-      p[c]'hc ∈ p.drop ib ++ p.take (ia + 1) := fun c hc h => by
-    rcases h with h | h
-    · exact List.mem_append_left _ (mem_drop_iff_exists_le_getElem.mpr ⟨c, hc, h, rfl⟩)
-    · exact List.mem_append_right _ (mem_take_iff_exists_getElem.mpr ⟨c, hc, by omega, rfl⟩)
-  have hkey1 : ∀ z, z ∈ (p.drop ia).take (ib - ia + 1) → z ∈ p.drop ib ++ p.take (ia + 1) →
-      z = p[ia]'hia ∨ z = p[ib]'hib := by
-    intro z hz1 hz2
-    obtain ⟨c, hc, hc1, hc2, hce⟩ := (mem_slice_iff p (by omega) hib).mp hz1
-    rcases List.mem_append.mp hz2 with h | h
-    · obtain ⟨c', hc', hc'1, hc'e⟩ := mem_drop_iff_exists_le_getElem.mp h
-      have hcc : c = c' := by
-        by_contra hne; exact hole_ne_of_ne_index hphole hc hc' hne (hce.trans hc'e.symm)
-      exact Or.inr (hce.symm.trans (getElem_eq_of_index_eq p (by omega) hc hib))
-    · obtain ⟨c', hc', hc'1, hc'e⟩ := mem_take_iff_exists_getElem.mp h
-      have hcc : c = c' := by
-        by_contra hne; exact hole_ne_of_ne_index hphole hc hc' hne (hce.trans hc'e.symm)
-      exact Or.inl (hce.symm.trans (getElem_eq_of_index_eq p (by omega) hc hia))
-  refine completeEdgeSet_split (fun z hz => List.drop_subset _ _ (List.take_subset _ _ hz)) ?_ ?_ ?_
-  · intro z hz
-    rcases List.mem_append.mp hz with h | h
-    · exact List.drop_subset _ _ h
-    · exact List.take_subset _ _ h
-  · intro u hu v hv huv
-    obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hu
-    obtain ⟨m', hm', rfl⟩ := List.getElem_of_mem hv
-    have hrel := hole_adj_index hphole hm hm' huv
-    by_cases hin : ia ≤ min m m' ∧ max m m' ≤ ib
-    · exact Or.inl ⟨hmemA1 m hm (by omega) (by omega), hmemA1 m' hm' (by omega) (by omega)⟩
-    · exact Or.inr ⟨hmemA2 m hm (by omega), hmemA2 m' hm' (by omega)⟩
-  · intro u hu1 v hv1 hu2 hv2 huv
-    rcases hkey1 u hu1 hu2 with h | h <;> rcases hkey1 v hv1 hv2 with h' | h' <;>
-      rw [h, h'] at huv
-    · exact G.irrefl huv
-    · exact hnab huv
-    · exact hnab huv.symm
-    · exact G.irrefl huv
-
-/-- If a hole has two nonadjacent `X`-complete vertices, it has an even number of `X`-complete
-edges. -/
-private theorem even_completeEdgeSet_of_nonadj_complete_pair [Finite V] {G : SimpleGraph V} (hG :
-    IsBerge G)
-    {X : Set V}
-    {p : List V} (hphole : IsHoleList G p)
-    (hfirst : ∀ (q : List V) (a b : V), (∃ k : ℕ, q <+: p.rotate k) → IsPathFrom G q a b →
-        VertexComplete G a X → VertexComplete G b X →
-        ((listCompleteEdges G X q).ncard % 2 = pathLength q % 2 ∨
-          ∀ w ∈ p, VertexComplete G w X → w = a ∨ w = b))
-    {ia ib : ℕ} (hia : ia < p.length) (hib : ib < p.length) (hlt : ia < ib)
-    (hca : VertexComplete G (p[ia]'hia) X) (hcb : VertexComplete G (p[ib]'hib) X)
-    (hnab : ¬ G.Adj (p[ia]'hia) (p[ib]'hib)) : Even (listCompleteEdges G X p).ncard := by
-  have hL : 4 ≤ p.length := hphole.four_le_length
-  have hnotsucc : ib ≠ ia + 1 := by rintro rfl; exact hnab (hole_adj_succ hphole hib)
-  have hnotwrap : ¬ (ia = 0 ∧ ib = p.length - 1) := by
-    rintro ⟨rfl, rfl⟩; exact hnab (hole_adj_wrap hphole).symm
-  have h2 : ia + 2 ≤ ib := by omega
-  have h4 : ib - ia + 2 ≤ p.length := by omega
-  have hXfromOnly : (∀ w ∈ p, VertexComplete G w X → w = p[ia]'hia ∨ w = p[ib]'hib) →
-      listCompleteEdges G X p = ∅ := fun honly =>
-          completeEdgeSet_eq_empty fun u hu v hv huv hcuv => by
-    rcases honly u hu hcuv.1 with hu' | hu' <;> rcases honly v hv hcuv.2 with hv' | hv' <;>
-      rw [hu', hv'] at huv
-    · exact G.irrefl huv
-    · exact hnab huv
-    · exact hnab huv.symm
-    · exact G.irrefl huv
-  have hA1path : IsPathList G ((p.drop ia).take (ib - ia + 1)) := by
-    rw [← rotate_take_left p (by omega) (by omega)]
-    exact isPathList_hole_take (isHoleList_rotate hphole ia) (by omega)
-      (by rw [List.length_rotate]; omega)
-  have hA2path : IsPathList G (p.drop ib ++ p.take (ia + 1)) := by
-    rw [← rotate_take_right p (by omega) (by omega)]
-    exact isPathList_hole_take (isHoleList_rotate hphole ib) (by omega)
-      (by rw [List.length_rotate]; omega)
-  have hA1from : IsPathFrom G ((p.drop ia).take (ib - ia + 1)) (p[ia]'hia) (p[ib]'hib) :=
-    ⟨hA1path, head?_slice p (by omega) hib, getLast?_slice p (by omega) hib⟩
-  have hA2from : IsPathFrom G (p.drop ib ++ p.take (ia + 1)) (p[ib]'hib) (p[ia]'hia) := by
-    refine ⟨hA2path, ?_, ?_⟩
-    · rw [List.head?_append, List.head?_drop, List.getElem?_eq_getElem hib]; rfl
-    have hnenil : p.take (ia + 1) ≠ [] := fun hc => by
-      have hz : (p.take (ia + 1)).length = 0 := by rw [hc]; rfl
-      simp only [List.length_take] at hz; omega
-    rw [List.getLast?_append_of_ne_nil _ hnenil, getLast?_take_eq_some (by omega) (by omega)]
-    exact congrArg _ (getElem_eq_of_index_eq p (by omega) (by omega) hia)
-  have hpre1 : (p.drop ia).take (ib - ia + 1) <+: p.rotate ia := by
-    rw [← rotate_take_left p (by omega) (by omega)]; exact List.take_prefix _ _
-  have hpre2 : p.drop ib ++ p.take (ia + 1) <+: p.rotate ib := by
-    rw [← rotate_take_right p (by omega) (by omega)]; exact List.take_prefix _ _
-  have hsplit := completeEdgeSet_split_hole_at (X := X) hphole hia hib h2 hnab
-  rcases hfirst _ _ _ ⟨ia, hpre1⟩ hA1from hca hcb with hp1 | honly
-  · rcases hfirst _ _ _ ⟨ib, hpre2⟩ hA2from hcb hca with hp2 | honly
-    · have hlen1 : ((p.drop ia).take (ib - ia + 1)).length = ib - ia + 1 :=
-        length_slice p (by omega) hib
-      have hlen2 : (p.drop ib ++ p.take (ia + 1)).length = (p.length - ib) + (ia + 1) := by
-        simp only [List.length_append, List.length_drop, List.length_take]; omega
-      rw [pathLength.eq_1, hlen1] at hp1
-      rw [pathLength.eq_1, hlen2] at hp2
-      have hevl : p.length % 2 = 0 := Nat.even_iff.mp (hG.even_of_isHoleList hphole)
-      rw [Nat.even_iff]; omega
-    · rw [hXfromOnly (fun w hw hcw => (honly w hw hcw).symm), Set.ncard_empty]; exact ⟨0, rfl⟩
-  · rw [hXfromOnly honly, Set.ncard_empty]; exact ⟨0, rfl⟩
-
-/-- If every pair of `X`-complete vertices on a hole is adjacent, then either there are no
-`X`-complete edges or there are exactly two `X`-complete vertices and they are adjacent. -/
-private theorem even_completeEdgeSet_or_unique_adj_pair_of_all_adj {G : SimpleGraph V}
-    {X : Set V}
-    {p : List V} (hphole : IsHoleList G p)
-    (hna : ∀ (ia : ℕ) (hia : ia < p.length) (ib : ℕ) (hib : ib < p.length), ia < ib →
-      VertexComplete G (p[ia]'hia) X → VertexComplete G (p[ib]'hib) X →
-      G.Adj (p[ia]'hia) (p[ib]'hib)) :
-    Even (listCompleteEdges G X p).ncard ∨
-      ∃ a b : V, {w : V | w ∈ p ∧ VertexComplete G w X} = {a, b} ∧ a ≠ b ∧ G.Adj a b := by
-  by_cases h2 : ∃ (ia : ℕ) (hia : ia < p.length) (ib : ℕ) (hib : ib < p.length), ia < ib ∧
-      VertexComplete G (p[ia]'hia) X ∧ VertexComplete G (p[ib]'hib) X
-  · obtain ⟨ia, hia, ib, hib, hlt, hca, hcb⟩ := h2
-    right
-    refine ⟨p[ia]'hia, p[ib]'hib, ?_, hole_ne_of_ne_index hphole hia hib (by omega),
-      hna ia hia ib hib hlt hca hcb⟩
-    ext w
-    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨hwp, hcw⟩
-      by_contra hcon; push Not at hcon
-      obtain ⟨c, hc, rfl⟩ := List.getElem_of_mem hwp
-      have hcia : c ≠ ia := fun h => hcon.1 (getElem_eq_of_index_eq p h hc hia)
-      have hcib : c ≠ ib := fun h => hcon.2 (getElem_eq_of_index_eq p h hc hib)
-      have hadj : ∀ {r : ℕ} (hr : r < p.length), c ≠ r → VertexComplete G (p[r]'hr) X →
-          G.Adj (p[r]'hr) (p[c]'hc) := fun {r} hr hcr hcrX => by
-        rcases lt_or_gt_of_ne hcr with h | h
-        · exact (hna c hc r hr h hcw hcrX).symm
-        · exact hna r hr c hc h hcrX hcw
-      exact hole_no_triangle hphole (List.getElem_mem hia) (List.getElem_mem hib) (List.getElem_mem
-          hc) (hna ia hia ib hib hlt hca hcb) (hadj hib hcib hcb)
-        (hadj hia hcia hca)
-    · rintro (rfl | rfl)
-      · exact ⟨List.getElem_mem hia, hca⟩
-      · exact ⟨List.getElem_mem hib, hcb⟩
-  · push Not at h2
-    left
-    have hemp : listCompleteEdges G X p = ∅ := completeEdgeSet_eq_empty fun u hu v hv huv hcuv => by
-      obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hu
-      obtain ⟨m', hm', rfl⟩ := List.getElem_of_mem hv
-      have hmm : m ≠ m' := by rintro rfl; exact G.irrefl huv
-      rcases lt_or_gt_of_ne hmm with h | h
-      · exact h2 m hm m' hm' h hcuv.1 hcuv.2
-      · exact h2 m' hm' m hm h hcuv.2 hcuv.1
-    rw [hemp, Set.ncard_empty]
-    exact ⟨0, rfl⟩
-
-/-- A hole in a Berge graph has either an even number of `X`-complete edges or exactly two
-`X`-complete vertices that are adjacent. -/
-private theorem even_completeEdgeSet_or_unique_adj_pair [Finite V] {G : SimpleGraph V} (hG :
-    IsBerge G)
-    {X : Set V}
-    {p : List V} (hphole : IsHoleList G p)
-    (hfirst : ∀ (q : List V) (a b : V), (∃ k : ℕ, q <+: p.rotate k) → IsPathFrom G q a b →
-        VertexComplete G a X → VertexComplete G b X →
-        ((listCompleteEdges G X q).ncard % 2 = pathLength q % 2 ∨
-          ∀ w ∈ p, VertexComplete G w X → w = a ∨ w = b)) :
-    (Even (listCompleteEdges G X p).ncard ∨
-      ∃ a b : V, {w : V | w ∈ p ∧ VertexComplete G w X} = {a, b} ∧ a ≠ b ∧ G.Adj a b) := by
-  by_cases hna : ∃ (ia : ℕ) (hia : ia < p.length) (ib : ℕ) (hib : ib < p.length), ia < ib ∧
-      VertexComplete G (p[ia]'hia) X ∧ VertexComplete G (p[ib]'hib) X ∧
-      ¬ G.Adj (p[ia]'hia) (p[ib]'hib)
-  · obtain ⟨ia, hia, ib, hib, hlt, hca, hcb, hnab⟩ := hna
-    exact Or.inl (even_completeEdgeSet_of_nonadj_complete_pair hG hphole hfirst hia hib hlt hca
-        hcb hnab)
-  · push Not at hna
-    exact even_completeEdgeSet_or_unique_adj_pair_of_all_adj hphole hna
-
-end Helpers
-
-variable {V : Type*}
-/-- Let `G` be Berge, let `X` be anticonnected, and let `P` be a path or hole off `X`. For every
-subpath `Q` of `P` from `a` to `b` with `a` and `b` `X`-complete, the number of `X`-complete edges
+/-- Let `G` be Berge, let `X` be anticonnected, and let `P` be a path or hole. For every
+path `Q` inside `P` from `a` to `b` with `a` and `b` `X`-complete, the number of `X`-complete edges
 of `Q` has the same parity as the length of `Q`, or `a` and `b` are the only `X`-complete vertices
 of `P`. Also, if `P` is a hole, then it has an even number of `X`-complete edges, or exactly two
 `X`-complete vertices and they are adjacent. This is statement 2.3 of Chudnovsky, Robertson, Seymour
 and Thomas (2006). -/
 theorem completeEdge_parity [Finite V] (G : SimpleGraph V) (hG : IsBerge G) (X : Set V)
-    (hX : AnticonnectedSet G X) (p : List V)
-    (hpX : ∀ w ∈ p, w ∉ X) :
-    (∀ (q : List V) (a b : V),
-        ((IsPathList G p ∧ q <:+: p) ∨ (IsHoleList G p ∧ ∃ k : ℕ, q <+: p.rotate k)) →
-        IsPathFrom G q a b →
-        VertexComplete G a X → VertexComplete G b X →
-        ({e : Sym2 V | ∃ u ∈ q, ∃ v ∈ q, e = s(u, v) ∧ EdgeComplete G X u v}.ncard % 2
-              = pathLength q % 2 ∨
+    (hX : AnticonnectedSet G X) (p : List V) :
+    (∀ (q : List V) (a b : V), (IsPathList G p ∨ IsHoleList G p) → (∀ x ∈ q, x ∈ p) →
+        IsPathFrom G q a b → VertexComplete G a X → VertexComplete G b X →
+        ((listCompleteEdges G X q).ncard % 2 = pathLength q % 2 ∨
           ∀ w ∈ p, VertexComplete G w X → w = a ∨ w = b)) ∧
     (IsHoleList G p →
-      (Even {e : Sym2 V | ∃ u ∈ p, ∃ v ∈ p, e = s(u, v) ∧ EdgeComplete G X u v}.ncard ∨
+      (Even (listCompleteEdges G X p).ncard ∨
         ∃ a b : V, {w : V | w ∈ p ∧ VertexComplete G w X} = {a, b} ∧ a ≠ b ∧ G.Adj a b)) := by
-  classical
-  have hfirst : ∀ (q : List V) (a b : V),
-      ((IsPathList G p ∧ q <:+: p) ∨ (IsHoleList G p ∧ ∃ k : ℕ, q <+: p.rotate k)) →
-      IsPathFrom G q a b → VertexComplete G a X → VertexComplete G b X →
-      ((listCompleteEdges G X q).ncard % 2 = pathLength q % 2 ∨
-        ∀ w ∈ p, VertexComplete G w X → w = a ∨ w = b) := by
-    intro q a b hsubq hqfrom hca hcb
-    rcases hsubq with ⟨hppath, hinf⟩ | ⟨hphole, k, hpre⟩
-    · exact key hG hX hpX q.length q a b le_rfl (fun w hw => hinf.subset hw)
-        (path_infix_no_outside_nbr hppath hqfrom.1 hinf) hqfrom hca hcb
-    · refine key hG hX hpX q.length q a b le_rfl (fun w hw => ?_) (fun v hv hvq w hw => ?_)
-        hqfrom hca hcb
-      · exact List.mem_rotate.mp (hpre.subset hw)
-      · exact hole_prefix_no_outside_nbr (isHoleList_rotate hphole k) hqfrom.1 hpre
-          v (List.mem_rotate.mpr hv) hvq w hw
-  refine ⟨hfirst, ?_⟩
-  intro hphole
-  exact even_completeEdgeSet_or_unique_adj_pair hG hphole (fun q a b hpre hqfrom hca hcb =>
-    hfirst q a b (Or.inr ⟨hphole, hpre⟩) hqfrom hca hcb)
+  refine ⟨fun q a b hp hqp hq ha hb => completeEdge_parity_or_only_ends hG hX hp hqp hq ha hb,
+    fun hC => ?_⟩
+  by_cases h : ∃ u v : V, (u ∈ p ∧ VertexComplete G u X) ∧ (v ∈ p ∧ VertexComplete G v X) ∧
+      u ≠ v ∧ ¬ G.Adj u v
+  · obtain ⟨u, v, hu, hv, huv, hadj⟩ := h
+    exact Or.inl (even_completeEdges_of_not_adj hG hX hC hu hv huv hadj)
+  push Not at h
+  rcases (listCompleteEdges G X p).eq_empty_or_nonempty with he | ⟨_, u, hu, v, hv, rfl, huv⟩
+  · simp [he]
+  -- a third `X`-complete vertex would form a triangle with `u` and `v`
+  refine Or.inr ⟨u, v, Set.Subset.antisymm (fun w hw => ?_) (Set.insert_subset ⟨hu, huv.2.1⟩
+    (Set.singleton_subset_iff.mpr ⟨hv, huv.2.2⟩)), huv.1.ne, huv.1⟩
+  by_contra hne
+  rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hne
+  exact hC.no_triangle hw.1 hu hv (h w u hw ⟨hu, huv.2.1⟩ hne.1) huv.1
+    (h w v hw ⟨hv, huv.2.2⟩ hne.2)
+
+/-- Let `G` be Berge and let `X` be anticonnected. Then a path of even length whose ends are
+`X`-complete has an even number of `X`-complete edges. -/
+theorem even_ncard_listCompleteEdges_of_even [Finite V] {G : SimpleGraph V} (hG : IsBerge G)
+    {X : Set V} (hX : AnticonnectedSet G X) {p : List V} {a b : V} (hp : IsPathFrom G p a b)
+    (heven : Even (pathLength p)) (ha : VertexComplete G a X) (hb : VertexComplete G b X) :
+    Even (listCompleteEdges G X p).ncard := by
+  rcases completeEdge_parity_or_exists_interior_adj hG hX hp ha hb with h | h
+  · rwa [Nat.even_iff, h, ← Nat.even_iff]
+  · exact absurd heven (Nat.not_even_iff_odd.mpr h.1)
+
+/-- Let `G` be Berge, let `X` be anticonnected, and let `p` be an induced path of odd length whose
+ends are `X`-complete. If some `X`-complete vertex has no neighbour in the interior of `p`, then `p`
+has an odd number of `X`-complete edges. -/
+theorem odd_ncard_listCompleteEdges_of_no_interior_adj [Finite V] {G : SimpleGraph V}
+    (hG : IsBerge G) {X : Set V} (hX : AnticonnectedSet G X) {p : List V} {a b : V}
+    (hp : IsPathFrom G p a b) (hodd : Odd (pathLength p)) (ha : VertexComplete G a X)
+    (hb : VertexComplete G b X) {z : V} (hz : VertexComplete G z X)
+    (hzp : ∀ w ∈ interior p, ¬ G.Adj z w) : Odd (listCompleteEdges G X p).ncard := by
+  rcases completeEdge_parity_or_exists_interior_adj hG hX hp ha hb with h | h
+  · rwa [Nat.odd_iff, h, ← Nat.odd_iff]
+  · obtain ⟨w, hw, hzw⟩ := (h.2 z hz).2
+    exact absurd hzw (hzp w hw)
+
+/-- Let `G` be Berge, let `X` be anticonnected, and let `C` be a hole. If `C` has at least
+three `X`-complete vertices, then it has an even number of `X`-complete edges. -/
+theorem even_completeEdges_of_three [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {X : Set V}
+    (hX : AnticonnectedSet G X) {C : List V} (hC : IsHoleList G C)
+    {u v w : V} (hu : u ∈ C ∧ VertexComplete G u X) (hv : v ∈ C ∧ VertexComplete G v X)
+    (hw : w ∈ C ∧ VertexComplete G w X) (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w) :
+    Even (listCompleteEdges G X C).ncard := by
+  refine ((completeEdge_parity G hG X hX C).2 hC).resolve_right ?_
+  rintro ⟨a, b, hab, -, -⟩
+  rcases hab.subset hu with rfl | rfl <;> rcases hab.subset hv with rfl | rfl <;>
+    rcases hab.subset hw with rfl | rfl <;> contradiction
 
 end PaperLib.PerfectGraph

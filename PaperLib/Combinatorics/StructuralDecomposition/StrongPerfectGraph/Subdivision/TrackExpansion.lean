@@ -8,25 +8,35 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.WitnessTracks
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Expanding tracks through a subdivision
+# Expanding the edges of a track
 
-A subdivision witness `(ι, T)` for `J` in `H` sends each vertex `u` of `J` to `ι u` and each edge
-`uv` to a track `T u v` from `ι u` to `ι v`, with the local conditions of a subdivision. Replacing
-each edge of a track of `J` by the track attached to it gives a track of `H` between the images of
-the ends. This file proves this, and shows that two tracks of `J` with common ends that otherwise do
-not meet still do not meet after expansion, as long as one of them does not use the edge joining the
-two ends.
+Suppose that a branch map `ι` and tracks `T` place a subdivision of `J` inside `H`, as in
+`SubdivWitness`. Replacing each edge `uv` of a track of `J` by the track `T u v` gives a track of
+`H` between the images of the ends. This file proves this, and shows that two tracks of `J` with
+common ends that otherwise do not meet still do not meet after expansion, as long as one of them
+does not use the edge joining the two ends.
+
+## Main definitions
+
+* `expandTracks`: replacing edges by tracks
 
 ## Main results
 
-* `expandTracks_isTrackFrom`: expanded tracks
-* `expandTracks_meet_only_ends`: expanded tracks meet only at their ends
+* `SubdivWitness.isTrackFrom_expandTracks`: the expansion of a track is a track
+* `SubdivWitness.expandTracks_reverse`: the expansion of a reversed walk
+* `SubdivWitness.mem_expandTracks`, `SubdivWitness.map_mem_expandTracks`: the vertices of the
+  expansion
+* `SubdivWitness.mem_trackEdges_expandTracks`: the edges of the expansion
+* `SubdivWitness.expandTracks_meet_only_ends`: expanded tracks meet only at their ends
 
 ## References
 
@@ -38,160 +48,189 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {U W : Type*} {J : SimpleGraph U} {H : SimpleGraph W}
-  {ι : U → W} {T : U → U → List W}
+variable {U W : Type*} {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
 
-/-- Expanding a track of `J` from `a` to `b` gives a track of `H` from `ι a` to `ι b`. -/
-theorem expandTracks_isTrackFrom (hS : SubdivWitness J H ι T)
-    {p : List U} {a b : U} (hp : IsTrackFrom J p a b) :
-    IsTrackFrom H (expandTracks ι T p) (ι a) (ι b) := by
-  obtain ⟨⟨hpne, hpnd, hpadj⟩, hphead, hplast⟩ := hp
-  have hch : List.IsChain J.Adj p := List.isChain_iff_getElem.mpr hpadj
-  refine ⟨⟨expandTracks_ne_nil hS hch hpne,
-    expandTracks_nodup hS p hch hpnd, ?_⟩, ?_, ?_⟩
-  · exact List.isChain_iff_getElem.mp (expandTracks_isChain hS p hch)
-  · rw [expandTracks_head? hS p hch, hphead]
-    rfl
-  · rw [expandTracks_getLast? hS p hch, hplast]
-    rfl
+/-- Replace each edge `xy` of a list of vertices of `J` by the track `T x y`, and join the results
+at their common ends. -/
+@[expose] def expandTracks (ι : U → W) (T : U → U → List W) : List U → List W
+  | [] => []
+  | [x] => [ι x]
+  | x :: y :: rest => (T x y).dropLast ++ expandTracks ι T (y :: rest)
 
-/-- Every vertex of an expanded track is either the image of a vertex of the original track or an
-interior vertex of the subdividing track of one of its edges. -/
-theorem mem_expandTracks_edge (hS : SubdivWitness J H ι T) :
-    ∀ (p : List U), List.IsChain J.Adj p → ∀ w : W, w ∈ expandTracks ι T p →
-      (∃ x ∈ p, w = ι x) ∨
-      (∃ x y : U, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧
-        w ∈ interior (T x y)) := by
-  intro p
-  induction p with
-  | nil => intro _ w hw; simp at hw
-  | cons x tail ih =>
-    cases tail with
-    | nil =>
-      intro _ w hw
-      rw [expandTracks_singleton] at hw
-      exact Or.inl ⟨x, by simp, by simpa using hw⟩
-    | cons y rest =>
-      intro hch w hw
-      have hxy : J.Adj x y := hch.rel
-      have htail : List.IsChain J.Adj (y :: rest) := hch.tail
-      rw [expandTracks_cons_cons] at hw
-      rcases List.mem_append.mp hw with hw | hw
-      · have hwT : w ∈ T x y := List.dropLast_subset _ hw
-        by_cases hint : w ∈ interior (T x y)
-        · exact Or.inr ⟨x, y, ⟨0, by simp, rfl⟩, hxy, hint⟩
-        · rcases mem_ends_of_mem (hS.track_head? hxy) (hS.track_getLast? hxy) hwT hint with h | h
-          · exact Or.inl ⟨x, by simp, h⟩
-          · exact Or.inl ⟨y, by simp, h⟩
-      · rcases ih htail w hw with ⟨z, hz, heq⟩ | ⟨z, z', he, hzz', hint⟩
-        · exact Or.inl ⟨z, by simp [hz], heq⟩
-        · right
-          refine ⟨z, z', ?_, hzz', hint⟩
-          obtain ⟨i, hi, hEq⟩ := he
-          refine ⟨i + 1, by simp only [List.length_cons] at hi ⊢; omega, ?_⟩
-          simp only [List.getElem_cons_succ]
-          exact hEq
+/-- The expansion of a walk of `J` starts at the image of its first vertex. -/
+private theorem expandTracks_head? (hS : SubdivWitness J H ι T) {x : U} {t : List U}
+    (hch : List.IsChain J.Adj (x :: t)) : (expandTracks ι T (x :: t)).head? = some (ι x) := by
+  cases t with
+  | nil => rfl
+  | cons y rest =>
+    obtain ⟨c, l, hl, -⟩ :=
+      (hS.track x y hch.rel).exists_eq_cons_cons (hS.inj.ne hch.rel.ne)
+    simp [expandTracks, hl]
+
+private theorem expandTracks_ne_nil (ι : U → W) (T : U → U → List W) :
+    ∀ {p : List U}, p ≠ [] → expandTracks ι T p ≠ []
+  | [], h => absurd rfl h
+  | [_], _ => List.cons_ne_nil _ _
+  | _ :: y :: rest, _ =>
+    List.append_ne_nil_of_right_ne_nil _ (expandTracks_ne_nil ι T (List.cons_ne_nil y rest))
+
+/-- A vertex `z` of a list of vertices of `J` cuts its expansion into the expansions of the two
+parts of the list. -/
+private theorem expandTracks_append_cons (ι : U → W) (T : U → U → List W) (l t : List U) (z : U) :
+    expandTracks ι T (l ++ z :: t) =
+      (expandTracks ι T (l ++ [z])).dropLast ++ expandTracks ι T (z :: t) := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    cases l with
+    | nil => simp [expandTracks]
+    | cons y l =>
+      have hne := expandTracks_ne_nil ι T (List.cons_ne_nil y (l ++ [z]))
+      simp only [List.cons_append, expandTracks] at ih ⊢
+      rw [ih, List.dropLast_append_of_ne_nil hne, List.append_assoc]
 
 /-- Expanding `x :: y :: rest` gives the full track `T x y` followed by the expansion of `y :: rest`
 without its first vertex. -/
-theorem expandTracks_cons_cons_full (hS : SubdivWitness J H ι T)
-    (x y : U) (rest : List U) (hxy : J.Adj x y)
-    (hch : List.IsChain J.Adj (y :: rest)) :
-    expandTracks ι T (x :: y :: rest) =
-      T x y ++ (expandTracks ι T (y :: rest)).tail := by
-  have hlast : (T x y).dropLast ++ [ι y] = T x y :=
-    List.dropLast_append_getLast? (ι y) (hS.track_getLast? hxy)
-  have hhead : (expandTracks ι T (y :: rest)).head? = some (ι y) := by
-    rw [expandTracks_head? hS (y :: rest) hch]
-    rfl
-  have hsplit : expandTracks ι T (y :: rest) =
-      ι y :: (expandTracks ι T (y :: rest)).tail :=
-    (List.cons_head?_tail hhead).symm
-  calc
-    expandTracks ι T (x :: y :: rest)
-        = (T x y).dropLast ++ expandTracks ι T (y :: rest) := rfl
-    _ = (T x y).dropLast ++ (ι y :: (expandTracks ι T (y :: rest)).tail) := by rw [← hsplit]
-    _ = ((T x y).dropLast ++ [ι y]) ++ (expandTracks ι T (y :: rest)).tail := by simp
-    _ = T x y ++ (expandTracks ι T (y :: rest)).tail := by rw [hlast]
+private theorem expandTracks_cons_cons_full (hS : SubdivWitness J H ι T) (x y : U) (rest : List U)
+    (hxy : J.Adj x y) (hch : List.IsChain J.Adj (y :: rest)) :
+    expandTracks ι T (x :: y :: rest) = T x y ++ (expandTracks ι T (y :: rest)).tail := by
+  obtain ⟨t, ht⟩ := List.head?_eq_some_iff.mp (expandTracks_head? hS hch)
+  rw [expandTracks, ht, List.tail_cons, ← List.singleton_append, ← List.append_assoc,
+    List.dropLast_append_getLast? _ (hS.track x y hxy).getLast?_eq]
 
-/-- The edges of `T x y` are edges of the expansion of `x :: y :: rest`. -/
-theorem trackEdges_expandTracks_prefix (hS : SubdivWitness J H ι T)
-    {x y : U} {rest : List U} (hxy : J.Adj x y)
-    (hch : List.IsChain J.Adj (y :: rest)) :
-    trackEdges (T x y) ⊆ trackEdges (expandTracks ι T (x :: y :: rest)) := by
-  rw [expandTracks_cons_cons_full hS x y rest hxy hch]
-  rintro e ⟨i, hi, rfl⟩
-  refine ⟨i, by simp only [List.length_append]; omega, ?_⟩
-  rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)]
+/-- Expanding the edge `ab` gives the track `T a b`. -/
+theorem SubdivWitness.expandTracks_pair (hS : SubdivWitness J H ι T) {a b : U} (hab : J.Adj a b) :
+    expandTracks ι T [a, b] = T a b := by
+  simpa [expandTracks] using expandTracks_cons_cons_full hS a b [] hab (List.isChain_singleton b)
 
-/-- Every edge of the subdivision incident with an embedded old vertex belongs to the
-subdividing track of an edge incident with the corresponding original vertex. -/
-theorem edge_at_embedded_vertex (hS : SubdivWitness J H ι T)
-    (hedges : H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v))
-    {x : U} {e : Sym2 W} (he : e ∈ H.edgeSet) (hxe : ι x ∈ e) :
-    ∃ y : U, J.Adj x y ∧ e ∈ trackEdges (T x y) := by
-  rw [hedges] at he
-  simp only [Set.mem_iUnion] at he
-  obtain ⟨p, q, hpq, heT⟩ := he
-  have hxT : ι x ∈ T p q := by
-    obtain ⟨i, hi, hEq⟩ := heT
-    rw [hEq] at hxe
-    rcases Sym2.mem_iff.mp hxe with h | h <;> rw [h] <;> exact List.getElem_mem _
-  have hxnot : ι x ∉ interior (T p q) := fun hint =>
-    hS.new p q hpq (ι x) hint ⟨x, rfl⟩
-  rcases mem_ends_of_mem (hS.track_head? hpq) (hS.track_getLast? hpq) hxT hxnot with h | h
-  · have hxp : x = p := hS.inj h
-    subst p
-    exact ⟨q, hpq, heT⟩
-  · have hxq : x = q := hS.inj h
-    subst q
-    refine ⟨p, hpq.symm, ?_⟩
-    rw [hS.rev p x hpq, trackEdges_reverse]
-    exact heT
+/-- Reversing a walk of `J` reverses its expansion. -/
+theorem SubdivWitness.expandTracks_reverse (hS : SubdivWitness J H ι T) {p : List U}
+    (hch : List.IsChain J.Adj p) :
+    expandTracks ι T p.reverse = (expandTracks ι T p).reverse := by
+  induction p with
+  | nil => rfl
+  | cons x t ih =>
+    cases t with
+    | nil => rfl
+    | cons y rest =>
+      have hyx := expandTracks_cons_cons_full hS y x [] hch.rel.symm (List.isChain_singleton x)
+      rw [List.reverse_cons, List.reverse_cons, List.append_assoc, List.singleton_append,
+        expandTracks_append_cons, ← List.reverse_cons, ih hch.tail, hyx, hS.rev x y hch.rel,
+        expandTracks_cons_cons_full hS x y rest hch.rel hch.tail, List.reverse_append,
+        List.dropLast_reverse]
+      simp [expandTracks]
 
-/-- Expansion preserves the assertion that two common-end tracks otherwise have no common
-vertices.  The extra condition excludes the only exceptional subdivision track: the edge
-joining the two common ends themselves. -/
-theorem expandTracks_meet_only_ends (hS : SubdivWitness J H ι T)
-    {p q : List U} {a b : U}
-    (hp : IsTrackFrom J p a b) (hq : IsTrackFrom J q a b)
+/-- The image of a vertex of a walk of `J` is on the expansion. -/
+theorem SubdivWitness.map_mem_expandTracks (hS : SubdivWitness J H ι T) {p : List U}
+    (hch : List.IsChain J.Adj p) {x : U} (hx : x ∈ p) : ι x ∈ expandTracks ι T p := by
+  obtain ⟨l, t, rfl⟩ := List.append_of_mem hx
+  rw [expandTracks_append_cons]
+  exact List.mem_append_right _ (List.mem_of_mem_head? (expandTracks_head? hS hch.right_of_append))
+
+/-- Every vertex of the expansion is the image of a vertex of the track, or an internal vertex of
+the track `T x y` of one of its edges `xy`. -/
+theorem SubdivWitness.mem_expandTracks (hS : SubdivWitness J H ι T) {p : List U}
+    (hch : List.IsChain J.Adj p) {w : W} (hw : w ∈ expandTracks ι T p) :
+    (∃ x ∈ p, w = ι x) ∨
+      ∃ x y : U, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧ w ∈ interior (T x y) := by
+  induction p with
+  | nil => simp [expandTracks] at hw
+  | cons x t ih =>
+    cases t with
+    | nil => exact Or.inl ⟨x, by simp, by simpa [expandTracks] using hw⟩
+    | cons y rest =>
+      rw [trackEdges_cons_cons]
+      rcases List.mem_append.mp hw with hw | hw
+      · rcases (hS.track x y hch.rel).eq_or_eq_or_mem_interior
+          (List.dropLast_subset _ hw) with h | h | h
+        · exact Or.inl ⟨x, by simp, h⟩
+        · exact Or.inl ⟨y, by simp, h⟩
+        · exact Or.inr ⟨x, y, Or.inl rfl, hch.rel, h⟩
+      · exact (ih hch.tail hw).imp (fun ⟨z, hz, h⟩ => ⟨z, List.mem_cons_of_mem x hz, h⟩)
+          fun ⟨z, z', he, h⟩ => ⟨z, z', Or.inr he, h⟩
+
+/-- Expanding a track of `J` from `a` to `b` gives a track of `H` from `ι a` to `ι b`. -/
+theorem SubdivWitness.isTrackFrom_expandTracks (hS : SubdivWitness J H ι T) {p : List U} {a b : U}
+    (hp : IsTrackFrom J p a b) : IsTrackFrom H (expandTracks ι T p) (ι a) (ι b) := by
+  induction p generalizing a with
+  | nil => exact absurd rfl hp.ne_nil
+  | cons x t ih =>
+    obtain rfl : x = a := by simpa using hp.head?_eq
+    cases t with
+    | nil =>
+      obtain rfl : x = b := by simpa using hp.getLast?_eq
+      exact ⟨isTrackList_iff_isChain.mpr (by simp [expandTracks]), rfl, rfl⟩
+    | cons y rest =>
+      have hch := hp.isTrackList.isChain
+      have hx : x ∉ y :: rest := (List.nodup_cons.mp hp.nodup).1
+      rw [expandTracks_cons_cons_full hS x y rest hch.rel hch.tail]
+      refine (hS.track x y hch.rel).append_tail (ih hp.tail) fun z hz hz' => ?_
+      rcases hS.mem_expandTracks hch.tail hz' with ⟨u, hu, rfl⟩ | ⟨u, v, he, huv, hint⟩
+      · exact congrArg ι ((hS.eq_or_eq_of_mem hch.rel hz).resolve_left fun h => hx (h ▸ hu))
+      · refine absurd hz (hS.disj u v x y huv hch.rel (fun h => hx ?_) z hint)
+        exact ends_mem_of_mem_trackEdges he (h ▸ Sym2.mem_mk_left x y)
+
+/-- The edges of the expansion of a walk of `J` are the edges of the tracks `T x y` for the edges
+`xy` of the walk. -/
+theorem SubdivWitness.mem_trackEdges_expandTracks (hS : SubdivWitness J H ι T) {p : List U}
+    (hch : List.IsChain J.Adj p) {e : Sym2 W} : e ∈ trackEdges (expandTracks ι T p) ↔
+      ∃ x y, s(x, y) ∈ trackEdges p ∧ J.Adj x y ∧ e ∈ trackEdges (T x y) := by
+  induction p with
+  | nil => simp [expandTracks, trackEdges]
+  | cons x t ih =>
+    cases t with
+    | nil => simp [expandTracks, trackEdges_singleton]
+    | cons y rest =>
+      obtain ⟨r, hr⟩ := List.head?_eq_some_iff.mp (expandTracks_head? hS hch.tail)
+      rw [expandTracks, hr, trackEdges_append_cons, ← hr,
+        List.dropLast_append_getLast? _ (hS.track x y hch.rel).getLast?_eq, Set.mem_union,
+        ih hch.tail, trackEdges_cons_cons]
+      constructor
+      · rintro (he | ⟨u, v, huv, h⟩)
+        exacts [⟨x, y, Or.inl rfl, hch.rel, he⟩, ⟨u, v, Or.inr huv, h⟩]
+      · rintro ⟨u, v, huv | huv, h, he⟩
+        exacts [Or.inl (hS.trackEdges_eq_of_sym2_eq h huv ▸ he), Or.inr ⟨u, v, huv, h, he⟩]
+
+/-- Let two tracks of `J` from `a` to `b` meet only at `a` and `b`. Their expansions meet only at
+`ι a` and `ι b`, unless both tracks are the edge `ab`. -/
+theorem SubdivWitness.expandTracks_meet_only_ends (hS : SubdivWitness J H ι T) {p q : List U}
+    {a b : U} (hp : IsTrackFrom J p a b) (hq : IsTrackFrom J q a b)
     (hmeet : ∀ z ∈ p, z ∈ q → z = a ∨ z = b)
     (havoid : s(a, b) ∉ trackEdges p ∨ s(a, b) ∉ trackEdges q) :
     ∀ w ∈ expandTracks ι T p, w ∈ expandTracks ι T q → w = ι a ∨ w = ι b := by
-  obtain ⟨⟨_, _, hpadj⟩, _, _⟩ := hp
-  obtain ⟨⟨_, _, hqadj⟩, _, _⟩ := hq
-  have hpch : List.IsChain J.Adj p := List.isChain_iff_getElem.mpr hpadj
-  have hqch : List.IsChain J.Adj q := List.isChain_iff_getElem.mpr hqadj
   intro w hwp hwq
-  rcases mem_expandTracks_edge hS p hpch w hwp with
-      ⟨x, hxp, hwx⟩ | ⟨x, y, hxyP, hxy, hwint⟩
-  · rcases mem_expandTracks_edge hS q hqch w hwq with
-        ⟨x', hxq, hwx'⟩ | ⟨x', y', hx'y'Q, hx'y', hwint'⟩
-    · have hxx' : x = x' := hS.inj (hwx.symm.trans hwx')
-      rcases hmeet x hxp (hxx' ▸ hxq) with rfl | rfl
-      · exact Or.inl hwx
-      · exact Or.inr hwx
-    · exact False.elim (hS.new x' y' hx'y' w hwint' ⟨x, hwx.symm⟩)
-  · rcases mem_expandTracks_edge hS q hqch w hwq with
-        ⟨x', hxq, hwx'⟩ | ⟨x', y', hx'y'Q, hx'y', hwint'⟩
-    · exact False.elim (hS.new x y hxy w hwint ⟨x', hwx'.symm⟩)
-    · by_cases hedges : s(x, y) = s(x', y')
-      · have hxP : x ∈ p := ends_mem_of_mem_trackEdges hxyP (by simp)
-        have hyP : y ∈ p := ends_mem_of_mem_trackEdges hxyP (by simp)
-        have hxq : x ∈ q := ends_mem_of_mem_trackEdges hx'y'Q (by rw [← hedges]; simp)
-        have hyq : y ∈ q := ends_mem_of_mem_trackEdges hx'y'Q (by rw [← hedges]; simp)
-        have hxend := hmeet x hxP hxq
-        have hyend := hmeet y hyP hyq
-        have habedge : s(x, y) = s(a, b) := by
-          rcases hxend with rfl | rfl <;> rcases hyend with rfl | rfl
-          · exact False.elim (hxy.ne rfl)
-          · rfl
-          · exact Sym2.eq_swap
-          · exact False.elim (hxy.ne rfl)
-        rcases havoid with havoid | havoid
-        · exact False.elim (havoid (habedge ▸ hxyP))
-        · exact False.elim (havoid (by rw [← habedge, hedges]; exact hx'y'Q))
-      · exact False.elim (hS.disj x y x' y' hxy hx'y' hedges w hwint
-          (interior_subset hwint'))
+  rcases hS.mem_expandTracks hp.isTrackList.isChain hwp with
+      ⟨x, hxp, hwx⟩ | ⟨x, y, hxyp, hxy, hwint⟩ <;>
+    rcases hS.mem_expandTracks hq.isTrackList.isChain hwq with
+      ⟨x', hxq, hwx'⟩ | ⟨x', y', hxyq, hxy', hwint'⟩
+  · obtain rfl : x = x' := hS.inj (hwx.symm.trans hwx')
+    exact hwx ▸ (hmeet x hxp hxq).imp (congrArg ι) (congrArg ι)
+  · exact absurd ⟨x, hwx.symm⟩ (hS.new x' y' hxy' w hwint')
+  · exact absurd ⟨x', hwx'.symm⟩ (hS.new x y hxy w hwint)
+  · -- both tracks use the edge `xy`, so this edge is `ab`
+    have he : s(x, y) = s(x', y') := by
+      by_contra hne
+      exact hS.disj x y x' y' hxy hxy' hne w hwint (interior_subset hwint')
+    rw [← he] at hxyq
+    have hends : ∀ z ∈ s(x, y), z ∈ s(a, b) := fun z hz => Sym2.mem_iff.mpr
+      (hmeet z (ends_mem_of_mem_trackEdges hxyp hz) (ends_mem_of_mem_trackEdges hxyq hz))
+    have hab : s(a, b) = s(x, y) := (Sym2.mem_and_mem_iff hxy.ne).mp
+      ⟨hends x (Sym2.mem_mk_left x y), hends y (Sym2.mem_mk_right x y)⟩
+    exact absurd havoid (not_or.mpr ⟨not_not.mpr (hab ▸ hxyp), not_not.mpr (hab ▸ hxyq)⟩)
+
+/-- The expansion of a track of `J` has at least as many vertices as the track. -/
+theorem SubdivWitness.length_le_expandTracks (hS : SubdivWitness J H ι T) {p : List U}
+    (hch : List.IsChain J.Adj p) : p.length ≤ (expandTracks ι T p).length := by
+  induction p with
+  | nil => exact Nat.zero_le _
+  | cons a t ih =>
+    cases t with
+    | nil => exact le_rfl
+    | cons b rest =>
+      have h := hS.two_le_track_length hch.rel
+      have h' := ih hch.tail
+      rw [expandTracks, List.length_append, List.length_dropLast]
+      simp only [List.length_cons] at h' ⊢
+      omega
 
 end PaperLib.PerfectGraph

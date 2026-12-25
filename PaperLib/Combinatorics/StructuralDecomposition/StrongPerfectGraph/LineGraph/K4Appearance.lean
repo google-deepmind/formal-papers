@@ -12,7 +12,8 @@ public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.MaximalAppearance
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Generalized.LineGraphOrDecomposition
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
@@ -39,62 +40,33 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-! ### Helper lemmas -/
-
-/-- An appearance of `J` in `G` bounds the number of edges of `J` by `|V(G)|`. -/
-private theorem edge_bound_of_appearance {Vx : Type*} [Fintype Vx] {U : Type*}
-    (G : SimpleGraph Vx) (J : SimpleGraph U) {n : ℕ} (H : SimpleGraph (Fin n)) (K : Set Vx)
-    (happ : IsAppearance G J H K) : J.edgeSet.ncard ≤ Fintype.card Vx := by
-  have h1 : J.edgeSet.ncard ≤ H.edgeSet.ncard :=
-    edgeSet_ncard_le_of_isSubdivision J H happ.isBipartiteSubdivision.1
-  obtain ⟨φ⟩ := happ.nonempty_iso
-  have h2 : H.edgeSet.ncard = K.ncard := by
-    simpa only [Nat.card_coe_set_eq] using Nat.card_congr φ.toEquiv
-  have h3 : K.ncard ≤ Fintype.card Vx :=
-    (Set.ncard_le_card K).trans_eq
-      Nat.card_eq_fintype_card
-  omega
-
 variable {V : Type*}
 
 /-- Let `G` be Berge with a nondegenerate appearance of `K₄`. Then `G` is the line graph of a
 bipartite graph, or `G` admits a proper 2-join, or `G` admits a balanced skew partition. This is
 statement 5.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem lineGraph_or_proper2Join_or_balancedSkewPartition_of_k4_appearance [Finite V] (G :
-    SimpleGraph V) (hG : IsBerge G)
-    (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
+theorem lineGraph_or_proper2Join_or_balancedSkewPartition_of_k4_appearance [Finite V]
+    (G : SimpleGraph V) (hG : IsBerge G) (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
     (happ : IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K)
     (hnd : NondegenerateAppearance (⊤ : SimpleGraph (Fin 4)) H) :
     IsLineGraphOfBipartite G ∨ AdmitsProper2Join G ∨ AdmitsBalancedSkewPartition G := by
-  have := Fintype.ofFinite V
-  classical
-  -- take a 3-connected `J` with a nondegenerate appearance in `G`, maximal under enlargement
+  -- take a 3-connected `J` with a nondegenerate appearance in `G` and as many edges as possible
   obtain ⟨⟨m, J⟩, ⟨hJ3, n₁, H₁, K₁, happ₁, hnd₁⟩, hmax⟩ :=
     exists_max_nat
       (fun x : (m : ℕ) × SimpleGraph (Fin m) =>
-        IsKConnected x.2 3 ∧
+        x.2.IsVertexConnected 3 ∧
           ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V),
             IsAppearance G x.2 H' K' ∧ NondegenerateAppearance x.2 H')
-      (fun x => x.2.edgeSet.ncard) (Fintype.card V)
+      (fun x => x.2.edgeSet.ncard) (Nat.card V)
       (by
-        rintro ⟨m', J'⟩ ⟨-, n', H', K', happ', -⟩
-        exact edge_bound_of_appearance G J' H' K' happ')
-      ⟨⟨4, (⊤ : SimpleGraph (Fin 4))⟩, k4_three_connected, n, H, K, happ, hnd⟩
-  have hnoenl : ¬ ∃ (m' : ℕ) (J' : SimpleGraph (Fin m')),
-      IsJEnlargement J J' ∧
-      ∃ (n' : ℕ) (H' : SimpleGraph (Fin n')) (K' : Set V),
-        IsAppearance G J' H' K' ∧ NondegenerateAppearance J' H' := by
-    rintro ⟨m', J', ⟨hJ'3, S, hSne, nD, Dg, hDsub, ⟨φ⟩⟩, n', H', K', happ', hnd'⟩
-    have h1 : J.edgeSet.ncard ≤ Dg.edgeSet.ncard :=
-      edgeSet_ncard_le_of_isSubdivision J Dg hDsub
-    have h2 : Dg.edgeSet.ncard < J'.edgeSet.ncard :=
-      edgeSet_ncard_lt_of_ne_top J' hJ'3 S hSne Dg φ
-    have h3 := hmax ⟨m', J'⟩ ⟨hJ'3, n', H', K', happ', hnd'⟩
-    simp only at h3
-    omega
-  have h54 := eq_lineGraph_or_proper2Join_or_balancedSkewPartition_of_no_enlargement G hG m J hJ3
-      hnoenl n₁ H₁ K₁ happ₁ (fun hd => absurd hd hnd₁)
-  rcases h54 with hiso | ⟨-, h2join⟩ | hskew
+        rintro ⟨m', J'⟩ ⟨-, n', H', K', ⟨hsub', ⟨φ'⟩⟩, -⟩
+        exact hsub'.1.edgeSet_ncard_le.trans
+          ((Set.ncard_congr' φ'.toEquiv).trans_le (Set.ncard_le_card K')))
+      ⟨⟨4, (⊤ : SimpleGraph (Fin 4))⟩, (by norm_num), n, H, K, happ, hnd⟩
+  have hnoenl : ¬ HasNondegenerateEnlargement G J := fun ⟨m', J', henl, h'⟩ =>
+    henl.ncard_edgeSet_lt.not_ge (hmax ⟨m', J'⟩ ⟨henl.1, h'⟩)
+  rcases lineGraph_or_proper2Join_or_balancedSkewPartition G hG J hJ3 hnoenl n₁ H₁ K₁ happ₁
+    (fun hd => absurd hd hnd₁) with hiso | ⟨-, h2join⟩ | hskew
   · exact Or.inl ⟨n₁, H₁, happ₁.isBipartiteSubdivision.2, hiso⟩
   · exact Or.inr (Or.inl h2join)
   · exact Or.inr (Or.inr hskew)

@@ -8,201 +8,113 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BreakerFree
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Banister
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.CrossedPairExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AntipathFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.CrossedPair
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.ExactlyOneCase
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.OddRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.LeapPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.OddPathLeap
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Neither antipath end sees its banister end
+# Neither end of a diagonal antipath sees its end of the banister
 
-If `q_k` has a neighbour in `A`, the crossed pair enlarges the strip, against maximality. The same
-holds for `q₁` and `B` by symmetry. Otherwise the theorem on vertices outside a staircase makes the
-two ends stars.
+Let `q₁` miss `a₀` and let `q_k` miss `b₀`. Suppose `q_k` sees `a ∈ A`, and take `b ∈ B` not
+adjacent to `a`. Then `a` and `b` are complete to the antipath. Since there is no 2-breaker, the
+theorem of Roussel and Rubio gives two vertices of the antipath that form a leap for the path
+`a-R₀-b`, and these are `q₁` and `q_k`. They enlarge the strip, against maximality. So `q_k` misses
+`A`, and the theorem on vertices outside a staircase makes it a right-star.
 
 ## Main results
 
-* `leftDiagonal_swap`: left-diagonal under exchange
-* `rightDiagonal_swap`: right-diagonal under exchange
-* `stars_of_diagonal_antipath_of_nonadj_ends`: the ends are stars
+* `IsDiagonalAntipath.isRightStar_last_of_nonadj_ends`: `q_k` is a right-star
 
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statement 12.5)
+* F. Roussel, P. Rubio, *About skew partitions in minimal imperfect graphs*, J. Combin. Theory Ser.
+  B 83 (2001) 171–190, doi:10.1006/jctb.2001.2044
 -/
 
 public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
+namespace IsDiagonalAntipath
 
-variable {V : Type*}
-/-- A vertex is left-diagonal for a staircase if and only if it is right-diagonal for the staircase
-with the two ends exchanged. -/
-theorem leftDiagonal_swap
-    {G : SimpleGraph V} {A C B : Set V} {b₀ v : V} {R₀ : List V} :
-    LeftDiagonal G A C B R₀ b₀ v ↔
-      RightDiagonal G B C A b₀ R₀.reverse v := by
-  classical
-  constructor
-  · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap_ends], hc⟩
-  · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap_ends] at hout, hc⟩
+variable {V : Type*} [Finite V] {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ q₁ qk : V}
+  {R₀ q : List V}
 
-/-- A vertex is right-diagonal for a staircase if and only if it is left-diagonal for the staircase
-with the two ends exchanged. -/
-theorem rightDiagonal_swap
-    {G : SimpleGraph V} {A C B : Set V} {a₀ v : V} {R₀ : List V} :
-    RightDiagonal G A C B a₀ R₀ v ↔
-      LeftDiagonal G B C A R₀.reverse a₀ v := by
-  classical
-  constructor
-  · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap_ends], hc⟩
-  · rintro ⟨hout, hc⟩
-    exact ⟨by rwa [staircaseVertices_swap_ends] at hout, hc⟩
-
-/-- In the orientation where `qk` has an `A`-neighbour, the crossed pair enlarges the
-strongly maximal staircase. -/
-private theorem oriented_contra [Finite V]
-    (G : SimpleGraph V) (hG : IsBerge G)
-    (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
-    (h2breaker : ¬ ∃ (A' C' B' : Set V) (a₀' : V) (R₀' : List V) (b₀' : V)
-      (Q' : Set V), IsTwoBreaker G A' C' B' a₀' R₀' b₀' Q')
-    (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
+/-- Let `G` be Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker, and
+let `q₁-⋯-q_k` be a diagonal antipath of a strongly maximal staircase. If `a₀` misses `q₁` and `b₀`
+misses `q_k`, then `q_k` has no neighbour in `A`. -/
+private theorem not_adj_left_last (hG : TwoBreakerFree G)
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (q : List V) (q₁ qk : V) (hq : IsAntipathFrom G q q₁ qk)
-    (hqint : ∀ w ∈ interior q,
-      LeftDiagonal G A C B R₀ b₀ w ∧ RightDiagonal G A C B a₀ R₀ w)
-    (hq₁ : LeftDiagonal G A C B R₀ b₀ q₁ ∧
-      ¬ RightDiagonal G A C B a₀ R₀ q₁)
-    (hqk : RightDiagonal G A C B a₀ R₀ qk ∧
-      ¬ LeftDiagonal G A C B R₀ b₀ qk)
-    (hqa₀ : ¬ G.Adj q₁ a₀) (hqkb₀ : ¬ G.Adj qk b₀)
-    (aneigh : V) (haneighA : aneigh ∈ A) (hqkaneigh : G.Adj qk aneigh) : False := by
-  classical
-  obtain ⟨a₁, ha₁A, b₁, hb₁B, hqka₁, hq₁b₁, ha₁b₁, hqshape,
-      hq₁int, hqkint⟩ :=
-    exists_crossed_pair_of_adj_A G hG hprism h2breaker
-      A C B a₀ b₀ R₀ hK q q₁ qk hq hqint hq₁ hqk hqa₀ hqkb₀
-      aneigh haneighA hqkaneigh
-  have hne : q₁ ≠ qk := endpoint_ne hq₁ hqk
-  have hqnon : ¬ G.Adj q₁ qk := by
-    have hc : Gᶜ.Adj q₁ qk := by
-      have h := path_adj_succ hq.1 (i := 0) (by
-        rw [hqshape]
-        simp)
-      simpa [hqshape] using h
-    exact ((G.compl_adj q₁ qk).1 hc).2
-  have hnew := isStaircase_adjoin_crossed_pair
-    G A C B a₀ b₀ R₀ qk q₁ a₁ b₁ hK.1.1
-      hqk.1.1 hq₁.1.1 hne.symm (fun h => hqnon h.symm)
-      (fun b hb => hqk.1.2 b (Or.inl hb))
-      (fun a ha => hq₁.1.2 a (Or.inl ha))
-      ha₁A hb₁B hqka₁ hq₁b₁ ha₁b₁
-      (hqk.1.2 a₀ (Or.inr rfl)) hqkb₀ hqa₀
-      (hq₁.1.2 b₀ (Or.inr rfl)) hqkint hq₁int
-  apply hK.1.2
-  refine ⟨A ∪ {qk}, C, B ∪ {q₁}, a₀, R₀, b₀, hnew,
-    Set.subset_union_left, Set.subset_union_left, Set.Subset.rfl, ?_⟩
-  constructor
-  · intro z hz
-    rcases hz with (hzA | hzB) | hzC
-    · exact Or.inl (Or.inl (Or.inl hzA))
-    · exact Or.inl (Or.inr (Or.inl hzB))
-    · exact Or.inr hzC
-  · intro hback
-    have hqknew : qk ∈ (A ∪ {qk}) ∪ (B ∪ {q₁}) ∪ C :=
-      Or.inl (Or.inl (Or.inr rfl))
-    exact hqk.1.1 (Or.inr (hback hqknew))
+    (h : IsDiagonalAntipath G A C B a₀ R₀ b₀ q q₁ qk) (ha₀ : ¬ G.Adj a₀ q₁) (hb₀ : ¬ G.Adj b₀ qk)
+    {a : V} (ha : a ∈ A) : ¬ G.Adj a qk := by
+  intro haq
+  have hS := hK.stepConnected
+  have hban := hK.isBanister
+  have h3 := hK.three_le_length
+  obtain ⟨ha₀R, hb₀R⟩ := hban.isPathFrom.ends_mem
+  have hne : a₀ ≠ b₀ := hban.isPathFrom.ends_ne (by omega)
+  have hb₀Q := h.complete_left (x := b₀) (Or.inr rfl)
+  obtain ⟨b, hb, hab⟩ := hS.exists_not_adj_right ha
+  have hane := hS.disjoint_left_right.ne_of_mem ha hb
+  have haQ := h.vertexComplete_of_adj_last (Or.inl ha) haq
+  -- The vertices `a₀` and `b₀` make the antipath odd. If `b` missed `q₁`, then `b₀, a, b` would
+  -- make it even.
+  have hbq : G.Adj b q₁ := by
+    by_contra hbq
+    exact Nat.not_even_iff_odd.mpr (h.odd_pathLength hG.isBerge
+      (h.complete_right (Or.inr rfl)) hb₀Q ha₀ hb₀
+      (hban.isPathFrom.not_adj_of_two_le_pathLength (by omega)))
+      (h.even_pathLength hG.isBerge
+        (h.complete_right (Or.inl hb)) hb₀Q hbq hb₀ (hban.isRightStar.complete b hb).symm haQ hab
+        (fun h => hban.isRightStar.anticomplete a (Or.inl ha) h.symm))
+  have hbQ := h.vertexComplete_of_adj_first (Or.inl hb) hbq
+  have hanti : AnticonnectedSet G {z | z ∈ q} :=
+    h.isAntipathFrom.isAntipathList.anticonnectedSet_setOf_mem
+  have hnot : ∀ z ∈ R₀, ¬ VertexComplete G z {z | z ∈ q} := fun z hz hzQ => hG.not_isTwoBreaker
+    ⟨A, C, B, a₀, R₀, b₀, _, hK, fun _ => h.notMem, hanti, ⟨a, ha, haQ⟩, ⟨b, hb, hbQ⟩,
+      fun hc => ha₀ (hc q₁ h.first_mem), fun hc => hb₀ (hc qk h.last_mem), z, hz, hzQ⟩
+  obtain ⟨x, hx, y, hy, hleap⟩ := exists_leap_of_long_odd_path hG.isBerge
+    (hban.isPathFrom_cons_concat ha hb hab) (odd_pathLength_cons_append_singleton a b
+      (odd_rungs_and_odd_banister G hG.isBerge hG.not_isEvenPrism A C B hS a₀ b₀ R₀ hban).2)
+    (by rw [pathLength_cons_append_singleton_of_ne_nil a b hban.isPathFrom.ne_nil]; omega) hanti
+    (by rwa [interior_cons_append_singleton]) haQ hbQ
+  obtain ⟨hxR, hyR⟩ := hleap.adj_iff_of_cons_concat hban.isPathFrom
+  -- The first vertex of the leap misses `b₀` and the second one misses `a₀`.
+  obtain rfl : x = qk := by_contra fun hxk =>
+    hne ((hxR b₀ hb₀R).mp ((h.leftDiagonal hx hxk).complete b₀ (Or.inr rfl))).symm
+  obtain rfl : y = q₁ := by_contra fun hy₁ =>
+    hne ((hyR a₀ ha₀R).mp ((h.rightDiagonal hy hy₁).complete a₀ (Or.inr rfl)))
+  exact hK.false_of_crossed_pair hban h3 hleap.not_adj
+    (fun b hb => h.last.1.complete b (Or.inl hb)) (fun a ha => h.first.1.complete a (Or.inl ha))
+    ha hb haq.symm hbq.symm hab ⟨fun hz => h.last.1.notMem (Or.inl hz), hxR⟩
+    ⟨fun hz => h.first.1.notMem (Or.inl hz), hyR⟩
 
-/-- Suppose `G` is Berge with no appearance of `K₄`, no even prism and no 1-breaker. Let the
-staircase be strongly maximal, and let `q₁-⋯-q_k` be an antipath whose interior vertices are
-left-diagonal and right-diagonal, with `q₁` left-diagonal and not right-diagonal and `q_k`
-right-diagonal and not left-diagonal. If `q₁` misses `a₀` and `q_k` misses `b₀`, then `q₁` is a left
-star and `q_k` is a right star. -/
-theorem stars_of_diagonal_antipath_of_nonadj_ends [Finite V]
-    (G : SimpleGraph V) (hG : IsBerge G)
-    (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
-    (hbreaker : ¬ ∃ A' C' B' F' Q' : Set V, IsOneBreaker G A' C' B' F' Q')
-    (h2breaker : ¬ ∃ (A' C' B' : Set V) (a₀' : V) (R₀' : List V) (b₀' : V)
-      (Q' : Set V), IsTwoBreaker G A' C' B' a₀' R₀' b₀' Q')
-    (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
+/-- Let `G` be Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker, and
+let `q₁-⋯-q_k` be a diagonal antipath of a strongly maximal staircase. If `a₀` misses `q₁` and `b₀`
+misses `q_k`, then `q_k` is a right-star. -/
+theorem isRightStar_last_of_nonadj_ends (hG : TwoBreakerFree G)
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (q : List V) (q₁ qk : V) (hq : IsAntipathFrom G q q₁ qk)
-    (hqint : ∀ w ∈ interior q,
-      LeftDiagonal G A C B R₀ b₀ w ∧ RightDiagonal G A C B a₀ R₀ w)
-    (hq₁ : LeftDiagonal G A C B R₀ b₀ q₁ ∧
-      ¬ RightDiagonal G A C B a₀ R₀ q₁)
-    (hqk : RightDiagonal G A C B a₀ R₀ qk ∧
-      ¬ LeftDiagonal G A C B R₀ b₀ qk)
-    (hqa₀ : ¬ G.Adj q₁ a₀) (hqkb₀ : ¬ G.Adj qk b₀) :
-    IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
-  classical
-  by_cases hkA : ∃ a ∈ A, G.Adj qk a
-  · obtain ⟨a, haA, hka⟩ := hkA
-    exact (oriented_contra G hG hprism h2breaker A C B a₀ b₀ R₀ hK
-      q q₁ qk hq hqint hq₁ hqk hqa₀ hqkb₀ a haA hka).elim
-  push Not at hkA
-  by_cases h₁B : ∃ b ∈ B, G.Adj q₁ b
-  · obtain ⟨b, hbB, h₁b⟩ := h₁B
-    have hKswap :=
-      stronglyMaximalStaircase_swap.mp
-          hK
-    have hqrev : IsAntipathFrom G q.reverse qk q₁ :=
-      isPathFrom_reverse hq
-    have hqintSwap : ∀ w ∈ interior q.reverse,
-        LeftDiagonal G B C A R₀.reverse a₀ w ∧
-          RightDiagonal G B C A b₀ R₀.reverse w := by
-      intro w hw
-      have ho := hqint w (mem_interior_reverse.mp hw)
-      exact ⟨rightDiagonal_swap.mp ho.2, leftDiagonal_swap.mp ho.1⟩
-    have hqkSwap : LeftDiagonal G B C A R₀.reverse a₀ qk ∧
-        ¬ RightDiagonal G B C A b₀ R₀.reverse qk :=
-      ⟨rightDiagonal_swap.mp hqk.1, fun h => hqk.2 (leftDiagonal_swap.mpr h)⟩
-    have hq₁Swap : RightDiagonal G B C A b₀ R₀.reverse q₁ ∧
-        ¬ LeftDiagonal G B C A R₀.reverse a₀ q₁ :=
-      ⟨leftDiagonal_swap.mp hq₁.1, fun h => hq₁.2 (rightDiagonal_swap.mpr h)⟩
-    exact (oriented_contra G hG hprism h2breaker B C A b₀ a₀ R₀.reverse hKswap
-      q.reverse qk q₁ hqrev hqintSwap hqkSwap hq₁Swap hqkb₀ hqa₀
-      b hbB h₁b).elim
-  push Not at h₁B
-  have hleft : IsLeftStar G A C B q₁ := by
-    obtain ⟨j, hj, -⟩ := existsUnique_staircase_vertex_case G hG hK4 hprism
-      hbreaker A C B a₀ b₀ R₀ hK.1 q₁ hq₁.1.1
-    fin_cases j
-    · rcases hj.2.1 with h | hnA
-      · exact h
-      · exact (hnA (fun a ha => hq₁.1.2 a (Or.inl ha))).elim
-    · obtain ⟨b, hbB, hqb⟩ := hj.1.exists_adj_right
-      exact (h₁B b hbB hqb).elim
-    · rcases hj with h | h
-      · exact h.1
-      · obtain ⟨b, hbB⟩ := hK.1.1.stepConnected.nonempty.2
-        exact (h₁B b hbB (h.1.complete b hbB)).elim
-  have hright : IsRightStar G A C B qk := by
-    obtain ⟨j, hj, -⟩ := existsUnique_staircase_vertex_case G hG hK4 hprism
-      hbreaker A C B a₀ b₀ R₀ hK.1 qk hqk.1.1
-    fin_cases j
-    · rcases hj.2.2 with h | hnB
-      · exact h
-      · exact (hnB (fun b hb => hqk.1.2 b (Or.inl hb))).elim
-    · obtain ⟨a, haA, hqa⟩ := hj.1.exists_adj_left
-      exact (hkA a haA hqa).elim
-    · rcases hj with h | h
-      · obtain ⟨a, haA⟩ := hK.1.1.stepConnected.nonempty.1
-        exact (hkA a haA (h.1.complete a haA)).elim
-      · exact h.1
-  exact ⟨hleft, hright⟩
+    (h : IsDiagonalAntipath G A C B a₀ R₀ b₀ q q₁ qk) (ha₀ : ¬ G.Adj a₀ q₁) (hb₀ : ¬ G.Adj b₀ qk) :
+    IsRightStar G A C B qk :=
+  (isRightStar_or_major_of_vertexComplete hG.toOneBreakerFree hK.toMaximalStaircase
+    h.last.1.notMem fun b hb => h.last.1.complete b (Or.inl hb)).resolve_right fun hmaj =>
+    let ⟨_, ha, haq⟩ := hmaj.exists_adj_left
+    h.not_adj_left_last hG hK ha₀ hb₀ ha haq.symm
+
+end IsDiagonalAntipath
 
 end PaperLib.PerfectGraph

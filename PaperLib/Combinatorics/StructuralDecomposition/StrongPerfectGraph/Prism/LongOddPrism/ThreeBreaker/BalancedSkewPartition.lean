@@ -8,27 +8,33 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BreakerFree
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.BreakerContext
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.EvenAntipath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.EvenPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.PathsMeetSide
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.SkewPartition
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Kernel.KernelParity
-import Mathlib.Tactic.TypeStar
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.ThreeBreaker.SideNotConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Kernel
 
 /-!
-# A 3-breaker gives a balanced skew partition
+# Balanced skew partitions from a 3-breaker
 
-If a Berge graph with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker has a
-3-breaker, then it admits a balanced skew partition.
+A Berge graph with a 3-breaker, but with no appearance of `K₄`, no even prism, no 1-breaker and no
+2-breaker, admits a balanced skew partition. In the setting of `ThreeBreakerContext`, the set
+`X ∪ Y ∪ B` and its complement form a skew partition, and `A ∪ C` is a kernel for it in the
+complement graph. The component of `X ∪ Y ∪ B` in the complement graph that contains `a₀` lies in
+`Y ∪ B`. So the even paths and even antipaths of `ThreeBreakerContext.exists_even_path` and
+`ThreeBreakerContext.exists_even_antipath` are what statement 4.6 needs.
 
 ## Main results
 
-* `balancedSkewPartition_of_threeBreaker`: a 3-breaker gives a balanced skew partition
+* `balancedSkewPartition_of_threeBreaker`: the balanced skew partition
 
 ## References
 
@@ -40,93 +46,58 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
+variable {V : Type*} {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V}
 
-variable {V : Type*}
+/-- In the setting of `ThreeBreakerContext`, the complement of `X ∪ Y ∪ B` together with this set is
+a skew partition. -/
+private theorem ThreeBreakerContext.isSkewPartition [Finite V]
+    (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) :
+    IsSkewPartition G (breakerSide G A C B x)ᶜ (breakerSide G A C B x) := by
+  obtain ⟨v, hv⟩ := List.exists_mem_of_ne_nil x c.nonempty
+  have ha₀ := c.a₀_mem_breakerCompleteSet
+  exact ⟨isCompl_compl.symm, c.not_connectedSet_compl,
+    not_anticonnectedSet_of_meets subset_rfl c.isCompleteBetween (Or.inl hv) hv
+      (Or.inr (Or.inl ha₀)) (Or.inl ha₀)⟩
+
+/-- In the setting of `ThreeBreakerContext`, the component of `a₀` in the complement graph on
+`X ∪ Y ∪ B` lies in `Y ∪ B`, and so `A ∪ C` is a kernel in the complement graph. -/
+private theorem ThreeBreakerContext.exists_isComponent_compl [Finite V]
+    (c : ThreeBreakerContext G A C B a₀ b₀ R₀ x) :
+    ∃ A₁ : Set V, IsComponent Gᶜ (breakerSide G A C B x) A₁ ∧
+      A₁ ⊆ breakerCompleteSet G A C B x ∪ B ∧
+      IsKernel Gᶜ (breakerSide G A C B x) (breakerSide G A C B x)ᶜ (A ∪ C) := by
+  have ha₀ := c.a₀_mem_breakerCompleteSet
+  obtain ⟨A₁, hA₁, ha₀A₁⟩ :=
+    exists_isComponent_mem Gᶜ (breakerSide G A C B x) (Or.inr (Or.inl ha₀))
+  have hsub : A₁ ⊆ breakerCompleteSet G A C B x ∪ B := fun v hv =>
+    (hA₁.subset hv).resolve_left fun hvx =>
+      not_anticonnectedSet_of_meets hA₁.subset c.isCompleteBetween hv hvx ha₀A₁ (Or.inl ha₀)
+        hA₁.connectedSet
+  refine ⟨A₁, hA₁, hsub, isSkewPartition_compl.mpr c.isSkewPartition,
+    c.connectedSet_left_union_middle.anticonnectedSet_compl, c.notMem_breakerSide, A₁, hA₁,
+    fun v hv hvc => ?_⟩
+  obtain ⟨z, hz, hvz⟩ := c.exists_adj_left_or_middle (hsub hv)
+  exact (hvc z hz).2 hvz
 
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker.
 If `G` has a 3-breaker, then `G` admits a balanced skew partition. This is statement 13.3 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem balancedSkewPartition_of_threeBreaker [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
-    (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃)
-    (h1br : ¬ ∃ A' C' B' F Q : Set V, IsOneBreaker G A' C' B' F Q)
-    (h2br : ¬ ∃ (A' C' B' : Set V) (a' : V) (R' : List V) (b' : V) (Q : Set V),
-      IsTwoBreaker G A' C' B' a' R' b' Q)
+theorem balancedSkewPartition_of_threeBreaker [Finite V] (G : SimpleGraph V) (hG : TwoBreakerFree G)
     (h3br : ∃ (A C B : Set V) (a₀ : V) (R₀ : List V) (b₀ x : V),
       IsThreeBreaker G A C B a₀ R₀ b₀ x) :
     AdmitsBalancedSkewPartition G := by
-  classical
-  obtain ⟨A, C, B, a₀, R₀, b₀, x₁, hstrong, -, hx₁B, hx₁notA, hx₁notAntiA⟩ := h3br
-  have hsingle : IsRightSequence G A C B [x₁] := by
-    refine ⟨⟨List.nodup_singleton x₁, ?_⟩, ?_, ?_⟩
-    · intro z hz
-      exact (List.mem_singleton.mp hz) ▸ hx₁B
-    · intro i hi hcomp
-      have hi0 : i = 0 := by rw [List.length_singleton] at hi; omega
-      subst i
-      exact False.elim (hx₁notA hcomp)
-    · intro i hi hanti
-      have hi0 : i = 0 := by rw [List.length_singleton] at hi; omega
-      subst i
-      exact False.elim (hx₁notAntiA hanti)
-  obtain ⟨x, hx, hxlen, hxmax⟩ := exists_max_rightSequence hsingle
-  have hxne : x ≠ [] := by
-    intro he
-    rw [he, List.length_nil, List.length_singleton] at hxlen
-    omega
-  let c : ThreeBreakerContext G A C B a₀ b₀ R₀ x :=
-    { isBerge := hG
-      not_appears_K4 := hK4
-      not_exists_isEvenPrism := heven
-      not_exists_isOneBreaker := h1br
-      not_exists_isTwoBreaker := h2br
-      stronglyMaximalStaircase := hstrong
-      isRightSequence := hx
-      maximal := hxmax
-      nonempty := hxne }
-  by_cases hno : ¬ AdmitsBalancedSkewPartition G
-  · have hclaim : ∀ (u : V) (P : List V), u ∈ A ∪ C → IsPathFrom G P u b₀ →
-        ∃ w ∈ interior P,
-          w ∈ breakerSide G A C B x := by
-      intro u P hu hP
-      exact ThreeBreakerContext.exists_interior_mem_breakerSide c hu hP
-    obtain ⟨A₁, hskewc, hkernel, hA₁, hA₁sub⟩ :=
-      ThreeBreakerContext.exists_skew_partition_compl c hclaim
-    have hskew : IsSkewPartition G
-        (breakerSide G A C B x)ᶜ
-        (breakerSide G A C B x) :=
-      isSkewPartition_compl.mp hskewc
-    have hcompResult : AdmitsBalancedSkewPartition Gᶜ :=
-      balancedSkewPartition_of_kernel_parity Gᶜ
-        hG.compl
-        (breakerSide G A C B x)
-        (breakerSide G A C B x)ᶜ (A ∪ C) A₁
-        hskewc hkernel hA₁
-        (by
-          intro u hu v hv huv _ _
-          by_cases huvEq : u = v
-          · subst v
-            refine ⟨[u], ⟨isPathList_singleton Gᶜ u, rfl, rfl⟩,
-              fun _ hz => absurd hz List.not_mem_nil, ⟨0, rfl⟩⟩
-          · have huvG : G.Adj u v := by
-              by_contra hn
-              exact huv ((G.compl_adj u v).mpr ⟨huvEq, hn⟩)
-            obtain ⟨q, hq, hqint, hqeven⟩ :=
-              ThreeBreakerContext.exists_even_antipath
-                c hskew hno hu hv huvG
-            exact ⟨q, hq, hqint, hqeven⟩)
-        (by
-          intro u hu v hv huv _ _
-          have hu' : u ∈ breakerCompleteSet G A C B x ∪ B := hA₁sub hu
-          have hv' : v ∈ breakerCompleteSet G A C B x ∪ B := hA₁sub hv
-          obtain ⟨p, hp, hpint, hpeven⟩ :=
-            ThreeBreakerContext.exists_even_path c hu' hv' huv.2 huv.1
-          refine ⟨p, ?_, fun z hz => c.AC_disjoint_W z (hpint z hz), hpeven⟩
-          rw [IsAntipathFrom, compl_compl]
-          exact hp)
-    exact admitsBalancedSkewPartition_compl.mp
-        hcompResult
-  · exact Classical.byContradiction hno
+  obtain ⟨A, C, B, a₀, R₀, b₀, v, hv⟩ := h3br
+  obtain ⟨x, c⟩ := ThreeBreakerContext.of_isThreeBreaker hG hv
+  by_contra hno
+  obtain ⟨A₁, hA₁, hsub, hkernel⟩ := c.exists_isComponent_compl
+  refine hno (admitsBalancedSkewPartition_compl.mp (balancedSkewPartition_of_kernel_parity
+    hG.isBerge.compl hkernel hA₁ (fun u hu v hv huv _ _ => ?_)
+    fun u hu v hv huv _ _ => ?_))
+  · by_cases hne : u = v
+    · subst hne
+      exact ⟨[u], isPathFrom_singleton _ u, by simp [interior], (by decide : Even 0)⟩
+    · exact c.exists_even_antipath c.isSkewPartition hno hu hv (adj_of_not_compl_adj hne huv)
+  · obtain ⟨p, hp, hint, hp'⟩ := c.exists_even_path (hsub hu) (hsub hv) huv.2 huv.1
+    exact ⟨p, isAntipathFrom_compl.mpr hp, fun z hz => c.notMem_breakerSide z (hint z hz), hp'⟩
 
 end PaperLib.PerfectGraph

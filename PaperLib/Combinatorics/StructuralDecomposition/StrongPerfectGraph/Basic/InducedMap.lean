@@ -9,22 +9,24 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Paths and holes along an induced injection
+# Paths and holes along a graph embedding
 
-Let `f` be an injective map from the vertices of `G'` to those of `G` that preserves and reflects
-adjacency. Then `G'` is a copy of the subgraph of `G` induced on the image of `f`. This file shows
-that `f` sends paths, holes, and paths with given ends of `G'` exactly to those of `G` that lie in
-its image. The same holds in the complements, since `f` also preserves and reflects adjacency there.
-These facts are shared by the transport of wheels and prisms to induced subgraphs, by the graph
-with one adjoined vertex, and by isomorphisms.
+Let `f : G' ↪g G` be a graph embedding, so `f` is injective and preserves and reflects adjacency.
+This file shows that a list of vertices of `G'` is a path, a hole, or a path with given ends exactly
+when its image under `f` is one in `G`, and that `f` keeps connected sets. The same holds in the
+complements, because `f` is also an embedding of `G'ᶜ` into `Gᶜ`
+(`SimpleGraph.Embedding.complEquiv`).
 
 ## Main results
 
-* `compl_adj_iff_of_induced_injection`: `f` preserves and reflects adjacency in the complements
-* `isPathList_map`, `isHoleList_map`, `isPathFrom_map`: paths, holes and paths with given ends
+* `isPathList_map_iff`, `isPathFrom_map_iff`, `isHoleList_map_iff`: paths and holes
+* `connectedSet_map_iff`, `anticonnectedSet_map_iff`: connected and anticonnected sets
+* `isPathList_congr`, `isHoleList_congr`, `connectedSet_congr`: paths, holes and connected sets
+  depend only on the edges between their vertices
 * `pathLength_map`: `List.map` keeps path lengths
 
 ## References
@@ -44,79 +46,61 @@ variable {V W : Type*}
 theorem pathLength_map (f : V → W) (p : List V) : pathLength (p.map f) = pathLength p := by
   simp [pathLength]
 
-section
-variable {G : SimpleGraph V} {G' : SimpleGraph W} {f : W → V}
-  (hf : Function.Injective f) (hadj : ∀ a b : W, G'.Adj a b ↔ G.Adj (f a) (f b))
-include hf hadj
+variable {G : SimpleGraph V} {G' : SimpleGraph W} (f : G' ↪g G)
 
-/-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. Then `f`
-also preserves and reflects adjacency between the complements. -/
-theorem compl_adj_iff_of_induced_injection (a b : W) : G'ᶜ.Adj a b ↔ Gᶜ.Adj (f a) (f b) := by
-  simp only [SimpleGraph.compl_adj, ne_eq, hf.eq_iff, hadj]
+/-- The image of a list under a graph embedding is a path exactly when the list is a path. -/
+theorem isPathList_map_iff {p : List W} : IsPathList G (p.map f) ↔ IsPathList G' p := by
+  rw [isPathList_iff, isPathList_iff]
+  refine and_congr (by simp) (and_congr (List.nodup_map_iff f.injective) ?_)
+  simp only [List.length_map, List.getElem_map, f.map_adj_iff]
 
-/-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. A list is a
-path in `G'` if and only if its image is a path in `G`. -/
-theorem isPathList_map (p : List W) : IsPathList G' p ↔ IsPathList G (p.map f) := by
-  constructor
-  · rintro ⟨hne, hnd, hp⟩
-    refine ⟨by simpa using hne, hnd.map hf, ?_⟩
-    intro i j hi hj
-    simp only [List.getElem_map]
-    rw [← hadj]
-    exact hp i j (by simpa using hi) (by simpa using hj)
-  · rintro ⟨hne, hnd, hp⟩
-    refine ⟨by simpa using hne, hnd.of_map, ?_⟩
-    intro i j hi hj
-    have hh := hp i j (by simpa using hi) (by simpa using hj)
-    simp only [List.getElem_map] at hh
-    rw [← hadj] at hh
-    exact hh
+/-- The image of a list under a graph embedding is a hole exactly when the list is a hole. -/
+theorem isHoleList_map_iff {c : List W} : IsHoleList G (c.map f) ↔ IsHoleList G' c := by
+  rw [isHoleList_iff, isHoleList_iff]
+  refine and_congr (by simp) (and_congr (List.nodup_map_iff f.injective) ?_)
+  simp only [List.length_map, List.getElem_map, f.map_adj_iff]
 
-/-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. A list is a
-hole in `G'` if and only if its image is a hole in `G`. -/
-theorem isHoleList_map (c : List W) : IsHoleList G' c ↔ IsHoleList G (c.map f) := by
-  constructor
-  · rintro ⟨h4, hnd, hc⟩
-    refine ⟨by simpa using h4, hnd.map hf, ?_⟩
-    intro i j hi hj
-    simp only [List.getElem_map, List.length_map]
-    rw [← hadj]
-    exact hc i j (by simpa using hi) (by simpa using hj)
-  · rintro ⟨h4, hnd, hc⟩
-    refine ⟨by simpa using h4, hnd.of_map, ?_⟩
-    intro i j hi hj
-    have hh := hc i j (by simpa using hi) (by simpa using hj)
-    simp only [List.getElem_map, List.length_map] at hh
-    rw [← hadj] at hh
-    exact hh
+/-- The image of a list under a graph embedding `f` is a path from `f u` to `f v` exactly when the
+list is a path from `u` to `v`. -/
+theorem isPathFrom_map_iff {p : List W} {u v : W} :
+    IsPathFrom G (p.map f) (f u) (f v) ↔ IsPathFrom G' p u v := by
+  simp [isPathFrom_iff, isPathList_map_iff f, f.injective.eq_iff]
 
-omit hadj in
-/-- A list starts at `u` exactly when its image under the injective map `f` starts at `f u`. -/
-private theorem head?_map_iff (p : List W) (u : W) :
-    p.head? = some u ↔ (p.map f).head? = some (f u) := by
-  rw [List.head?_map]
-  rcases p with _ | ⟨a, t⟩
-  · simp
-  · simp only [List.head?_cons, Option.map_some, Option.some.injEq]
-    exact ⟨fun h => by rw [h], fun h => hf h⟩
+/-! ### Connectedness -/
 
-omit hadj in
-/-- A list ends at `v` exactly when its image under the injective map `f` ends at `f v`. -/
-private theorem getLast?_map_iff (p : List W) (v : W) :
-    p.getLast? = some v ↔ (p.map f).getLast? = some (f v) := by
-  rw [List.getLast?_map]
-  rcases h : p.getLast? with _ | a
-  · simp
-  · simp only [Option.map_some, Option.some.injEq]
-    exact ⟨fun hh => by rw [hh], fun hh => hf hh⟩
+/-- The image of a set under a graph embedding is connected exactly when the set is connected. -/
+theorem connectedSet_map_iff {Y : Set W} : ConnectedSet G (f '' Y) ↔ ConnectedSet G' Y :=
+  (f.isoInduceImage Y).preconnected_iff.symm
 
-/-- Let `f` be an injective map that preserves and reflects adjacency from `G'` to `G`. A list is a
-path from `u` to `v` in `G'` if and only if its image is a path from `f u` to `f v` in `G`. -/
-theorem isPathFrom_map (p : List W) (u v : W) :
-    IsPathFrom G' p u v ↔ IsPathFrom G (p.map f) (f u) (f v) :=
-  and_congr (isPathList_map hf hadj p)
-    (and_congr (head?_map_iff hf p u) (getLast?_map_iff hf p v))
+/-- The image of a set under a graph embedding is anticonnected exactly when the set is
+anticonnected. -/
+theorem anticonnectedSet_map_iff {Y : Set W} :
+    AnticonnectedSet G (f '' Y) ↔ AnticonnectedSet G' Y :=
+  connectedSet_map_iff (SimpleGraph.Embedding.complEquiv f)
 
-end
+/-! ### Two graphs on the same vertices -/
+
+/-- Whether a list is a path depends only on the edges between its entries. -/
+theorem isPathList_congr {H : SimpleGraph V} {p : List V}
+    (h : ∀ x ∈ p, ∀ y ∈ p, (G.Adj x y ↔ H.Adj x y)) : IsPathList G p ↔ IsPathList H p := by
+  rw [isPathList_iff, isPathList_iff]
+  exact and_congr_right' <| and_congr_right' <| forall₄_congr fun _ _ hi hj =>
+    iff_congr (h _ (List.getElem_mem hi) _ (List.getElem_mem hj)) Iff.rfl
+
+/-- Whether a list is a hole depends only on the edges between its entries. -/
+theorem isHoleList_congr {H : SimpleGraph V} {c : List V}
+    (h : ∀ x ∈ c, ∀ y ∈ c, (G.Adj x y ↔ H.Adj x y)) : IsHoleList G c ↔ IsHoleList H c := by
+  rw [isHoleList_iff, isHoleList_iff]
+  exact and_congr_right' <| and_congr_right' <| forall₄_congr fun _ _ hi hj =>
+    iff_congr (h _ (List.getElem_mem hi) _ (List.getElem_mem hj)) Iff.rfl
+
+/-- Whether a set is connected depends only on the edges between its vertices. -/
+theorem connectedSet_congr {H : SimpleGraph V} {S : Set V}
+    (h : ∀ x ∈ S, ∀ y ∈ S, (G.Adj x y ↔ H.Adj x y)) : ConnectedSet G S ↔ ConnectedSet H S := by
+  have hEq : G.induce S = H.induce S := by
+    ext a b
+    exact h a a.property b b.property
+  unfold ConnectedSet
+  rw [hEq]
 
 end PaperLib.PerfectGraph

@@ -8,27 +8,26 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.MaximalEnlargement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.ConnectedSet.Traversal.DifferentTraversals
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Rungs survive enlarging a strip system
+# Rungs survive an enlargement
 
-A `J`-strip system `(S, N)` in `G` gives a strip `S_{uv}` for each edge `uv` of `J` and a set `N_u`
-for each vertex `u` of `J`. A `uv`-rung is a path in `S_{uv}` whose first vertex is its only vertex
-in `N_u` and whose last vertex is its only vertex in `N_v`. A strip system `(S, N)` enlarges `(S₀,
-N₀)` if its vertex set is larger, it agrees with `S₀` on the old vertices, and each `N_v` grows.
-This file shows that every rung of the small system is a rung of the large one when `J` is
-3-connected. So a choice of rungs forms the same line graph in both systems, and a nondegenerate
-system stays nondegenerate after enlargement. It also shows that a strip whose rungs all have the
-same vertex set has not grown.
+A strip system `(S, N)` enlarges `(S₀, N₀)` if its vertex set is larger, it agrees with `S₀` on the
+old vertices, and each `N u` contains `N₀ u`. This file shows that if `J` is 3-connected, then a
+choice of rungs of the small system is a choice of rungs of the large system. So it forms the same
+line graph in both systems.
+
+The point is that a vertex `x` of `S₀ u v` cannot lie in the new part of `N u`. Take another edge
+`uw` of `J` and a vertex `z` of `S₀ u w` in `N₀ u`. If `x` lies in `N u`, then `x` and `z` are
+adjacent by the axioms of the large system. The axioms of the small system then give `x ∈ N₀ u`.
 
 ## Main results
 
-* `nondegenerateStripSystem_of_enlarges`: nondegeneracy is kept
-* `strip_eq_of_unique_rung`: strips with one rung
+* `formsLineGraph_of_enlarges`: a choice of rungs forms the same line graph after enlargement
 
 ## References
 
@@ -43,110 +42,31 @@ namespace PaperLib.PerfectGraph
 variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
   {S₀ S : U → U → Set V} {N₀ N : U → Set V}
 
-/-! ## Elementary consequences of `Enlarges` -/
-
-/-- An enlargement only grows the strips. -/
-private theorem strip_subset (hE : Enlarges J S₀ N₀ S N) {u v : U} (huv : J.Adj u v) :
-    S₀ u v ⊆ S u v := by
-  intro x hx
-  rw [← hE.2.1 u v huv] at hx
-  exact hx.1
-
-/-- An enlargement only grows the neighbourhood sets. -/
-private theorem N_subset (hE : Enlarges J S₀ N₀ S N) (u : U) : N₀ u ⊆ N u := hE.2.2 u
-
-/-- An enlargement only grows `N_{uv}`. -/
-private theorem Nuv_subset (hE : Enlarges J S₀ N₀ S N) {u v : U} (huv : J.Adj u v) :
-    stripSystemNuv S₀ N₀ u v ⊆ stripSystemNuv S N u v :=
-  fun _ hx => ⟨N_subset hE u hx.1, strip_subset hE huv hx.2⟩
-
-/-- A vertex of the small system that lands in an *enlarged* strip was already in the
-corresponding small strip. -/
-private theorem mem_strip_of_mem (hE : Enlarges J S₀ N₀ S N) {u v : U} (huv : J.Adj u v) {x : V}
-    (hxV : x ∈ stripSystemVertices J S₀) (hx : x ∈ S u v) : x ∈ S₀ u v := by
-  rw [← hE.2.1 u v huv]
-  exact ⟨hx, hxV⟩
-
-/-! ## The transport lemma -/
-
-/-- **Rungs survive an enlargement.** -/
-private theorem isUVRung_of_enlarges (h₀ : IsJStripSystem G J S₀ N₀) (h : IsJStripSystem G J S N)
-    (hE : Enlarges J S₀ N₀ S N) {u v : U} {R : List V}
-    (hwu : ∃ w : U, J.Adj u w ∧ w ≠ v) (hwv : ∃ w : U, J.Adj v w ∧ w ≠ u)
-    (hR : IsUVRung G J S₀ N₀ u v R) : IsUVRung G J S N u v R := by
-  obtain ⟨huv, s, t, hp, hsub₀, hs₀, ht₀⟩ := hR
-  -- The key step, stated once and used at both ends of the rung.
-  have key : ∀ (a b : U), J.Adj a b → (∃ w : U, J.Adj a w ∧ w ≠ b) →
-      ∀ x ∈ R, (∀ y ∈ R, y ∈ S₀ a b) → x ∈ N a → x ∈ N₀ a := by
-    rintro a b hab ⟨w, haw, hwb⟩ x hx hsubab hxN
-    -- the small system's `w`-strip already has a `u`-end `z ∈ N₀_{aw}`
-    obtain ⟨z, hzN₀, hzS₀⟩ := stripSystemNuv_nonempty h₀ haw
-    have hzN : z ∈ N a := N_subset hE a hzN₀
-    have hzS : z ∈ S a w := strip_subset hE haw hzS₀
-    have hxS : x ∈ S a b := strip_subset hE hab (hsubab x hx)
-    -- the big system: `N_a ∩ S_{ab}` is complete to `N_a ∩ S_{aw}`
-    have hadj : G.Adj x z :=
-      stripSystemNuv_complete h hab haw (Ne.symm hwb) ⟨hxN, hxS⟩ ⟨hzN, hzS⟩
-    -- the small system: there are no other edges between `S₀_{ab}` and `S₀_{aw}`
-    exact (mem_N_of_adj h₀ hab haw (Ne.symm hwb) (hsubab x hx) hzS₀ hadj).1
-  refine ⟨huv, s, t, hp, fun x hx => strip_subset hE huv (hsub₀ x hx), fun x hx => ?_,
-    fun x hx => ?_⟩
-  · constructor
-    · intro hxN
-      exact (hs₀ x hx).mp (key u v huv hwu x hx hsub₀ hxN)
-    · rintro rfl
-      exact N_subset hE u ((hs₀ x hx).mpr rfl)
-  · constructor
-    · intro hxN
-      have hsub₀' : ∀ y ∈ R, y ∈ S₀ v u := by
-        intro y hy
-        rw [← IsJStripSystem.symm h₀ _ _ huv]
-        exact hsub₀ y hy
-      exact (ht₀ x hx).mp (key v u huv.symm hwv x hx hsub₀' hxN)
-    · rintro rfl
-      exact N_subset hE v ((ht₀ x hx).mpr rfl)
-
-/-- If `J` is 3-connected and `(S, N)` enlarges `(S₀, N₀)`, then every `uv`-rung of `(S₀, N₀)` is a
-`uv`-rung of `(S, N)`. -/
-theorem isUVRung_of_enlarges_of_threeConnected [Finite U] (hJ : IsKConnected J 3)
-    (h₀ : IsJStripSystem G J S₀ N₀) (h : IsJStripSystem G J S N)
-    (hE : Enlarges J S₀ N₀ S N) {u v : U} {R : List V}
-    (hR : IsUVRung G J S₀ N₀ u v R) : IsUVRung G J S N u v R :=
-  isUVRung_of_enlarges h₀ h hE (exists_adj_ne hJ u v) (exists_adj_ne hJ v u) hR
-
-/-! ## Consequences -/
+/-- If `J` is 3-connected, then a vertex of a strip `S₀ u v` of the small system that lies in `N u`
+also lies in `N₀ u`. -/
+private theorem mem_N_of_enlarges [Finite U] (hJ : J.IsVertexConnected 3)
+    (h₀ : IsJStripSystem G J S₀ N₀) (h : IsJStripSystem G J S N) (hE : Enlarges J S₀ N₀ S N)
+    {u v : U} {x : V} (huv : J.Adj u v) (hx : x ∈ S₀ u v) (hxN : x ∈ N u) : x ∈ N₀ u := by
+  have hS : ∀ {w y}, J.Adj u w → y ∈ S₀ u w → y ∈ S u w := fun huw hy =>
+    ((hE.strip_inter u _ huw).superset hy).1
+  obtain ⟨w, huw, hwv, -⟩ := hJ.exists_adj_ne_ne u v v
+  obtain ⟨z, hzN, hzS⟩ := h₀.stripSystemNuv_nonempty huw
+  exact (h₀.mem_N_of_adj huv huw hwv.symm hx hzS (h.stripSystemNuv_complete huv huw hwv.symm
+    ⟨hxN, hS huv hx⟩ ⟨hE.N_subset u hzN, hS huw hzS⟩)).1
 
 /-- If `(S, N)` enlarges `(S₀, N₀)` and `J` is 3-connected, then a choice of rungs of `(S₀, N₀)`
 that forms a line graph forms the same line graph for `(S, N)`. -/
 theorem formsLineGraph_of_enlarges [Finite U] {W : Type*} {H : SimpleGraph W}
-    {R : U → U → List V} (hJ : IsKConnected J 3)
+    {R : U → U → List V} (hJ : J.IsVertexConnected 3)
     (h₀ : IsJStripSystem G J S₀ N₀) (h : IsJStripSystem G J S N)
     (hE : Enlarges J S₀ N₀ S N) (hF : FormsLineGraph G J S₀ N₀ R H) :
-    FormsLineGraph G J S N R H :=
-  ⟨fun u v huv => isUVRung_of_enlarges_of_threeConnected hJ h₀ h hE (hF.1 u v huv), hF.2⟩
-
-/-- If `J` is 3-connected, `(S, N)` enlarges `(S₀, N₀)`, and `(S₀, N₀)` is nondegenerate, then `(S,
-N)` is nondegenerate. -/
-theorem nondegenerateStripSystem_of_enlarges [Finite U] (hJ : IsKConnected J 3)
-    (h₀ : IsJStripSystem G J S₀ N₀) (h : IsJStripSystem G J S N)
-    (hE : Enlarges J S₀ N₀ S N) (hnd : NondegenerateStripSystem G J S₀ N₀) :
-    NondegenerateStripSystem G J S N := by
-  obtain ⟨n, H, R, hF, hndeg⟩ := hnd
-  exact ⟨n, H, R, formsLineGraph_of_enlarges hJ h₀ h hE hF, hndeg⟩
-
-/-- Let `(S, N)` enlarge `(S₀, N₀)`, and let `R` be a `uv`-rung of the small system with vertex set
-`S₀_{uv}`. If every `uv`-rung of the large system has the same vertex set as `R`, then `S_{uv} =
-S₀_{uv}`, since every vertex of a strip lies on a rung. -/
-theorem strip_eq_of_unique_rung
-    (h : IsJStripSystem G J S N)
-    (hE : Enlarges J S₀ N₀ S N) {u v : U} (huv : J.Adj u v) {R : List V}
-    (hRS : S₀ u v = {x : V | x ∈ R})
-    (huniq : ∀ R' : List V, IsUVRung G J S N u v R' → {x : V | x ∈ R'} = {x : V | x ∈ R}) :
-    S u v = S₀ u v := by
-  refine Set.Subset.antisymm (fun x hx => ?_) (strip_subset hE huv)
-  obtain ⟨R', hR', hxR'⟩ := IsJStripSystem.exists_rung h _ _ huv _ hx
-  have : x ∈ ({x : V | x ∈ R} : Set V) := by rw [← huniq R' hR']; exact hxR'
-  rw [hRS]
-  exact this
+    FormsLineGraph G J S N R H := by
+  refine ⟨fun u v huv => ?_, hF.isAppearance⟩
+  obtain ⟨-, hsub, s, t, hp, hs, ht⟩ := hF.isUVRung u v huv
+  exact ⟨huv, fun x hx => ((hE.strip_inter u v huv).superset (hsub x hx)).1, s, t, hp,
+    fun x hx => ⟨fun hN => (hs x hx).mp (mem_N_of_enlarges hJ h₀ h hE huv (hsub x hx) hN),
+      fun hN => hE.N_subset u ((hs x hx).mpr hN)⟩,
+    fun x hx => ⟨fun hN => (ht x hx).mp (mem_N_of_enlarges hJ h₀ h hE huv.symm
+      ((h₀.symm u v huv).subset (hsub x hx)) hN), fun hN => hE.N_subset v ((ht x hx).mpr hN)⟩⟩
 
 end PaperLib.PerfectGraph

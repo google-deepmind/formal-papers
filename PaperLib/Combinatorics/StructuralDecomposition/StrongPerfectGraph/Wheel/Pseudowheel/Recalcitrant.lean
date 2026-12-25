@@ -11,6 +11,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheel.Recalcitrant
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.BalancedSkewPartition
 import Mathlib.Tactic.TypeStar
@@ -23,7 +24,7 @@ A recalcitrant graph and its complement have no balanced skew partition and belo
 
 ## Main results
 
-* `inF8_of_recalcitrant`: every recalcitrant graph is in `F₈`
+* `Recalcitrant.inF8`: every recalcitrant graph is in `F₈`
 
 ## References
 
@@ -39,18 +40,12 @@ variable {V : Type*}
 
 /-- Every recalcitrant graph belongs to the class `F₈`. This is the last sentence of statement 18.7
 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem inF8_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant G) :
+theorem Recalcitrant.inF8 [Finite V] {G : SimpleGraph V} (hG : Recalcitrant G) :
     InF8 G := by
-  classical
-  have hF7 : InF7 G :=
-    inF7_of_recalcitrant G hG
-  have hF7c : InF7 Gᶜ :=
-    inF7_compl.mpr hF7
-  obtain ⟨-, -, -, -, hbsp⟩ := hG
-  have hbspc : ¬ AdmitsBalancedSkewPartition Gᶜ := fun h =>
-    hbsp (admitsBalancedSkewPartition_compl.mp h)
-  exact ⟨hF7, fun h =>
-      hbsp (balancedSkewPartition_of_pseudowheel G hF7 h), fun h =>
-          hbspc (balancedSkewPartition_of_pseudowheel Gᶜ hF7c h)⟩
+  have hF7 : InF7 G := hG.inF7
+  have hno := hG.not_admitsBalancedSkewPartition
+  exact ⟨hF7, fun _ _ _ _ _ h => hno (balancedSkewPartition_of_pseudowheel hF7 h),
+    fun _ _ _ _ _ h => hno (admitsBalancedSkewPartition_compl.mp
+      (balancedSkewPartition_of_pseudowheel hF7.compl h))⟩
 
 end PaperLib.PerfectGraph

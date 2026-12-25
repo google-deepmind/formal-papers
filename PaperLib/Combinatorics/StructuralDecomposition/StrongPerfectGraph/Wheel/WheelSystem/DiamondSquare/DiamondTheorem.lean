@@ -11,18 +11,17 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.DiamondDescent.WheelOrSmaller
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.HubFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.LowHeight
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.PolishedDescent.SmallerSystem
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.PolishedDescent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.DiamondSquare.SquareDescent
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Diamonds and squares give wheels
 
-This file proves the diamond theorem: a `Y`-diamond or a `Y`-square in a graph of the class `F₇`
-gives a wheel with hub `Y`, and that `z` is then `Y`-complete. The proof is by induction on the
-height, using the results on small heights and on descent for diamonds, squares and polished
+This file proves the diamond theorem: if there is a `Y`-diamond or a `Y`-square in a graph in `F₇`,
+then there is a wheel with hub `Y`, and `z` is `Y`-complete. The proof is by induction on the
+height. It uses the results on small heights and on descent for diamonds, squares and polished
 diamonds.
 
 ## Main results
@@ -41,127 +40,69 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-- The hub of a `Y`-diamond automatically avoids `A₀ ∪ {z}`. -/
-private theorem hubsub_of_diamond {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {t : ℕ} {Y : Set V} (h : IsYDiamond G z A₀ x t Y) :
-    ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z := by
-  classical
-  obtain ⟨hws, -, -, ⟨hzY, -⟩, hcomp, -, ht3, -⟩ := h
-  exact hub_avoids_frame_of_wheelSystem hws (by omega) hzY hcomp
+/-- A wheel with hub `Y'` is also a wheel with hub `Y`, for every nonempty anticonnected `Y ⊆ Y'`.
+-/
+private theorem isWheel_of_subset_hub {G : SimpleGraph V} {C : List V} {Y Y' : Set V}
+    (hsub : Y ⊆ Y') (hne : Y.Nonempty) (hanti : AnticonnectedSet G Y)
+    (hW : IsWheel G C Y') : IsWheel G C Y := by
+  obtain ⟨hhole, h6, -, -, hdisj, a, b, c, d, ha, hb, hc, hd, hab, hcd, hne⟩ := hW
+  exact ⟨hhole, h6, ‹_›, hanti, fun v hv hvY => hdisj v hv (hsub hvY), a, b, c, d, ha, hb, hc,
+    hd, hab.mono hsub, hcd.mono hsub, hne⟩
 
-/-- The same fact for a `Y`-square. -/
-private theorem hubsub_of_square {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {t : ℕ} {Y : Set V} (h : IsYSquare G z A₀ x t Y) :
-    ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z := by
-  classical
-  obtain ⟨hws, -, -, ⟨hzY, -⟩, hcomp, -, ht3, -⟩ := h
-  exact hub_avoids_frame_of_wheelSystem hws (by omega) hzY hcomp
-
-/-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `Y` be a nonempty anticonnected set
-avoiding `A₀ ∪ {z}`. If there is a `Y`-diamond or a `Y`-square in `G`, then `z` is `Y`-complete and
-`G` contains a wheel with hub `Y`. This is statement 20.1 of Chudnovsky, Robertson, Seymour and
-Thomas (2006). -/
+/-- Let `G` be in `F₇`, and let `(z, A₀)` be a frame. If there is a `Y`-diamond or a `Y`-square in
+`G`, then `z` is `Y`-complete and `G` contains a wheel with hub `Y`. The set `Y` is then nonempty
+and anticonnected and avoids `A₀ ∪ {z}`. This is statement 20.1 of Chudnovsky, Robertson, Seymour
+and Thomas (2006). -/
 theorem exists_wheel_of_yDiamond_or_ySquare [Finite V] (G : SimpleGraph V) (hG : InF7 G)
-    (z : V) (A₀ : Set V) (hframe : IsFrame G z A₀)
-    (Y : Set V) (hYsub : ∀ y ∈ Y, y ∉ A₀ ∧ y ≠ z)
-    (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y)
+    (z : V) (A₀ : Set V) (hframe : IsFrame G z A₀) (Y : Set V)
     (hDS : (∃ (x : ℕ → V) (t : ℕ), IsYDiamond G z A₀ x t Y) ∨
       (∃ (x : ℕ → V) (t : ℕ), IsYSquare G z A₀ x t Y)) :
     VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y := by
-  classical
-  suffices key : ∀ t : ℕ, ∀ W : Set V, W.Nonempty → AnticonnectedSet G W →
-      (∀ y ∈ W, y ∉ A₀ ∧ y ≠ z) →
-      ((∃ x : ℕ → V, IsYDiamond G z A₀ x t W) ∨
-        (∃ x : ℕ → V, IsYSquare G z A₀ x t W)) →
-      VertexComplete G z W ∧ ∃ C : List V, IsWheel G C W by
-    rcases hDS with ⟨x, t, hd⟩ | ⟨x, t, hs⟩
-    · exact key t Y hYne hYanti hYsub (Or.inl ⟨x, hd⟩)
-    · exact key t Y hYne hYanti hYsub (Or.inr ⟨x, hs⟩)
+  -- The conclusion passes from a set `Y'` to `Y` if `Y ⊆ Y'` or `z` is not `Y'`-complete.
+  have hmono : ∀ {Y Y' : Set V}, Y.Nonempty → AnticonnectedSet G Y →
+      (Y ⊆ Y' ∨ ¬ VertexComplete G z Y') → (VertexComplete G z Y' ∧ ∃ C : List V, IsWheel G C Y') →
+      VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y :=
+    fun hne hanti hsub ⟨hz, C, hC⟩ =>
+      have hsub := hsub.resolve_right fun h => h hz
+      ⟨hz.mono hsub, C, isWheel_of_subset_hub hsub hne hanti hC⟩
+  suffices key : ∀ (t : ℕ) (Y : Set V), (∃ x : ℕ → V, IsYDiamond G z A₀ x t Y) ∨
+      (∃ x : ℕ → V, IsYSquare G z A₀ x t Y) →
+      VertexComplete G z Y ∧ ∃ C : List V, IsWheel G C Y by
+    rcases hDS with ⟨x, t, h⟩ | ⟨x, t, h⟩
+    exacts [key t Y (Or.inl ⟨x, h⟩), key t Y (Or.inr ⟨x, h⟩)]
   intro t
   induction t using Nat.strong_induction_on with
-  | _ t IH =>
-  intro W hWne hWanti hWsub hW
-  have ht3 : 3 ≤ t := by
-    rcases hW with ⟨x, hd⟩ | ⟨x, hs⟩
-    · obtain ⟨-, -, -, -, -, -, ht, -⟩ := hd; exact ht
-    · obtain ⟨-, -, -, -, -, -, ht, -⟩ := hs; exact ht
-  rcases eq_or_lt_of_le ht3 with ht | ht4
-  · subst ht
-    have h202 := no_low_ySquare_and_wheel_of_low_yDiamond G hG z A₀ hframe W
-    rcases hW with ⟨x, hd⟩ | ⟨x, hs⟩
-    · -- Restrict the wheel hub from `W ∪ {z}` to `W`.
-      obtain ⟨hzc, C, hwheel⟩ := h202.2.2 x hd
-      exact ⟨hzc, C, isWheel_of_subset_hub
-        Set.subset_union_left hWne hWanti hwheel⟩
-    · exact absurd ⟨x, hs⟩ h202.1
-  · have ht : 4 ≤ t := ht4
-    have step : (VertexComplete G z W ∧ ∃ C : List V, IsWheel G C W) ∨
-        ∃ Y' : Set V, Y'.Nonempty ∧ AnticonnectedSet G Y' ∧
-          (∀ y ∈ Y', y ∉ A₀ ∧ y ≠ z) ∧
-          (W ⊆ Y' ∨ ¬ VertexComplete G z Y') ∧
-          ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y') ∨
-           (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
-           (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y')) := by
-      rcases hW with ⟨x, hd⟩ | ⟨x, hs⟩
-      · by_cases hnone : ∃ Y' : Set V, AnticonnectedSet G Y' ∧ W ⊆ Y' ∧
-            ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' (t - 1) Y') ∨
-             (∃ x' : ℕ → V, IsYSquare G z A₀ x' (t - 1) Y') ∨
-             (∃ x' : ℕ → V, IsPolishedYDiamond G z A₀ x' t Y'))
-        · obtain ⟨Y', hanti', hsub', halt⟩ := hnone
-          refine Or.inr ⟨Y', hWne.mono hsub', hanti', ?_, Or.inl hsub', halt⟩
-          rcases halt with ⟨x', hd'⟩ | ⟨x', hs'⟩ | ⟨x', hp'⟩
-          · exact hubsub_of_diamond hd'
-          · exact hubsub_of_square hs'
-          · exact hubsub_of_diamond hp'.isYDiamond
-        · exact Or.inl (exists_wheel_of_yDiamond_of_no_smaller G hG z A₀ hframe W
-            x t hd ht hnone)
-      · obtain ⟨Y', hne', hanti', hsub', hdisj', halt⟩ :=
-          exists_smaller_of_ySquare G hG z A₀ hframe W hWsub hWne hWanti x t hs ht
-        exact Or.inr ⟨Y', hne', hanti', hsub',
-          hdisj'.imp (fun h => h.subset) id, halt⟩
-    rcases step with hdone | ⟨Y', hne', hanti', hsub', hdisj', halt⟩
-    · exact hdone
-    -- The two "easy" cases of the trichotomy.
-    have easy : ∀ s, s < t → ∀ Y'' : Set V, Y''.Nonempty → AnticonnectedSet G Y'' →
-        (∀ y ∈ Y'', y ∉ A₀ ∧ y ≠ z) →
-        ((∃ x' : ℕ → V, IsYDiamond G z A₀ x' s Y'') ∨
-          (∃ x' : ℕ → V, IsYSquare G z A₀ x' s Y'')) →
-        VertexComplete G z Y'' ∧ ∃ C : List V, IsWheel G C Y'' := fun s hs => IH s hs
-    suffices hstep : ∃ Y'' : Set V, Y' ⊆ Y'' ∧ VertexComplete G z Y'' ∧
-        ∃ C : List V, IsWheel G C Y'' by
-      obtain ⟨Y'', hY'Y'', hzc'', C, hwheel⟩ := hstep
-      have hzc' : VertexComplete G z Y' :=
-        vertexComplete_mono hY'Y'' hzc''
-      have hWY' : W ⊆ Y' := hdisj'.resolve_right (fun hcon => hcon hzc')
-      exact ⟨vertexComplete_mono hWY' hzc', C,
-        isWheel_of_subset_hub (hWY'.trans hY'Y'') hWne hWanti hwheel⟩
-    rcases halt with ⟨x', hd'⟩ | ⟨x', hs'⟩ | ⟨x', hp'⟩
-    · -- Induction handles a smaller diamond or square.
-      obtain ⟨hzc', C, hwheel⟩ :=
-        easy (t - 1) (by omega) Y' hne' hanti' hsub' (Or.inl ⟨x', hd'⟩)
-      exact ⟨Y', subset_rfl, hzc', C, hwheel⟩
-    · obtain ⟨hzc', C, hwheel⟩ :=
-        easy (t - 1) (by omega) Y' hne' hanti' hsub' (Or.inr ⟨x', hs'⟩)
-      exact ⟨Y', subset_rfl, hzc', C, hwheel⟩
-    · -- No polished diamond has height 4, so `t ≥ 5`.
-      have ht5 : 5 ≤ t := by
-        by_contra hcon
-        have ht4' : t = 4 := by omega
-        exact (no_low_ySquare_and_wheel_of_low_yDiamond G hG z A₀ hframe Y').2.1
-            ⟨x', ht4' ▸ hp'⟩
-      have hp2 : IsPolishedYDiamond G z A₀ x' (t - 1 + 1) Y' := by
-        have : t - 1 + 1 = t := by omega
-        rw [this]; exact hp'
-      obtain ⟨Y'', hne'', hanti'', hsub'', hdisj'', halt''⟩ :=
-        exists_smaller_of_polishedYDiamond G hG z A₀ hframe Y' hsub' hne' hanti' x' (t - 1) hp2 (by
-            omega)
-      have hgot : VertexComplete G z Y'' ∧ ∃ C : List V, IsWheel G C Y'' := by
-        rcases halt'' with ⟨x'', hd''⟩ | ⟨x'', hs''⟩ | ⟨x'', hp''⟩
-        · exact easy (t - 1 - 1) (by omega) Y'' hne'' hanti'' hsub'' (Or.inl ⟨x'', hd''⟩)
-        · exact easy (t - 1 - 1) (by omega) Y'' hne'' hanti'' hsub'' (Or.inr ⟨x'', hs''⟩)
-        · exact easy (t - 1) (by omega) Y'' hne'' hanti'' hsub'' (Or.inl ⟨x'', hp''.isYDiamond⟩)
-      obtain ⟨hzc'', C, hwheel⟩ := hgot
-      have hY'Y'' : Y' ⊆ Y'' := hdisj''.resolve_right (fun hcon => hcon hzc'')
-      exact ⟨Y'', hY'Y'', hzc'', C, hwheel⟩
+  | _ t ih =>
+  intro Y hY
+  -- A smaller system also gives a wheel. For a polished diamond of height `t` the descent has to be
+  -- used once more.
+  have hsmaller : 4 ≤ t → ∀ Y' : Set V, HasSmallerSystem G z A₀ t Y' →
+      VertexComplete G z Y' ∧ ∃ C : List V, IsWheel G C Y' := by
+    rintro ht Y' (h | h | ⟨x, h⟩)
+    · exact ih (t - 1) (by omega) Y' (Or.inl h)
+    · exact ih (t - 1) (by omega) Y' (Or.inr h)
+    obtain rfl | ht5 := ht.eq_or_lt
+    · exact absurd ⟨x, h⟩ (no_low_ySquare_and_wheel_of_low_yDiamond G hG z A₀ hframe Y').2.1
+    obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+    obtain ⟨Y'', hsub, h'⟩ := exists_smaller_of_polishedYDiamond G hG z A₀ hframe Y' x s h ht5
+    refine hmono h.nonempty h.anticonnected hsub ?_
+    rcases h' with h' | h' | ⟨x', h'⟩
+    · exact ih (s - 1) (by omega) Y'' (Or.inl h')
+    · exact ih (s - 1) (by omega) Y'' (Or.inr h')
+    · exact ih s (Nat.lt_succ_self s) Y'' (Or.inl ⟨x', h'.isYDiamond⟩)
+  have ht3 : 3 ≤ t := hY.elim (fun ⟨_, h⟩ => h.three_le) fun ⟨_, h⟩ => h.three_le
+  obtain rfl | ht4 := ht3.eq_or_lt
+  · obtain ⟨hno, -, hdiam⟩ := no_low_ySquare_and_wheel_of_low_yDiamond G hG z A₀ hframe Y
+    obtain ⟨x, h⟩ := hY.resolve_right hno
+    obtain ⟨hz, C, hC⟩ := hdiam x h
+    exact ⟨hz, C, isWheel_of_subset_hub Set.subset_union_left h.nonempty h.anticonnected hC⟩
+  rcases hY with ⟨x, h⟩ | ⟨x, h⟩
+  · by_cases hsub : ∃ Y' : Set V, Y ⊆ Y' ∧ HasSmallerSystem G z A₀ t Y'
+    · obtain ⟨Y', hYY', h'⟩ := hsub
+      exact hmono h.nonempty h.anticonnected (Or.inl hYY') (hsmaller ht4 Y' h')
+    · exact exists_wheel_of_yDiamond_of_no_smaller G hG z A₀ hframe Y x t h ht4
+        fun Y' hYY' h' => hsub ⟨Y', hYY', h'⟩
+  · obtain ⟨Y', hYY', h'⟩ := exists_smaller_of_ySquare G hG z A₀ hframe Y x t h ht4
+    exact hmono h.nonempty h.anticonnected (hYY'.imp_left Eq.subset) (hsmaller ht4 Y' h')
 
 end PaperLib.PerfectGraph

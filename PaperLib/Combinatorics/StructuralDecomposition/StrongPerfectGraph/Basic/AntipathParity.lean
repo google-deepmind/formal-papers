@@ -9,25 +9,38 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ClosePath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SmallPaths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.TwoPathsHole
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Closing an antipath into an antihole
 
-In a Berge graph, an antipath is often shown to be even by closing it into an antihole. This file
-gives the two common forms. A vertex that is complete to the interior of the antipath and misses
-both ends closes it with one more vertex. Two antipaths with the same ends, adjacent in `G`, close
-into one antihole when their interiors lie in two disjoint sets that are complete to each other.
-These facts are used in many parity arguments about prisms and wheels.
+In a Berge graph, closing an antipath into an antihole gives the parity of its length. This file has
+four ways to close it. If the ends of the antipath are adjacent, then one vertex that is complete
+to the interior and misses both ends closes it. If two nonadjacent vertices are complete to the
+interior, and each of them misses one end and sees the other one, then the two together close it.
+Two antipaths with the same ends, adjacent in `G`, close into one antihole when their interiors lie
+in two sets that are complete to each other. Two antipaths also close into one antihole when each
+end of one misses exactly one end of the other, and there are no other nonadjacent pairs between
+them.
 
 ## Main results
 
-* `even_pathLength_of_witness`: an antipath closed by one vertex is even
-* `even_add_pathLength_of_two_antipaths`: two antipaths closing into an antihole have lengths of the
-  same parity
+* `isAntiholeList_of_witness`, `even_pathLength_of_witness`: closing an antipath with one vertex
+* `IsAntipathFrom.isAntiholeList_of_two_witnesses`, `odd_pathLength_of_two_witnesses`: closing an
+  antipath with two nonadjacent vertices
+* `isAntiholeList_of_two_antipaths`, `even_add_pathLength_of_two_antipaths`: two antipaths with the
+  same ends
+* `even_add_pathLength_of_antipaths_missing_ends`: two antipaths whose ends miss each other, with
+  the special cases `odd_pathLength_of_nonadjacent_missing_ends` and
+  `even_pathLength_of_adjacent_missing_ends`
 
 ## References
 
@@ -41,165 +54,175 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*}
+variable {V : Type*} {G : SimpleGraph V}
 
-/-- An antipath whose two ends are **adjacent in `G`** has at least three vertices: it cannot be
-a single vertex (the ends are distinct) and it cannot be a single edge of `Gᶜ` (the ends are
-adjacent in `G`). -/
-theorem three_le_length_of_antipath {G : SimpleGraph V} {Q : List V} {u v : V}
-    (hQ : IsAntipathFrom G Q u v) (hadj : G.Adj u v) : 3 ≤ Q.length := by
-  have hpos : 0 < Q.length := path_length_pos hQ.1
-  by_contra hcon
-  have h12 : Q.length = 1 ∨ Q.length = 2 := by omega
-  rcases h12 with h | h
-  · obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp h
-    have hu : a = u := by simpa using hQ.2.1
-    have hv : a = v := by simpa using hQ.2.2
-    exact hadj.ne (hu.symm.trans hv)
-  · obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp h
-    have hu : a = u := by simpa using hQ.2.1
-    have hv : b = v := by simpa using hQ.2.2
-    have hadj' : Gᶜ.Adj a b := by
-      simpa using path_adj_succ hQ.1 (i := 0) (by simp)
-    subst hu; subst hv
-    exact hadj'.2 hadj
+/-- An antipath whose two ends are adjacent in `G` has at least three vertices. -/
+theorem IsAntipathFrom.three_le_length_of_adj {Q : List V} {u v : V} (hQ : IsAntipathFrom G Q u v)
+    (hadj : G.Adj u v) : 3 ≤ Q.length :=
+  hQ.three_le_length_of_not_adj hadj.ne fun h => h.2 hadj
 
-/-- Let `G` be Berge and let `Q` be an antipath between adjacent vertices `u` and `v` with interior
-in `X`. If a vertex `z` other than `u` and `v` is `X`-complete and adjacent to neither `u` nor `v`,
-then `Q` is even. Indeed `Q` together with `z` is an antihole with two more edges than `Q`. -/
-theorem even_pathLength_of_witness {G : SimpleGraph V} (hBerge : IsBerge G) {X : Set V}
-    {u v z : V} (hadjuv : G.Adj u v)
-    (hzX : VertexComplete G z X) (hzu : ¬ G.Adj z u) (hzv : ¬ G.Adj z v)
-    (hzneu : z ≠ u) (hznev : z ≠ v)
-    {Q : List V} (hQ : IsAntipathFrom G Q u v)
-    (hQint : ∀ w ∈ interior Q, w ∈ X) :
-    Even (pathLength Q) := by
-  have hQ3 : 3 ≤ Q.length := three_le_length_of_antipath hQ hadjuv
-  -- `z ∉ X`, since `z` is `X`-complete and `G` has no loops.
-  have hznotX : z ∉ X := fun h => G.irrefl (hzX z h)
-  -- `z` is not a vertex of `Q`: it is neither end, and the interior lies in `X`.
-  have hznotQ : z ∉ Q := by
-    intro hz
-    exact hznotX (hQint z ((mem_interior_iff_of_pathFrom hQ).mpr ⟨hz, hzneu, hznev⟩))
-  have hRpath : IsPathFrom Gᶜ [z] z z := ⟨isPathList_singleton Gᶜ z, rfl, rfl⟩
-  have hdisj : ∀ x ∈ Q, x ∉ [z] := by
-    intro x hx hmem
-    have hxz : x = z := by simpa using hmem
-    exact hznotQ (hxz ▸ hx)
-  have hcross : ∀ x ∈ Q, ∀ y ∈ [z], (Gᶜ.Adj x y ↔ (x = v ∧ y = z) ∨ (x = u ∧ y = z)) := by
-    intro x hx y hy
-    have hyz : y = z := by simpa using hy
-    subst hyz
-    constructor
-    · intro hadjxz
-      by_cases hxu : x = u
-      · exact Or.inr ⟨hxu, rfl⟩
-      by_cases hxv : x = v
-      · exact Or.inl ⟨hxv, rfl⟩
-      exact absurd (hzX x (hQint x
-        ((mem_interior_iff_of_pathFrom hQ).mpr ⟨hx, hxu, hxv⟩))).symm hadjxz.2
-    · rintro (⟨rfl, -⟩ | ⟨rfl, -⟩)
-      · exact ⟨fun h => hznev h.symm, fun h => hzv h.symm⟩
-      · exact ⟨fun h => hzneu h.symm, fun h => hzu h.symm⟩
-  have hhole : IsHoleList Gᶜ (Q ++ [z]) :=
-    glue_hole hQ hRpath hdisj hcross (by simp only [List.length_singleton]; omega)
-  have heven := hBerge.even_of_isHoleList_compl hhole
-  simp only [List.length_append, List.length_singleton] at heven
-  have hple := pathLength.eq_1 Q
-  rw [Nat.even_iff] at heven ⊢
-  omega
+/-- An `X`-complete vertex is not on an antipath with interior in `X`, unless it is an end. -/
+private theorem notMem_of_vertexComplete {X : Set V} {u v z : V} {Q : List V}
+    (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ X) (hzX : VertexComplete G z X)
+    (hzu : z ≠ u) (hzv : z ≠ v) : z ∉ Q := fun hz =>
+  G.irrefl (hzX z (hQint z (hQ.mem_interior_iff.mpr ⟨hz, hzu, hzv⟩)))
 
-/-- Let `G` be Berge, let `X` and `Y` be disjoint sets complete to each other, and let `u` and `v`
-be adjacent vertices outside `X`. If `Q` and `R` are antipaths from `u` to `v` with interiors in
-`Y` and in `X`, then `pathLength Q + pathLength R` is even. Indeed `Q` and `R` together form an
+/-- Let `Q` be an antipath between adjacent vertices `u` and `v` with interior in `X`. If a vertex
+`z` is `X`-complete and adjacent to neither `u` nor `v`, then `z :: Q` is an antihole. -/
+theorem isAntiholeList_of_witness {X : Set V} {u v z : V} (hadjuv : G.Adj u v)
+    (hzX : VertexComplete G z X) (hzu : ¬ G.Adj z u) (hzv : ¬ G.Adj z v) {Q : List V}
+    (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ X) : IsAntiholeList G (z :: Q) :=
+  have hzneu : z ≠ u := fun h => hzv (h ▸ hadjuv)
+  have hznev : z ≠ v := fun h => hzu (h ▸ hadjuv.symm)
+  hQ.isHoleList_cons
+    (Nat.le_sub_one_of_lt (hQ.three_le_length_of_adj hadjuv)) ⟨hzneu, hzu⟩ ⟨hznev, hzv⟩
+    (notMem_of_vertexComplete hQ hQint hzX hzneu hznev) fun x hx h => h.2 (hzX x (hQint x hx))
+
+/-- In a Berge graph, the antipath `Q` of `isAntiholeList_of_witness` is even. -/
+theorem even_pathLength_of_witness (hBerge : IsBerge G) {X : Set V} {u v z : V}
+    (hadjuv : G.Adj u v) (hzX : VertexComplete G z X) (hzu : ¬ G.Adj z u) (hzv : ¬ G.Adj z v)
+    {Q : List V} (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ X) :
+    Even (pathLength Q) :=
+  have hzneu : z ≠ u := fun h => hzv (h ▸ hadjuv)
+  have hznev : z ≠ v := fun h => hzu (h ▸ hadjuv.symm)
+  even_pathLength_of_common_neighbour hBerge.compl hQ (fun h => h.2 hadjuv) ⟨hzneu, hzu⟩
+    ⟨hznev, hzv⟩ fun x hx h => h.2 (hzX x (hQint x hx))
+
+/-- Let `Q` be an antipath from `u` to `v` with interior in `X`. Let `s` and `t` be nonadjacent and
+`X`-complete. If `s` is adjacent to `v` but not to `u`, and `t` is adjacent to `u` but not to `v`,
+then `t :: s :: Q` is an antihole. -/
+theorem IsAntipathFrom.isAntiholeList_of_two_witnesses {X : Set V} {u v s t : V} {Q : List V}
+    (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ X)
+    (hsX : VertexComplete G s X) (htX : VertexComplete G t X) (hst : ¬ G.Adj s t)
+    (hsu : ¬ G.Adj s u) (hsv : G.Adj s v) (htv : ¬ G.Adj t v) (htu : G.Adj t u) :
+    IsAntiholeList G (t :: s :: Q) :=
+  have hsneu : s ≠ u := fun h => hst (h ▸ htu.symm)
+  have htnev : t ≠ v := fun h => hst (h ▸ hsv)
+  have huv : u ≠ v := fun h => hsu (h ▸ hsv)
+  hQ.isHoleList_of_two_attachments (hQ.one_le_pathLength_of_ends_ne huv)
+    ⟨fun h => htv (h ▸ hsv), hst⟩
+    ⟨notMem_of_vertexComplete hQ hQint hsX hsneu hsv.ne,
+      hQ.adj_iff_eq_first ⟨hsneu, hsu⟩ (fun h => h.2 hsv) fun x hx h => h.2 (hsX x (hQint x hx))⟩
+    ⟨notMem_of_vertexComplete hQ hQint htX htu.ne htnev,
+      hQ.adj_iff_eq_last (fun h => h.2 htu) ⟨htnev, htv⟩ fun x hx h => h.2 (htX x (hQint x hx))⟩
+
+/-- The antipath `Q` of `IsAntipathFrom.isAntiholeList_of_two_witnesses` is odd in a Berge graph. -/
+theorem odd_pathLength_of_two_witnesses (hBerge : IsBerge G) {X : Set V} {u v s t : V}
+    {Q : List V} (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ X)
+    (hsX : VertexComplete G s X) (htX : VertexComplete G t X) (hst : ¬ G.Adj s t)
+    (hsu : ¬ G.Adj s u) (hsv : G.Adj s v) (htv : ¬ G.Adj t v) (htu : G.Adj t u) :
+    Odd (pathLength Q) :=
+  odd_pathLength_of_isHoleList_cons_cons hBerge.compl
+    (hQ.isAntiholeList_of_two_witnesses hQint hsX htX hst hsu hsv htv htu)
+
+/-- Let `X` and `Y` be sets complete to each other, and let `u` and `v` be adjacent. If `Q` and `R`
+are antipaths from `u` to `v` with interiors in `Y` and in `X`, then `Q` followed by the reversed
+interior of `R` is an antihole of length `pathLength Q + pathLength R`. -/
+theorem isAntiholeList_of_two_antipaths {X Y : Set V} (hcompl : G.IsCompleteBetween X Y) {u v : V}
+    (hadjuv : G.Adj u v) {Q R : List V} (hQ : IsAntipathFrom G Q u v)
+    (hQint : ∀ w ∈ interior Q, w ∈ Y) (hR : IsAntipathFrom G R u v)
+    (hRint : ∀ w ∈ interior R, w ∈ X) :
+    IsAntiholeList G (Q ++ (interior R).reverse) ∧
+      (Q ++ (interior R).reverse).length = pathLength Q + pathLength R :=
+  hQ.isHoleList_append_interior_reverse hR (hQ.three_le_length_of_adj hadjuv)
+    (fun x hx hx' => G.irrefl (hcompl (hRint x hx') (hQint x hx)))
+    fun x hx y hy h => h.2 (hcompl (hRint y hy) (hQint x hx)).symm
+
+/-- In a Berge graph, the lengths of the antipaths `Q` and `R` of `isAntiholeList_of_two_antipaths`
+have the same parity. -/
+theorem even_add_pathLength_of_two_antipaths (hBerge : IsBerge G) {X Y : Set V}
+    (hcompl : G.IsCompleteBetween X Y) {u v : V} (hadjuv : G.Adj u v) {Q R : List V}
+    (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ Y) (hR : IsAntipathFrom G R u v)
+    (hRint : ∀ w ∈ interior R, w ∈ X) : Even (pathLength Q + pathLength R) :=
+  have ⟨hhole, hlen⟩ := isAntiholeList_of_two_antipaths hcompl hadjuv hQ hQint hR hRint
+  hlen ▸ hBerge.even_of_isHoleList_compl hhole
+
+/-- Let `Q` be an antipath from `y₁` in `Y`, and let `R` be an antipath to `z₁` whose internal
+vertices are `Y`-complete. If `Q` and `R` have at least four vertices together, and `z₁` is adjacent
+to all of `Y` except possibly `y₁`, then `z₁ ≠ y₁`. Otherwise `y₁` would miss no vertex of `Y`, so
+`Q` is a single vertex, and it would also be adjacent to the vertex before `z₁` on `R`. -/
+private theorem ne_of_vertexComplete_sdiff {Y : Set V} {Q R : List V} {y₁ y₂ z₁ z₂ : V}
+    (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ x ∈ Q, x ∈ Y) (hR : IsAntipathFrom G R z₂ z₁)
+    (hRint : ∀ z ∈ interior R, VertexComplete G z Y) (hz₁ : VertexComplete G z₁ (Y \ {y₁}))
+    (hlen : 4 ≤ Q.length + R.length) : z₁ ≠ y₁ := by
+  rintro rfl
+  rcases lt_or_ge Q.length 2 with h | h
+  · obtain ⟨x, hx, hzx⟩ := hR.exists_interior_adj_last (by omega)
+    exact hzx.2 (hRint x hx z₁ (hQY z₁ hQ.ends_mem.1)).symm
+  · have hadj := hQ.adj_second h
+    exact hadj.2 (hz₁ _ ⟨hQY _ (List.getElem_mem _), hadj.ne'⟩)
+
+/-- Let `G` be Berge, let `Q` be an antipath from `y₁` to `y₂` in `Y`, and let `R` be an antipath
+from `z₂` to `z₁` whose internal vertices are `Y`-complete. If `z₁` misses only `y₁` in `Y` and `z₂`
+misses only `y₂`, then `Q` and `R` have lengths of the same parity. Indeed `Q` followed by `R` is an
 antihole. -/
-theorem even_add_pathLength_of_two_antipaths {G : SimpleGraph V} (hBerge : IsBerge G)
-    {X Y : Set V} (hXY : Disjoint X Y) (hcompl : G.IsCompleteBetween X Y)
-    {u v : V} (hadjuv : G.Adj u v)
-    (huX : u ∉ X) (hvX : v ∉ X)
-    {Q R : List V}
-    (hQ : IsAntipathFrom G Q u v) (hQint : ∀ w ∈ interior Q, w ∈ Y)
-    (hR : IsAntipathFrom G R u v) (hRint : ∀ w ∈ interior R, w ∈ X) :
+theorem even_add_pathLength_of_antipaths_missing_ends (hBerge : IsBerge G) {Y : Set V}
+    {Q R : List V} {y₁ y₂ z₁ z₂ : V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ x ∈ Q, x ∈ Y)
+    (hR : IsAntipathFrom G R z₂ z₁) (hRint : ∀ z ∈ interior R, VertexComplete G z Y)
+    (hz₁ : VertexComplete G z₁ (Y \ {y₁})) (hz₂ : VertexComplete G z₂ (Y \ {y₂}))
+    (hn₁ : ¬ G.Adj z₁ y₁) (hn₂ : ¬ G.Adj z₂ y₂) (hlen : 4 ≤ Q.length + R.length) :
     Even (pathLength Q + pathLength R) := by
-  have hQ3 : 3 ≤ Q.length := three_le_length_of_antipath hQ hadjuv
-  have hR3 : 3 ≤ R.length := three_le_length_of_antipath hR hadjuv
-  have hRpos : 0 < R.length := by omega
-  have hR1lt : 1 < R.length := by omega
-  have hRm2 : R.length - 2 < R.length := by omega
-  have hRm1 : R.length - 1 < R.length := by omega
-  have hR0 : R[0]'hRpos = u := getElem_zero_of_head? hR.2.1 hRpos
-  have hRL : R[R.length - 1]'hRm1 = v := getElem_last_of_getLast? hR.2.2 hRpos
-  have hRnd : R.Nodup := hR.1.nodup
-  have hIpath : IsPathFrom Gᶜ (interior R) (R[1]'hR1lt) (R[R.length - 2]'hRm2) :=
-    isPathFrom_interior hR.1 hR3
-  have hIrev : IsPathFrom Gᶜ (interior R).reverse (R[R.length - 2]'hRm2) (R[1]'hR1lt) :=
-    isPathFrom_reverse hIpath
-  -- Membership in `R*` as an index range.
-  have hIeq : interior R = (R.drop 1).take ((R.length - 2) - 1 + 1) := by
-    rw [interior_eq_drop_take]; congr 1; omega
-  have hImem : ∀ y : V, y ∈ interior R ↔
-      ∃ (k : ℕ) (hk : k < R.length), 1 ≤ k ∧ k ≤ R.length - 2 ∧ (R[k]'hk) = y := by
-    intro y
-    rw [hIeq]
-    exact mem_slice_iff R (by omega) hRm2
-  -- `R*` lies in `X`, so it misses `Q` entirely.
-  have hdisj : ∀ x ∈ Q, x ∉ (interior R).reverse := by
-    intro x hx hmem
-    have hxX : x ∈ X := hRint x (List.mem_reverse.mp hmem)
-    by_cases hxu : x = u
-    · exact huX (hxu ▸ hxX)
-    by_cases hxv : x = v
-    · exact hvX (hxv ▸ hxX)
-    exact (Set.disjoint_left.mp hXY hxX)
-      (hQint x ((mem_interior_iff_of_pathFrom hQ).mpr ⟨hx, hxu, hxv⟩))
-  have hcross : ∀ x ∈ Q, ∀ y ∈ (interior R).reverse,
-      (Gᶜ.Adj x y ↔ (x = v ∧ y = R[R.length - 2]'hRm2) ∨ (x = u ∧ y = R[1]'hR1lt)) := by
-    intro x hx y hy
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := (hImem y).mp (List.mem_reverse.mp hy)
-    have hkX : (R[k]'hk) ∈ X := hRint _ ((hImem _).mpr ⟨k, hk, hk1, hk2, rfl⟩)
-    have hinjR : ∀ (m : ℕ) (hm : m < R.length), ((R[k]'hk) = (R[m]'hm) ↔ k = m) := by
-      intro m hm
-      exact List.Nodup.getElem_inj_iff hRnd
-    have huv : u ≠ v := hadjuv.ne
-    have hadju : Gᶜ.Adj u (R[k]'hk) ↔ k = 1 := by
-      rw [← hR0, hR.1.adj_iff hRpos hk]; omega
-    have hadjv : Gᶜ.Adj v (R[k]'hk) ↔ k = R.length - 2 := by
-      rw [← hRL, hR.1.adj_iff hRm1 hk]; omega
-    have hik1 : ((R[k]'hk) = (R[1]'hR1lt)) ↔ k = 1 := hinjR 1 hR1lt
-    have hikm : ((R[k]'hk) = (R[R.length - 2]'hRm2)) ↔ k = R.length - 2 := hinjR _ hRm2
-    by_cases hxu : x = u
-    · rw [hxu, hadju, hikm, hik1]
-      constructor
-      · intro h
-        exact Or.inr ⟨rfl, h⟩
-      · rintro (⟨h, -⟩ | ⟨-, h⟩)
-        · exact absurd h huv
-        · exact h
-    by_cases hxv : x = v
-    · rw [hxv, hadjv, hikm, hik1]
-      constructor
-      · intro h
-        exact Or.inl ⟨rfl, h⟩
-      · rintro (⟨-, h⟩ | ⟨h, -⟩)
-        · exact h
-        · exact absurd h.symm huv
-    · -- `x` is an interior vertex of `Q`, hence in `Y`, hence `G`-adjacent to `R[k] ∈ X`.
-      have hxY : x ∈ Y := hQint x ((mem_interior_iff_of_pathFrom hQ).mpr ⟨hx, hxu, hxv⟩)
-      refine iff_of_false (fun hcon => hcon.2 (hcompl hkX hxY).symm) ?_
-      rintro (⟨h, -⟩ | ⟨h, -⟩)
-      · exact hxv h
-      · exact hxu h
-  have hlen : 4 ≤ Q.length + (interior R).reverse.length := by
-    rw [List.length_reverse, length_interior]
-    omega
-  have hhole : IsHoleList Gᶜ (Q ++ (interior R).reverse) :=
-    glue_hole hQ hIrev hdisj hcross hlen
+  have hne₁ := ne_of_vertexComplete_sdiff hQ hQY hR hRint hz₁ hlen
+  have hne₂ := ne_of_vertexComplete_sdiff hQ.reverse
+    (fun x hx => hQY x (List.mem_reverse.mp hx)) hR.reverse
+    (fun z hz => hRint z (mem_interior_reverse.mp hz)) hz₂ (by simpa using hlen)
+  have hz : z₂ ≠ z₁ := by
+    rintro rfl
+    rw [hR.eq_singleton_of_self, List.length_singleton] at hlen
+    exact hn₂ (hz₁ y₂ ⟨hQY y₂ hQ.ends_mem.2,
+      (hQ.ends_ne (by unfold pathLength; omega)).symm⟩)
+  have hhole : IsHoleList Gᶜ (Q ++ R) := by
+    refine hQ.isHoleList_append hR (fun x hx hxR => ?_) (fun x hx y hy => ?_) hlen
+    · rcases hR.eq_or_eq_or_mem_interior hxR with rfl | rfl | h
+      · exact G.irrefl (hz₂ x ⟨hQY x hx, hne₂⟩)
+      · exact G.irrefl (hz₁ x ⟨hQY x hx, hne₁⟩)
+      · exact G.irrefl (hRint x h x (hQY x hx))
+    · rcases hR.eq_or_eq_or_mem_interior hy with rfl | rfl | h
+      · by_cases hxy : x = y₂
+        · simp [hxy, hne₂.symm, G.adj_comm y₂, hn₂]
+        · simp [hxy, hz, (hz₂ x ⟨hQY x hx, hxy⟩).symm]
+      · by_cases hxy : x = y₁
+        · simp [hxy, hne₁.symm, G.adj_comm y₁, hn₁]
+        · simp [hxy, hz.symm, (hz₁ x ⟨hQY x hx, hxy⟩).symm]
+      · obtain ⟨-, h₂, h₁⟩ := hR.mem_interior_iff.mp h
+        simp [h₁, h₂, (hRint y h x (hQY x hx)).symm]
   have heven := hBerge.even_of_isHoleList_compl hhole
-  simp only [List.length_append, List.length_reverse,
-    length_interior] at heven
-  have hpq := pathLength.eq_1 Q
-  have hpr := pathLength.eq_1 R
-  rw [Nat.even_iff] at heven ⊢
+  rw [List.length_append, Nat.even_iff] at heven
+  have := hQ.isPathList.length_pos
+  have := hR.isPathList.length_pos
+  rw [pathLength, pathLength, Nat.even_iff]
   omega
+
+/-- Let `G` be Berge and let `Q` be an antipath in `Y` from `y₁` to `y₂`, with `y₁ ≠ y₂`. If `z₁`
+and `z₂` are nonadjacent, `z₁` misses only `y₁` in `Y` and `z₂` misses only `y₂`, then `Q` is odd.
+-/
+theorem odd_pathLength_of_nonadjacent_missing_ends (hBerge : IsBerge G) {Y : Set V} {Q : List V}
+    {y₁ y₂ z₁ z₂ : V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ x ∈ Q, x ∈ Y) (hne : y₁ ≠ y₂)
+    (hz₁ : VertexComplete G z₁ (Y \ {y₁})) (hz₂ : VertexComplete G z₂ (Y \ {y₂}))
+    (hn₁ : ¬ G.Adj z₁ y₁) (hn₂ : ¬ G.Adj z₂ y₂) (hz : ¬ G.Adj z₁ z₂) : Odd (pathLength Q) := by
+  have h2 := hQ.two_le_length_of_ends_ne hne
+  have hzne : z₂ ≠ z₁ := fun h =>
+    hn₂ (h ▸ hz₁ y₂ ⟨hQY y₂ hQ.ends_mem.2, hne.symm⟩)
+  have h := even_add_pathLength_of_antipaths_missing_ends hBerge hQ hQY
+    (isPathFrom_pair ⟨hzne, fun h => hz h.symm⟩) (fun _ h => absurd h List.not_mem_nil)
+    hz₁ hz₂ hn₁ hn₂ (by simp only [List.length_cons, List.length_nil]; omega)
+  exact Nat.not_even_iff_odd.mp fun he => absurd ((Nat.even_add.mp h).mp he) (by decide : ¬ Even 1)
+
+/-- Let `G` be Berge and let `Q` be an antipath in `Y` from `y₁` to `y₂`. Let `z₁` and `z₂` be
+adjacent, where `z₁` misses only `y₁` in `Y` and `z₂` misses only `y₂`. If a `Y`-complete vertex is
+adjacent to neither of `z₁` and `z₂`, then `Q` is even. -/
+theorem even_pathLength_of_adjacent_missing_ends (hBerge : IsBerge G) {Y : Set V} {Q : List V}
+    {y₁ y₂ z₁ z₂ w : V} (hQ : IsAntipathFrom G Q y₁ y₂) (hQY : ∀ x ∈ Q, x ∈ Y)
+    (hz₁ : VertexComplete G z₁ (Y \ {y₁})) (hz₂ : VertexComplete G z₂ (Y \ {y₂}))
+    (hn₁ : ¬ G.Adj z₁ y₁) (hn₂ : ¬ G.Adj z₂ y₂) (hz : G.Adj z₁ z₂) (hwY : VertexComplete G w Y)
+    (hw₁ : ¬ G.Adj w z₁) (hw₂ : ¬ G.Adj w z₂) : Even (pathLength Q) := by
+  have hpos := hQ.isPathList.length_pos
+  have hR : IsAntipathFrom G [z₂, w, z₁] z₂ z₁ :=
+    ⟨isPathList_of_two_edges hz.ne' ⟨fun h => hw₁ (h ▸ hz.symm), fun h => hw₂ h.symm⟩
+      ⟨fun h => hw₂ (h ▸ hz), hw₁⟩ fun h => h.2 hz.symm, rfl, rfl⟩
+  have h := even_add_pathLength_of_antipaths_missing_ends hBerge hQ hQY hR
+    (fun x hx => (List.mem_singleton.mp hx : x = w) ▸ hwY) hz₁ hz₂ hn₁ hn₂
+    (by simp only [List.length_cons, List.length_nil]; omega)
+  exact (Nat.even_add.mp h).mpr even_two
 
 end PaperLib.PerfectGraph

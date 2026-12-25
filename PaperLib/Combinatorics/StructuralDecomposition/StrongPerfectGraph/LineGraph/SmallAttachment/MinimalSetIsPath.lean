@@ -9,25 +9,30 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Branches
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Isomorphism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import Mathlib.Order.CompletePartialOrder
+import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A minimal nonlocal set is a path
 
-This file shows that a minimal connected set `F` whose attachments are not local is the vertex set
-of an induced path. The path joins two attachments `x₁, x₂` that are not local together, and the
-attachments of `F` minus either end are local.
+Let `F` be a connected set whose attachments are not local, and let `F₀` be a minimal connected
+subset with the same property. Some two attachments of `F₀` are already not local together. A path
+between them with interior in `F₀` uses all of `F₀`, so `F₀` is the vertex set of an induced path,
+and the attachments of this path without either of its ends are local.
 
 ## Main results
 
-* `exists_path_of_minimal_nonlocal`: a minimal nonlocal set is an induced path whose shortened sets
-  are local
+* `exists_path_of_minimal_nonlocal`: a set with nonlocal attachments contains a path with nonlocal
+  attachments whose shortened paths have local attachments
 
 ## References
 
@@ -39,217 +44,111 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
+variable {V U W : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
+  {H : SimpleGraph W} {K : Set V}
 
-/-- If `{x₁, x₂}` is not local for a bipartite subdivision `H` of a 3-connected graph `J`, then
-their images in `G` are distinct and nonadjacent. -/
-private theorem nonlocal_pair_ne_and_not_adj {G : SimpleGraph V} {m : ℕ}
-    {J : SimpleGraph (Fin m)} (hJ : IsKConnected J 3) {n : ℕ} {H : SimpleGraph (Fin n)}
-    {K : Set V} (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K)
-    {x₁ x₂ : Sym2 (Fin n)} (hx₁ : x₁ ∈ H.edgeSet) (hx₂ : x₂ ∈ H.edgeSet)
-    (hpair : ¬ LocalForLineGraph H {x₁, x₂}) :
-    (↑(φ ⟨x₁, hx₁⟩) : V) ≠ (↑(φ ⟨x₂, hx₂⟩) : V) ∧
-      ¬ G.Adj (↑(φ ⟨x₁, hx₁⟩) : V) (↑(φ ⟨x₂, hx₂⟩) : V) := by
-  classical
-  obtain ⟨ι, T, hι, htrack, hlenT, hrev, hdisjint, hnew, hcover, hedges⟩ := hsub.1
-  have hdeg : ∀ a : Fin m, 3 ≤ (J.neighborSet a).ncard := fun a =>
-    three_le_degree_of_three_connected J hJ a
-  have hbv₁ : Set.range ι ⊆ branchVertices H :=
-    range_subset_branchVertices hι htrack hlenT hdisjint hnew hdeg
-  have hbv₂ : branchVertices H ⊆ Set.range ι :=
-    branchVertices_subset_range htrack hrev hdisjint hcover hedges
-  have hTint : ∀ a b : Fin m, J.Adj a b → ∀ w ∈ interior (T a b),
-      w ∉ branchVertices H := fun a b hab w hw hbr => hnew a b hab w hw (hbv₂ hbr)
-  have hTbranch : ∀ a b : Fin m, J.Adj a b → IsBranch H (T a b) := fun a b hab =>
-    isBranch_of_ends_branch (htrack a b hab) (fun h => hab.ne (hι h))
-      (hTint a b hab) (hbv₁ ⟨a, rfl⟩) (hbv₁ ⟨b, rfl⟩)
-  have hedgeTrack : ∀ e ∈ H.edgeSet, ∃ a b : Fin m, J.Adj a b ∧ e ∈ trackEdges (T a b) := by
-    intro e he
-    rw [hedges] at he; simp only [Set.mem_iUnion] at he
-    obtain ⟨a, b, hab, h⟩ := he; exact ⟨a, b, hab, h⟩
-  have htrackEq : ∀ a b a' b' : Fin m, J.Adj a b → J.Adj a' b' → s(a, b) = s(a', b') →
-      trackEdges (T a b) = trackEdges (T a' b') := by
-    intro a b a' b' _ ha'b' hs
-    rcases Sym2.eq_iff.mp hs with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2]
-    · rw [h1, h2, hrev a' b' ha'b']; exact trackEdges_reverse _
-  have hcommon : ∀ (e f : Sym2 (Fin n)), e ∈ H.edgeSet → f ∈ H.edgeSet →
-      ∀ w : Fin n, w ∈ e → w ∈ f → LocalForLineGraph H ({e, f} : Set (Sym2 (Fin n))) := by
-    intro e f he hf w hwe hwf
-    by_cases hwb : w ∈ branchVertices H
-    · refine Or.inl ⟨w, hwb, ?_⟩
-      rintro g (rfl | hg)
-      · exact ⟨he, hwe⟩
-      · rw [show g = f from hg]; exact ⟨hf, hwf⟩
-    · rcases hcover w with ⟨a, ha⟩ | ⟨a, b, hab, hwint⟩
-      · exact absurd (hbv₁ ⟨a, ha.symm⟩) hwb
-      · have key : ∀ g ∈ H.edgeSet, w ∈ g → g ∈ trackEdges (T a b) := by
-          intro g hg hwg
-          obtain ⟨a', b', ha'b', hgt⟩ := hedgeTrack g hg
-          obtain ⟨d, rfl⟩ := Sym2.mem_iff_exists.mp hwg
-          have hwT : w ∈ T a' b' := (mem_of_mem_trackEdges hgt).1
-          by_cases hs : s(a, b) = s(a', b')
-          · rw [htrackEq a b a' b' hab ha'b' hs]; exact hgt
-          · exact absurd hwT (hdisjint a b a' b' hab ha'b' hs w hwint)
-        refine Or.inr ⟨T a b, hTbranch a b hab, ?_⟩
-        rintro g (rfl | hg)
-        · exact key _ he hwe
-        · rw [show g = f from hg]; exact key _ hf hwf
-  refine ⟨?_, ?_⟩
-  · intro hc
-    apply hpair
-    have hx : x₁ = x₂ := congrArg Subtype.val (φ.injective (Subtype.ext hc))
-    obtain ⟨a, b, hab, hxt⟩ := hedgeTrack x₁ hx₁
-    refine Or.inr ⟨T a b, hTbranch a b hab, ?_⟩
-    rintro g (rfl | hg)
-    · exact hxt
-    · rw [show g = x₂ from hg, ← hx]; exact hxt
-  · intro hadj
-    apply hpair
-    have hLadj : H.lineGraph.Adj ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ := φ.map_rel_iff.mp hadj
-    obtain ⟨-, w, hw1, hw2⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hLadj
-    exact hcommon x₁ x₂ hx₁ hx₂ w hw1 hw2
+/-- Let `H` be bipartite and cyclically 3-connected. If a set `X` of edges of `H` is not local, then
+there are two edges `x₁, x₂` in `X` such that `{x₁, x₂}` is not local.
 
-/-- Removing the last vertex of a nonempty induced path whose vertex set is a minimal nonlocal
-connected set `F` yields a set with local attachments. -/
-private theorem local_of_remove_path_last {G : SimpleGraph V} {n : ℕ} {H : SimpleGraph (Fin n)}
-    {K : Set V} {φ : H.lineGraph ≃g G.induce K} {F : Set V}
-    (hFmin : ∀ F₁ : Set V, F₁ ⊆ F → ConnectedSet G F₁ →
-      ¬ LocalForLineGraph H
-        {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-          (↑(φ ⟨e, he⟩) : V) ∈ attachments G F₁ K} →
-      F₁ = F)
-    {L : List V} {e : V} (hL : IsPathList G L) (hLne : L ≠ []) (hLlast : L.getLast? = some e)
-    (hLF : {z : V | z ∈ L} = F) :
-    LocalForLineGraph H
-      {g : Sym2 (Fin n) | ∃ hg : g ∈ H.edgeSet,
-        (↑(φ ⟨g, hg⟩) : V) ∈ attachments G (F \ {e}) K} := by
-  have hlastEq : L.getLast hLne = e :=
-    Option.some_injective _ ((List.getLast?_eq_some_getLast hLne).symm.trans hLlast)
-  have heF : e ∈ F := by rw [← hLF]; exact List.mem_of_mem_getLast? hLlast
-  have hFdiff : F \ {e} = {z : V | z ∈ L.dropLast} := by
-    rw [← hLF]
-    ext z
-    simp only [Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_ofPred_eq]
-    rw [mem_dropLast_iff hL.nodup hLne, hlastEq]
-  have hconnDrop : ConnectedSet G {z : V | z ∈ L.dropLast} := by
-    by_cases hd : L.dropLast = []
-    · rw [hd]; intro a _; exact absurd a.property (by simp)
-    · have h1 : 0 < L.dropLast.length := List.length_pos_of_ne_nil hd
-      rw [List.length_dropLast] at h1
-      rw [List.dropLast_eq_take]
-      exact connectedSet_setOf_mem_of_isPathList (isPathList_take hL (by omega))
-  by_contra hc
-  have heq := hFmin (F \ {e}) Set.sdiff_subset (hFdiff ▸ hconnDrop) hc
-  exact (show e ∈ F \ {e} by rw [heq]; exact heF).2 rfl
+Suppose every two edges of `X` form a local set, so they share a branch-vertex or a branch. If `X`
+is not local, take an edge `x` of `X` on a branch `T`, an edge `y` of `X` off `T`, the branch-vertex
+`c` that they share, and an edge `z` of `X` that misses `c`. Different branches share at most one
+branch-vertex, so `x`, `y` and `z` lie on three different branches and pairwise share three
+different branch-vertices. They form a triangle, which a bipartite graph does not have. -/
+private theorem exists_pair_not_local_of_not_local
+    (hc3 : CyclicallyThreeConnected H) (hbip : H.IsBipartite) {X : Set (Sym2 W)}
+    (hXE : X ⊆ H.edgeSet) (hX : ¬ LocalForLineGraph H X) :
+    ∃ x₁ ∈ X, ∃ x₂ ∈ X, ¬ LocalForLineGraph H {x₁, x₂} := by
+  by_contra! hpair
+  -- two edges of `X` on different branches share a branch-vertex
+  have hshare : ∀ {e f : Sym2 W} {S : List W}, e ∈ X → f ∈ X → IsBranch H S → e ∈ trackEdges S →
+      f ∉ trackEdges S → ∃ c ∈ branchVertices H, c ∈ e ∧ c ∈ f := by
+    intro e f S he hf hS heS hfS
+    rcases hpair e he f hf with ⟨c, hc, h⟩ | ⟨q, hq, h⟩
+    · exact ⟨c, hc, (h (Or.inl rfl)).2, (h (Or.inr rfl)).2⟩
+    · exact absurd
+        (hc3.trackEdges_eq_of_common_edge hq hS (h (Or.inl rfl)) heS ▸ h (Or.inr rfl))
+        hfS
+  obtain ⟨x, hx⟩ : X.Nonempty := by
+    by_contra hne
+    obtain ⟨m, J, hJ, ι, -⟩ := id hc3
+    obtain ⟨u⟩ := hJ.nonempty
+    exact hX (hc3.edgesAtBranchVertex_or_edgesInBranch_of_subset_incidenceSet (w := ι u)
+      (Set.not_nonempty_iff_eq_empty.mp hne ▸ Set.empty_subset _))
+  obtain ⟨T, hT, hxT⟩ := hc3.exists_branch_of_mem_edgeSet (hXE hx)
+  obtain ⟨y, hy, hyT⟩ : ∃ y ∈ X, y ∉ trackEdges T := by
+    by_contra! h
+    exact hX (Or.inr ⟨T, hT, h⟩)
+  obtain ⟨S, hS, hyS⟩ := hc3.exists_branch_of_mem_edgeSet (hXE hy)
+  obtain ⟨c, hc, hcx, hcy⟩ := hshare hx hy hT hxT hyT
+  have honly : ∀ d, d ∈ T → d ∈ S → c = d := fun d hdT hdS => by
+    by_contra hcd
+    exact hyT (hc3.trackEdges_eq_of_two_common hS hT hcd
+      (ends_mem_of_mem_trackEdges hyS hcy) hdS (ends_mem_of_mem_trackEdges hxT hcx) hdT ▸ hyS)
+  obtain ⟨z, hz, hcz⟩ : ∃ z ∈ X, c ∉ z := by
+    by_contra! h
+    exact hX (Or.inl ⟨c, hc, fun e he => ⟨hXE he, h e he⟩⟩)
+  by_cases hzT : z ∈ trackEdges T
+  · obtain ⟨d, hd, hdz, hdy⟩ := hshare hz hy hT hzT hyT
+    exact hcz (honly d (ends_mem_of_mem_trackEdges hzT hdz)
+      (ends_mem_of_mem_trackEdges hyS hdy) ▸ hdz)
+  obtain ⟨d, hd, hdx, hdz⟩ := hshare hx hz hT hxT hzT
+  have hcd : c ≠ d := fun h => hcz (h ▸ hdz)
+  by_cases hzS : z ∈ trackEdges S
+  · exact hcd (honly d (ends_mem_of_mem_trackEdges hxT hdx) (ends_mem_of_mem_trackEdges hzS hdz))
+  obtain ⟨e, -, hey, hez⟩ := hshare hy hz hS hyS hzS
+  have hce : c ≠ e := fun h => hcz (h ▸ hez)
+  have hde : d ≠ e := fun h => hcd (honly d (ends_mem_of_mem_trackEdges hxT hdx)
+    (ends_mem_of_mem_trackEdges hyS (h ▸ hey)))
+  obtain rfl := (Sym2.mem_and_mem_iff hcd).mp ⟨hcx, hdx⟩
+  obtain rfl := (Sym2.mem_and_mem_iff hce).mp ⟨hcy, hey⟩
+  obtain rfl := (Sym2.mem_and_mem_iff hde).mp ⟨hdz, hez⟩
+  exact no_triangle_of_bipartite hbip (hXE hx) (hXE hz) (hXE hy)
 
-/-- Let `F` be a connected set, minimal such that its attachments are not local, and let `x₁, x₂` be
-attachments of `F` that are not local together. Then `F` is the vertex set of an induced path from
-`p₁` to `pₙ` such that `x₁`, the path and `x₂` form an induced path, and the attachments of
-`F \ {pₙ}` and of `F \ {p₁}` are local. -/
-theorem exists_path_of_minimal_nonlocal (G : SimpleGraph V)
-    (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
-    (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
-    (hsub : IsBipartiteSubdivision J H)
-    (φ : H.lineGraph ≃g G.induce K)
-    (F : Set V) (hFconn : ConnectedSet G F)
-    (hFmin : ∀ F₁ : Set V, F₁ ⊆ F → ConnectedSet G F₁ →
-      ¬ LocalForLineGraph H
-        {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-          (↑(φ ⟨e, he⟩) : V) ∈ attachments G F₁ K} →
-      F₁ = F)
-    (x₁ x₂ : Sym2 (Fin n)) (hx₁ : x₁ ∈ H.edgeSet) (hx₂ : x₂ ∈ H.edgeSet)
-    (hx₁att : (↑(φ ⟨x₁, hx₁⟩) : V) ∈ attachments G F K)
-    (hx₂att : (↑(φ ⟨x₂, hx₂⟩) : V) ∈ attachments G F K)
-    (hpair : ¬ LocalForLineGraph H {x₁, x₂}) :
-    ∃ (P : List V) (p₁ pₙ : V),
-      IsPathFrom G P p₁ pₙ ∧ {x : V | x ∈ P} = F ∧
-      IsPathFrom G ((↑(φ ⟨x₁, hx₁⟩) : V) :: (P ++ [(↑(φ ⟨x₂, hx₂⟩) : V)]))
-        (↑(φ ⟨x₁, hx₁⟩) : V) (↑(φ ⟨x₂, hx₂⟩) : V) ∧
-      LocalForLineGraph H
-        {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-          (↑(φ ⟨e, he⟩) : V) ∈ attachments G (F \ {pₙ}) K} ∧
-      LocalForLineGraph H
-        {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-          (↑(φ ⟨e, he⟩) : V) ∈ attachments G (F \ {p₁}) K} := by
-  classical
-  set u : V := (↑(φ ⟨x₁, hx₁⟩) : V) with hudef
-  set v : V := (↑(φ ⟨x₂, hx₂⟩) : V) with hvdef
-  have hlocmono : ∀ A B : Set (Sym2 (Fin n)), A ⊆ B →
-      LocalForLineGraph H B → LocalForLineGraph H A := by
-    rintro A B hAB (⟨c, hc, hs⟩ | ⟨q, hq, hs⟩)
-    · exact Or.inl ⟨c, hc, hAB.trans hs⟩
-    · exact Or.inr ⟨q, hq, hAB.trans hs⟩
-  have huK : u ∈ K := Subtype.coe_prop _
-  have hvK : v ∈ K := Subtype.coe_prop _
-  obtain ⟨huv, hnadj⟩ := nonlocal_pair_ne_and_not_adj hJ hsub φ hx₁ hx₂ hpair
-  ------------------------------------------------------------------
-  -- 3.  The path with interior in `F`
-  ------------------------------------------------------------------
-  obtain ⟨-, hu1⟩ := hx₁att
-  obtain ⟨-, hv1⟩ := hx₂att
-  obtain ⟨p, hp, h3, hintF, hintconn, ⟨d₁, hd₁, hud₁⟩, ⟨d₂, hd₂, hvd₂⟩⟩ :=
-    exists_path_interior_attached hFconn huv hnadj hu1 hv1
-  have hPlist : IsPathList G (interior p) := by
-    rw [interior_eq_drop_take]
-    exact isPathList_take
-      (isPathList_drop hp.1 (by omega)) (by omega)
-  have hPne : interior p ≠ [] := interior_ne_nil hp.1 h3
-  have hPnd : (interior p).Nodup := hPlist.nodup
-  -- minimality forces the interior to be all of `F`
-  have hPF : {z : V | z ∈ interior p} = F := by
-    refine hFmin _ (fun z hz => hintF z hz) hintconn ?_
-    intro hc
-    refine hpair (hlocmono _ _ ?_ hc)
-    rintro g hg
-    rcases hg with rfl | hg
-    · exact ⟨hx₁, ⟨huK, d₁, hd₁, hud₁⟩⟩
-    · have hgf : g = x₂ := hg
-      rw [hgf]
-      exact ⟨hx₂, ⟨hvK, d₂, hd₂, hvd₂⟩⟩
-  ------------------------------------------------------------------
-  -- 4.  Naming the two ends of the interior, and the decomposition of `p`
-  ------------------------------------------------------------------
-  obtain ⟨p1, hp1⟩ : ∃ a : V, (interior p).head? = some a :=
-    ⟨(interior p).head hPne, List.head?_eq_some_head hPne⟩
-  obtain ⟨pn, hpn⟩ : ∃ a : V, (interior p).getLast? = some a :=
-    ⟨(interior p).getLast hPne, List.getLast?_eq_some_getLast hPne⟩
-  have hPfrom : IsPathFrom G (interior p) p1 pn := ⟨hPlist, hp1, hpn⟩
-  have hlastEq : (interior p).getLast hPne = pn := by
-    have := (List.getLast?_eq_some_getLast hPne).symm.trans hpn
-    exact Option.some_injective _ this
-  have hdecomp : p = u :: (interior p ++ [v]) := by
-    have hpne : p ≠ [] := hp.1.1
-    obtain ⟨a0, t0, rfl⟩ : ∃ a0 t0, p = a0 :: t0 := by
-      cases p with
-      | nil => exact absurd rfl hpne
-      | cons a t => exact ⟨a, t, rfl⟩
-    have ha0 : a0 = u := by
-      have hh := hp.2.1
-      simp only [List.head?_cons, Option.some.injEq] at hh
-      exact hh
-    have ht0ne : t0 ≠ [] := by
-      intro hc
-      rw [hc] at h3
-      simp at h3
-    have hsplit : t0 = t0.dropLast ++ [t0.getLast ht0ne] :=
-      (List.dropLast_append_getLast ht0ne).symm
-    have hlastv : t0.getLast ht0ne = v := by
-      have hg : (a0 :: t0).getLast (List.cons_ne_nil a0 t0) = v := by
-        have hh := hp.2.2
-        rw [List.getLast?_eq_some_getLast (List.cons_ne_nil a0 t0)] at hh
-        exact Option.some_injective _ hh
-      rw [← hg]
-      exact (List.getLast_cons ht0ne).symm
-    -- unfold the goal: the steps below need this form
-    change a0 :: t0 = u :: (t0.dropLast ++ [v])
-    rw [ha0, ← hlastv, ← hsplit]
-  have hthird : IsPathFrom G (u :: (interior p ++ [v])) u v := by
-    rw [← hdecomp]; exact hp
-  have hlocal1 := local_of_remove_path_last hFmin hPlist hPne hpn hPF
-  have hlocal2 := local_of_remove_path_last hFmin (isPathList_reverse hPlist)
-    (by simpa using hPne) (by rw [List.getLast?_reverse]; exact hp1)
-    (by rw [← hPF]; ext z; simp only [Set.mem_ofPred_eq, List.mem_reverse])
-  exact ⟨interior p, p1, pn, hPfrom, hPF, hthird, hlocal1, hlocal2⟩
+/-- Let `L(H)` be an appearance of a 3-connected graph `J`, and let `F` be a connected set whose
+attachments are not local. Then there is an induced path in `F` whose attachments are not local, but
+become local when the first or the last vertex of the path is removed. -/
+theorem exists_path_of_minimal_nonlocal [Finite V] [Finite U] (hJ : J.IsVertexConnected 3)
+    (hsub : IsBipartiteSubdivision J H) (φ : H.lineGraph ≃g G.induce K) {F : Set V}
+    (hF : ConnectedSet G F)
+    (hnotlocal : ¬ LocalForLineGraph H (edgePreimage φ (attachments G F K))) :
+    ∃ (P : List V) (p₁ p₂ : V), IsPathFrom G P p₁ p₂ ∧ (∀ x ∈ P, x ∈ F) ∧
+      ¬ LocalForLineGraph H (edgePreimage φ (attachments G {x | x ∈ P} K)) ∧
+      LocalForLineGraph H (edgePreimage φ (attachments G ({x | x ∈ P} \ {p₂}) K)) ∧
+      LocalForLineGraph H (edgePreimage φ (attachments G ({x | x ∈ P} \ {p₁}) K)) := by
+  obtain ⟨F₀, hF₀F, hF₀⟩ := (Set.toFinite {F' | ConnectedSet G F' ∧
+    ¬ LocalForLineGraph H (edgePreimage φ (attachments G F' K))}).exists_le_minimal
+      ⟨hF, hnotlocal⟩
+  have hlocal : ∀ {F₁ : Set V}, F₁ ⊆ F₀ → ConnectedSet G F₁ → F₁ ≠ F₀ →
+      LocalForLineGraph H (edgePreimage φ (attachments G F₁ K)) := fun hsub hconn hne =>
+    by_contra fun hcon => hne (hF₀.eq_of_subset ⟨hconn, hcon⟩ hsub)
+  have hc3 := hsub.1.cyclicallyThreeConnected hJ
+  -- two attachments of `F₀` that are not local together are different and nonadjacent
+  obtain ⟨e, ⟨he, heatt⟩, f, ⟨hf, hfatt⟩, hpair⟩ :=
+    exists_pair_not_local_of_not_local hc3 hsub.2
+      edgePreimage_subset_edgeSet hF₀.prop.2
+  have hmeet : ∀ c ∈ e, c ∉ f := fun c hc hc' =>
+    hpair (hc3.edgesAtBranchVertex_or_edgesInBranch_of_subset_incidenceSet (w := c)
+      (Set.insert_subset ⟨he, hc⟩ (Set.singleton_subset_iff.mpr ⟨hf, hc'⟩)))
+  have hne : (φ ⟨e, he⟩ : V) ≠ (φ ⟨f, hf⟩ : V) := fun h =>
+    hmeet _ e.out_fst_mem (edge_eq_of_apply_eq φ he hf h ▸ e.out_fst_mem)
+  have hnadj : ¬ G.Adj (φ ⟨e, he⟩ : V) (φ ⟨f, hf⟩ : V) := fun h =>
+    have ⟨_, w, hw, hw'⟩ := (adj_iff_edges_meet φ).mp h
+    hmeet w hw hw'
+  -- a path between them through `F₀` uses all of `F₀`
+  obtain ⟨p, hp, h3, hint, hconn, he', hf'⟩ :=
+    hF₀.prop.1.exists_path_interior_attached hne hnadj heatt.2 hfatt.2
+  have hpF : {z | z ∈ interior p} = F₀ := by
+    by_contra h
+    exact hpair ((hlocal (F₁ := {z | z ∈ interior p}) hint hconn h).mono
+      (Set.insert_subset ⟨he, heatt.1, he'⟩ (Set.singleton_subset_iff.mpr ⟨hf, hfatt.1, hf'⟩)))
+  have hP := hp.isPathList.isPathFrom_interior h3
+  have hshort : ∀ z ∈ interior p, ConnectedSet G ({x | x ∈ interior p} \ {z}) →
+      LocalForLineGraph H (edgePreimage φ (attachments G ({x | x ∈ interior p} \ {z}) K)) :=
+    fun z hz hc => hlocal (Set.sdiff_subset.trans hint) hc fun h =>
+      (h.symm.subset (hint z hz)).2 rfl
+  exact ⟨interior p, _, _, hP, fun x hx => hF₀F (hint x hx), hpF ▸ hF₀.prop.2,
+    hshort _ hP.ends_mem.2 hP.connectedSet_sdiff_last,
+    hshort _ hP.ends_mem.1 hP.connectedSet_sdiff_first⟩
 
 end PaperLib.PerfectGraph

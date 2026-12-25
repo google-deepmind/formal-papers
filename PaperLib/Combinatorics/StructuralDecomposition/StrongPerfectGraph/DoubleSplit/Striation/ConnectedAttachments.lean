@@ -9,9 +9,10 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.LocalOfMinimal
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -20,9 +21,8 @@ import Mathlib.Tactic.TypeStar
 Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `L` be a maximal striation. This file states that
 a connected set `F` off `L`, each of whose vertices has local neighbours in `V(L)`, has local
-attachments in `V(L)`. The proof takes a smallest counterexample. Its attachments meet at most one
-strip and contain no whole antirung, and a pair of nonadjacent attachments on a strip and an
-antistrip would let `F` be added to a strip, against maximality.
+attachments in `V(L)`. Since the neighbours of each vertex of `F` are local, each vertex has
+neighbours on at most one strip. So the result on connected sets applies.
 
 ## Main results
 
@@ -47,38 +47,15 @@ overshadowed appearance of `K₄` in either, and let `(S, T)` be a maximal stria
 connected set off the striation such that every vertex of `F` has local neighbours in the striation.
 Then the attachments of `F` in the striation are local. This is statement 9.5 of Chudnovsky,
 Robertson, Seymour and Thomas (2006). -/
-theorem localForStriation_attachments_of_connected [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
-    (hnoenl : ¬ ∃ (m : ℕ) (J' : SimpleGraph (Fin m)),
-      IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ (Appears G J' ∨ Appears Gᶜ J'))
-    (hnoover : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V)
-      (φ : H.lineGraph ≃g G.induce K'),
-      IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K' ∧ IsOvershadowedAppearance G H K' φ)
-    (hnoovercompl : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V)
-      (φ : H.lineGraph ≃g Gᶜ.induce K'),
-      IsAppearance Gᶜ (⊤ : SimpleGraph (Fin 4)) H K' ∧ IsOvershadowedAppearance Gᶜ H K' φ)
-    (m n : ℕ) (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V)
-    (hL : MaximalStriation G S T)
-    (F : Set V) (hFsub : F ⊆ (striationVertices S T)ᶜ) (hFconn : ConnectedSet G F)
-    (hFlocal : ∀ f ∈ F,
-      LocalForStriation G S T (G.neighborSet f ∩ striationVertices S T)) :
+theorem localForStriation_attachments_of_connected [Finite V] {G : SimpleGraph V} {m n : ℕ}
+    {S : Fin m → StripTriple V} {T : Fin n → StripTriple V} (h : MaximalStriationHypotheses G S T)
+    {F : Set V} (hF : F ⊆ (striationVertices S T)ᶜ) (hFconn : ConnectedSet G F)
+    (hFlocal : ∀ f ∈ F, LocalForStriation G S T (G.neighborSet f ∩ striationVertices S T)) :
     LocalForStriation G S T (attachments G F (striationVertices S T)) := by
-  classical
-  have hs : MaximalStriationHypotheses G S T := ⟨hG, hnoenl, hnoover, hnoovercompl, hL⟩
-  suffices H : ∀ k : ℕ, ∀ F' : Set V, F'.ncard ≤ k → ConnectedLocalSet G S T F' →
-      LocalForStriation G S T (attachments G F' (striationVertices S T)) by
-    exact H F.ncard F le_rfl ⟨hFsub, hFconn, hFlocal⟩
-  intro k
-  induction k with
-  | zero =>
-    intro F' hk hF'
-    refine localForStriation_of_smallerSubsetsLocal hs hF' ?_
-    intro F'' _ hlt _
-    exfalso
-    omega
-  | succ k ih =>
-    intro F' hk hF'
-    refine localForStriation_of_smallerSubsetsLocal hs hF' ?_
-    intro F'' _ hlt hF''
-    exact ih F'' (by omega) hF''
+  refine h.localForStriation_of_connected hF hFconn ?_
+  rintro f hf - - - - i i' ⟨v, hv, hfv⟩ ⟨w, hw, hfw⟩
+  exact (hFlocal f hf).eq_of_nonempty
+    ⟨v, ⟨hfv, strip_subset_striationVertices S T i hv⟩, hv⟩
+    ⟨w, ⟨hfw, strip_subset_striationVertices S T i' hw⟩, hw⟩
 
 end PaperLib.PerfectGraph

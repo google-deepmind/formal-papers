@@ -9,21 +9,30 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ClosePath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A knot gives a striation
 
-A degenerate appearance of `K₄` can be viewed as a knot, made of two paths `P₁, P₂` and two
-antipaths `Q₁, Q₂`. This file shows that a knot whose antipaths have length one and whose paths have
-odd length gives a striation with two strips and two antistrips. Each path `aᵢ-⋯-bᵢ` becomes the
-strip `({aᵢ}, interior, {bᵢ})` and each antipath becomes an antistrip with empty middle.
+Let a Berge graph contain a knot. This file shows that the vertices of the knot carry a striation
+with two strips and two antistrips. The strip of a path `P i` consists of its first vertex, its
+interior, and its last vertex, and the antistrips come from the antipaths in the same way. If the
+sign of `P i` and `Q j` is `0` then the strip and the antistrip are parallel, and if it is `1` they
+are co-parallel. Since the four signs have odd sum, the two strips and the two antistrips form a
+twist.
+
+A rung of the strip of `P i` is a path with the same ends whose vertices lie on `P i`. The end of `Q
+0` that sees its first vertex and the end of `Q 1` that sees its last vertex are adjacent and close
+it to a hole, so the rung has odd length.
 
 ## Main results
 
-* `exists_striation_of_knot`: the striation
+* `Knot.hasStriationOn_verts`: the striation
 
 ## References
 
@@ -35,365 +44,123 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
+open PaperLib.SimpleGraph (IsBerge)
 
-/-! ### `Fin 2` enumeration -/
+namespace Knot
 
-/-- Every element of `Fin 2` is `0` or `1`. -/
-private theorem fin_two_cases : ∀ i : Fin 2, i = 0 ∨ i = 1 := by decide
+variable {V : Type*} {G : SimpleGraph V} (k : Knot G)
 
-/-- The only strict inequality in `Fin 2` is `0 < 1`. -/
-private theorem fin_two_lt : ∀ i i' : Fin 2, i < i' → i = 0 ∧ i' = 1 := by decide
+/-- The strip of the path `P i`: its first vertex, its interior, and its last vertex. -/
+private def strip (i : Fin 2) : StripTriple V := pathStrip (k.P i) (k.p i 0) (k.p i 1)
 
-/-- Two distinct elements of `Fin 2` are `(0, 1)` or `(1, 0)`. -/
-private theorem fin_two_ne :
-    ∀ i i' : Fin 2, i ≠ i' → (i = 0 ∧ i' = 1) ∨ (i = 1 ∧ i' = 0) := by decide
+/-- The vertices of the strip of `P i` are the vertices of `P i`. -/
+private theorem vertices_strip (i : Fin 2) : (k.strip i).vertices = {v | v ∈ k.P i} :=
+  (k.isPathFrom i).vertices_pathStrip
 
-/-! ### The strip spanned by a path
+/-- The strip of a path is a strip. -/
+private theorem isStrip_strip (i : Fin 2) : IsStrip G (k.strip i) :=
+  (k.isPathFrom i).isStrip_pathStrip ((k.p_injective i).ne (by decide))
 
-For a path `a-P-b`, the triple `({a}, P*, {b})` is a strip, `P` itself is one of its rungs, and
-its vertex set `V(S) = {a} ∪ {b} ∪ P*` is the whole of `V(P)`.  The middle set is passed as a
-parameter `C` together with an equation, so that the same three lemmas serve the antistrips,
-whose middle set is written `∅`. -/
+/-- In a Berge graph, every rung of the strip of a path has odd length. -/
+private theorem odd_of_isSRung_strip (hG : IsBerge G) (i : Fin 2) {R : List V}
+    (hR : IsSRung G (k.strip i) R) : Odd (pathLength R) := by
+  have hRP : ∀ v ∈ R, v ∈ k.P i := fun v hv =>
+    (k.vertices_strip i).subset (hR.mem_vertices hv)
+  obtain ⟨_, _, hR, rfl, rfl⟩ := hR
+  have hs : ∀ a : Fin 2, a + a = 0 ∧ a + 1 + a = 1 := by decide
+  have hoff : ∀ j t, k.q j t ∉ R := fun j t h => k.disjoint i j _ (hRP _ h) (k.q_mem j t)
+  have hadj : ∀ j t, ∀ v ∈ R, (G.Adj (k.q j t) v ↔ v = k.p i (t + k.sign i j)) := fun j t v hv =>
+    (G.adj_comm _ _).trans (k.adj_iff i j t v (hRP v hv))
+  refine odd_pathLength_of_two_attachments (s := k.q 0 (k.sign i 0))
+    (t := k.q 1 (k.sign i 1 + 1)) hG hR
+    (hR.one_le_pathLength_of_ends_ne ((k.p_injective i).ne (by decide)))
+    (k.complete 0 _ (k.q_mem 0 _) _ (k.q_mem 1 _)) (fun v hv => ?_) fun v hv => ?_
+  · rw [hadj 0 _ v hv, (hs _).1]
+  · rw [hadj 1 _ v hv, (hs _).2]
 
-/-- A path is a rung of the strip it spans. -/
-private theorem isSRung_self {G : SimpleGraph V} {p : List V} {a b : V} {C : Set V}
-    (hp : IsPathFrom G p a b) (hC : C = {v : V | v ∈ interior p}) :
-    IsSRung G (({a} : Set V), C, ({b} : Set V)) p := by
-  subst hC
-  refine ⟨a, b, hp, rfl, rfl, ?_, ?_, fun v hv => hv⟩
-  · intro v hv hva
-    simp only [Set.mem_singleton_iff] at hva
-    subst hva
-    exact head_notMem_tail_of_nodup hp.1.nodup hp.2.1 hv
-  · intro v hv hvb
-    simp only [Set.mem_singleton_iff] at hvb
-    subst hvb
-    exact getLast_notMem_dropLast hp.1.nodup hp.2.2 hv
+/-- The strip of `P i` is parallel to the antistrip of `Q j` if the sign is `0`, and co-parallel to
+it if the sign is `1`. -/
+private theorem parallel_strip (i j : Fin 2) :
+    (k.sign i j = 0 → ParallelStripAntistrip G (k.strip i) (k.compl.strip j)) ∧
+      (k.sign i j = 1 → CoParallel G (k.strip i) (k.compl.strip j)) := by
+  have hZ : ∀ {w}, w ∈ interior (k.Q j) → w ∈ k.Q j ∧ ∀ t, w ≠ k.q j t := fun hw =>
+    ((k.isAntipathFrom j).mem_interior_iff.mp hw).imp_right Fin.forall_fin_two.mpr
+  have hC : ∀ {u}, u ∈ interior (k.P i) → u ∈ k.P i ∧ ∀ s, u ≠ k.p i s := fun hu =>
+    ((k.isPathFrom i).mem_interior_iff.mp hu).imp_right Fin.forall_fin_two.mpr
+  have hne : ∀ s a : Fin 2, s + a ≠ s + a + 1 ∧ s + 1 ≠ s + a + a := by decide
+  -- the end `p i s` sees `q j (s + sign i j)` and the interior of `Q j`
+  have hcomp : ∀ s, G.IsCompleteBetween {k.p i s}
+      ({k.q j (s + k.sign i j)} ∪ {w | w ∈ interior (k.Q j)}) := by
+    rintro s _ rfl w hw
+    refine not_not.mp fun h => ?_
+    rcases hw with rfl | hw
+    · exact (hne s _).1 (k.q_injective j ((k.not_adj_iff i j s _ (k.q_mem j _)).mp h))
+    · exact (hZ hw).2 _ ((k.not_adj_iff i j s w (hZ hw).1).mp h)
+  -- the end `q j (s + sign i j)` misses `p i (s + 1)` and the interior of `P i`
+  have hanti : ∀ s, G.IsAntiCompleteBetween {k.q j (s + k.sign i j)}
+      ({k.p i (s + 1)} ∪ {u | u ∈ interior (k.P i)}) := by
+    rintro s _ rfl u hu h
+    rcases hu with rfl | hu
+    · exact (hne s _).2 (k.p_injective i ((k.adj_iff i j _ _ (k.p_mem i _)).mp h.symm))
+    · exact (hC hu).2 _ ((k.adj_iff i j _ u (hC hu).1).mp h.symm)
+  constructor <;> intro h <;> rw [h] at hcomp hanti <;>
+    exact ⟨hcomp 0, hcomp 1, hanti 0, hanti 1⟩
 
-/-- `V(S) = {a} ∪ {b} ∪ P*` is the whole vertex set of the path. -/
-private theorem stripVertices_pathTriple {G : SimpleGraph V} {p : List V} {a b : V} {C : Set V}
-    (hp : IsPathFrom G p a b) (hC : C = {v : V | v ∈ interior p}) :
-    stripVertices (({a} : Set V), C, ({b} : Set V)) = {v : V | v ∈ p} := by
-  subst hC
-  ext z
-  simp only [stripVertices, Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq]
-  constructor
-  · rintro ((rfl | rfl) | hz)
-    · exact List.mem_of_mem_head? hp.2.1
-    · exact List.mem_of_mem_getLast? hp.2.2
-    · exact interior_subset hz
-  · intro hz
-    by_cases hza : z = a
-    · exact Or.inl (Or.inl hza)
-    · by_cases hzb : z = b
-      · exact Or.inl (Or.inr hzb)
-      · exact Or.inr ((mem_interior_iff_of_pathFrom hp).mpr ⟨hz, hza, hzb⟩)
+/-- The two strips and the two antistrips of a knot form a twist. -/
+private theorem isTwist_strip :
+    IsTwist G (k.strip 0) (k.strip 1) (k.compl.strip 0) (k.compl.strip 1) := by
+  have h : ∀ i j,
+      (k.sign i j = 0 ∧ ParallelStripAntistrip G (k.strip i) (k.compl.strip j)) ∨
+        (k.sign i j = 1 ∧ CoParallel G (k.strip i) (k.compl.strip j)) := fun i j =>
+    ((by decide : ∀ s : Fin 2, s = 0 ∨ s = 1) (k.sign i j)).imp
+      (fun h => ⟨h, (k.parallel_strip i j).1 h⟩) fun h => ⟨h, (k.parallel_strip i j).2 h⟩
+  have hsum := k.sign_sum
+  rcases h 0 0 with ⟨e₁, h₁⟩ | ⟨e₁, h₁⟩ <;> rcases h 0 1 with ⟨e₂, h₂⟩ | ⟨e₂, h₂⟩ <;>
+    rcases h 1 0 with ⟨e₃, h₃⟩ | ⟨e₃, h₃⟩ <;> rcases h 1 1 with ⟨e₄, h₄⟩ | ⟨e₄, h₄⟩ <;>
+    rw [e₁, e₂, e₃, e₄] at hsum <;> first
+    | exact absurd hsum (by decide)
+    | simp only [IsTwist, AgreeOn, DisagreeOn, h₁, h₂, h₃, h₄, true_and, true_or, or_true]
 
-/-- The triple `({a}, P*, {b})` spanned by a path `a-P-b` of length `≥ 1` is a strip. -/
-private theorem isStrip_of_pathFrom {G : SimpleGraph V} {p : List V} {a b : V} {C : Set V}
-    (hp : IsPathFrom G p a b) (hab : a ≠ b) (hC : C = {v : V | v ∈ interior p}) :
-    IsStrip G (({a} : Set V), C, ({b} : Set V)) := by
-  subst hC
-  refine ⟨?_, ?_, ?_, ⟨a, rfl⟩, ⟨b, rfl⟩, ?_⟩
-  · rw [Set.disjoint_singleton_left]
-    simpa using hab
-  · rw [Set.disjoint_singleton_left]
-    intro hcon
-    exact ((mem_interior_iff_of_pathFrom hp).mp hcon).2.1 rfl
-  · rw [Set.disjoint_singleton_left]
-    intro hcon
-    exact ((mem_interior_iff_of_pathFrom hp).mp hcon).2.2 rfl
-  · intro z hz
-    refine ⟨p, isSRung_self hp rfl, ?_⟩
-    simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hz
-    rcases hz with (rfl | rfl) | hz
-    · exact List.mem_of_mem_head? hp.2.1
-    · exact List.mem_of_mem_getLast? hp.2.2
-    · exact interior_subset hz
+/-- If a Berge graph contains a knot, then it has a striation whose vertices are those of the knot.
+-/
+theorem hasStriationOn_verts (hG : IsBerge G) : HasStriationOn G k.verts := by
+  have h01 : ∀ {i i' : Fin 2}, i ≠ i' → (i = 0 ∧ i' = 1) ∨ (i = 1 ∧ i' = 0) := by decide
+  have h : IsStriation G k.strip k.compl.strip :=
+    { nontrivial_strips := inferInstance
+      nontrivial_antistrips := inferInstance
+      isStrip := k.isStrip_strip
+      isAntistrip := k.compl.isStrip_strip
+      disjoint_strips := fun {i i'} h => by
+        rw [k.vertices_strip, k.vertices_strip]
+        exact Set.disjoint_left.mpr fun v hv hv' => h (k.eq_of_mem_P hv hv')
+      disjoint_strip_antistrip := fun i j => by
+        rw [k.vertices_strip, k.compl.vertices_strip]
+        exact Set.disjoint_left.mpr fun v hv hv' => k.disjoint i j v hv hv'
+      odd_of_isSRung := k.odd_of_isSRung_strip hG
+      odd_of_isSRung_compl := k.compl.odd_of_isSRung_strip hG.compl
+      anticomplete_strips := fun {i i'} h => by
+        rw [k.vertices_strip, k.vertices_strip]
+        exact fun u hu w hw => k.anticomplete_of_ne h hu hw
+      complete_antistrips := fun {j j'} h => by
+        rw [k.compl.vertices_strip, k.compl.vertices_strip]
+        exact fun u hu w hw => k.complete_of_ne h hu hw
+      parallel_or_coParallel := fun i j =>
+        ((by decide : ∀ s : Fin 2, s = 0 ∨ s = 1) (k.sign i j)).imp (k.parallel_strip i j).1
+          (k.parallel_strip i j).2
+      exists_isTwist_of_strips := fun h => by
+        refine ⟨0, 1, by decide, ?_⟩
+        obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := h01 h
+        exacts [k.isTwist_strip, k.isTwist_strip.swap_strips]
+      exists_isTwist_of_antistrips := fun h => by
+        refine ⟨0, 1, by decide, ?_⟩
+        obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := h01 h
+        exacts [k.isTwist_strip, k.isTwist_strip.swap_antistrips] }
+  convert h.hasStriationOn
+  ext v
+  simp only [striationVertices, k.vertices_strip, k.compl.vertices_strip, Set.mem_union,
+    Set.mem_iUnion]
+  exact Iff.rfl
 
-/-! ### A path of length one has empty interior -/
-
-/-- A path of length one has empty interior. -/
-private theorem interior_eq_empty_of_length_one {q : List V} (hq : pathLength q = 1) :
-    {v : V | v ∈ interior q} = (∅ : Set V) := by
-  have hlen : (interior q).length = 0 := by
-    have h := length_interior q
-    rw [pathLength.eq_1] at hq
-    omega
-  have hnil : interior q = [] := by
-    rcases hi : interior q with _ | ⟨c, t⟩
-    · rfl
-    · rw [hi] at hlen; simp at hlen
-  ext z
-  simp [hnil]
-
-/-! ### Parity along a rung: the alternation argument -/
-
-/-- **Index parity transfers from `P` to any rung of the strip `P` spans.** -/
-private theorem rung_index_parity {G : SimpleGraph V} {P p : List V} {a : V}
-    (hP : IsPathList G P) (hPa : P.head? = some a)
-    (hp : IsPathList G p) (hpa : p.head? = some a)
-    (hsub : ∀ v ∈ p, v ∈ P) :
-    ∀ (t : ℕ) (ht : t < p.length),
-      ∃ (k : ℕ) (hk : k < P.length), P[k]'hk = p[t]'ht ∧ k % 2 = t % 2 := by
-  intro t
-  induction t with
-  | zero =>
-      intro ht
-      have hP0 : 0 < P.length := path_length_pos hP
-      refine ⟨0, hP0, ?_, rfl⟩
-      rw [getElem_zero_of_head? hPa hP0, getElem_zero_of_head? hpa ht]
-  | succ s ih =>
-      intro ht
-      have hs : s < p.length := by omega
-      obtain ⟨k, hk, hkeq, hpar⟩ := ih hs
-      have hmem : p[s + 1]'ht ∈ P := hsub _ (List.getElem_mem ht)
-      obtain ⟨k', hk', hk'eq⟩ := List.mem_iff_getElem.mp hmem
-      have hadj : G.Adj (p[s]'hs) (p[s + 1]'ht) := path_adj_succ hp ht
-      have hadj' : G.Adj (P[k]'hk) (P[k']'hk') := by
-        rw [hkeq, hk'eq]; exact hadj
-      have hstep := (hP.adj_iff hk hk').mp hadj'
-      exact ⟨k', hk', hk'eq, by omega⟩
-
-/-- **Every rung of the strip spanned by `P` has the same parity as `P`.**
-
-A rung of `({a}, P*, {b})` is a path of `G` from `a` to `b` all of whose vertices lie on `P`, but
-it need **not** be `P` itself, so the parity is obtained from `rung_index_parity` rather than
-from an identification of the two lists.  This is the clause of `IsStriation` that demands all
-rungs be odd. -/
-private theorem rung_odd {G : SimpleGraph V} {P p : List V} {a b : V}
-    (hP : IsPathFrom G P a b) (hoP : Odd (pathLength P))
-    (hr : IsSRung G (({a} : Set V), {v : V | v ∈ interior P}, ({b} : Set V)) p) :
-    Odd (pathLength p) := by
-  obtain ⟨a', b', hpab, ha', hb', -, -, hint⟩ := hr
-  simp only [Set.mem_singleton_iff] at ha' hb'
-  rw [ha', hb'] at hpab
-  have hsub : ∀ v ∈ p, v ∈ P := by
-    intro v hv
-    by_cases hva : v = a
-    · subst hva; exact List.mem_of_mem_head? hP.2.1
-    · by_cases hvb : v = b
-      · subst hvb; exact List.mem_of_mem_getLast? hP.2.2
-      · exact interior_subset (hint v ((mem_interior_iff_of_pathFrom hpab).mpr ⟨hv, hva, hvb⟩))
-  have hP0 : 0 < P.length := path_length_pos hP.1
-  have hp0 : 0 < p.length := path_length_pos hpab.1
-  obtain ⟨k, hk, hkeq, hpar⟩ :=
-    rung_index_parity hP.1 hP.2.1 hpab.1 hpab.2.1 hsub (p.length - 1) (by omega)
-  have h1 : p[p.length - 1]'(by omega) = b := getElem_last_of_getLast? hpab.2.2 hp0
-  have h2 : P[P.length - 1]'(by omega) = b := getElem_last_of_getLast? hP.2.2 hP0
-  have h3 : P[k]'hk = P[P.length - 1]'(by omega) := by rw [hkeq, h1, h2]
-  have h4 : k = P.length - 1 := (List.Nodup.getElem_inj_iff hP.1.nodup).mp h3
-  rw [Nat.odd_iff] at hoP ⊢
-  simp only [pathLength.eq_1] at hoP ⊢
-  omega
-
-/-! ### Parallelism, read off a knot's edge clause -/
-
-/-- When the only edges between `P` and `{x, y}` are `ax` and `by`, the strip spanned by `P` is
-parallel to the antistrip `({x}, ∅, {y})`. -/
-private theorem parallel_of_knot_clause {G : SimpleGraph V} {P : List V} {a b x y : V}
-    (hP : IsPathFrom G P a b) (hab : a ≠ b) (hxy : x ≠ y)
-    (hcl : ∀ u ∈ P, ∀ w ∈ ({x, y} : Set V),
-      (G.Adj u w ↔ ((u = a ∧ w = x) ∨ (u = b ∧ w = y)))) :
-    ParallelStripAntistrip G (({a} : Set V), {v : V | v ∈ interior P}, ({b} : Set V))
-      (({x} : Set V), (∅ : Set V), ({y} : Set V)) := by
-  have haP : a ∈ P := List.mem_of_mem_head? hP.2.1
-  have hbP : b ∈ P := List.mem_of_mem_getLast? hP.2.2
-  have hxm : x ∈ ({x, y} : Set V) := by simp
-  have hym : y ∈ ({x, y} : Set V) := by simp
-  have hax : G.Adj a x := (hcl a haP x hxm).mpr (Or.inl ⟨rfl, rfl⟩)
-  have hby : G.Adj b y := (hcl b hbP y hym).mpr (Or.inr ⟨rfl, rfl⟩)
-  -- No vertex of `P` other than `a` is adjacent to `x`.
-  have hnx : ∀ z ∈ P, z ≠ a → ¬ G.Adj z x := by
-    intro z hz hza hadj
-    rcases (hcl z hz x hxm).mp hadj with ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact hza h1
-    · exact hxy h2
-  -- No vertex of `P` other than `b` is adjacent to `y`.
-  have hny : ∀ z ∈ P, z ≠ b → ¬ G.Adj z y := by
-    intro z hz hzb hadj
-    rcases (hcl z hz y hym).mp hadj with ⟨-, h1⟩ | ⟨h2, -⟩
-    · exact hxy h1.symm
-    · exact hzb h2
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · rintro u hu z hz
-    simp only [Set.mem_singleton_iff] at hu
-    subst hu
-    simp only [Set.union_empty, Set.mem_singleton_iff] at hz
-    subst hz
-    exact hax
-  · rintro u hu z hz
-    simp only [Set.mem_singleton_iff] at hu
-    subst hu
-    simp only [Set.union_empty, Set.mem_singleton_iff] at hz
-    subst hz
-    exact hby
-  · rintro u hu z hz
-    simp only [Set.mem_singleton_iff] at hu
-    subst hu
-    simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hz
-    rcases hz with rfl | hz
-    · exact fun hadj => hnx z hbP (Ne.symm hab) hadj.symm
-    · have hzi := (mem_interior_iff_of_pathFrom hP).mp hz
-      exact fun hadj => hnx z hzi.1 hzi.2.1 hadj.symm
-  · rintro u hu z hz
-    simp only [Set.mem_singleton_iff] at hu
-    subst hu
-    simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hz
-    rcases hz with rfl | hz
-    · exact fun hadj => hny z haP hab hadj.symm
-    · have hzi := (mem_interior_iff_of_pathFrom hP).mp hz
-      exact fun hadj => hny z hzi.1 hzi.2.2 hadj.symm
-
-/-! ### Packaging two strips and two antistrips into a striation -/
-
-/-- **A `2 × 2` striation.**
-
-All the `Fin 2` bookkeeping of `IsStriation` in one place.  The two twist clauses are both
-witnessed by the single quadruple `(S₁, S₂, T₁, T₂)`, which is a twist by the first disjunct of
-`IsTwist`: `S₁, S₂` **agree** on `T₁` (both parallel to it) and **disagree** on `T₂` (`S₁`
-parallel, `S₂` co-parallel).
-
-Stated separately from `exists_striation_of_knot` because it is generic in the four triples: any
-future `m = n = 2` striation can be assembled with it. -/
-private theorem isStriation_two_two {G : SimpleGraph V} (S₁ S₂ T₁ T₂ : Set V × Set V × Set V)
-    (hS₁ : IsStrip G S₁) (hS₂ : IsStrip G S₂)
-    (hT₁ : IsAntistrip G T₁) (hT₂ : IsAntistrip G T₂)
-    (dSS : Disjoint (stripVertices S₁) (stripVertices S₂))
-    (dTT : Disjoint (stripVertices T₁) (stripVertices T₂))
-    (dST₁₁ : Disjoint (stripVertices S₁) (stripVertices T₁))
-    (dST₁₂ : Disjoint (stripVertices S₁) (stripVertices T₂))
-    (dST₂₁ : Disjoint (stripVertices S₂) (stripVertices T₁))
-    (dST₂₂ : Disjoint (stripVertices S₂) (stripVertices T₂))
-    (oS₁ : ∀ p : List V, IsSRung G S₁ p → Odd (pathLength p))
-    (oS₂ : ∀ p : List V, IsSRung G S₂ p → Odd (pathLength p))
-    (oT₁ : ∀ p : List V, IsSRung Gᶜ T₁ p → Odd (pathLength p))
-    (oT₂ : ∀ p : List V, IsSRung Gᶜ T₂ p → Odd (pathLength p))
-    (hanti : G.IsAntiCompleteBetween (stripVertices S₁) (stripVertices S₂))
-    (hcomp : G.IsCompleteBetween (stripVertices T₁) (stripVertices T₂))
-    (p₁₁ : ParallelStripAntistrip G S₁ T₁)
-    (p₁₂ : ParallelStripAntistrip G S₁ T₂)
-    (p₂₁ : ParallelStripAntistrip G S₂ T₁)
-    (c₂₂ : CoParallel G S₂ T₂) :
-    IsStriation G ![S₁, S₂] ![T₁, T₂] := by
-  have e0 : (![S₁, S₂] : Fin 2 → Set V × Set V × Set V) 0 = S₁ := rfl
-  have e1 : (![S₁, S₂] : Fin 2 → Set V × Set V × Set V) 1 = S₂ := rfl
-  have f0 : (![T₁, T₂] : Fin 2 → Set V × Set V × Set V) 0 = T₁ := rfl
-  have f1 : (![T₁, T₂] : Fin 2 → Set V × Set V × Set V) 1 = T₂ := rfl
-  have htwist : IsTwist G S₁ S₂ T₁ T₂ :=
-    Or.inl ⟨Or.inl ⟨p₁₁, p₂₁⟩, Or.inl ⟨p₁₂, c₂₂⟩⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, le_refl 2, le_refl 2, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i
-    rcases fin_two_cases i with rfl | rfl
-    · rw [e0]; exact hS₁
-    · rw [e1]; exact hS₂
-  · intro j
-    rcases fin_two_cases j with rfl | rfl
-    · rw [f0]; exact hT₁
-    · rw [f1]; exact hT₂
-  · intro i i' hne
-    rcases fin_two_ne i i' hne with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rw [e0, e1]; exact dSS
-    · rw [e0, e1]; exact dSS.symm
-  · intro j j' hne
-    rcases fin_two_ne j j' hne with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rw [f0, f1]; exact dTT
-    · rw [f0, f1]; exact dTT.symm
-  · intro i j
-    rcases fin_two_cases i with rfl | rfl <;> rcases fin_two_cases j with rfl | rfl
-    · rw [e0, f0]; exact dST₁₁
-    · rw [e0, f1]; exact dST₁₂
-    · rw [e1, f0]; exact dST₂₁
-    · rw [e1, f1]; exact dST₂₂
-  · intro i p hr
-    rcases fin_two_cases i with rfl | rfl
-    · rw [e0] at hr; exact oS₁ p hr
-    · rw [e1] at hr; exact oS₂ p hr
-  · intro j p hr
-    rcases fin_two_cases j with rfl | rfl
-    · rw [f0] at hr; exact oT₁ p hr
-    · rw [f1] at hr; exact oT₂ p hr
-  · intro i i' hlt
-    obtain ⟨rfl, rfl⟩ := fin_two_lt i i' hlt
-    rw [e0, e1]; exact hanti
-  · intro j j' hlt
-    obtain ⟨rfl, rfl⟩ := fin_two_lt j j' hlt
-    rw [f0, f1]; exact hcomp
-  · intro i j
-    rcases fin_two_cases i with rfl | rfl <;> rcases fin_two_cases j with rfl | rfl
-    · rw [e0, f0]; exact Or.inl p₁₁
-    · rw [e0, f1]; exact Or.inl p₁₂
-    · rw [e1, f0]; exact Or.inl p₂₁
-    · rw [e1, f1]; exact Or.inr c₂₂
-  · intro i i' hlt
-    obtain ⟨rfl, rfl⟩ := fin_two_lt i i' hlt
-    exact ⟨0, 1, by decide, by rw [e0, e1, f0, f1]; exact htwist⟩
-  · intro j j' hlt
-    obtain ⟨rfl, rfl⟩ := fin_two_lt j j' hlt
-    exact ⟨0, 1, by decide, by rw [e0, e1, f0, f1]; exact htwist⟩
-
-/-! ### The main result -/
-
-/-- If `(P₁, P₂, Q₁, Q₂)` is a knot in which `Q₁` and `Q₂` have length one and `P₁` and `P₂` have
-odd length, then `G` has a striation with two strips and two antistrips. -/
-theorem exists_striation_of_knot (G : SimpleGraph V)
-    {P₁ P₂ Q₁ Q₂ : List V} (hknot : IsKnot G P₁ P₂ Q₁ Q₂)
-    (hQ₁ : pathLength Q₁ = 1) (hQ₂ : pathLength Q₂ = 1)
-    (hoP₁ : Odd (pathLength P₁)) (hoP₂ : Odd (pathLength P₂)) :
-    ∃ (m n : ℕ) (S : Fin m → Set V × Set V × Set V)
-      (T : Fin n → Set V × Set V × Set V), IsStriation G S T := by
-  obtain ⟨a₁, b₁, a₂, b₂, x₁, y₁, x₂, y₂,
-    hP₁, hP₂, hQ₁a, hQ₂a, d12, d1Q1, d1Q2, d2Q1, d2Q2, dQ12,
-    hlP₁, hlP₂, -, -, hanti, hcomp, c11, c12, c21, c22, -, -, -, -⟩ := hknot
-  -- The antipaths are paths of the complement.
-  have hQ₁p : IsPathFrom Gᶜ Q₁ x₁ y₁ := hQ₁a
-  have hQ₂p : IsPathFrom Gᶜ Q₂ x₂ y₂ := hQ₂a
-  -- Distinctness of the four pairs of ends.
-  have ha₁b₁ : a₁ ≠ b₁ := isPathFrom_ends_ne hP₁ hlP₁
-  have ha₂b₂ : a₂ ≠ b₂ := isPathFrom_ends_ne hP₂ hlP₂
-  have hx₁y₁ : x₁ ≠ y₁ := isPathFrom_ends_ne hQ₁p (by omega)
-  have hx₂y₂ : x₂ ≠ y₂ := isPathFrom_ends_ne hQ₂p (by omega)
-  -- The antipaths have empty interior, so the antistrips' middle sets are `∅`.
-  have hZ₁ : {v : V | v ∈ interior Q₁} = (∅ : Set V) := interior_eq_empty_of_length_one hQ₁
-  have hZ₂ : {v : V | v ∈ interior Q₂} = (∅ : Set V) := interior_eq_empty_of_length_one hQ₂
-  -- Vertex sets of the four triples.
-  have hV₁ : stripVertices (({a₁} : Set V), {v : V | v ∈ interior P₁}, ({b₁} : Set V))
-      = {v : V | v ∈ P₁} := stripVertices_pathTriple hP₁ rfl
-  have hV₂ : stripVertices (({a₂} : Set V), {v : V | v ∈ interior P₂}, ({b₂} : Set V))
-      = {v : V | v ∈ P₂} := stripVertices_pathTriple hP₂ rfl
-  have hW₁ : stripVertices (({x₁} : Set V), (∅ : Set V), ({y₁} : Set V))
-      = {v : V | v ∈ Q₁} := stripVertices_pathTriple hQ₁p hZ₁.symm
-  have hW₂ : stripVertices (({x₂} : Set V), (∅ : Set V), ({y₂} : Set V))
-      = {v : V | v ∈ Q₂} := stripVertices_pathTriple hQ₂p hZ₂.symm
-  -- The reversed clause, for the co-parallel pair `(S₂, T₂)`.
-  have c22' : ∀ u ∈ P₂, ∀ w ∈ ({y₂, x₂} : Set V),
-      (G.Adj u w ↔ ((u = a₂ ∧ w = y₂) ∨ (u = b₂ ∧ w = x₂))) := by
-    intro u hu w hw
-    exact c22 u hu w (by rw [Set.pair_comm x₂ y₂]; exact hw)
-  refine ⟨2, 2,
-    ![(({a₁} : Set V), {v : V | v ∈ interior P₁}, ({b₁} : Set V)),
-      (({a₂} : Set V), {v : V | v ∈ interior P₂}, ({b₂} : Set V))],
-    ![(({x₁} : Set V), (∅ : Set V), ({y₁} : Set V)),
-      (({x₂} : Set V), (∅ : Set V), ({y₂} : Set V))], ?_⟩
-  refine isStriation_two_two _ _ _ _
-    (isStrip_of_pathFrom hP₁ ha₁b₁ rfl) (isStrip_of_pathFrom hP₂ ha₂b₂ rfl)
-    (isStrip_of_pathFrom hQ₁p hx₁y₁ hZ₁.symm) (isStrip_of_pathFrom hQ₂p hx₂y₂ hZ₂.symm)
-    ?_ ?_ ?_ ?_ ?_ ?_
-    (fun p hr => rung_odd hP₁ hoP₁ hr) (fun p hr => rung_odd hP₂ hoP₂ hr)
-    (fun p hr => odd_of_isSRung_singleton hx₁y₁ hr) (fun p hr => odd_of_isSRung_singleton hx₂y₂ hr)
-    ?_ ?_
-    (parallel_of_knot_clause hP₁ ha₁b₁ hx₁y₁ c11)
-    (parallel_of_knot_clause hP₁ ha₁b₁ hx₂y₂ c12)
-    (parallel_of_knot_clause hP₂ ha₂b₂ hx₁y₁ c21)
-    (parallel_of_knot_clause hP₂ ha₂b₂ (Ne.symm hx₂y₂) c22')
-  · rw [hV₁, hV₂, Set.disjoint_left]; exact fun v hv => d12 v hv
-  · rw [hW₁, hW₂, Set.disjoint_left]; exact fun v hv => dQ12 v hv
-  · rw [hV₁, hW₁, Set.disjoint_left]; exact fun v hv => d1Q1 v hv
-  · rw [hV₁, hW₂, Set.disjoint_left]; exact fun v hv => d1Q2 v hv
-  · rw [hV₂, hW₁, Set.disjoint_left]; exact fun v hv => d2Q1 v hv
-  · rw [hV₂, hW₂, Set.disjoint_left]; exact fun v hv => d2Q2 v hv
-  · rw [hV₁, hV₂]; exact hanti
-  · rw [hW₁, hW₂]; exact hcomp
+end Knot
 
 end PaperLib.PerfectGraph

@@ -15,9 +15,8 @@ import Mathlib.Tactic.TypeStar
 /-!
 # Choosing an extremal object
 
-Many proofs choose an object that is minimal or maximal for some measure, such as an optimal wheel
-or a minimal connected set. This file gives the two forms used: minimise a measure in `ℕ` over a
-nonempty family, or maximise a bounded measure.
+A nonempty family has a member that is smallest for a measure in `ℕ`, and it has a largest one if
+the measure is bounded. This file states both facts for families that are given by a predicate.
 
 ## Main results
 
@@ -36,31 +35,18 @@ namespace PaperLib.PerfectGraph
 
 /-- Minimise a `ℕ`-valued measure over a nonempty family. -/
 theorem exists_min_nat {α : Type*} (p : α → Prop) (f : α → ℕ) (h : ∃ a, p a) :
-    ∃ a, p a ∧ ∀ b, p b → f a ≤ f b := by
-  classical
-  have hne : {n : ℕ | ∃ a, p a ∧ f a = n}.Nonempty := by
-    obtain ⟨a, ha⟩ := h
-    exact ⟨f a, a, ha, rfl⟩
-  obtain ⟨a, ha, hfa⟩ := Nat.sInf_mem hne
-  refine ⟨a, ha, fun b hb => ?_⟩
-  rw [hfa]
-  exact Nat.sInf_le ⟨b, hb, rfl⟩
+    ∃ a, p a ∧ ∀ b, p b → f a ≤ f b :=
+  have ⟨a, ha, hmin⟩ := exists_minimalFor_of_wellFoundedLT p f h
+  ⟨a, ha, fun b hb => (le_total (f a) (f b)).elim id (hmin hb)⟩
 
 /-- Maximise a bounded `ℕ`-valued measure over a nonempty family. -/
 theorem exists_max_nat {α : Type*} (p : α → Prop) (f : α → ℕ) (N : ℕ)
     (hbd : ∀ a, p a → f a ≤ N) (h : ∃ a, p a) :
     ∃ a, p a ∧ ∀ b, p b → f b ≤ f a := by
-  classical
-  have hne : {n : ℕ | ∃ a, p a ∧ f a = n}.Nonempty := by
-    obtain ⟨a, ha⟩ := h
-    exact ⟨f a, a, ha, rfl⟩
-  have hbdd : BddAbove {n : ℕ | ∃ a, p a ∧ f a = n} := by
-    refine ⟨N, ?_⟩
-    rintro n ⟨a, ha, rfl⟩
-    exact hbd a ha
-  obtain ⟨a, ha, hfa⟩ := Nat.sSup_mem hne hbdd
+  obtain ⟨a, ha, hmin⟩ := exists_min_nat p (fun a => N - f a) h
   refine ⟨a, ha, fun b hb => ?_⟩
-  rw [hfa]
-  exact le_csSup hbdd ⟨b, hb, rfl⟩
+  have h1 : N - f a ≤ N - f b := hmin b hb
+  have h2 := hbd b hb
+  omega
 
 end PaperLib.PerfectGraph

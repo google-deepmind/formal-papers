@@ -9,22 +9,26 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Deleting one vertex from a hole leaves a path
+# Deleting a vertex or an edge from a hole leaves a path
 
-Let `c` be a hole of length at least five, listed so that the deleted vertex `v` comes first. This
-file shows that `c.tail` is a path between the two neighbours of `v`, which are distinct and
-nonadjacent, and describes its vertices, length and interior. It is used in the proof that a minimum
-imperfect graph has no balanced skew partition.
+Let `c` be a hole. This file shows that deleting any vertex `z` leaves a path between the two
+neighbours of `z`. If the list starts with `z`, this path is `c.tail`. Deleting the two ends of an
+edge `ab` also leaves a path, from the other neighbour of `b` to the other neighbour of `a`.
 
 ## Main results
 
-* `isPathFrom_tail_of_isHoleList`: the rest of the hole is a path
+* `IsHoleList.isPathFrom_tail`: deleting the first vertex of the list
+* `IsHoleList.exists_path_minus_vertex`: deleting any vertex
+* `IsHoleList.exists_path_minus_vertex_to`, `IsHoleList.exists_path_minus_vertex_of_ne`: the same
+  with one or both ends of the path named
+* `IsHoleList.exists_path_minus_edge`: deleting the two ends of an edge
 
 ## References
 
@@ -38,95 +42,86 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*} {K : SimpleGraph W} {c : List W}
 
-/-- On a hole of length at least five, the two neighbours of the first vertex, namely the second
-and the last vertex, are distinct. -/
-theorem hole_getElem_one_ne_last (hc : IsHoleList K c) (hlen : 5 ≤ c.length) :
-    ((c)[1]'(by omega)) ≠ ((c)[c.length - 1]'(by omega)) := by
-  exact hole_ne_of_ne_index hc (by omega) (by omega) (by omega)
+/-- A hole with its first vertex deleted is a path from the second vertex to the last vertex. -/
+theorem IsHoleList.isPathFrom_tail (hc : IsHoleList K c) :
+    IsPathFrom K c.tail (c[1]'(by have := hc.four_le_length; omega))
+      (c[c.length - 1]'(by have := hc.four_le_length; omega)) := by
+  have hlen := hc.four_le_length
+  have hlt : c.tail.length + 1 = c.length := by rw [List.length_tail]; omega
+  refine ⟨hc.isPathList_of_infix (List.tail_suffix c).isInfix
+    (List.ne_nil_of_length_pos (by omega)) (by omega), ?_, ?_⟩
+  · rw [List.head?_tail, List.getElem?_eq_getElem]
+  · rw [List.getLast?_tail, ite_eq_right (by omega), List.getLast?_eq_getElem?,
+      List.getElem?_eq_getElem]
 
-/-- On a hole of length at least five, the two neighbours of the first vertex, namely the second
-and the last vertex, are not adjacent. For length four they would be adjacent. -/
-theorem hole_not_adj_getElem_one_last (hc : IsHoleList K c) (hlen : 5 ≤ c.length) :
-    ¬ K.Adj ((c)[1]'(by omega)) ((c)[c.length - 1]'(by omega)) := by
-  refine hole_not_adj_of_gap hc (by omega) (by omega) ?_ ?_
-  · rw [succ_mod_eq (show (1 : ℕ) < c.length by omega)]
-    split_ifs <;> omega
-  · rw [succ_mod_eq (show c.length - 1 < c.length by omega)]
-    split_ifs <;> omega
-
-/-- On a hole of length at least five, the neighbours of the first vertex on the hole are exactly
-the second and the last vertex. -/
-theorem hole_adj_head_iff (hc : IsHoleList K c) (hlen : 5 ≤ c.length)
-    {i : ℕ} (hi : i < c.length) :
-    K.Adj ((c)[0]'(by omega)) ((c)[i]'hi) ↔ (i = 1 ∨ i = c.length - 1) := by
-  rw [hc.adj_iff (show 0 < c.length by omega) hi,
-    succ_mod_eq (show (0 : ℕ) < c.length by omega), succ_mod_eq hi]
-  split_ifs <;> simp_all <;> omega
-
-/-- A hole of length at least five with its first vertex deleted is a path from the second vertex
-to the last vertex. -/
-theorem isPathFrom_tail_of_isHoleList (hc : IsHoleList K c) (hlen : 5 ≤ c.length) :
-    IsPathFrom K c.tail ((c)[1]'(by omega)) ((c)[c.length - 1]'(by omega)) := by
-  have htl : c.tail.length = c.length - 1 := by simp
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
-  · intro h
-    have h0 : c.tail.length = 0 := by rw [h]; rfl
+/-- Deleting a vertex `z` from a hole leaves a path. The only neighbours of `z` on this path are its
+two ends. -/
+theorem IsHoleList.exists_path_minus_vertex (hc : IsHoleList K c) {z : W} (hz : z ∈ c) :
+    ∃ (q : List W) (a b : W), IsPathFrom K q a b ∧ q.length + 1 = c.length ∧
+      (∀ w, w ∈ q ↔ w ∈ c ∧ w ≠ z) ∧ ∀ w ∈ q, K.Adj z w ↔ w = a ∨ w = b := by
+  obtain ⟨r, hr, rfl⟩ := List.getElem_of_mem hz
+  have hd := hc.rotate r
+  have hlen := hd.four_le_length
+  have hhead : (c.rotate r).head? = some c[r] := by
+    rw [List.head?_rotate hr, List.getElem?_eq_getElem hr]
+  have h0 := getElem_zero_of_head? hhead (by omega)
+  refine ⟨_, _, _, hd.isPathFrom_tail, ?_, fun w => ?_, fun w hw => ?_⟩
+  · rw [List.length_tail, ← List.length_rotate c r]
     omega
-  · exact List.Nodup.sublist (List.tail_sublist c) hc.nodup
-  · intro i j hi hj
-    have hi' : i + 1 < c.length := by omega
-    have hj' : j + 1 < c.length := by omega
-    simp only [List.getElem_tail]
-    rw [hc.adj_iff hi' hj', succ_mod_eq hi', succ_mod_eq hj']
-    split_ifs <;> simp_all <;> omega
-  · rw [← List.drop_one, List.head?_drop,
-      List.getElem?_eq_getElem (show (1 : ℕ) < c.length by omega)]
-  · rw [← List.drop_one, List.getLast?_drop, ite_eq_right (by omega),
-      List.getLast?_eq_getElem?,
-      List.getElem?_eq_getElem (show c.length - 1 < c.length by omega)]
+  · rw [mem_tail_iff_of_nodup hd.nodup hhead, List.mem_rotate]
+  · obtain ⟨hw, hne⟩ := (mem_tail_iff_of_nodup hd.nodup hhead).mp hw
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hw
+    have hi0 : i ≠ 0 := by
+      rintro rfl
+      exact hne h0
+    rw [← h0, hd.adj_getElem_iff _ hi, hd.nodup.getElem_inj_iff, hd.nodup.getElem_inj_iff]
+    omega
 
-/-- Deleting the first vertex of a list of `k` vertices leaves a list of path length `k - 2`. -/
-theorem pathLength_tail (c : List W) : pathLength c.tail = c.length - 2 := by
-  simp only [pathLength, List.length_tail]
-  omega
+/-- Let `b` be a neighbour of a vertex `z` on a hole. Then deleting `z` leaves a path that ends at
+`b`. The only neighbours of `z` on this path are its two ends. -/
+theorem IsHoleList.exists_path_minus_vertex_to (hc : IsHoleList K c) {z b : W} (hz : z ∈ c)
+    (hb : b ∈ c) (hzb : K.Adj z b) :
+    ∃ (q : List W) (a : W), IsPathFrom K q a b ∧ q.length + 1 = c.length ∧
+      (∀ w, w ∈ q ↔ w ∈ c ∧ w ≠ z) ∧ ∀ w ∈ q, K.Adj z w ↔ w = a ∨ w = b := by
+  obtain ⟨q, a, b', hq, hqlen, hmem, hadj⟩ := hc.exists_path_minus_vertex hz
+  rcases (hadj b ((hmem b).mpr ⟨hb, hzb.ne'⟩)).mp hzb with rfl | rfl
+  · exact ⟨q.reverse, b', hq.reverse, by rw [List.length_reverse, hqlen],
+      fun w => List.mem_reverse.trans (hmem w),
+      fun w hw => (hadj w (List.mem_reverse.mp hw)).trans or_comm⟩
+  · exact ⟨q, a, hq, hqlen, hmem, hadj⟩
 
-/-- The vertices of the hole with its first vertex deleted are the other vertices of the hole. -/
-theorem hole_mem_tail_iff (hc : IsHoleList K c) (hlen : 5 ≤ c.length) (u : W) :
-    u ∈ c.tail ↔ (u ∈ c ∧ u ≠ ((c)[0]'(by omega))) := by
-  have htl : c.tail.length = c.length - 1 := by simp
-  constructor
-  · intro hu
-    refine ⟨List.mem_of_mem_tail hu, ?_⟩
-    obtain ⟨i, hi, hget⟩ := List.getElem_of_mem hu
-    rw [← hget, List.getElem_tail]
-    exact hole_ne_of_ne_index hc (by omega) (by omega) (by omega)
-  · rintro ⟨hu, hne⟩
-    obtain ⟨i, hi, hget⟩ := List.getElem_of_mem hu
-    have hi0 : i ≠ 0 := by rintro rfl; exact hne hget.symm
-    have hmem : (c.tail[i - 1]'(by omega)) = u :=
-      (List.getElem_tail _).trans ((getElem_eq_of_index_eq c (by omega) _ hi).trans hget)
-    exact hmem ▸ List.getElem_mem _
+/-- Let `a` and `b` be the two neighbours of a vertex `z` on a hole. Then deleting `z` leaves a path
+from `a` to `b`, on which `z` has no other neighbours. -/
+theorem IsHoleList.exists_path_minus_vertex_of_ne (hc : IsHoleList K c) {z a b : W} (hz : z ∈ c)
+    (ha : a ∈ c) (hb : b ∈ c) (hab : a ≠ b) (hza : K.Adj z a) (hzb : K.Adj z b) :
+    ∃ q : List W, IsPathFrom K q a b ∧ q.length + 1 = c.length ∧
+      (∀ w, w ∈ q ↔ w ∈ c ∧ w ≠ z) ∧ ∀ w ∈ q, K.Adj z w ↔ w = a ∨ w = b := by
+  obtain ⟨q, a', hq, hqlen, hmem, hadj⟩ := hc.exists_path_minus_vertex_to hz hb hzb
+  obtain rfl := ((hadj a ((hmem a).mpr ⟨ha, hza.ne'⟩)).mp hza).resolve_right hab
+  exact ⟨q, hq, hqlen, hmem, hadj⟩
 
-/-- The interior of the hole with its first vertex deleted consists of the vertices of the hole
-other than the first vertex and its two neighbours, the second and the last vertex. -/
-theorem hole_mem_interior_tail_iff (hc : IsHoleList K c) (hlen : 5 ≤ c.length) (u : W) :
-    u ∈ interior c.tail ↔
-      (u ∈ c ∧ u ≠ ((c)[0]'(by omega)) ∧ u ≠ ((c)[1]'(by omega)) ∧
-        u ≠ ((c)[c.length - 1]'(by omega))) := by
-  rw [mem_interior_iff_of_pathFrom (isPathFrom_tail_of_isHoleList hc hlen),
-    hole_mem_tail_iff hc hlen u, and_assoc]
-
-private theorem getElem_one_mem_interior_tail (hc : IsHoleList K c) (hlen : 5 ≤ c.length) :
-    (c.tail[1]'(by simp only [List.length_tail]; omega)) ∈ interior c.tail := by
-  have htl : c.tail.length = c.length - 1 := by simp
-  exact getElem_mem_interior (isPathFrom_tail_of_isHoleList hc hlen).1 _ (by omega) (by omega)
-
-/-- **(f), second half** The entry next to the second end of the deleted hole is an
-interior vertex. -/
-private theorem getElem_sub_two_mem_interior_tail (hc : IsHoleList K c) (hlen : 5 ≤ c.length) :
-    (c.tail[c.tail.length - 2]'(by simp only [List.length_tail]; omega)) ∈
-      interior c.tail := by
-  have htl : c.tail.length = c.length - 1 := by simp
-  exact getElem_mem_interior (isPathFrom_tail_of_isHoleList hc hlen).1 _ (by omega) (by omega)
+/-- Let `ab` be an edge of a hole. Then deleting `a` and `b` leaves a path from a vertex `u` to a
+vertex `v`. On this path `u` is the only neighbour of `a`, and `v` is the only neighbour of `b`. -/
+theorem IsHoleList.exists_path_minus_edge (hc : IsHoleList K c) {a b : W} (ha : a ∈ c) (hb : b ∈ c)
+    (hab : K.Adj a b) :
+    ∃ (q : List W) (u v : W), IsPathFrom K q u v ∧ q.length + 2 = c.length ∧
+      (∀ w, w ∈ q ↔ w ∈ c ∧ w ≠ a ∧ w ≠ b) ∧ (∀ w ∈ q, K.Adj a w ↔ w = u) ∧
+        ∀ w ∈ q, K.Adj b w ↔ w = v := by
+  obtain ⟨q, v, hq, hqlen, hmem, hadj⟩ := hc.exists_path_minus_vertex_to hb ha hab.symm
+  have hlen := hc.four_le_length
+  have hq2 : 2 ≤ q.reverse.length := by
+    rw [List.length_reverse]
+    omega
+  have hq := hq.reverse
+  have hmem' : ∀ w, w ∈ q.reverse.tail ↔ w ∈ q ∧ w ≠ a := fun w => by
+    rw [hq.mem_tail_iff, List.mem_reverse]
+  refine ⟨q.reverse.tail, _, v, hq.tail hq2, ?_, fun w => ?_, fun w hw => ?_,
+    fun w hw => ?_⟩
+  · rw [List.length_tail, List.length_reverse]
+    omega
+  · rw [hmem', hmem, and_right_comm, and_assoc]
+  · exact ⟨fun h => hq.eq_of_adj_head (List.mem_of_mem_tail hw) h (List.getElem_mem _)
+      (hq.adj_second hq2), fun h => h ▸ hq.adj_second hq2⟩
+  · rw [hadj w ((hmem' w).mp hw).1, or_iff_left ((hmem' w).mp hw).2]
 
 end PaperLib.PerfectGraph

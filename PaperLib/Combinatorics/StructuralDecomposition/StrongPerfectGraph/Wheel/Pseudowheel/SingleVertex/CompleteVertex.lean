@@ -8,459 +8,398 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.CompleteWindow
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.Uncovered
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ClosePath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAttachment
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Positions
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SmallPaths
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.OddPathCompleteEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.BalancedOfVertex
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePair.PathsOrAntipaths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompletePairEvenPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteVertexNeighbour
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.WindowPaths
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.SingleVertex.Windows
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CompletePair
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.CoveringSubpath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.FiveVertexTrack
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Pseudowheel.Shortcut
 import Mathlib.Tactic.TypeStar
 
 /-!
-# A vertex complete to `X`
+# An `X`-complete vertex has a covering subpath
 
-Let `G` be in `F₇`, and let `(X, Y, P)` be an optimal pseudowheel, where `P` runs from `p₁` to `pₙ`.
-Let `v` be a vertex outside `X ∪ Y` and `P` that is not `Y`-complete. This file proves that if `v`
-is also `X`-complete, then it has a covering subpath.
+Let `(X, Y, P)` be an optimal pseudowheel in the class `F₇`, where `P = p₁-⋯-pₙ`, and let `v` be a
+vertex outside it that is not `Y`-complete and has no covering subpath. This file shows that `v` is
+not `X`-complete. Suppose it is. Positions on `P` are counted from zero.
+
+If `v` is adjacent to `p₁`, then `Y ∪ {v}` is anticonnected and complete to `X`. Since `Y` is as
+large as possible, `p₁` is the only vertex of `P` complete to `Y ∪ {v}`. A result on such paths then
+gives a contradiction, because `v` and every vertex of `Y` have a neighbour inside `P`.
+
+Otherwise, let `m` be the position of the first neighbour of `v`.
+
+1. The path `p₁-⋯-pₘ-v` has `X`-complete ends, so `m` is odd. By optimality its only `Y`-complete
+   vertex is `p₁`.
+2. Let `Q` be the path from `v` to a `Y`-complete vertex `q` between the positions `i` and `j`. It
+   is odd, because `p₁` has no neighbour on it. So `p₁-⋯-pₘ-Q` is odd with `Y`-complete ends, and
+   it has length three. Hence `m = 1` and every `Y`-complete vertex of `P` is adjacent to `v`,
+   except possibly the ones at positions `0` and `2`.
+3. The vertex at position `i` is not adjacent to `v`. Otherwise it would be the only vertex up to
+   position `i` that is complete to `Y ∪ {v}`, and then `i` would be odd. So `i = 2`.
+4. The next neighbour of `v` is at position `3` and is `Y`-complete. So the first four vertices of
+   `P` and `v` form a track that cannot exist in the class `F₇`.
 
 ## Main results
 
-* `vertexHasCoveringSubpath_of_xComplete`: the `X`-complete case
+* `IsUncoveredVertex.not_vertexComplete_left`: the vertex `v` is not `X`-complete
 
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statement 18.5)
 -/
 
 public section
+
 namespace PaperLib.PerfectGraph
-open PaperLib.SimpleGraph (IsBerge)
-variable {V : Type*}
 
-/-- The first neighbour `P[h]` of an `X`-complete vertex `v` (not adjacent to `p₁`) must have odd
-index `h`, because otherwise `P.take (h + 1) ++ [v]` is an odd path with `X`-complete ends and no
-other `X`-complete vertex, contradicting `complete_edge_or_short_of_odd_path`. -/
-private theorem odd_first_nbr_of_xComplete [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
-    {X : Set V} {P : List V} {p₁ pₙ v : V}
-    (hXanti : AnticonnectedSet G X) (hP : IsPathList G P) (hlast : P.getLast? = some pₙ)
-    (hXuniq : ∀ w ∈ P, VertexComplete G w X ↔ w = p₁ ∨ w = pₙ)
-    (hvX : VertexComplete G v X) (hv0 : ¬ G.Adj v p₁) {h : ℕ} (hh : h < P.length)
-    (hhlast : h + 1 < P.length - 1)
-    (hLVfrom : IsPathFrom G (P.take (h + 1) ++ [v]) p₁ v)
-    (hLVlen : pathLength (P.take (h + 1) ++ [v]) = h + 1)
-    (hLmem : ∀ x : V, x ∈ P.take (h + 1) ↔ ∃ (t : ℕ) (ht : t < P.length), t ≤ h ∧ P[t]'ht = x)
-    (hLVoutX : ∀ x ∈ P.take (h + 1) ++ [v], x ∉ X)
-    (hLVX : ∀ x ∈ P.take (h + 1) ++ [v], VertexComplete G x X ↔ (x = p₁ ∨ x = v)) : Odd h := by
-  have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
-  have hnlt : P.length - 1 < P.length := by omega
-  have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast (by omega)
-  let LV : List V := P.take (h + 1) ++ [v]
-  refine Nat.not_even_iff_odd.mp fun hheven => ?_
-  obtain ⟨m, hm⟩ := hheven
-  have hLVodd : Odd (pathLength LV) := ⟨m, by rw [hLVlen]; omega⟩
-  have hnoedge : ¬ ∃ u ∈ LV, ∃ w ∈ LV, EdgeComplete G X u w := by
-    rintro ⟨u, hu, w, hw, huw, huX, hwX⟩
-    rcases (hLVX u hu).mp huX with rfl | rfl <;> rcases (hLVX w hw).mp hwX with rfl | rfl
-    · exact G.irrefl huw
-    · exact hv0 huw.symm
-    · exact hv0 huw
-    · exact G.irrefl huw
-  rcases complete_edge_or_short_of_odd_path G hF5 LV p₁ v hLVfrom hLVodd X
-      (fun x hx hmem => hLVoutX x hmem hx) hXanti
-      ((hLVX p₁ (List.mem_of_mem_head? hLVfrom.2.1)).mpr (Or.inl rfl)) hvX with
-      hedge | ⟨hlen3, -⟩
-  · exact hnoedge hedge
-  · have hpₙX : VertexComplete G pₙ X :=
-      (hXuniq pₙ (List.mem_of_mem_getLast? hlast)).mpr (Or.inr rfl)
-    obtain ⟨w, hwint, hpnw⟩ := exists_interior_adj_of_vertexComplete G hBerge X hXanti LV p₁ v
-      hLVfrom hLVoutX hLVodd
-      ((hLVX p₁ (List.mem_of_mem_head? hLVfrom.2.1)).mpr (Or.inl rfl)) hvX hnoedge pₙ hpₙX
-    have hwLV := (mem_interior_iff_of_pathFrom hLVfrom).mp hwint
-    rcases List.mem_append.mp hwLV.1 with hwL | hwv
-    · obtain ⟨t, ht, hth, rfl⟩ := (hLmem w).mp hwL
-      rw [← hpn] at hpnw; exact path_not_adj_of_gap hP hnlt ht (by omega) (by omega) hpnw
-    · exact hwLV.2.2 (List.mem_singleton.mp hwv)
+variable {V : Type*} [Finite V] {G : SimpleGraph V} {X Y : Set V} {P Q : List V} {p₁ pₙ v q : V}
+  {i j a b : ℕ}
 
-/-- For the first neighbour `P[h]` of `v` on `P` (with `h > 0`, `h < j`), the index `h` is odd,
-no vertex `P[t]` with `1 ≤ t ≤ h` is `Y`-complete, and `h < i`. -/
-private theorem xComplete_first_nbr_odd_and_before_Y [Finite V] {G : SimpleGraph V} (hG : InF7 G)
-    {X Y : Set V} {P : List V} {p₁ pₙ v : V} (hopt : OptimalPseudowheel G X Y P)
-    (hhead : P.head? = some p₁) (hlast : P.getLast? = some pₙ)
-    (hvXY : v ∉ X ∪ Y) (hvP : v ∉ P) (hvY : ¬ VertexComplete G v Y)
-    (hvX : VertexComplete G v X) (hv0 : ¬ G.Adj v p₁)
-    (hP : IsPathList G P) (hlen7 : 7 ≤ P.length)
-    (houtU : ∀ w ∈ P, w ∉ X ∪ Y) (hXuniq : ∀ w ∈ P, VertexComplete G w X ↔ w = p₁ ∨ w = pₙ)
-    (hp₁Y : VertexComplete G p₁ Y) (hP1Y : ∀ h1 : 1 < P.length, ¬ VertexComplete G (P[1]'h1) Y)
-    {i j h : ℕ} (hi : i < P.length) (hj : j < P.length) (h1i : 1 ≤ i) (hh : h < P.length)
-    (hhpos : 0 < h) (hhj : h < j) (hYi : VertexComplete G (P[i]'hi) Y)
-    (hYj : VertexComplete G (P[j]'hj) Y) (hvh : G.Adj v (P[h]'hh))
-    (hminh : ∀ (t : ℕ) (ht : t < P.length), G.Adj v (P[t]'ht) → h ≤ t) :
-    Odd h ∧ (∀ (t : ℕ) (ht : t < P.length), 1 ≤ t → t ≤ h → ¬ VertexComplete G (P[t]'ht) Y) ∧
-      h < i := by
-  classical
-  have ⟨⟨hF5, _⟩, _⟩ := hG
-  obtain ⟨hXY, hXne, hYne, hXanti, hYanti, hcompl⟩ := hopt.1.1
-  have h0lt : 0 < P.length := by omega
-  have hnlt : P.length - 1 < P.length := by omega
-  have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hnd : P.Nodup := hP.nodup
-  let L : List V := P.take (h + 1)
-  have hLfrom : IsPathFrom G L p₁ (P[h]'hh) := by
-    have hs := isPathFrom_slice hP hhpos hh; rw [hp0] at hs; simpa [L] using hs
-  have hLmem : ∀ x : V, x ∈ L ↔ ∃ (t : ℕ) (ht : t < P.length), t ≤ h ∧ P[t]'ht = x := fun x => by
-    constructor
-    · intro hx
-      obtain ⟨t, ht, heq⟩ := List.getElem_of_mem hx
-      have ht' := ht; simp only [L, List.length_take, lt_min_iff] at ht'
-      exact ⟨t, ht'.2, by omega, by simpa [L] using heq⟩
-    · rintro ⟨t, ht, hth, rfl⟩
-      have htL : t < L.length := by rw [List.length_take]; omega
-      exact (by simp [L] : L[t]'htL = P[t]'ht) ▸ List.getElem_mem htL
-  have hvL : v ∉ L := fun hv => by
-    obtain ⟨t, ht, -, heq⟩ := (hLmem v).mp hv; exact hvP (heq ▸ List.getElem_mem ht)
-  have hLother : ∀ x ∈ L, x ≠ P[h]'hh → ¬ G.Adj v x := fun x hx hxne hadj => by
-    obtain ⟨t, ht, hth, rfl⟩ := (hLmem x).mp hx
-    have := hminh t ht hadj
-    exact hxne (by congr 1; omega)
-  let LV : List V := L ++ [v]
-  have hLVfrom : IsPathFrom G LV p₁ v := isPathFrom_concat hLfrom hvh hvL hLother
-  have hLVlen : pathLength LV = h + 1 := by
-    rw [pathLength.eq_1]
-    simp only [LV, L, List.length_append, List.length_take, List.length_singleton]
+namespace IsUncoveredVertex
+
+omit [Finite V] in
+/-- If `v` is `X`-complete, then `X` is complete to `Y ∪ {v}`. -/
+private theorem isCompleteBetween_union_singleton (h : IsUncoveredVertex G X Y P p₁ pₙ v i j)
+    (hvX : VertexComplete G v X) : G.IsCompleteBetween X (Y ∪ {v}) :=
+  fun x hx _ hy => hy.elim (fun hy => h.isCompleteBetween hx hy) fun hy => hy ▸ (hvX x hx).symm
+
+/-- If `v` is `X`-complete, then it is not adjacent to `p₁`. -/
+private theorem not_adj_first (h : IsUncoveredVertex G X Y P p₁ pₙ v i j)
+    (hvX : VertexComplete G v X) : ¬ G.Adj v p₁ := by
+  intro hv1
+  have hP := h.isPathFrom
+  have hn := h.succ_lt_length
+  have hij := h.add_three_le
+  have hi2 := h.two_le
+  have hYv := h.right_anticonnected.union_singleton h.not_vertexComplete
+  have hXYv := h.isCompleteBetween_union_singleton hvX
+  have hends : IsCompleteEndsPath G X (Y ∪ {v}) P p₁ pₙ :=
+    { h with
+      disjoint := Set.disjoint_union_right.mpr
+        ⟨h.disjoint, Set.disjoint_singleton_right.mpr h.vertex_notMem_left⟩
+      right_nonempty := h.right_nonempty.inl
+      right_anticonnected := hYv
+      isCompleteBetween := hXYv
+      notMem := fun u hu => ⟨(h.notMem u hu).1, fun huY => huY.elim (h.notMem u hu).2
+        fun he => h.vertex_notMem_path (he ▸ hu)⟩ }
+  -- Since `Y` cannot be enlarged, `p₁` is the only vertex of `P` complete to `Y ∪ {v}`.
+  have honly := hends.vertexComplete_right_iff
+    (fun hpw => h.not_ssubset _ hpw ((Set.ssubset_iff_of_subset Set.subset_union_left).mpr
+      ⟨v, Or.inr rfl, h.vertex_notMem_right⟩))
+    (vertexComplete_union_singleton.mpr ⟨h.vertexComplete_first, hv1.symm⟩)
+    (fun hY => h.not_vertexComplete_second (vertexComplete_union_singleton.mp hY).1)
+    (fun hY => h.not_vertexComplete_last (vertexComplete_union_singleton.mp hY).1)
+  have htail : ∀ (t : ℕ) (ht : t < P.length), 1 ≤ t → P[t] ∈ P.tail := fun t ht h1 =>
+    List.drop_one (l := P) ▸ mem_drop_iff_exists_le_getElem.mpr ⟨t, ht, h1, rfl⟩
+  have hiY := h.vertexComplete_left
+  rcases anticomplete_or_path_of_complete_pair h.inF7.isBerge hYv h.left_anticonnected hXYv.symm hP
+    (h.even_pathLength h.inF7.toInF5) (by simp only [pathLength]; omega) honly
+    h.vertexComplete_left_iff with
+    ⟨y, hy | hy, hno⟩ | ⟨y₁, hy₁, y₂, hy₂, -, hL⟩
+  · exact hno _ (htail i _ (by omega)) (hiY y hy).symm
+  · obtain ⟨t, ⟨ht, hvt⟩, h1, -⟩ := h.exists_adj_between
+    exact hno _ (htail t ht (by omega)) ((hy : y = v) ▸ hvt)
+  · -- The vertex at position `i` is adjacent to neither end of the longer path.
+    have hL' : IsPathFrom G (y₁ :: (P.tail ++ [y₂])) y₁ y₂ :=
+      ⟨hL, rfl, by rw [← List.cons_append, List.getLast?_concat]⟩
+    have h1 := hP.tail (by omega)
+    rcases hy₁ with hy₁ | hy₁
+    · have := (hL'.adj_head_iff_of_cons_concat h1.head?_eq _ (htail i _ (by omega))).mp
+        (hiY y₁ hy₁).symm
+      rw [hP.nodup.getElem_inj_iff] at this
+      omega
+    rcases hy₂ with hy₂ | hy₂
+    · have := (hL'.adj_last_iff_of_cons_concat h1.getLast?_eq _ (htail i _ (by omega))).mp
+        (hiY y₂ hy₂).symm
+      rw [h.isPathFrom.getElem_eq_last_iff] at this
+      omega
+    · refine (List.nodup_cons.mp hL.nodup).1 (List.mem_append_right _ ?_)
+      rw [(hy₁ : y₁ = v), (hy₂ : y₂ = v)]
+      exact List.mem_singleton_self v
+
+/-- Suppose `v` is `X`-complete, and its first neighbour on `P` is at position `a`. Then `a` is odd
+and `a < i`. -/
+private theorem odd_first_adj (h : IsUncoveredVertex G X Y P p₁ pₙ v i j)
+    (hvX : VertexComplete G v X) (ha : IsLeast (positions P (G.Adj v)) a) :
+    Odd a ∧ a < i := by
+  have hv1 := h.not_adj_first hvX
+  have hn := h.succ_lt_length
+  have hi2 := h.two_le
+  have ha0 : a ≠ 0 := fun he => hv1 (h.isPathFrom.zero_mem_positions_iff.mp (he ▸ ha.1))
+  obtain ⟨t, ⟨ht, hvt⟩, -, htj⟩ := h.exists_adj_between
+  have hat := ha.2 ⟨ht, hvt⟩
+  have hS := isPathFrom_singleton G v
+  have hpath := h.isPathFrom.take_append_of_isLeast h.vertex_notMem_path ha hS
+    fun _ hu => Or.inl (List.mem_singleton.mp hu)
+  have hlen : pathLength (P.take (a + 1) ++ [v]) = a + 1 :=
+    pathLength_take_append (hat.trans_lt ht) hS.ne_nil
+  have hint : ∀ u ∈ interior (P.take (a + 1) ++ [v]),
+      ∃ (t : ℕ) (ht : t < P.length), 0 < t ∧ t ≤ a ∧ P[t] = u := fun u hu =>
+    (h.isPathFrom.mem_interior_take_append hpath hu).resolve_right
+      fun hu => hu.2 (List.mem_singleton.mp hu.1)
+  have heven := even_pathLength_of_no_interior_adj h.inF7.isBerge hpath (by omega)
+    h.left_anticonnected (fun u hu => by
+      obtain ⟨r, hr, h1, h2, rfl⟩ := hint u hu
+      exact (h.vertexComplete_left_getElem_iff hr).not.mpr (by omega)) h.vertexComplete_left_first
+    hvX h.vertexComplete_left_last fun u hu => by
+      obtain ⟨r, hr, h1, h2, rfl⟩ := hint u hu
+      rw [h.isPathFrom.adj_last_iff hr]
+      omega
+  rw [hlen, Nat.even_add_one, Nat.not_even_iff_odd] at heven
+  refine ⟨heven, ?_⟩
+  -- Otherwise the path `p₁-⋯-pₐ-v` has a second `Y`-complete vertex, at position `i`.
+  by_contra hia
+  obtain ⟨c, hc⟩ := heven
+  have := (h.not_vertexComplete_of_shortcut (isAttachingSet_singleton h.vertex_notMem_left
+    h.vertex_notMem_right h.vertex_notMem_path h.not_vertexComplete) hS rfl
+    (fun u hu => Or.inl (List.mem_singleton.mp hu)) (fun u _ hu t ht hta => by
+      rw [Set.mem_singleton_iff.mp hu, getElem_iff_eq_of_isLeast ha ht hta, and_iff_right rfl])
+    (fun u hu => iff_of_true (List.mem_singleton.mp hu ▸ hvX) (List.mem_singleton.mp hu))
+    (by rw [List.length_singleton]; omega) (by omega : j < P.length) (by omega) j.lt_succ_self
+    h.vertexComplete_right).1 i (by omega) (by omega) h.vertexComplete_left
+  omega
+
+/-- Suppose `v` is `X`-complete, and its first neighbour on `P` is at position `a`. Then `a = 1`,
+and `v` is adjacent to every `Y`-complete vertex of `P`, except possibly those at positions `0` and
+`2`. -/
+private theorem first_adj_eq_one (h : IsUncoveredVertex G X Y P p₁ pₙ v i j)
+    (hvX : VertexComplete G v X) (ha : IsLeast (positions P (G.Adj v)) a) :
+    a = 1 ∧ ∀ (t : ℕ) (ht : t < P.length), VertexComplete G P[t] Y → t = 0 ∨ t = 2 ∨
+      G.Adj v P[t] := by
+  obtain ⟨haodd, hai⟩ := h.odd_first_adj hvX ha
+  have hn := h.succ_lt_length
+  obtain ⟨Q, q, hQ⟩ := h.exists_isPathToComplete
+  have hvq := h.ne_of_isPathToComplete hQ
+  -- The path `Q` is odd, since `p₁` has no neighbour on it.
+  have hQodd := h.odd_pathLength h.inF7.isBerge hQ.isPathFrom hvq (fun u hu => by
+      by_cases huv : u = v
+      · exact iff_of_true (huv ▸ hvX) huv
+      · obtain ⟨t, ht, h1, h2, rfl⟩ := hQ.exists_getElem u hu huv
+        exact iff_of_false ((h.vertexComplete_left_getElem_iff ht).not.mpr (by omega)) huv)
+    hQ.vertexComplete_iff fun u hu => by
+      by_cases huv : u = v
+      · exact huv ▸ fun hadj => h.not_adj_first hvX hadj.symm
+      · obtain ⟨t, ht, h1, -, rfl⟩ := hQ.exists_getElem u hu huv
+        rw [h.isPathFrom.adj_first_iff ht]
+        omega
+  have hQpos := hQodd.pos
+  have ha0 := haodd.pos
+  -- So `p₁-⋯-pₐ-Q` is odd, and it has length three.
+  obtain ⟨hpath, hlen, hint⟩ := h.isPathFrom_take_append_of_isPathToComplete ha hai hQ
+  have hodd : Odd (pathLength (P.take (a + 1) ++ Q)) := by
+    rw [hlen, add_right_comm]
+    exact (haodd.add_odd hQodd).add_one
+  have hqY := (hQ.vertexComplete_iff q hQ.isPathFrom.ends_mem.2).mpr rfl
+  obtain ⟨c, d, hcd, -⟩ := exists_odd_antipath_of_odd_path h.inF7.toInF5 hpath hodd (by omega)
+    h.right_anticonnected (fun u hu => (hint u hu).1) h.vertexComplete_first hqY
+  have h3 : pathLength (P.take (a + 1) ++ Q) = 3 := by rw [hcd]; rfl
+  obtain rfl : a = 1 := by
+    obtain ⟨c, hc⟩ := haodd
     omega
-  have hLVout : ∀ x ∈ LV, x ∉ X ∧ x ∉ Y := fun x hx => by
-    rcases List.mem_append.mp hx with hxL | hxv
-    · obtain ⟨t, ht, -, rfl⟩ := (hLmem x).mp hxL
-      exact ⟨fun hx' => houtU _ (List.getElem_mem ht) (Or.inl hx'),
-        fun hy' => houtU _ (List.getElem_mem ht) (Or.inr hy')⟩
-    · rw [List.mem_singleton.mp hxv]
-      exact ⟨fun hx' => hvXY (Or.inl hx'), fun hy' => hvXY (Or.inr hy')⟩
-  have hLVX : ∀ x ∈ LV, VertexComplete G x X ↔ (x = p₁ ∨ x = v) := fun x hx => by
-    rcases List.mem_append.mp hx with hxL | hxv
-    · obtain ⟨t, ht, hth, rfl⟩ := (hLmem x).mp hxL
-      refine ⟨fun htX => ?_, fun hor => hor.elim (fun hp => (hXuniq _ (List.getElem_mem ht)).mpr
-        (Or.inl hp)) (fun hv' => (hvP (hv' ▸ List.getElem_mem ht)).elim)⟩
-      rcases (hXuniq _ (List.getElem_mem ht)).mp htX with hp | hn
-      · exact Or.inl hp
-      · rw [← hpn] at hn; have := hnd.getElem_inj_iff.mp hn; omega
-    · rw [List.mem_singleton.mp hxv]; exact ⟨fun _ => Or.inr rfl, fun _ => hvX⟩
-  have hjlast : j < P.length - 1 := by
-    obtain ⟨-, -, -, -, -, -, hpₙY, -, -⟩ :=
-      pseudowheel_basic_facts G hG X Y P p₁ pₙ hopt.1 hhead hlast
-    by_contra hc; exact hpₙY (hpn ▸ (by simpa [show j = P.length - 1 by omega] using hYj))
-  have hhodd : Odd h := odd_first_nbr_of_xComplete hF5 hXanti hP hlast hXuniq hvX hv0 hh
-    (by omega) hLVfrom hLVlen hLmem (fun x hx => (hLVout x hx).1) hLVX
-  have hnoLeftY : ∀ (t : ℕ) (ht : t < P.length), 1 ≤ t → t ≤ h →
-      ¬ VertexComplete G (P[t]'ht) Y := fun t ht ht1 hth htY => by
-    have htne1 : t ≠ 1 := fun he => hP1Y (he ▸ ht) (he ▸ htY)
-    have hh3 : 3 ≤ h := by obtain ⟨m, hm⟩ := hhodd; omega
-    have hLV1lt : 1 < LV.length := by rw [length_eq_pathLength_add_one hLVfrom.1, hLVlen]; omega
-    have hLV1 : LV[1]'hLV1lt = P[1]'(by omega) := by
-      have h1L : 1 < L.length := by rw [List.length_take]; omega
-      rw [List.getElem_append_left h1L]; simp [L]
-    have hLVtail : LV.tail.head? = some (P[1]'(by omega)) := by
-      rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by rw [List.length_tail]; omega)]
-      simp [hLV1]
-    have htLV : P[t]'ht ∈ LV := List.mem_append_left _ ((hLmem _).mpr ⟨t, ht, hth, rfl⟩)
-    have htnep₁ : P[t]'ht ≠ p₁ := by rw [← hp0]; exact path_ne_of_ne_index hP ht h0lt (by omega)
-    have hpwLV : IsPseudowheel G X Y LV :=
-      isPseudowheel_mk hXY hXne hYne hXanti hYanti hcompl hLVfrom hLVtail hLVout
-        (by rw [length_eq_pathLength_add_one hLVfrom.1, hLVlen]; omega)
-        hLVX hp₁Y ⟨P[t]'ht, htLV, htnep₁, htY⟩ (hP1Y (by omega)) hvY
-    have hsubset : {x : V | x ∈ LV ∧ VertexComplete G x Y} ⊆
-        {x : V | x ∈ P ∧ VertexComplete G x Y} := by
-      rintro x ⟨hx, hxY⟩
-      rcases List.mem_append.mp hx with hxL | hxv
-      · obtain ⟨s, hs, -, rfl⟩ := (hLmem x).mp hxL; exact ⟨List.getElem_mem hs, hxY⟩
-      · exact absurd (List.mem_singleton.mp hxv ▸ hxY) hvY
-    have hjNot : P[j]'hj ∉ {x : V | x ∈ LV ∧ VertexComplete G x Y} := by
-      rintro ⟨hjLV, -⟩
-      rcases List.mem_append.mp hjLV with hjL | hjv
-      · obtain ⟨s, hs, hsh, heq⟩ := (hLmem _).mp hjL; have := hnd.getElem_inj_iff.mp heq; omega
-      · exact hvP (List.mem_singleton.mp hjv ▸ List.getElem_mem hj)
-    exact hopt.2.1 ⟨X, Y, LV, hpwLV, Set.ncard_lt_ncard
-      ((Set.ssubset_iff_of_subset hsubset).mpr ⟨P[j]'hj, ⟨List.getElem_mem hj, hYj⟩, hjNot⟩)
-      (Set.toFinite _)⟩
-  exact ⟨hhodd, hnoLeftY, by by_contra hc; exact hnoLeftY i hi h1i (by omega) hYi⟩
+  refine ⟨rfl, fun t ht htY => ?_⟩
+  -- Every `Y`-complete vertex is adjacent to an internal vertex, which is `v` or at position `1`.
+  obtain ⟨w, hw, htw⟩ := exists_interior_adj_of_odd_path h.inF7.isBerge hpath hodd (by omega)
+    h.right_anticonnected (fun u hu => (hint u hu).1) h.vertexComplete_first hqY htY
+  rcases (hint w hw).2 with ⟨r, hr, hr0, hr1, rfl⟩ | ⟨hw, hneq⟩
+  · have := (h.isPathList.adj_iff ht hr).mp htw
+    omega
+  · rw [(hQ.isPathFrom.eq_or_eq_of_pathLength_one (by omega) w hw).resolve_right hneq] at htw
+    exact Or.inr (Or.inr htw.symm)
 
-/-- The path `Q` from `v` into `P[i+1 .. j-1]` ending at a unique `Y`-complete vertex `q` has
-odd length. -/
-private theorem xComplete_path_Q_odd [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
-    {X Y : Set V} {P Q : List V} {p₁ pₙ v q : V}
-    (hXY : Disjoint X Y) (hXanti : AnticonnectedSet G X) (hYanti : AnticonnectedSet G Y)
-    (hcompl : G.IsCompleteBetween X Y) (hP : IsPathList G P) (hlen7 : 7 ≤ P.length)
-    (hhead : P.head? = some p₁) (hlast : P.getLast? = some pₙ)
-    (houtU : ∀ w ∈ P, w ∉ X ∪ Y) (hXuniq : ∀ w ∈ P, VertexComplete G w X ↔ w = p₁ ∨ w = pₙ)
-    (hp₁Y : VertexComplete G p₁ Y) (hvXY : v ∉ X ∪ Y) (hvP : v ∉ P)
-    (hvX : VertexComplete G v X) (hv0 : ¬ G.Adj v p₁)
-    {i j : ℕ} (h1i : 1 ≤ i) (hjlast : j < P.length - 1)
-    (hQ : IsPathFrom G Q v q) (hQlen1 : 1 ≤ pathLength Q)
-    (hQY : ∀ w ∈ Q, VertexComplete G w Y ↔ w = q)
-    (hQsub : ∀ w ∈ Q, w ≠ v → ∃ (t : ℕ) (ht : t < P.length), i < t ∧ t < j ∧ P[t]'ht = w) :
-    Odd (pathLength Q) := by
-  have h0lt : 0 < P.length := by omega
-  have hnlt : P.length - 1 < P.length := by omega
-  have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  have hnd : P.Nodup := hP.nodup
-  have hQout : ∀ x ∈ Q, x ∉ X ∧ x ∉ Y := fun x hx => by
-    rcases eq_or_ne x v with rfl | hxv
-    · exact ⟨fun h => hvXY (Or.inl h), fun h => hvXY (Or.inr h)⟩
-    · obtain ⟨t, ht, -, -, rfl⟩ := hQsub x hx hxv
-      exact ⟨fun h => houtU _ (List.getElem_mem ht) (Or.inl h),
-        fun h => houtU _ (List.getElem_mem ht) (Or.inr h)⟩
-  have hQX : ∀ x ∈ Q, VertexComplete G x X ↔ x = v := fun x hx => by
-    refine ⟨fun hxX => ?_, by rintro rfl; exact hvX⟩
-    by_contra hxv
-    obtain ⟨t, ht, hit, htj, rfl⟩ := hQsub x hx hxv
-    rcases (hXuniq _ (List.getElem_mem ht)).mp hxX with hp | hn
-    · rw [← hp0] at hp; have := hnd.getElem_inj_iff.mp hp; omega
-    · rw [← hpn] at hn; have := hnd.getElem_inj_iff.mp hn; omega
-  have hp1NotQ : p₁ ∉ Q := fun hpQ => by
-    rcases eq_or_ne p₁ v with he | hne
-    · exact hvP (he ▸ List.mem_of_mem_head? hhead)
-    · obtain ⟨t, ht, hit, -, heqt⟩ := hQsub p₁ hpQ hne
-      rw [← hp0] at heqt; have := hnd.getElem_inj_iff.mp heqt; omega
-  have hp1AntiQ : ∀ x ∈ Q, ¬ G.Adj p₁ x := fun x hx => by
-    rcases eq_or_ne x v with rfl | hxv
-    · exact fun h => hv0 h.symm
-    · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub x hx hxv
-      rw [← hp0]; exact path_not_adj_of_gap hP h0lt ht (by omega) (by omega)
-  have hp1X : VertexComplete G p₁ X := (hXuniq p₁ (List.mem_of_mem_head? hhead)).mpr (Or.inl rfl)
-  have hbalX : Balanced G ({x : V | x ∈ Q} \ {v}) X :=
-    balanced_of_complete_anticomplete_vertex G hBerge _ X p₁
-      (fun h => h.elim (fun hpA => hp1NotQ hpA.1)
-        (fun hpX => houtU p₁ (List.mem_of_mem_head? hhead) (Or.inl hpX)))
-      hp1X (fun x hxA => hp1AntiQ x hxA.1)
-  have hbalY : Balanced G ({x : V | x ∈ Q} \ {q}) Y :=
-    balanced_of_complete_anticomplete_vertex G hBerge _ Y p₁
-      (fun h => h.elim (fun hpA => hp1NotQ hpA.1)
-        (fun hpY => houtU p₁ (List.mem_of_mem_head? hhead) (Or.inr hpY)))
-      hp₁Y (fun x hxA => hp1AntiQ x hxA.1)
-  by_contra hnot
-  have hbal := paths_or_antipaths_of_complete_pair G hBerge X Y hXY hXanti hYanti hcompl
-    Q v q hQ.1 (fun x hx hxy => hxy.elim (hQout x hx).1 (hQout x hx).2)
-    (Nat.not_odd_iff_even.mp hnot) hQlen1 hQ.2.1 hQ.2.2 hQX hQY
-  exact hbal.2.elim (fun hn => hn hbalX) (fun hn => hn hbalY)
+/-- Suppose `v` is `X`-complete, and it is adjacent to every `Y`-complete vertex of `P` except
+possibly those at positions `0` and `2`. Then `i = 2`, and `v` is not adjacent to the vertex at this
+position. -/
+private theorem range_start_eq_two (h : IsUncoveredVertex G X Y P p₁ pₙ v i j)
+    (hvX : VertexComplete G v X)
+    (hadj : ∀ (t : ℕ) (ht : t < P.length), VertexComplete G P[t] Y → t = 0 ∨ t = 2 ∨
+      G.Adj v P[t]) : i = 2 ∧ i ∉ positions P (G.Adj v) := by
+  have hv1 := h.not_adj_first hvX
+  have hP := h.isPathFrom
+  have hn := h.succ_lt_length
+  have hij := h.add_three_le
+  have hi2 := h.two_le
+  have hno : i ∉ positions P (G.Adj v) := fun ⟨hi, hvi⟩ => by
+    -- Otherwise position `i` has the only vertex up to there that is complete to `Y ∪ {v}`.
+    have hvj := ((hadj j _ h.vertexComplete_right).resolve_left (by omega)).resolve_left (by omega)
+    have hodd := odd_pathLength_of_complete_pair h.inF7.isBerge h.left_anticonnected
+      (h.right_anticonnected.union_singleton h.not_vertexComplete)
+      (h.isCompleteBetween_union_singleton hvX)
+      (hP.take_succ hi) (fun he => by
+        have := (h.isPathFrom.getElem_eq_first_iff hi).mp he.symm
+        omega) (fun u hu => by
+        obtain ⟨t, ht, hti, rfl⟩ := mem_take_succ_iff_exists_getElem.mp hu
+        rw [h.vertexComplete_left_getElem_iff, h.isPathFrom.getElem_eq_first_iff]
+        omega) (fun u hu => by
+        obtain ⟨t, ht, hti, rfl⟩ := mem_take_succ_iff_exists_getElem.mp hu
+        rw [vertexComplete_union_singleton, hP.nodup.getElem_inj_iff]
+        refine ⟨fun ⟨hY, hv⟩ => ?_, fun he => ?_⟩
+        · have ht0 : t ≠ 0 := fun he => by
+            subst he
+            exact hv1 (h.isPathFrom.getElem_zero ▸ hv.symm)
+          have := h.eq_zero_or_mem t ⟨ht, hY⟩
+          omega
+        · subst he
+          exact ⟨h.vertexComplete_left, hvi.symm⟩) h.vertexComplete_left_last (fun u hu _ => by
+        obtain ⟨t, ht, hti, rfl⟩ := mem_take_succ_iff_exists_getElem.mp hu
+        rw [h.isPathFrom.adj_last_iff ht]
+        omega) (vertexComplete_union_singleton.mpr ⟨h.vertexComplete_right, hvj.symm⟩)
+      fun u hu _ => by
+        obtain ⟨t, ht, hti, rfl⟩ := mem_take_succ_iff_exists_getElem.mp hu
+        exact hP.isPathList.not_adj_of_gap _ ht (by omega) (by omega)
+    rw [pathLength, List.length_take_of_le hi] at hodd
+    exact Nat.not_even_iff_odd.mpr hodd h.even_left
+  refine ⟨?_, hno⟩
+  by_contra hne
+  exact ((hadj i _ h.vertexComplete_left).resolve_left (by omega)).elim hne fun hvi => hno ⟨_, hvi⟩
 
-/-- Splicing `P.take (h + 1)` with `Q` yields an induced path from `p₁` to `q` avoiding `Y` whose
-only `Y`-complete vertices are `p₁` and `q`. -/
-private theorem prefix_glue_Q_properties {G : SimpleGraph V} {X Y : Set V} {P Q : List V}
-    {p₁ v q : V} (hP : IsPathList G P) (hhead : P.head? = some p₁)
-    (houtU : ∀ w ∈ P, w ∉ X ∪ Y) (hp₁Y : VertexComplete G p₁ Y)
-    (hvXY : v ∉ X ∪ Y) (hvP : v ∉ P)
-    {i j h : ℕ} (hh : h < P.length) (hhpos : 0 < h) (hhi : h < i) (hvh : G.Adj v (P[h]'hh))
-    (hminh : ∀ (t : ℕ) (ht : t < P.length), G.Adj v (P[t]'ht) → h ≤ t)
-    (hnoLeftY : ∀ (t : ℕ) (ht : t < P.length), 1 ≤ t → t ≤ h → ¬ VertexComplete G (P[t]'ht) Y)
-    (hQ : IsPathFrom G Q v q) (hQY : ∀ w ∈ Q, VertexComplete G w Y ↔ w = q)
-    (hQsub : ∀ w ∈ Q, w ≠ v → ∃ (t : ℕ) (ht : t < P.length), i < t ∧ t < j ∧ P[t]'ht = w) :
-    let A : List V := P.take (h + 1) ++ Q
-    IsPathFrom G A p₁ q ∧ pathLength A = h + 1 + pathLength Q ∧
-      (∀ x ∈ A, x ∉ Y) ∧ (∀ x ∈ A, VertexComplete G x Y ↔ (x = p₁ ∨ x = q)) := by
-  intro A
-  have h0lt : 0 < P.length := by omega
-  have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hnd : P.Nodup := hP.nodup
-  have hqQ : q ∈ Q := List.mem_of_mem_getLast? hQ.2.2
-  let L : List V := P.take (h + 1)
-  have hLfrom : IsPathFrom G L p₁ (P[h]'hh) := by
-    have hs := isPathFrom_slice hP hhpos hh; rw [hp0] at hs; simpa [L] using hs
-  have hLmem : ∀ x : V, x ∈ L ↔ ∃ (t : ℕ) (ht : t < P.length), t ≤ h ∧ P[t]'ht = x := fun x => by
-    constructor
-    · intro hx
-      obtain ⟨t, ht, heq⟩ := List.getElem_of_mem hx
-      have ht' := ht; simp only [L, List.length_take, lt_min_iff] at ht'
-      exact ⟨t, ht'.2, by omega, by simpa [L] using heq⟩
-    · rintro ⟨t, ht, hth, rfl⟩
-      have htL : t < L.length := by rw [List.length_take]; omega
-      exact (by simp [L] : L[t]'htL = P[t]'ht) ▸ List.getElem_mem htL
-  have hQnotY : ∀ x ∈ Q, x ∉ Y := fun x hx => by
-    rcases eq_or_ne x v with rfl | hxv
-    · exact fun h => hvXY (Or.inr h)
-    · obtain ⟨t, ht, -, -, rfl⟩ := hQsub x hx hxv
-      exact fun h => houtU _ (List.getElem_mem ht) (Or.inr h)
-  have hp1NotQ : p₁ ∉ Q := fun hpQ => by
-    rcases eq_or_ne p₁ v with he | hne
-    · exact hvP (he ▸ List.mem_of_mem_head? hhead)
-    · obtain ⟨t, ht, hit, -, heqt⟩ := hQsub p₁ hpQ hne
-      rw [← hp0] at heqt; have := hnd.getElem_inj_iff.mp heqt; omega
-  have hLQdisj : ∀ x ∈ L, x ∉ Q := fun x hxL hxQ => by
-    obtain ⟨s, hs, hsh, heqs⟩ := (hLmem x).mp hxL
-    rcases eq_or_ne x v with heq | hxv
-    · exact hvP (heq ▸ heqs ▸ List.getElem_mem hs)
-    · obtain ⟨t, ht, hit, -, heqt⟩ := hQsub x hxQ hxv
-      have := hnd.getElem_inj_iff.mp (heqs.trans heqt.symm); omega
-  have hLQCross : ∀ x ∈ L, ∀ y ∈ Q, (G.Adj x y ↔ (x = P[h]'hh ∧ y = v)) := fun x hxL y hyQ => by
-    obtain ⟨s, hs, hsh, rfl⟩ := (hLmem x).mp hxL
-    refine ⟨fun hadj => ?_, fun ⟨heq, hy⟩ => by
-      subst hy; have hsEq : s = h := hnd.getElem_inj_iff.mp heq; subst hsEq; exact hvh.symm⟩
-    rcases eq_or_ne y v with rfl | hyv
-    · have := hminh s hs hadj.symm
-      exact ⟨getElem_eq_of_index_eq P (by omega) hs hh, rfl⟩
-    · obtain ⟨t, ht, hit, -, rfl⟩ := hQsub y hyQ hyv
-      have := (hP.adj_iff hs ht).mp hadj; omega
-  refine ⟨glue_path hLfrom hQ hLQdisj hLQCross, ?_, ?_, ?_⟩
-  · rw [pathLength.eq_1, pathLength.eq_1]
-    simp only [A, List.length_append, List.length_take]
-    have := path_length_pos hQ.1; omega
-  · intro x hx
-    rcases List.mem_append.mp hx with hxL | hxQ
-    · obtain ⟨t, ht, -, rfl⟩ := (hLmem x).mp hxL
-      exact fun hy => houtU _ (List.getElem_mem ht) (Or.inr hy)
-    · exact hQnotY x hxQ
-  · intro x hx
-    rcases List.mem_append.mp hx with hxL | hxQ
-    · obtain ⟨t, ht, hth, rfl⟩ := (hLmem x).mp hxL
-      refine ⟨fun htY => ?_, fun hor => hor.elim
-        (fun hp => by
-          rw [← hp0] at hp; have ht0 : t = 0 := hnd.getElem_inj_iff.mp hp
-          subst ht0; simpa [hp0] using hp₁Y)
-        (fun hq => (hLQdisj _ hxL (hq ▸ hqQ)).elim)⟩
-      by_cases ht0 : t = 0
-      · exact Or.inl ((getElem_eq_of_index_eq P ht0 ht h0lt).trans hp0)
-      · exact absurd htY (hnoLeftY t ht (by omega) hth)
-    · exact ⟨fun hxY => Or.inr ((hQY x hxQ).mp hxY),
-        fun hor => hor.elim (fun hp => (hp1NotQ (hp ▸ hxQ)).elim) (hQY x hxQ).mpr⟩
+/-- Suppose `v` is adjacent to the vertex at position `1` of `P`, but not to the one at position
+`2`. Then the next neighbour of `v` on `P` is at an odd position, since `v` closes a hole with the
+vertices from position `1` to this position. -/
+private theorem exists_next_adj (h : IsUncoveredVertex G X Y P p₁ pₙ v 2 j)
+    (h1 : 1 ∈ positions P (G.Adj v)) (h2 : 2 ∉ positions P (G.Adj v)) :
+    ∃ b, IsLeast (positions P (G.Adj v) ∩ Set.Ioi 1) b ∧ Odd b := by
+  have hP := h.isPathList
+  obtain ⟨t, ht, h2t, -⟩ := h.exists_adj_between
+  obtain ⟨b, hb⟩ : ∃ b, IsLeast (positions P (G.Adj v) ∩ Set.Ioi 1) b :=
+    ⟨_, isLeast_csInf ⟨t, ht, one_lt_two.trans h2t⟩⟩
+  obtain ⟨⟨hbv, hb1⟩, hmin⟩ := hb
+  have hb2 : b ≠ 2 := fun he => h2 (he ▸ hbv)
+  have hb1 : 1 < b := hb1
+  obtain ⟨hbl, hvb⟩ := hbv
+  refine ⟨b, ⟨⟨⟨hbl, hvb⟩, hb1⟩, hmin⟩, ?_⟩
+  have := even_pathLength_of_common_neighbour h.inF7.isBerge (hP.isPathFrom_slice hb1.le hbl)
+    (hP.not_adj_of_gap _ hbl (by omega) (by omega)) h1.snd hvb fun u hu => by
+      obtain ⟨s, hs, h1, h2, rfl⟩ := (mem_interior_slice_iff P hb1.le hbl).mp hu
+      exact fun hvs => h2.not_ge (hmin ⟨⟨hs, hvs⟩, h1⟩)
+  rw [pathLength, length_slice P hb1.le hbl, Nat.add_sub_cancel, Nat.even_iff] at this
+  rw [Nat.odd_iff]
+  omega
 
-/-- Splicing `P.take (h + 1)` with `Q` forces `h = 1` and shows that every `Y`-complete vertex
-`P[t]` (`t ≠ 0, 2`) is adjacent to `v`. -/
-private theorem xComplete_adj_second_and_Y_cover [Finite V] {G : SimpleGraph V} (hF5 : InF5 G)
-    {X Y : Set V} {P Q : List V} {p₁ v q : V}
-    (hYanti : AnticonnectedSet G Y) (hP : IsPathList G P) (hlen7 : 7 ≤ P.length)
-    (hhead : P.head? = some p₁) (houtU : ∀ w ∈ P, w ∉ X ∪ Y)
-    (hp₁Y : VertexComplete G p₁ Y) (hvXY : v ∉ X ∪ Y) (hvP : v ∉ P)
-    {i j h : ℕ} (hh : h < P.length) (hhpos : 0 < h) (hhi : h < i) (hhodd : Odd h)
-    (hvh : G.Adj v (P[h]'hh))
-    (hminh : ∀ (t : ℕ) (ht : t < P.length), G.Adj v (P[t]'ht) → h ≤ t)
-    (hnoLeftY : ∀ (t : ℕ) (ht : t < P.length), 1 ≤ t → t ≤ h → ¬ VertexComplete G (P[t]'ht) Y)
-    (hQ : IsPathFrom G Q v q) (hQodd : Odd (pathLength Q))
-    (hQY : ∀ w ∈ Q, VertexComplete G w Y ↔ w = q)
-    (hQsub : ∀ w ∈ Q, w ≠ v → ∃ (t : ℕ) (ht : t < P.length), i < t ∧ t < j ∧ P[t]'ht = w) :
-    h = 1 ∧ ∀ (t : ℕ) (ht : t < P.length), VertexComplete G (P[t]'ht) Y →
-      t ≠ 0 → t ≠ 2 → G.Adj v (P[t]'ht) := by
-  have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
-  have h0lt : 0 < P.length := by omega
-  have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hqY : VertexComplete G q Y := (hQY q (List.mem_of_mem_getLast? hQ.2.2)).mpr rfl
-  let L : List V := P.take (h + 1)
-  have hLfrom : IsPathFrom G L p₁ (P[h]'hh) := by
-    have hs := isPathFrom_slice hP hhpos hh; rw [hp0] at hs; simpa [L] using hs
-  let A : List V := L ++ Q
-  obtain ⟨hAfrom, hAlen, hAnotY, hAY⟩ := prefix_glue_Q_properties hP hhead houtU hp₁Y hvXY hvP
-    hh hhpos hhi hvh hminh hnoLeftY hQ hQY hQsub
-  have hAodd : Odd (pathLength A) := by
-    obtain ⟨mh, hmh⟩ := hhodd; obtain ⟨mq, hmq⟩ := hQodd
-    exact ⟨mh + mq + 1, by rw [hAlen]; omega⟩
-  have hnoAYedge : ¬ ∃ u ∈ A, ∃ w ∈ A, EdgeComplete G Y u w := by
-    rintro ⟨u, hu, w, hw, huw, huY, hwY⟩
-    rcases (hAY u hu).mp huY with rfl | rfl <;> rcases (hAY w hw).mp hwY with rfl | rfl
-    · exact G.irrefl huw
-    · exact not_adj_of_two_le_pathLength hAfrom (by rw [hAlen]; omega) huw
-    · exact not_adj_of_two_le_pathLength hAfrom (by rw [hAlen]; omega) huw.symm
-    · exact G.irrefl huw
-  have hAthree : pathLength A = 3 :=
-    (complete_edge_or_short_of_odd_path G hF5 A p₁ q hAfrom hAodd Y
-      (fun y hy hmem => hAnotY y hmem hy) hYanti hp₁Y hqY).elim
-      (fun h => absurd h hnoAYedge) And.left
-  have hh1 : h = 1 := by
-    obtain ⟨mh, hmh⟩ := hhodd; obtain ⟨mq, hmq⟩ := hQodd; rw [hAlen] at hAthree; omega
-  have hQone : pathLength Q = 1 := by rw [hAlen, hh1] at hAthree; omega
-  have hLeq : L = [p₁, P[1]'(by omega)] := by
-    have hLone : pathLength L = 1 := by
-      rw [pathLength.eq_1]; simp only [L, List.length_take]; omega
-    have he := eq_pair_of_length_one hLfrom hLone
-    simpa [getElem_eq_of_index_eq P hh1 hh (by omega)] using he
-  have hAeq : A = [p₁, P[1]'(by omega), v, q] := by
-    simp [A, hLeq, eq_pair_of_length_one hQ hQone]
-  refine ⟨hh1, fun t ht htY ht0 ht2 => ?_⟩
-  obtain ⟨w, hw, hzw⟩ := exists_interior_adj_of_vertexComplete G hBerge Y hYanti A p₁ q hAfrom
-    hAnotY hAodd hp₁Y hqY hnoAYedge (P[t]'ht) htY
-  rw [hAeq] at hw
-  have hw' : w = P[1]'(by omega) ∨ w = v := by simpa [interior] using hw
-  rcases hw' with rfl | rfl
-  · have := (hP.adj_iff ht (by omega : 1 < P.length)).mp hzw; omega
-  · exact hzw.symm
+/-- Suppose `v` is `X`-complete, and it is adjacent to every `Y`-complete vertex of `P` except
+possibly those at positions `0` and `2`. If the first neighbour of `v` after position `1` is at an
+odd position `b`, then it is `Y`-complete. Otherwise the path from `v` through position `b` back to
+position `2` is odd, since `p₁` has no neighbour on it. -/
+private theorem vertexComplete_of_next_adj (h : IsUncoveredVertex G X Y P p₁ pₙ v 2 j)
+    (hvX : VertexComplete G v X)
+    (hadj : ∀ (t : ℕ) (ht : t < P.length), VertexComplete G P[t] Y → t = 0 ∨ t = 2 ∨
+      G.Adj v P[t])
+    (hb : IsLeast (positions P (G.Adj v) ∩ Set.Ioi 1) b) (hbodd : Odd b) :
+    b ∈ positions P (VertexComplete G · Y) := by
+  have hv1 := h.not_adj_first hvX
+  have h2 := (h.range_start_eq_two hvX hadj).2
+  obtain ⟨⟨⟨hbl, hvb⟩, hb1⟩, hmin⟩ := hb
+  have hb2 : 2 ≤ b := hb1
+  refine ⟨hbl, by_contra fun hbY => ?_⟩
+  have hP := h.isPathFrom
+  have hn := h.succ_lt_length
+  obtain ⟨r, ⟨hr, hvr⟩, h2r, hrj⟩ := h.exists_adj_between
+  have hbr := hmin ⟨⟨hr, hvr⟩, one_lt_two.trans h2r⟩
+  have hvt : ∀ (t : ℕ) (ht : t < P.length), P[t] ≠ v := fun t ht =>
+    ne_of_mem_of_not_mem (List.getElem_mem ht) h.vertex_notMem_path
+  have hmem : ∀ u ∈ v :: ((P.drop 2).take (b - 2 + 1)).reverse, u = v ∨
+      ∃ (t : ℕ) (ht : t < P.length), 2 ≤ t ∧ t ≤ b ∧ P[t] = u := fun u hu =>
+    (List.mem_cons.mp hu).imp_right fun hu =>
+      (mem_slice_iff P hb2 hbl).mp (List.mem_reverse.mp hu)
+  have hpath := IsPathFrom.cons (hP.isPathList.isPathFrom_slice hb2 hbl).reverse hvb
+    (fun hv => h.vertex_notMem_path (List.mem_of_mem_drop
+    (List.mem_of_mem_take (List.mem_reverse.mp hv))))
+    fun u hu hne hvu => by
+      obtain ⟨t, ht, h2t, htb, rfl⟩ := (mem_slice_iff P hb2 hbl).mp (List.mem_reverse.mp hu)
+      exact hne (getElem_congr_idx (le_antisymm htb (hmin ⟨⟨ht, hvu⟩, h2t⟩)))
+  have hodd := h.odd_pathLength h.inF7.isBerge hpath (hvt 2 _).symm (fun u hu => by
+      rcases hmem u hu with rfl | ⟨t, ht, h2t, htb, rfl⟩
+      · exact iff_of_true hvX rfl
+      · exact iff_of_false ((h.vertexComplete_left_getElem_iff ht).not.mpr (by omega))
+          (hvt t ht)) (fun u hu => by
+      rcases hmem u hu with rfl | ⟨t, ht, h2t, htb, rfl⟩
+      · exact iff_of_false h.not_vertexComplete (hvt 2 _).symm
+      · rw [hP.nodup.getElem_inj_iff]
+        refine ⟨fun hY => ?_, fun he => by subst he; exact h.vertexComplete_left⟩
+        refine ((hadj t ht hY).resolve_left (by omega)).resolve_right fun hvt => hbY ?_
+        have := hmin ⟨⟨ht, hvt⟩, h2t⟩
+        obtain rfl : t = b := by omega
+        exact hY) fun u hu => by
+      rcases hmem u hu with rfl | ⟨t, ht, h2t, htb, rfl⟩
+      · exact fun hadj => hv1 hadj.symm
+      · rw [h.isPathFrom.adj_first_iff ht]
+        omega
+  rw [pathLength, List.length_cons, List.length_reverse, length_slice P hb2 hbl, Nat.odd_iff]
+    at hodd
+  rw [Nat.odd_iff] at hbodd
+  omega
 
-/-- Let `G` be in `F₇`, and let `(X, Y, P)` be an optimal pseudowheel, where `P` runs from `p₁` to
-`pₙ`. Let `v` be a vertex outside `X ∪ Y` and `P` that is not `Y`-complete. If `v` is `X`-complete,
-then it has a covering subpath. -/
-theorem vertexHasCoveringSubpath_of_xComplete [Finite V] (G : SimpleGraph V) (hG : InF7 G) (X Y :
-    Set V)
-    (P : List V) (p₁ pₙ v : V) (hopt : OptimalPseudowheel G X Y P)
-    (hhead : P.head? = some p₁) (hlast : P.getLast? = some pₙ)
-    (hvXY : v ∉ X ∪ Y) (hvP : v ∉ P) (hvY : ¬ VertexComplete G v Y)
-    (hvX : VertexComplete G v X) : VertexHasCoveringSubpath G X Y P p₁ pₙ v := by
-  classical
-  by_cases hv0 : G.Adj v p₁
-  · exact vertexHasCoveringSubpath_of_adj_first G hG X Y P p₁ pₙ hopt hhead hlast v hvXY hvP hvY
-      hv0 hvX
-  obtain ⟨hP, hlen7, -, houtU, hXuniq, hp₁Y, hpₙY, hP1Y, hYex⟩ :=
-    pseudowheel_basic_facts G hG X Y P p₁ pₙ hopt.1 hhead hlast
-  obtain ⟨hXY, -, -, hXanti, hYanti, hcompl⟩ := hopt.1.1
-  have ⟨⟨hF5, _⟩, _⟩ := hG
-  have ⟨⟨⟨hBerge, _⟩, _⟩, _⟩ := hF5
-  have h0lt : 0 < P.length := by omega
-  have hnlt : P.length - 1 < P.length := by omega
-  have hp0 : P[0]'h0lt = p₁ := getElem_zero_of_head? hhead h0lt
-  have hpn : P[P.length - 1]'hnlt = pₙ := getElem_last_of_getLast? hlast h0lt
-  obtain ⟨i, j, hi, hj, h1i, hij, hYiEx, hYjEx, hminmax0⟩ :=
-    exists_minmax_index P.length 1
-      (fun t => ∃ ht : t < P.length, VertexComplete G (P[t]'ht) Y)
-      (by obtain ⟨t, ht, ht1, htY⟩ := hYex; exact ⟨t, ht, ht1, ht, htY⟩)
-  have hYi : VertexComplete G (P[i]'hi) Y := by simpa only using hYiEx.choose_spec
-  have hYj : VertexComplete G (P[j]'hj) Y := by simpa only using hYjEx.choose_spec
-  have hminmax : ∀ (t : ℕ) (ht : t < P.length), 1 ≤ t →
-      VertexComplete G (P[t]'ht) Y → i ≤ t ∧ t ≤ j :=
-    fun t ht ht1 htY => hminmax0 t ht ht1 ⟨ht, htY⟩
-  by_contra hbad
-  rcases vertexHasCoveringSubpath_or_exists_path G hG X Y P p₁ pₙ v hopt hhead hlast hvXY hvP hvY
-      i j hi hj h1i hYi hYj hminmax with hdone | ⟨Q, q, hQ, hQY, hQsub⟩
-  · exact hbad hdone
-  have hqY : VertexComplete G q Y := (hQY q (List.mem_of_mem_getLast? hQ.2.2)).mpr rfl
-  have hQlen1 : 1 ≤ pathLength Q := by
-    rw [pathLength.eq_1]
-    have hQpos := path_length_pos hQ.1
-    by_contra hc
-    obtain ⟨x, hx⟩ := List.length_eq_one_iff.mp (by omega : Q.length = 1)
-    rw [hx] at hQ
-    exact hvY ((by simpa using hQ.2.1.symm.trans hQ.2.2 : v = q) ▸ hqY)
-  have hQ1lt : 1 < Q.length := by rw [pathLength.eq_1] at hQlen1; omega
-  have hQ0 : Q[0]'(by omega) = v := getElem_zero_of_head? hQ.2.1 (by omega)
-  have hQ1ne : Q[1]'hQ1lt ≠ v := fun he => by
-    have := (hQ.1.nodup).getElem_inj_iff.mp (he.trans hQ0.symm); omega
-  obtain ⟨tQ, htQ, hitQ, htQj, hQ1eq⟩ := hQsub _ (List.getElem_mem hQ1lt) hQ1ne
-  have hvtQ : G.Adj v (P[tQ]'htQ) := by rw [hQ1eq, ← hQ0]; exact path_adj_succ hQ.1 hQ1lt
-  obtain ⟨h, _, hh, -, -, -, hvhEx, -, hext⟩ :=
-    exists_minmax_index P.length 0
-      (fun t => ∃ ht : t < P.length, G.Adj v (P[t]'ht)) ⟨tQ, htQ, Nat.zero_le _, htQ, hvtQ⟩
-  have hvh : G.Adj v (P[h]'hh) := by simpa only using hvhEx.choose_spec
-  have hminh : ∀ (t : ℕ) (ht : t < P.length), G.Adj v (P[t]'ht) → h ≤ t :=
-    fun t ht hadj => (hext t ht (Nat.zero_le _) ⟨ht, hadj⟩).1
-  have hhpos : 0 < h := by
-    by_contra hc; exact hv0 (by rw [← hp0]; simpa [show h = 0 by omega] using hvh)
-  have hhj : h < j := by have := hminh tQ htQ hvtQ; omega
-  have hjlast : j < P.length - 1 := by
-    by_contra hc; exact hpₙY (by rw [← hpn]; simpa [show j = P.length - 1 by omega] using hYj)
-  obtain ⟨hhodd, hnoLeftY, hhi⟩ := xComplete_first_nbr_odd_and_before_Y hG hopt hhead hlast
-    hvXY hvP hvY hvX hv0 hP hlen7 houtU hXuniq hp₁Y hP1Y hi hj h1i hh hhpos hhj hYi hYj hvh hminh
-  have hQodd : Odd (pathLength Q) := xComplete_path_Q_odd hBerge hXY hXanti hYanti hcompl
-    hP hlen7 hhead hlast houtU hXuniq hp₁Y hvXY hvP hvX hv0 h1i hjlast hQ hQlen1 hQY hQsub
-  obtain ⟨hh1, hYadj⟩ := xComplete_adj_second_and_Y_cover hF5 hYanti hP hlen7 hhead houtU hp₁Y
-    hvXY hvP hh hhpos hhi hhodd hvh hminh hnoLeftY hQ hQodd hQY hQsub
-  have hvi : ¬ G.Adj v (P[i]'hi) :=
-    not_adj_first_complete_of_xComplete G hG X Y P p₁ pₙ v hopt hhead hlast hvXY hvP hvY hvX hv0
-      i j hi hj h1i hYi hYj hminmax hYadj
-  have hv1 : G.Adj v (P[1]'(by omega)) := by simpa [hh1] using hvh
-  exact false_of_xComplete_adj_second G hG X Y P p₁ pₙ v hopt hhead hlast hvXY hvP hvY hvX hv0
-    i j hi hj h1i hYi tQ htQ hitQ htQj hvtQ (by omega) hv1 hvi hYadj
+/-- Suppose `v` is `X`-complete, and it is adjacent to the vertex at position `1` and to every
+`Y`-complete vertex after position `2`. Then the vertex at position `3` is `Y`-complete and adjacent
+to `v`. -/
+private theorem adj_and_vertexComplete_three (h : IsUncoveredVertex G X Y P p₁ pₙ v 2 j)
+    (hvX : VertexComplete G v X) (h1 : 1 ∈ positions P (G.Adj v))
+    (hadj : ∀ (t : ℕ) (ht : t < P.length), VertexComplete G P[t] Y → t = 0 ∨ t = 2 ∨
+      G.Adj v P[t]) :
+    3 ∈ positions P (G.Adj v) ∧ 3 ∈ positions P (VertexComplete G · Y) := by
+  have h2 := (h.range_start_eq_two hvX hadj).2
+  obtain ⟨b, hb, hbodd⟩ := h.exists_next_adj h1 h2
+  have hbY := h.vertexComplete_of_next_adj hvX hadj hb hbodd
+  suffices b = 3 from this ▸ ⟨hb.1.1, hbY⟩
+  -- Otherwise the path from position `2` to position `b` has `Y`-complete ends, so it is even.
+  by_contra hb3
+  obtain ⟨hbl, hbY⟩ := hbY
+  have hb2 : 2 ≤ b := hb.1.2
+  have hlen : pathLength ((P.drop 2).take (b - 2 + 1)) = b - 2 := by
+    rw [pathLength, length_slice P hb2 hbl, Nat.add_sub_cancel]
+  rw [Nat.odd_iff] at hbodd
+  have := even_pathLength_of_no_interior_adj h.inF7.isBerge
+    (h.isPathList.isPathFrom_slice hb2 hbl) (by omega) h.right_anticonnected (fun u hu => by
+      obtain ⟨t, ht, h2t, htb, rfl⟩ := (mem_interior_slice_iff P hb2 hbl).mp hu
+      exact fun hY => htb.not_ge (hb.2 ⟨⟨ht, ((hadj t ht hY).resolve_left (by omega)).resolve_left
+        h2t.ne'⟩, one_lt_two.trans h2t⟩)) h.vertexComplete_left hbY h.vertexComplete_first
+    fun u hu => by
+      obtain ⟨t, ht, h2t, htb, rfl⟩ := (mem_interior_slice_iff P hb2 hbl).mp hu
+      rw [h.isPathFrom.adj_first_iff ht]
+      omega
+  rw [hlen, Nat.even_iff] at this
+  omega
+
+/-- A vertex without a covering subpath is not `X`-complete. -/
+theorem not_vertexComplete_left (h : IsUncoveredVertex G X Y P p₁ pₙ v i j) :
+    ¬ VertexComplete G v X := by
+  intro hvX
+  have hP := h.isPathList
+  have hn := h.succ_lt_length
+  have hij := h.add_three_le
+  obtain ⟨t, ⟨ht, hvt⟩, -⟩ := h.exists_adj_between
+  obtain ⟨a, ha⟩ := exists_isLeast_positions (p := (G.Adj v ·)) ⟨_, List.getElem_mem ht, hvt⟩
+  obtain ⟨rfl, hadj⟩ := h.first_adj_eq_one hvX ha
+  obtain ⟨rfl, hadj2⟩ := h.range_start_eq_two hvX hadj
+  obtain ⟨⟨h3, hv3⟩, _, h3Y⟩ := h.adj_and_vertexComplete_three hvX ha.1 hadj
+  have hP0 := h.isPathFrom.getElem_zero
+  have hnX : ∀ (t : ℕ) (ht : t < P.length), 0 < t → t + 1 < P.length → ¬ VertexComplete G P[t] X :=
+    fun t ht h1 h2 => (h.vertexComplete_left_getElem_iff ht).not.mpr (by omega)
+  have hpath : IsPathList G [P[0], P[1], P[2], P[3]] :=
+    isPathList_four_iff.mpr ⟨hP.adj_succ _, hP.adj_succ _, hP.adj_succ _,
+    hP.not_adj_of_gap _ _ (by omega) (by omega), hP.not_adj_of_gap _ _ (by omega)
+    (by omega), hP.not_adj_of_gap _ _ (by omega) (by omega)⟩
+  -- The first four vertices of `P` and `v` form a track that is impossible in `F₇`.
+  exact (vertexComplete_second_or_last_of_five_track h.inF7 h.left_anticonnected
+    h.right_anticonnected hpath hv3.symm (fun hadj => h.not_adj_first hvX (hP0 ▸ hadj.symm))
+    (fun hadj => hadj2 ⟨_, hadj.symm⟩) (hP0 ▸ h.vertexComplete_left_first) hvX
+    (hnX 1 _ (by omega) (by omega)) (hnX 2 _ (by omega) (by omega)) (hP0 ▸ h.vertexComplete_first)
+    h.vertexComplete_left h3Y).elim h.not_vertexComplete_second h.not_vertexComplete
+
+end IsUncoveredVertex
 
 end PaperLib.PerfectGraph
-end

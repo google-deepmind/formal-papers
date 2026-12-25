@@ -9,31 +9,32 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.TwoPathsHole
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.TwoPathsHole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.Loose
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.SkewPartition.NotLoose
 import Mathlib.Tactic.TypeStar
 
-/- Proof of statement 4.3 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-
 /-!
 # Paths of both parities
 
-If two vertices of `B` are joined by both an odd and an even path with interior in `A`, or two
-vertices of `A` are joined by both an odd and an even antipath with interior in `B`, then the skew
-partition is loose and the graph admits a balanced skew partition.
+Let `(A, B)` be a skew partition of a Berge graph that is not loose, and let `u, v ∈ B` be
+nonadjacent. Two paths from `u` to `v` whose interiors lie in different components of `A` form a
+hole, so their lengths have the same parity. Every component of `A` has neighbours of both `u` and
+`v`, so any path from `u` to `v` through `A` can be compared with one through another component. So
+all these paths have the same parity. The same holds for antipaths, by taking complements.
 
 ## Main results
 
-* `isLoose_and_balanced_of_mixed_parity`: loose and balanced
+* `even_pathLength_iff_of_not_loose`: all paths through `A` have the same parity
+* `even_antipath_iff_of_not_loose`: all antipaths through `B` have the same parity
+* `exists_odd_path_in_component`: an odd path through `A` can be moved into any component of `A`
+* `isLoose_and_balanced_of_mixed_parity`: both parities occur only if the skew partition is loose
 
 ## References
 
@@ -47,101 +48,77 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-! ### Helper facts for statement 4.3 of Chudnovsky, Robertson, Seymour and Thomas (2006)
+variable {V : Type*} {G : SimpleGraph V} {A B : Set V} {u v : V} {p q : List V}
 
-Two paths with the same ends, whose interiors are disjoint and anticomplete, form a hole. So in a
-Berge graph, if the lengths of the two paths have odd sum, their interiors meet or are joined by an
-edge. -/
+/-- In a Berge graph, two paths with the same nonadjacent ends whose interiors lie in different
+components of `A` have lengths of the same parity. -/
+private theorem even_pathLength_iff_of_isComponent (hG : IsBerge G)
+    {C D : Set V} (hC : IsComponent G A C) (hD : IsComponent G A D) (hCD : C ≠ D)
+    (hp : IsPathFrom G p u v) (hpC : ∀ x ∈ interior p, x ∈ C) (hq : IsPathFrom G q u v)
+    (hqD : ∀ x ∈ interior q, x ∈ D) : Even (pathLength p) ↔ Even (pathLength q) := by
+  rw [← Nat.even_add]
+  by_contra h
+  rcases exists_mem_interior_or_adj_of_odd_add_pathLength hG hp hq h with ⟨x, hx, hx'⟩ | ⟨x, hx, y,
+    hy, hxy⟩
+  · exact Set.disjoint_left.mp (hC.disjoint hD hCD) (hpC x hx) (hqD x hx')
+  · exact hC.anticomplete hD hCD (hpC x hx) (hqD y hy) hxy
 
-variable {V : Type*}
+/-- Let `(A, B)` be a skew partition of a Berge graph that is not loose. Any two paths between the
+same nonadjacent vertices of `B`, with interiors in `A`, have lengths of the same parity. -/
+theorem even_pathLength_iff_of_not_loose (hG : IsBerge G) (hAB : IsSkewPartition G A B)
+    (hnl : ¬ IsLooseSkewPartition G A B) (hu : u ∈ B) (hv : v ∈ B) (huv : ¬ G.Adj u v)
+    (hp : IsPathFrom G p u v) (hpA : ∀ x ∈ interior p, x ∈ A) (hq : IsPathFrom G q u v)
+    (hqA : ∀ x ∈ interior q, x ∈ A) : Even (pathLength p) ↔ Even (pathLength q) := by
+  rcases eq_or_ne u v with rfl | hne
+  · rw [hp.eq_singleton_of_self, hq.eq_singleton_of_self]
+  obtain ⟨C, hC, hpC⟩ := hp.isPathList.connectedSet_interior.exists_isComponent_superset hpA
+  obtain ⟨D, hD, hqD⟩ := hq.isPathList.connectedSet_interior.exists_isComponent_superset hqA
+  rcases eq_or_ne C D with rfl | hCD
+  · -- compare both paths with one through another component
+    obtain ⟨E, hE, hEC⟩ := exists_isComponent_ne hAB.not_connectedSet C
+    obtain ⟨r, hr, hrE⟩ := hE.connectedSet.exists_path_interior_in
+      (hAB.exists_adj_of_not_loose hnl hu hE) (hAB.exists_adj_of_not_loose hnl hv hE)
+    exact (even_pathLength_iff_of_isComponent hG hC hE hEC.symm hp hpC hr hrE).trans
+      (even_pathLength_iff_of_isComponent hG hC hE hEC.symm hq hqD hr hrE).symm
+  · exact even_pathLength_iff_of_isComponent hG hC hD hCD hp hpC hq hqD
 
-/-- In a Berge graph, if two nonadjacent vertices `u, v` are joined by an odd path `p` and an even
-path `p'` with interiors in a component `A₁`, then any other component `A₂` disjoint and
-anticomplete to `A₁` misses at least one of `u, v`. -/
-private theorem exists_anticomplete_end_of_other_component {G : SimpleGraph V} (hG : IsBerge G)
-    {A₁ A₂ : Set V} {u v : V} {p p' : List V}
-    (hA₂conn : ConnectedSet G A₂) (hdisj12 : Disjoint A₁ A₂)
-    (hanti12 : G.IsAntiCompleteBetween A₁ A₂)
-    (hne : u ≠ v) (hnadj : ¬ G.Adj u v)
-    (hp : IsPathFrom G p u v) (h3p : 3 ≤ p.length) (hpodd : Odd (pathLength p))
-    (hpsub : ∀ z ∈ interior p, z ∈ A₁)
-    (hp' : IsPathFrom G p' u v) (h3p' : 3 ≤ p'.length) (hp'even : Even (pathLength p'))
-    (hp'sub : ∀ z ∈ interior p', z ∈ A₁) :
-    (¬ ∃ x ∈ A₂, G.Adj u x) ∨ (¬ ∃ x ∈ A₂, G.Adj v x) := by
-  by_contra hc
-  push Not at hc
-  obtain ⟨q, hq, hqint⟩ := exists_path_interior_in hA₂conn hc.1 hc.2
-  have h3q : 3 ≤ q.length := three_le_length_of_not_adj hq hne hnadj
-  rcases Nat.even_or_odd (pathLength q) with hqe | hqo
-  · have hpar' : ¬ Even (pathLength q + pathLength p) := by
-      rintro ⟨r, hr⟩; obtain ⟨s, hs⟩ := hpodd; obtain ⟨t, ht⟩ := hqe; omega
-    rcases interiors_linked hG hq hp h3q h3p hpar' with
-      ⟨x, hx1, hx2⟩ | ⟨x, hx1, y, hy1, hadj⟩
-    · exact Set.disjoint_left.mp hdisj12 (hpsub x hx2) (hqint x hx1)
-    · exact hanti12 (hpsub y hy1) (hqint x hx1) hadj.symm
-  · have hpar' : ¬ Even (pathLength q + pathLength p') := by
-      rintro ⟨r, hr⟩; obtain ⟨s, hs⟩ := hqo; obtain ⟨t, ht⟩ := hp'even; omega
-    rcases interiors_linked hG hq hp' h3q h3p' hpar' with
-      ⟨x, hx1, hx2⟩ | ⟨x, hx1, y, hy1, hadj⟩
-    · exact Set.disjoint_left.mp hdisj12 (hp'sub x hx2) (hqint x hx1)
-    · exact hanti12 (hp'sub y hy1) (hqint x hx1) hadj.symm
+/-- Let `(A, B)` be a skew partition of a Berge graph that is not loose. Any two antipaths between
+the same adjacent vertices of `A`, with interiors in `B`, have lengths of the same parity. -/
+theorem even_antipath_iff_of_not_loose (hG : IsBerge G) (hAB : IsSkewPartition G A B)
+    (hnl : ¬ IsLooseSkewPartition G A B) (hu : u ∈ A) (hv : v ∈ A) (huv : G.Adj u v)
+    (hp : IsAntipathFrom G p u v) (hpB : ∀ x ∈ interior p, x ∈ B) (hq : IsAntipathFrom G q u v)
+    (hqB : ∀ x ∈ interior q, x ∈ B) : Even (pathLength p) ↔ Even (pathLength q) :=
+  even_pathLength_iff_of_not_loose hG.compl (isSkewPartition_compl.mpr hAB)
+    (mt IsLooseSkewPartition.of_compl hnl) hu hv (fun h => h.2 huv) hp hpB hq hqB
 
-/-- If two vertices of `B` are joined by both an odd and an even path with interior in `A`, then
-`(A, B)` is a loose skew partition. -/
-private theorem case_one [Finite V] {G : SimpleGraph V} (hG : IsBerge G) {A B : Set V}
-    (hAB : IsSkewPartition G A B) {u v : V} {p p' : List V} (hu : u ∈ B) (hv : v ∈ B)
-    (hp : IsPathFrom G p u v) (hpint : ∀ x ∈ interior p, x ∈ A)
-    (hpodd : Odd (pathLength p))
-    (hp' : IsPathFrom G p' u v) (hp'int : ∀ x ∈ interior p', x ∈ A)
-    (hp'even : Even (pathLength p')) :
-    IsLooseSkewPartition G A B := by
-  classical
-  have hAB' := hAB
-  obtain ⟨_, _, hAnconn, _⟩ := hAB'
-  have h2p : 2 ≤ p.length := by
-    have hpos := path_length_pos hp.isPathList
-    obtain ⟨t, ht⟩ := hpodd; simp only [pathLength] at ht; omega
-  have hne : u ≠ v := IsPathFrom.ends_ne hp h2p
-  have h2p' : 2 ≤ p'.length := two_le_length_of_ends_ne hp' hne
-  have h3p' : 3 ≤ p'.length := by
-    obtain ⟨t, ht⟩ := hp'even; simp only [pathLength] at ht; omega
-  have hu0' : p'[0]'(by omega) = u := getElem_zero_of_head? hp'.head?_eq (by omega)
-  have hvn' : p'[p'.length - 1]'(by omega) = v :=
-    getElem_last_of_getLast? hp'.getLast?_eq (by omega)
-  have hnadj : ¬ G.Adj u v := by
-    have hends := path_ends_not_adj hp'.isPathList h3p'; rwa [hu0', hvn'] at hends
-  have h3p : 3 ≤ p.length := three_le_length_of_not_adj hp hne hnadj
-  have hpar : ¬ Even (pathLength p + pathLength p') := by
-    rintro ⟨r, hr⟩; obtain ⟨s, hs⟩ := hpodd; obtain ⟨t, ht⟩ := hp'even; omega
-  have hconp : ConnectedSet G {z : V | z ∈ interior p} :=
-    connectedSet_setOf_mem_of_isPathList (isPathFrom_interior hp.isPathList h3p).isPathList
-  have hconp' : ConnectedSet G {z : V | z ∈ interior p'} :=
-    connectedSet_setOf_mem_of_isPathList (isPathFrom_interior hp'.isPathList h3p').isPathList
-  have hx₀ : (p'[1]'(by omega)) ∈ interior p' :=
-    getElem_mem_interior hp'.isPathList (by omega) le_rfl (by omega)
-  obtain ⟨A₁, hA₁, hx₀A₁⟩ := exists_isComponent_mem G A (hp'int _ hx₀)
-  have hlink := interiors_linked hG hp hp' h3p h3p' hpar
-  have hconU : ConnectedSet G ({z : V | z ∈ interior p} ∪ {z : V | z ∈ interior p'}) :=
-    connectedSet_union hconp hconp' (hlink.imp id id)
-  have hUA : ({z : V | z ∈ interior p} ∪ {z : V | z ∈ interior p'}) ⊆ A := fun z hz =>
-    hz.elim (hpint z) (hp'int z)
-  have hUsub : ({z : V | z ∈ interior p} ∪ {z : V | z ∈ interior p'}) ⊆ A₁ :=
-    subset_component hconU hUA hA₁ (Or.inr hx₀) hx₀A₁
-  obtain ⟨Q₁, Q₂, hQ₁, hQ₂, hQne⟩ := exists_two_isComponent G hAnconn
-  obtain ⟨A₂, hA₂, hA₂ne⟩ : ∃ A₂ : Set V, IsComponent G A A₂ ∧ A₂ ≠ A₁ := by
-    by_cases hq : Q₁ = A₁
-    · exact ⟨Q₂, hQ₂, fun he => hQne (hq.trans he.symm)⟩
-    · exact ⟨Q₁, hQ₁, hq⟩
-  have hkey := exists_anticomplete_end_of_other_component hG hA₂.2.1
-    (disjoint_of_isComponent G hA₁ hA₂ hA₂ne.symm)
-    (anticomplete_of_isComponent G hA₁ hA₂ hA₂ne.symm)
-    hne hnadj hp h3p hpodd (fun _ hz => hUsub (Or.inl hz))
-    hp' h3p' hp'even (fun _ hz => hUsub (Or.inr hz))
-  rcases hkey with hk | hk
-  · push Not at hk; exact ⟨hAB, Or.inl ⟨u, hu, A₂, hA₂, hk⟩⟩
-  · push Not at hk; exact ⟨hAB, Or.inl ⟨v, hv, A₂, hA₂, hk⟩⟩
+/-- Let `(A, B)` be a skew partition of a Berge graph that is not loose. If an odd path with
+interior in `A` joins two nonadjacent vertices of `B`, then there is one with interior in any given
+component of `A`. -/
+theorem exists_odd_path_in_component (hG : IsBerge G) (hAB : IsSkewPartition G A B)
+    (hnl : ¬ IsLooseSkewPartition G A B) (hu : u ∈ B) (hv : v ∈ B) (huv : ¬ G.Adj u v)
+    (hp : IsPathFrom G p u v) (hpA : ∀ x ∈ interior p, x ∈ A) (hodd : Odd (pathLength p))
+    {C : Set V} (hC : IsComponent G A C) :
+    ∃ q, IsPathFrom G q u v ∧ (∀ x ∈ interior q, x ∈ C) ∧ Odd (pathLength q) := by
+  obtain ⟨q, hq, hqC⟩ := hC.connectedSet.exists_path_interior_in
+    (hAB.exists_adj_of_not_loose hnl hu hC) (hAB.exists_adj_of_not_loose hnl hv hC)
+  refine ⟨q, hq, hqC, ?_⟩
+  rwa [← Nat.not_even_iff_odd, even_pathLength_iff_of_not_loose hG hAB hnl hu hv huv hq
+    (fun x hx => hC.subset (hqC x hx)) hp hpA, Nat.not_even_iff_odd]
 
-variable {V : Type*}
+/-- Let `(A, B)` be a skew partition of a Berge graph. If two vertices of `B` are joined by an odd
+path and by an even path, both with interior in `A`, then `(A, B)` is loose. -/
+private theorem isLoose_of_mixed_parity (hG : IsBerge G) (hAB : IsSkewPartition G A B)
+    (hu : u ∈ B) (hv : v ∈ B) (hp : IsPathFrom G p u v) (hpA : ∀ x ∈ interior p, x ∈ A)
+    (hodd : Odd (pathLength p)) (hq : IsPathFrom G q u v) (hqA : ∀ x ∈ interior q, x ∈ A)
+    (heven : Even (pathLength q)) : IsLooseSkewPartition G A B := by
+  by_contra hnl
+  have hne : u ≠ v := by rintro rfl; exact hp.not_odd_pathLength_of_ends_eq hodd
+  have huv : ¬ G.Adj u v := fun h => by
+    rw [hq.adj_ends_iff.mp h] at heven
+    exact absurd heven (by decide)
+  exact Nat.not_even_iff_odd.mpr hodd
+    ((even_pathLength_iff_of_not_loose hG hAB hnl hu hv huv hp hpA hq hqA).mpr heven)
+
 /-- Let `G` be Berge with a skew partition `(A, B)`. Suppose two vertices of `B` are joined by an
 odd path and by an even path, both with interior in `A`, or two vertices of `A` are joined by an odd
 antipath and by an even antipath, both with interior in `B`. Then `(A, B)` is loose and `G` admits a
@@ -151,24 +128,18 @@ theorem isLoose_and_balanced_of_mixed_parity [Finite V] (G : SimpleGraph V) (hG 
     (A B : Set V)
     (hAB : IsSkewPartition G A B)
     (h : (∃ (u v : V) (p p' : List V), u ∈ B ∧ v ∈ B ∧
-            IsPathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ A) ∧ Odd (pathLength p) ∧
-            IsPathFrom G p' u v ∧ (∀ x ∈ interior p', x ∈ A) ∧ Even (pathLength p')) ∨
-         (∃ (u v : V) (p p' : List V), u ∈ A ∧ v ∈ A ∧
-            IsAntipathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ B) ∧ Odd (pathLength p) ∧
-            IsAntipathFrom G p' u v ∧ (∀ x ∈ interior p', x ∈ B) ∧
-              Even (pathLength p'))) :
+        IsPathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ A) ∧ Odd (pathLength p) ∧
+        IsPathFrom G p' u v ∧ (∀ x ∈ interior p', x ∈ A) ∧ Even (pathLength p')) ∨
+      (∃ (u v : V) (p p' : List V), u ∈ A ∧ v ∈ A ∧
+        IsAntipathFrom G p u v ∧ (∀ x ∈ interior p, x ∈ B) ∧ Odd (pathLength p) ∧
+        IsAntipathFrom G p' u v ∧ (∀ x ∈ interior p', x ∈ B) ∧ Even (pathLength p'))) :
     IsLooseSkewPartition G A B ∧ AdmitsBalancedSkewPartition G := by
-  classical
-  -- after taking complements if needed, the first case applies
   have hloose : IsLooseSkewPartition G A B := by
-    rcases h with ⟨u, v, p, p', hu, hv, hp, hpint, hpodd, hp', hp'int, hp'even⟩ |
-      ⟨u, v, p, p', hu, hv, hp, hpint, hpodd, hp', hp'int, hp'even⟩
-    · exact case_one hG hAB hu hv hp hpint hpodd hp' hp'int hp'even
-    · refine isLooseSkewPartition_of_compl ?_
-      exact case_one
-        hG.compl
-        (isSkewPartition_compl.mpr hAB)
-        hu hv hp hpint hpodd hp' hp'int hp'even
-  exact ⟨hloose, balancedSkewPartition_of_loose G hG ⟨A, B, hloose⟩⟩
+    rcases h with ⟨u, v, p, p', hu, hv, hp, hpA, hodd, hp', hp'A, heven⟩ |
+      ⟨u, v, p, p', hu, hv, hp, hpB, hodd, hp', hp'B, heven⟩
+    · exact isLoose_of_mixed_parity hG hAB hu hv hp hpA hodd hp' hp'A heven
+    · exact IsLooseSkewPartition.of_compl (isLoose_of_mixed_parity hG.compl
+        (isSkewPartition_compl.mpr hAB) hu hv hp hpB hodd hp' hp'B heven)
+  exact ⟨hloose, balancedSkewPartition_of_loose hG hloose⟩
 
 end PaperLib.PerfectGraph

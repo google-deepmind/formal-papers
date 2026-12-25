@@ -9,9 +9,9 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Complement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Complement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.NoLongAntihole.CompleteOrBipartite
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.LongHoleAntihole.Recalcitrant
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.Recalcitrant
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -21,7 +21,7 @@ If a graph is recalcitrant, then it or its complement is bipartite.
 
 ## Main results
 
-* `isBipartite_or_compl_of_recalcitrant`: a recalcitrant graph or its complement is bipartite
+* `Recalcitrant.isBipartite_or_compl`: a recalcitrant graph or its complement is bipartite
 
 ## References
 
@@ -33,40 +33,20 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- A graph with no edges at all is 2-colourable, hence bipartite.  (Used twice below:
-`G` complete makes `Ḡ` edgeless, and `Ḡ` complete makes `G` edgeless.) -/
-private theorem bipartite_of_no_adj {W : Type*} {H : SimpleGraph W}
-    (h : ∀ u v : W, ¬ H.Adj u v) : H.IsBipartite :=
-  ⟨SimpleGraph.Coloring.mk (fun _ => (0 : Fin 2)) fun {u v} hadj => absurd hadj (h u v)⟩
-
 variable {V : Type*}
 
 /-- If `G` is recalcitrant, then `G` or its complement is bipartite. This is statement 13.5 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem isBipartite_or_compl_of_recalcitrant [Finite V] (G : SimpleGraph V) (hG : Recalcitrant G) :
+theorem Recalcitrant.isBipartite_or_compl [Finite V] {G : SimpleGraph V} (hG : Recalcitrant G) :
     G.IsBipartite ∨ Gᶜ.IsBipartite := by
-  classical
-  -- the last condition in `Recalcitrant`: `G` admits no balanced skew partition
-  have hbsp : ¬ AdmitsBalancedSkewPartition G := by
-    obtain ⟨-, -, -, -, h⟩ := hG
-    exact h
-  rcases inF11_or_compl_of_recalcitrant G hG with h11 | h11
-  · rcases complete_or_isBipartite_or_admitsBalancedSkewPartition G h11 with hcomp | hbip | hskew
-    · -- `G` complete, so `Ḡ` has no edges and is therefore bipartite.
-      refine Or.inr (bipartite_of_no_adj ?_)
-      intro u v huv
-      rw [SimpleGraph.compl_adj] at huv
-      exact huv.2 (hcomp u v huv.1)
+  have hbsp := hG.not_admitsBalancedSkewPartition
+  rcases hG.inF11_or_compl with h11 | h11
+  · rcases eq_top_or_isBipartite_or_admitsBalancedSkewPartition h11 with rfl | hbip | hskew
+    · exact Or.inr (compl_top (α := SimpleGraph V) ▸ SimpleGraph.IsBipartite.bot _)
     · exact Or.inl hbip
     · exact absurd hskew hbsp
-  · rcases complete_or_isBipartite_or_admitsBalancedSkewPartition Gᶜ h11
-        with hcomp | hbip | hskew
-    · -- `Ḡ` complete, so `G` has no edges and is therefore bipartite.
-      refine Or.inl (bipartite_of_no_adj ?_)
-      intro u v huv
-      have hcv : Gᶜ.Adj u v := hcomp u v (G.ne_of_adj huv)
-      rw [SimpleGraph.compl_adj] at hcv
-      exact hcv.2 huv
+  · rcases eq_top_or_isBipartite_or_admitsBalancedSkewPartition h11 with htop | hbip | hskew
+    · exact Or.inl (compl_eq_top.mp htop ▸ SimpleGraph.IsBipartite.bot _)
     · exact Or.inr hbip
     · exact absurd (admitsBalancedSkewPartition_compl.mp hskew) hbsp
 

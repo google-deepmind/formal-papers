@@ -9,77 +9,90 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-public import Mathlib.Combinatorics.SimpleGraph.LineGraph
-import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
+import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Dominant vertices for a branch
+# Dominant vertices
 
-This file defines the clique of `L(H)` at a vertex of `H` and dominant vertices, which miss at most
-one vertex of each of two cliques. It also shows that a dominant vertex lies in a maximal
-anticonnected set of dominant vertices.
+A vertex is dominant for two sets if it misses at most one vertex of each. This file defines
+dominant vertices and anticonnected sets of dominant vertices, and it gives two facts about maximal
+sets of this kind.
 
 ## Main definitions
 
-* `vertexStar`: the clique of `L(H)` at a vertex of `H`
-* `IsDominantFor`: a vertex missing at most one vertex of each of two cliques
+* `IsDominantFor`: dominant vertices
+* `IsDominantSet`: anticonnected sets of dominant vertices
 
 ## Main results
 
-* `exists_maximal_anticonnected`: a maximal anticonnected set of vertices with a given property
+* `IsDominantFor.exists_maximal_isDominantSet`: every dominant vertex lies in a maximal dominant set
+* `mem_of_maximal_isDominantSet`: a dominant vertex outside a maximal dominant set is complete to it
 
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statement 7.5)
 -/
 
 public section
 
 namespace PaperLib.PerfectGraph
 
-/-- The clique of `L(H)` formed by the edges of `H` at `c`, as a set of vertices of `G`. -/
-@[expose] def vertexStar {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (K : Set V)
-    (φ : H.lineGraph ≃g G.induce K) (c : W) : Set V :=
-  {x : V | ∃ (e : Sym2 W) (he : e ∈ H.edgeSet),
-    e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)}
-
 /-- The vertex `v` is nonadjacent to at most one vertex of `N₁` and to at most one vertex of `N₂`.
 -/
 @[expose] def IsDominantFor {V : Type*} (G : SimpleGraph V) (N₁ N₂ : Set V) (v : V) : Prop :=
   (N₁ \ G.neighborSet v).Subsingleton ∧ (N₂ \ G.neighborSet v).Subsingleton
 
-variable {V : Type*}
+/-- The set `Y` is anticonnected, and all its vertices are dominant for `N₁` and `N₂`. -/
+@[expose] def IsDominantSet {V : Type*} (G : SimpleGraph V) (N₁ N₂ Y : Set V) : Prop :=
+  AnticonnectedSet G Y ∧ ∀ y ∈ Y, IsDominantFor G N₁ N₂ y
 
-/-- If some vertex `v` has the property `P`, then some maximal anticonnected set of vertices with
-property `P` contains `v`. -/
-theorem exists_maximal_anticonnected [Finite V] {G : SimpleGraph V} (P : V → Prop) (v : V)
-    (hv : P v) :
-    ∃ Y : Set V, v ∈ Y ∧ AnticonnectedSet G Y ∧ (∀ y ∈ Y, P y) ∧
-      ∀ Y' : Set V, Y ⊆ Y' → AnticonnectedSet G Y' → (∀ y ∈ Y', P y) → Y' = Y := by
-  classical
-  set 𝒞 : Set (Set V) :=
-    {Z : Set V | v ∈ Z ∧ AnticonnectedSet G Z ∧ ∀ y ∈ Z, P y} with h𝒞
-  have hsingle : ({v} : Set V) ∈ 𝒞 := by
-    refine ⟨rfl, ?_, ?_⟩
-    · -- a singleton is (anti)connected
-      intro a b
-      have : a = b := Subtype.ext (by
-        have ha : (a : V) = v := a.property
-        have hb : (b : V) = v := b.property
-        rw [ha, hb])
-      exact this ▸ SimpleGraph.Reachable.refl a
-    · intro y hy
-      rw [Set.mem_singleton_iff] at hy
-      subst hy
-      exact hv
-  have hfin : 𝒞.Finite := Set.toFinite _
-  obtain ⟨Y, hYmax⟩ := Set.Finite.exists_maximal hfin ⟨{v}, hsingle⟩
-  obtain ⟨hvY, hYanti, hYP⟩ := hYmax.1
-  refine ⟨Y, hvY, hYanti, hYP, ?_⟩
-  intro Y' hsub hanti hP
-  have hY'𝒞 : Y' ∈ 𝒞 := ⟨hsub hvY, hanti, hP⟩
-  exact Set.Subset.antisymm (hYmax.2 hY'𝒞 hsub) hsub
+variable {V : Type*} {G : SimpleGraph V} {N₁ N₂ Y : Set V} {v : V}
+
+/-- A dominant vertex for `N₁` and `N₂` is dominant for `N₂` and `N₁`. -/
+theorem IsDominantFor.symm (h : IsDominantFor G N₁ N₂ v) : IsDominantFor G N₂ N₁ v :=
+  And.symm h
+
+/-- A set is dominant for `N₁` and `N₂` exactly when it is dominant for `N₂` and `N₁`. -/
+theorem isDominantSet_comm : IsDominantSet G N₁ N₂ = IsDominantSet G N₂ N₁ :=
+  funext fun _ => propext (and_congr_right' (forall₂_congr fun _ _ => and_comm))
+
+/-- Every dominant vertex lies in a maximal dominant set. -/
+theorem IsDominantFor.exists_maximal_isDominantSet [Finite V] (hv : IsDominantFor G N₁ N₂ v) :
+    ∃ Y, v ∈ Y ∧ Maximal (IsDominantSet G N₁ N₂) Y := by
+  obtain ⟨Y, hvY, hY⟩ := (Set.toFinite {Z | IsDominantSet G N₁ N₂ Z}).exists_le_maximal
+    (a := {v}) ⟨anticonnectedSet_singleton v, fun y hy => hy ▸ hv⟩
+  exact ⟨Y, hvY rfl, hY⟩
+
+/-- A dominant vertex that is not complete to a maximal dominant set belongs to the set. -/
+theorem mem_of_maximal_isDominantSet (hY : Maximal (IsDominantSet G N₁ N₂) Y)
+    (hv : IsDominantFor G N₁ N₂ v) (hvY : ¬ VertexComplete G v Y) : v ∈ Y := by
+  refine (hY.eq_of_subset ⟨hY.prop.1.union_singleton hvY, ?_⟩
+    Set.subset_union_left).symm ▸ Or.inr rfl
+  rintro z (hz | rfl)
+  exacts [hY.prop.2 z hz, hv]
+
+section Examples
+
+/-- The vertex `0` is adjacent to `1`, `3` and `4`, and there are no other edges. -/
+private def dominantWitness : SimpleGraph (Fin 5) :=
+  SimpleGraph.fromRel fun x y => (x, y) ∈ [(0, 1), (0, 3), (0, 4)]
+
+private instance : DecidableRel dominantWitness.Adj := fun x y => by
+  unfold dominantWitness; infer_instance
+
+/-- The vertex `0` is dominant for `{1, 2}` and `{3, 4}`, since it misses only the vertex `2`. -/
+private theorem isDominantFor_dominantWitness : IsDominantFor dominantWitness {1, 2} {3, 4} 0 := by
+  constructor <;> intro x hx y hy <;> revert x y <;> decide
+
+/-- The set `{0}` is dominant for `{1, 2}` and `{3, 4}`, since it is anticonnected and `0` is
+dominant. -/
+example : IsDominantSet dominantWitness {1, 2} {3, 4} {0} :=
+  ⟨anticonnectedSet_singleton 0, fun _ hy => hy ▸ isDominantFor_dominantWitness⟩
+
+end Examples
 
 end PaperLib.PerfectGraph

@@ -9,27 +9,33 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Enlargement.SplitTransport
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.RungBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchExtension
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Branches
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Isomorphism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Transitivity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.WitnessExtension
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.WitnessTracks
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Cutting the tracks at the attachment vertices
 
-Given a subdivision `H` of a 3-connected `J` and two vertices of `H` on no common branch, at least
-one of them internal to a track, this file cuts each track carrying one of them in its interior. The
-refined skeleton is a subdivision of `J`, is subdivided by `H`, contains the two vertices, and every
-other vertex is a branch-vertex.
-
-## Main definitions
-
-* `Promotion`: the data of the refined skeleton
+Before a new branch can be added between two vertices `c₁` and `c₂` of a subdivision `H` of a
+3-connected graph `J`, both must be vertices of the skeleton. This file makes them so. If `c` is an
+internal vertex of the track of an edge `ij` of `J`, then `c` cuts this track in two. Let `B` be `J`
+with the edge `ij` replaced by a path `i, c, j`. Then `B` is a subdivision of `J`, and `H` is a
+subdivision of `B`. Doing this for `c₁` and then for `c₂` gives the refined skeleton. Every vertex
+of it other than `c₁` and `c₂` comes from `J`, so it is a branch-vertex.
 
 ## Main results
 
-* `promotionData_of_no_common_branch`: the refined skeleton exists
+* `exists_refined_skeleton`: the refined skeleton for two vertices on no common branch
 
 ## References
 
@@ -41,195 +47,192 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {U W : Type*}
+universe u
 
-/-- The conclusion asked for by `Promotion`, written out. -/
-@[expose] def Promotion (J : SimpleGraph U) (H : SimpleGraph W) (c₁ c₂ : W) : Prop :=
-  ∃ (m : ℕ) (B : SimpleGraph (Fin m)) (a b : Fin m)
-    (ι : Fin m → W) (T : Fin m → Fin m → List W),
-    IsSubdivision J B ∧ IsSubdivisionWith B H ι T ∧ ι a = c₁ ∧ ι b = c₂ ∧
-    (∀ v, v ∈ branchVertices B ∨ v = a ∨ v = b) ∧
-    (¬ ∃ q, IsBranch B q ∧ a ∈ q ∧ b ∈ q)
+variable {U : Type u} {W : Type*} {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W}
+  {T : U → U → List W}
 
-private theorem promotionData_symm {J : SimpleGraph U} {H : SimpleGraph W} {c₁ c₂ : W}
-    (h : Promotion J H c₁ c₂) : Promotion J H c₂ c₁ := by
-  obtain ⟨m, B, a, b, ι, T, h1, h2, h3, h4, h5, h6⟩ := h
-  refine ⟨m, B, b, a, ι, T, h1, h2, h4, h3, fun v => ?_, ?_⟩
-  · rcases h5 v with h | h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inr h)
-    · exact Or.inr (Or.inl h)
-  · rintro ⟨q, hq, hb, ha⟩
-    exact h6 ⟨q, hq, ha, hb⟩
+/-- The graph `J` without the edge `ij`, with one more vertex `none`. -/
+private def uncutPart (J : SimpleGraph U) (i j : U) : SimpleGraph (Option U) :=
+  (J.deleteEdges {s(i, j)}).map Function.Embedding.some
 
-/-- An attachment vertex which is not a vertex of the skeleton sits strictly inside one of the
-tracks; this names that track and the position. -/
-private theorem exists_mark_data {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W}
-    {T : U → U → List W} (hS : FullWitness J H ι T) (c : W) (hc : c ∉ Set.range ι) :
-    ∃ (i j : U) (p : ℕ) (_ : J.Adj i j) (hp : p + 1 < (T i j).length),
-      0 < p ∧ (T i j)[p]'(by omega) = c := by
-  rcases hS.cover c with ⟨u, hu⟩ | ⟨i, j, hij, hw⟩
-  · exact absurd ⟨u, hu.symm⟩ hc
-  · obtain ⟨p, hp, h1, h2, h3⟩ := mem_interior_iff_exists_getElem.mp hw
-    exact ⟨i, j, p, hij, h2, h1, h3⟩
+private theorem uncutPart_adj {i j : U} {x y : Option U} : (uncutPart J i j).Adj x y ↔
+    ∃ u v, J.Adj u v ∧ s(u, v) ≠ s(i, j) ∧ some u = x ∧ some v = y :=
+  (SimpleGraph.map_adj ..).trans (by simp only [SimpleGraph.deleteEdges_adj,
+    Set.mem_singleton_iff, and_assoc, Function.Embedding.some_apply, ne_eq])
 
-/-- **The refined skeleton has the required properties.**  Every vertex of the refined
-skeleton other than the marks is a branch-vertex, because the refined skeleton is a subdivision
-of the 3-connected `J`.  Marks on no common branch of the refined skeleton is exactly
-nonadjacency there. -/
-private theorem promotionData_of_split [Finite U] {J : SimpleGraph U} (hJ : IsKConnected J 3)
-    {H : SimpleGraph W} {ι : U → W} {T : U → U → List W} (hS : FullWitness J H ι T)
-    {k : ℕ} (D : SplitData J T k) (a b : U ⊕ Fin k)
-    (hmark : ∀ t : Fin k, Sum.inr t = a ∨ Sum.inr t = b)
-    (hnab : ¬ D.graph.Adj a b) (hne : D.emb ι a ≠ D.emb ι b) :
-    Promotion J H (D.emb ι a) (D.emb ι b) := by
-  have := Fintype.ofFinite U
-  classical
-  set Bg := D.graph.overFin (rfl : Fintype.card (U ⊕ Fin k) = Fintype.card (U ⊕ Fin k)) with hBg
-  set ψ : D.graph ≃g Bg := D.graph.overFinIso rfl with hψ
-  have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard := three_le_degree_of_three_connected J hJ
-  have hskel := fullWitness_skelTracks D
-  have hbr : Set.range (Sum.inl : U → U ⊕ Fin k) ⊆ branchVertices D.graph :=
-    range_subset_branchVertices hskel.inj hskel.track hskel.len hskel.disj hskel.new hdeg
-  have hcov : ∀ y : U ⊕ Fin k, y ∈ branchVertices D.graph ∨ y = a ∨ y = b := by
-    rintro (i | t)
-    · exact Or.inl (hbr ⟨i, rfl⟩)
-    · rcases hmark t with h | h
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr h)
-  have hcovB : ∀ v : Fin (Fintype.card (U ⊕ Fin k)),
-      v ∈ branchVertices Bg ∨ v = ψ a ∨ v = ψ b := by
-    intro v
-    rcases hcov (ψ.symm v) with h | h | h
-    · refine Or.inl ?_
-      rw [branchVertices_image_of_iso ψ]
-      exact ⟨ψ.symm v, h, by simp⟩
-    · exact Or.inr (Or.inl (by rw [← h]; simp))
-    · exact Or.inr (Or.inr (by rw [← h]; simp))
-  refine ⟨Fintype.card (U ⊕ Fin k), Bg, ψ a, ψ b, fun u => D.emb ι (ψ.symm u),
-    fun u v => D.tracks (ψ.symm u) (ψ.symm v), ?_, ?_, by simp, by simp, hcovB, ?_⟩
-  · exact isSubdivision_of_iso ψ (isSubdivision_of_fullWitness hskel)
-  · exact isSubdivisionWith_of_iso ψ (fullWitness_tracks hS D)
-  · rintro ⟨q, hq, ha, hb⟩
-    have hab' : ψ a ≠ ψ b := fun h => hne (by rw [(EquivLike.injective ψ) h])
-    exact hnab (ψ.map_rel_iff.mp (adj_of_common_branch hab' hcovB hq ha hb))
+/-- The graph `J` with the edge `ij` replaced by a path `i, none, j`. -/
+private def cutEdge (J : SimpleGraph U) (i j : U) : SimpleGraph (Option U) :=
+  uncutPart J i j ⊔ SimpleGraph.edge (some i) none ⊔ SimpleGraph.edge none (some j)
 
-/-- **Cutting the tracks when the first attachment vertex is internal.**  If the second one is
-a skeleton vertex only one track is cut, otherwise two different tracks are cut. -/
-private theorem promotionData_of_internal_first [Finite U] {J : SimpleGraph U}
-    (hJ : IsKConnected J 3) {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
-    (hS : FullWitness J H ι T) (c₁ c₂ : W) (hne : c₁ ≠ c₂)
-    (hsep : ∀ i j : U, J.Adj i j → ¬ (c₁ ∈ T i j ∧ c₂ ∈ T i j))
-    (hc₁ : c₁ ∉ Set.range ι) : Promotion J H c₁ c₂ := by
-  classical
-  obtain ⟨i₁, j₁, p₁, hij₁, hp₁, hpos₁, hmk₁⟩ := exists_mark_data hS c₁ hc₁
-  have hc₁mem : c₁ ∈ T i₁ j₁ := by rw [← hmk₁]; exact List.getElem_mem _
-  by_cases hc₂ : c₂ ∈ Set.range ι
-  · -- only the first track is cut
-    obtain ⟨u₂, hu₂⟩ := hc₂
-    let D : SplitData J T 1 :=
-      { fst := fun _ => i₁, snd := fun _ => j₁, pos := fun _ => p₁
-        adj := fun _ => hij₁, pos_pos := fun _ => hpos₁, pos_lt := fun _ => hp₁
-        edge_inj := fun t t' _ => Subsingleton.elim t t' }
-    have hembA : D.emb ι (Sum.inr 0) = c₁ := hmk₁
-    have hembB : D.emb ι (Sum.inl u₂) = c₂ := hu₂
-    have hres := promotionData_of_split hJ hS D (Sum.inr 0) (Sum.inl u₂)
-      (fun t => Or.inl (congrArg Sum.inr (Subsingleton.elim t 0))) ?_ ?_
-    · rwa [hembA, hembB] at hres
-    · intro hadj
-      have hor : u₂ = i₁ ∨ u₂ = j₁ := hadj
-      refine hsep i₁ j₁ hij₁ ⟨hc₁mem, ?_⟩
-      rcases hor with rfl | rfl
-      · rw [← hu₂]
-        exact List.mem_of_mem_head? (hS.track _ _ hij₁).2.1
-      · rw [← hu₂]
-        exact List.mem_of_getLast? (hS.track _ _ hij₁).2.2
-    · rw [hembA, hembB]; exact hne
-  · -- two different tracks are cut
-    obtain ⟨i₂, j₂, p₂, hij₂, hp₂, hpos₂, hmk₂⟩ := exists_mark_data hS c₂ hc₂
-    have hc₂mem : c₂ ∈ T i₂ j₂ := by rw [← hmk₂]; exact List.getElem_mem _
-    have hedge : s(i₁, j₁) ≠ s(i₂, j₂) := by
-      intro h
-      refine hsep i₁ j₁ hij₁ ⟨hc₁mem, ?_⟩
-      rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact hc₂mem
-      · rw [hS.rev _ _ hij₁] at hc₂mem
-        exact List.mem_reverse.mp hc₂mem
-    let D : SplitData J T 2 :=
-      { fst := ![i₁, i₂], snd := ![j₁, j₂], pos := ![p₁, p₂]
-        adj := by
-          intro t
-          fin_cases t
-          · exact hij₁
-          · exact hij₂
-        pos_pos := by
-          intro t
-          fin_cases t
-          · exact hpos₁
-          · exact hpos₂
-        pos_lt := by
-          intro t
-          fin_cases t
-          · exact hp₁
-          · exact hp₂
-        edge_inj := by
-          intro t t' h
-          fin_cases t <;> fin_cases t'
-          · rfl
-          · exact absurd h hedge
-          · exact absurd h.symm hedge
-          · rfl }
-    have hembA : D.emb ι (Sum.inr 0) = c₁ := hmk₁
-    have hembB : D.emb ι (Sum.inr 1) = c₂ := hmk₂
-    have hres := promotionData_of_split hJ hS D (Sum.inr 0) (Sum.inr 1) ?_
-      (D.graph_not_adj_inr_inr) ?_
-    · rwa [hembA, hembB] at hres
-    · intro t
-      fin_cases t
-      · exact Or.inl rfl
-      · exact Or.inr rfl
-    · rw [hembA, hembB]; exact hne
+/-- Replacing the edge `ij` by a path `i, none, j` is a subdivision. -/
+private theorem exists_isSubdivisionWith_cutEdge {i j : U} (hij : J.Adj i j) :
+    ∃ S, IsSubdivisionWith J (cutEdge J i j) some S := by
+  have hext : IsBranchExtension (J.deleteEdges {s(i, j)}) i j (cutEdge J i j) some
+      [some i, none, some j] := by
+    refine ⟨Option.some_injective U, fun x y h => ?_, isTrackFrom_triple ?_ ?_ ?_, by simp, ?_,
+      fun x => ?_, ?_⟩
+    · have h := SimpleGraph.deleteEdges_adj.mp h
+      exact Or.inl (Or.inl (uncutPart_adj.mpr ⟨x, y, h.1, h.2, rfl, rfl⟩))
+    · simp [cutEdge, SimpleGraph.edge_adj]
+    · simp [cutEdge, SimpleGraph.edge_adj]
+    · simpa using hij.ne
+    · simp [interior]
+    · cases x <;> simp [interior]
+    · rw [cutEdge, uncutPart, SimpleGraph.edgeSet_sup, SimpleGraph.edgeSet_sup,
+        SimpleGraph.edgeSet_map, SimpleGraph.edgeSet_edge_of_ne (by simp),
+        SimpleGraph.edgeSet_edge_of_ne (by simp), trackEdges_triple, Set.union_assoc]
+      rfl
+  obtain ⟨S, hS, -⟩ := (isSubdivisionWith_self _).exists_sup_edge (by simp) hext
+  have hedge : J.deleteEdges {s(i, j)} ⊔ SimpleGraph.edge i j = J :=
+    sdiff_sup_cancel ((SimpleGraph.edge_le_iff J).mpr (Or.inr hij))
+  rw [hedge] at hS
+  exact ⟨S, hS⟩
+
+/-- The tracks of the edges of `J` other than `ij` form a subdivision of `J` without the edge `ij`,
+where an internal vertex `c` of the track of `ij` is the image of the new vertex `none`. -/
+private theorem subdivWitness_uncutPart (hS : IsSubdivisionWith J H ι T) {i j : U}
+    (hij : J.Adj i j) {c : W} (hc : c ∈ interior (T i j)) :
+    SubdivWitness (uncutPart J i j) H (fun x => x.elim c ι)
+      (fun x y => x.elim [] fun u => y.elim [] (T u)) := by
+  have hcι := hS.new i j hij c hc
+  refine ⟨?_, fun x y h => ?_, fun x y h => ?_, fun x y h => ?_, fun x y x' y' h h' => ?_,
+    fun x y h => ?_⟩
+  · rintro (_ | u) (_ | v) h
+    exacts [rfl, absurd ⟨v, h.symm⟩ hcι, absurd ⟨u, h⟩ hcι, congrArg some (hS.inj h)]
+  all_goals obtain ⟨u, v, huv, hne, rfl, rfl⟩ := uncutPart_adj.mp h
+  · exact hS.track u v huv
+  · exact hS.len u v huv
+  · exact hS.rev u v huv
+  · obtain ⟨u', v', huv', -, rfl, rfl⟩ := uncutPart_adj.mp h'
+    exact fun h => hS.disj u v u' v' huv huv' fun he => h (congrArg (Sym2.map some) he)
+  · rintro w hw ⟨_ | x, rfl⟩
+    exacts [hS.disj u v i j huv hij hne _ hw (interior_subset hc), hS.new u v huv _ hw ⟨x, rfl⟩]
+
+/-- Let `c` be an internal vertex of the track of the edge `ij`. Then `H` is also a subdivision of
+`J` with the edge `ij` replaced by a path `i, c, j`. -/
+private theorem exists_isSubdivisionWith_of_cutEdge (hS : IsSubdivisionWith J H ι T) {i j : U}
+    (hij : J.Adj i j) {c : W} (hc : c ∈ interior (T i j)) :
+    ∃ T', IsSubdivisionWith (cutEdge J i j) H (fun x => x.elim c ι) T' := by
+  -- the two halves of the track, which meet only in `c`
+  obtain ⟨l, t, hlt⟩ := List.append_of_mem (interior_subset hc)
+  have hT := hS.track i j hij
+  rw [hlt] at hT
+  obtain ⟨hl, ht⟩ := hT.split
+  have hint : interior (T i j) = interior (l ++ [c]) ++ c :: interior (c :: t) := by
+    rw [hlt]
+    refine interior_append_cons c ?_ ?_ <;> rintro rfl
+    exacts [hS.new i j hij c hc ⟨i, (Option.some.inj hT.head?_eq).symm⟩,
+      hS.new i j hij c hc ⟨j, by simpa using hT.getLast?_eq.symm⟩]
+  obtain ⟨-, hct, hdisj⟩ := List.nodup_append.mp (hint ▸ interior_nodup (hlt ▸ hT.nodup))
+  have hintl : ∀ w ∈ interior (l ++ [c]), w ∈ interior (T i j) ∧ w ≠ c := fun w hw =>
+    ⟨hint ▸ List.mem_append_left _ hw, hdisj w hw c List.mem_cons_self⟩
+  have hintt : ∀ w ∈ interior (c :: t), w ∈ interior (T i j) ∧ w ≠ c := fun w hw =>
+    ⟨hint ▸ List.mem_append_right _ (List.mem_cons_of_mem c hw),
+      fun h => (List.nodup_cons.mp hct).1 (h ▸ hw)⟩
+  have hnew : ∀ w, w ∈ interior (T i j) ∧ w ≠ c →
+      w ∉ Set.range fun x : Option U => x.elim c ι := by
+    rintro w ⟨hw, hwc⟩ ⟨_ | u, rfl⟩
+    exacts [hwc rfl, hS.new i j hij _ hw ⟨u, rfl⟩]
+  have hdisj₀ : ∀ w ∈ interior (T i j), ∀ x y, (uncutPart J i j).Adj x y →
+      w ∉ x.elim [] fun u => y.elim [] (T u) := by
+    intro w hw x y h
+    obtain ⟨u, v, huv, hne, rfl, rfl⟩ := uncutPart_adj.mp h
+    exact hS.disj i j u v hij huv hne.symm w hw
+  -- add the edge from `i` to `c` and the edge from `c` to `j`
+  obtain ⟨T₁, h₁, hT₁, hT₁₀⟩ := (subdivWitness_uncutPart hS hij hc).exists_sup_edge (a := some i)
+    (b := none) (by simp) (by simp [uncutPart_adj]) hl (fun w hw => hnew w (hintl w hw))
+    fun w hw => hdisj₀ w (hintl w hw).1
+  obtain ⟨T₂, h₂, hT₂, hT₂₁⟩ := h₁.exists_sup_edge (a := none) (b := some j) (by simp)
+    (by simp [uncutPart_adj, SimpleGraph.edge_adj, hij.ne']) ht (fun w hw => hnew w (hintt w hw))
+    fun w hw x y h hwT => by
+      rcases h with h | h
+      · exact hdisj₀ w (hintt w hw).1 x y h (hT₁₀ x y h ▸ hwT)
+      · have he := Sym2.eq_iff.mpr ((SimpleGraph.edge_adj ..).mp h).1
+        rcases hl.eq_or_eq_or_mem_interior (hT₁ ▸ h₁.mem_track_of_sym2_eq (Or.inr h) he
+          hwT) with h | h | h
+        exacts [hnew w (hintt w hw) ⟨some i, h.symm⟩, (hintt w hw).2 h,
+          hdisj w h w (List.mem_cons_of_mem c hw) rfl]
+  -- the track of an edge of `J` is an old track or consists of the two halves
+  have hic : (cutEdge J i j).Adj (some i) none := by simp [cutEdge, SimpleGraph.edge_adj]
+  have hcj : (cutEdge J i j).Adj none (some j) := by simp [cutEdge, SimpleGraph.edge_adj]
+  replace hT₁ := (hT₂₁ (some i) none (Or.inr (by simp [SimpleGraph.edge_adj]))).trans hT₁
+  have hold : ∀ u v, J.Adj u v → s(u, v) ≠ s(i, j) →
+      (cutEdge J i j).Adj (some u) (some v) ∧ T₂ (some u) (some v) = T u v := fun u v huv hne =>
+    have h := uncutPart_adj.mpr ⟨u, v, huv, hne, rfl, rfl⟩
+    ⟨Or.inl (Or.inl h), (hT₂₁ _ _ (Or.inl h)).trans (hT₁₀ _ _ h)⟩
+  refine ⟨T₂, h₂.isSubdivisionWith (fun w => ?_) fun e he => ?_⟩
+  · rcases hS.cover w with ⟨u, rfl⟩ | ⟨u, v, huv, hw⟩
+    · exact Or.inl ⟨some u, rfl⟩
+    · by_cases hne : s(u, v) = s(i, j)
+      · have hw := hS.toSubdivWitness.mem_track_of_sym2_eq huv hne (interior_subset hw)
+        rw [hlt, List.mem_append] at hw
+        exact Or.inr (hw.elim (fun hw => ⟨_, _, hic, hT₁ ▸ List.mem_append_left _ hw⟩)
+          fun hw => ⟨_, _, hcj, hT₂ ▸ hw⟩)
+      · obtain ⟨h, h'⟩ := hold u v huv hne
+        exact Or.inr ⟨_, _, h, h' ▸ interior_subset hw⟩
+  · obtain ⟨u, v, huv, he⟩ := hS.mem_edgeSet_iff.mp he
+    by_cases hne : s(u, v) = s(i, j)
+    · rw [← hS.toSubdivWitness.trackEdges_eq_of_sym2_eq huv hne, hlt, trackEdges_append_cons] at he
+      exact he.elim (fun he => ⟨_, _, hic, hT₁ ▸ he⟩) fun he => ⟨_, _, hcj, hT₂ ▸ he⟩
+    · obtain ⟨h, h'⟩ := hold u v huv hne
+      exact ⟨_, _, h, h' ▸ he⟩
+
+/-- The skeleton `J` of a subdivision `H` can be refined to a subdivision `B` of `J` that has a
+given vertex `c` of `H` as a vertex, where all other vertices come from `J`. -/
+private theorem exists_refined_skeleton_of_vertex (hS : IsSubdivisionWith J H ι T) (c : W) :
+    ∃ (X : Type u) (B : SimpleGraph X) (κ : U → X) (S : U → U → List X) (ι' : X → W)
+      (T' : X → X → List W), IsSubdivisionWith J B κ S ∧ IsSubdivisionWith B H ι' T' ∧
+        ι' ∘ κ = ι ∧ c ∈ Set.range ι' ∧ ∀ x, x ∈ Set.range κ ∨ ι' x = c := by
+  rcases hS.cover c with ⟨u, rfl⟩ | ⟨i, j, hij, hc⟩
+  · exact ⟨U, J, id, _, ι, T, isSubdivisionWith_self J, hS, rfl, ⟨u, rfl⟩, fun x => Or.inl ⟨x, rfl⟩⟩
+  · obtain ⟨S, hκ⟩ := exists_isSubdivisionWith_cutEdge hij
+    obtain ⟨T', hι⟩ := exists_isSubdivisionWith_of_cutEdge hS hij hc
+    exact ⟨Option U, _, some, S, _, T', hκ, hι, rfl, ⟨none, rfl⟩, fun x =>
+      x.rec (Or.inr rfl) fun u => Or.inl ⟨u, rfl⟩⟩
 
 /-- Let `H` be a subdivision of a 3-connected graph `J`, and let `c₁` and `c₂` be vertices of `H` on
-no common branch, at least one of them not a branch-vertex. Then cutting the tracks at `c₁` and `c₂`
-gives a refined skeleton with the properties in `Promotion`. -/
-theorem promotionData_of_no_common_branch [Finite U] [Finite W] (J : SimpleGraph U)
-    (hJ : IsKConnected J 3) (H : SimpleGraph W) (hsub : IsSubdivision J H) (c₁ c₂ : W)
-    (hnb : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
-    (hint : c₁ ∉ branchVertices H ∨ c₂ ∉ branchVertices H) :
-    Promotion J H c₁ c₂ := by
-  classical
-  obtain ⟨ι, T, hS⟩ := exists_fullWitness hsub
-  have hdeg : ∀ u : U, 3 ≤ (J.neighborSet u).ncard := three_le_degree_of_three_connected J hJ
-  have hbvLower : Set.range ι ⊆ branchVertices H :=
-    range_subset_branchVertices hS.inj hS.track hS.len hS.disj hS.new hdeg
-  have hbvUpper : branchVertices H ⊆ Set.range ι :=
-    branchVertices_subset_range hS.track hS.rev hS.disj hS.cover hS.edges
-  have hbranch : ∀ i j : U, J.Adj i j → IsBranch H (T i j) := by
-    intro i j hij
-    exact isBranch_of_ends_branch
-        (hS.track i j hij)
-      (fun h => hij.ne (hS.inj h))
-      (fun w hw hwb => hS.new i j hij w hw (hbvUpper hwb))
-      (hbvLower ⟨i, rfl⟩) (hbvLower ⟨j, rfl⟩)
-  have hsep : ∀ i j : U, J.Adj i j → ¬ (c₁ ∈ T i j ∧ c₂ ∈ T i j) := by
-    rintro i j hij ⟨h1, h2⟩
-    exact hnb ⟨T i j, hbranch i j hij, h1, h2⟩
-  have hne : c₁ ≠ c₂ := by
-    intro heq
-    subst heq
-    rcases hS.cover c₁ with ⟨u, hu⟩ | ⟨i, j, hij, hw⟩
-    · obtain ⟨v, huv⟩ := exists_adj_of_three_connected J hJ u
-      refine hsep u v huv ⟨?_, ?_⟩ <;>
-        · rw [hu]
-          exact List.mem_of_mem_head? (hS.track u v huv).2.1
-    · have hmem := interior_subset hw
-      exact hsep i j hij ⟨hmem, hmem⟩
-  rcases hint with h | h
-  · exact promotionData_of_internal_first hJ hS c₁ c₂ hne hsep (fun hc => h (hbvLower hc))
-  · refine promotionData_symm (promotionData_of_internal_first hJ hS c₂ c₁ hne.symm ?_
-      (fun hc => h (hbvLower hc)))
-    rintro i j hij ⟨h1, h2⟩
-    exact hsep i j hij ⟨h2, h1⟩
+no common branch. Then there is a subdivision `B` of `J` such that `H` is a subdivision of `B` in
+which `c₁` and `c₂` are the images of two vertices `a` and `b` of `B`. Every vertex of `B` is a
+branch-vertex or one of `a` and `b`, and no branch of `B` contains both `a` and `b`. -/
+theorem exists_refined_skeleton [Finite U] [Finite W] (hJ : J.IsVertexConnected 3)
+    (hsub : IsSubdivision J H) {c₁ c₂ : W}
+    (hnb : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) :
+    ∃ (m : ℕ) (B : SimpleGraph (Fin m)) (a b : Fin m) (ι : Fin m → W)
+      (T : Fin m → Fin m → List W), IsSubdivision J B ∧ IsSubdivisionWith B H ι T ∧ ι a = c₁ ∧
+        ι b = c₂ ∧ (∀ v, v ∈ branchVertices B ∨ v = a ∨ v = b) ∧
+        ¬ ∃ q, IsBranch B q ∧ a ∈ q ∧ b ∈ q := by
+  have hne := ((hsub.cyclicallyThreeConnected hJ).ne_and_not_adj_of_no_common_branch hnb).1
+  have hdeg := hJ.three_le_ncard_neighborSet
+  obtain ⟨ι₀, T₀, h₀⟩ := hsub
+  obtain ⟨X₁, B₁, κ₁, S₁, ι₁, T₁, hκ₁, h₁, -, ⟨x, rfl⟩, hcov₁⟩ :=
+    exists_refined_skeleton_of_vertex h₀ c₁
+  obtain ⟨X₂, B₂, κ₂, S₂, ι₂, T₂, hκ₂, h₂, rfl, ⟨y, rfl⟩, hcov₂⟩ :=
+    exists_refined_skeleton_of_vertex h₁ c₂
+  have := Finite.of_injective ι₂ h₂.inj
+  have := Fintype.ofFinite X₂
+  obtain ⟨B, ⟨ψ⟩⟩ : ∃ B, Nonempty (B₂ ≃g B) := ⟨_, ⟨B₂.overFinIso rfl⟩⟩
+  have hκ := (hκ₁.trans hκ₂).of_iso ψ
+  have hι := h₂.of_iso_base ψ
+  refine ⟨_, B, ψ (κ₂ x), ψ y, _, _, ⟨_, _, hκ⟩, hι, by simp, by simp, fun v => ?_, ?_⟩
+  · obtain ⟨z, rfl⟩ := ψ.surjective v
+    rcases hcov₂ z with ⟨w, rfl⟩ | hz
+    · rcases hcov₁ w with ⟨u, rfl⟩ | hw
+      · exact Or.inl (hκ.toSubdivWitness.range_subset_branchVertices hdeg ⟨u, rfl⟩)
+      · exact Or.inr (Or.inl (congrArg ψ (h₂.inj hw)))
+    · exact Or.inr (Or.inr (congrArg ψ (h₂.inj hz)))
+  · -- a branch of `B` is the track of an edge `uv` of `J`, and the track of `uv` in `H` is a branch
+    rintro ⟨q, hq, ha, hb⟩
+    have hq2 : 2 ≤ q.length := by
+      by_contra h
+      obtain ⟨z, rfl⟩ := List.length_eq_one_iff.mp
+        (show q.length = 1 by have := List.length_pos_of_mem ha; omega)
+      rw [List.mem_singleton] at ha hb
+      exact hne (congrArg ι₂ (ψ.injective (ha.trans hb.symm)))
+    obtain ⟨u, v, huv, he⟩ := hκ.exists_trackEdges_eq_of_isBranch hdeg hq hq2
+    have hmem := fun {z} (hz : z ∈ q) => hι.toSubdivWitness.map_mem_expandTracks
+      (hκ.track u v huv).isTrackList.isChain (mem_of_trackEdges_subset hq2 he.le hz)
+    exact hnb ⟨_, isBranch_of_isSubdivisionWith hdeg (hκ.trans hι) huv, by simpa using hmem ha,
+      by simpa using hmem hb⟩
 
 end PaperLib.PerfectGraph

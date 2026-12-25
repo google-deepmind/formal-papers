@@ -9,29 +9,32 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.PathCopies
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ClosePath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.LongPathAntipath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.EndPatterns
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Replacing a strip by a larger one
+# Replacing a strip of a striation
 
-This file gives the tools for enlarging one strip of a striation. Replacing a strip by another strip
-keeps the striation if the new strip is disjoint from the other parts, anticomplete to the other
-strips, and parallel or co-parallel to each antistrip as the old one was. The new rungs are odd,
-because each closes into a hole through private neighbours on two antistrips. Old rungs stay rungs
-when the three sets grow and the end sets gain no old vertices. Copying the neighbours of old ends,
-and adding middle vertices with no neighbours on an antistrip, keeps the parallel and co-parallel
-relations. Finally, a path off a maximal striation whose ends copy, on every antistrip, a vertex of
-each end set of the strip `Sᵢ` gives a contradiction, since the path could be added to `Sᵢ`.
+Let `(S, T)` be a striation of a Berge graph, and let `F` be a set off it with no neighbours in
+strips other than `Sᵢ`. This file shows how to add `F` to the strip `Sᵢ`. Let `U` be a strip on the
+union of `Sᵢ` and `F`. Suppose that, on the antistrips, every vertex of an end set of `U` has the
+same neighbours as some vertex of the matching end set of `Sᵢ`, and that the new vertices of the
+middle set have none. Then `U` is parallel or co-parallel to each antistrip whenever `Sᵢ` is, and
+replacing `Sᵢ` by `U` gives a striation. The rungs of `U` are odd, since `U` is parallel or
+co-parallel to two antistrips that are complete to each other. This applies when `F` is the vertex
+set of a path that copies a vertex of each end set of `Sᵢ`. Then `U` is the union of `Sᵢ` and the
+path strip.
 
 ## Main results
 
-* `isStriation_update_strip`: replacing a strip
-* `isStrip_insert_path_ends`: adding a path to a strip
-* `false_of_path_copying_both_rung_ends`: a path copying both ends contradicts maximality
+* `odd_rung_of_two_complete_antistrips`: rungs are odd
+* `hasStriationOn_union_of_larger_strip`: replacing a strip or its reverse by a larger one
+* `hasStriationOn_union_of_copied_ends`: adding a path that copies both ends
 
 ## References
 
@@ -47,484 +50,267 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Let the strip `U` be parallel or co-parallel to the antistrip `T`, and let `p` be a rung of `U`.
-Then `p` runs from `a` in the first end set to `b` in the last end set, and `T` has vertices `x` and
-`y` such that `a` is the only neighbour of `x` on `p` and `b` is the only neighbour of `y` on `p`.
--/
-theorem exists_rung_end_private_neighbours {U T : Set V × Set V × Set V}
-    (hT : IsAntistrip G T)
-    (hpar : ParallelStripAntistrip G U T ∨ CoParallel G U T)
-    {p : List V} (hp : IsSRung G U p) :
-    ∃ a b x y : V, IsPathFrom G p a b ∧ a ∈ U.1 ∧ b ∈ U.2.2 ∧
-      x ∈ stripVertices T ∧ y ∈ stripVertices T ∧
-      (∀ z ∈ p, G.Adj x z ↔ z = a) ∧ (∀ z ∈ p, G.Adj y z ↔ z = b) := by
-  obtain ⟨A, C, B⟩ := U
-  obtain ⟨X, Z, Y⟩ := T
-  obtain ⟨a, b, hp', ha, hb, htail, hlast, hint⟩ := hp
-  obtain ⟨-, -, -, ⟨x, hx⟩, ⟨y, hy⟩, -⟩ := hT
-  have step {X Z Y : Set V} {x y : V}
-      (hpar : ParallelStripAntistrip G (A, C, B) (X, Z, Y))
-      (hx : x ∈ X) (hy : y ∈ Y) :
-      (∀ z ∈ p, G.Adj x z ↔ z = a) ∧ (∀ z ∈ p, G.Adj y z ↔ z = b) := by
+/-- Let `G` be Berge, let `U` be a strip, and let `T₁` and `T₂` be antistrips disjoint from `U` and
+complete to each other. If `U` is parallel or co-parallel to both, then every rung of `U` has odd
+length. -/
+theorem odd_rung_of_two_complete_antistrips (hG : IsBerge G) {U T₁ T₂ : StripTriple V}
+    (hU : IsStrip G U) (hT₁ : IsAntistrip G T₁) (hT₂ : IsAntistrip G T₂)
+    (hcomp : G.IsCompleteBetween T₁.vertices T₂.vertices)
+    (hp₁ : ParallelStripAntistrip G U T₁ ∨ CoParallel G U T₁)
+    (hp₂ : ParallelStripAntistrip G U T₂ ∨ CoParallel G U T₂) {p : List V} (hp : IsSRung G U p) :
+    Odd (pathLength p) := by
+  obtain ⟨a, b, hab, -⟩ := hp.exists_ends
+  obtain ⟨q₁, hq₁⟩ := hT₁.exists_isSRung
+  obtain ⟨q₂, hq₂⟩ := hT₂.exists_isSRung
+  obtain ⟨x, hx, hxa⟩ := exists_private_neighbour_on_antirung hp₁ hp (Or.inl hab) hq₁
+  obtain ⟨y, hy, hyb⟩ := exists_private_neighbour_on_antirung hp₂ hp (Or.inr hab) hq₂
+  have hx' := hq₁.mem_vertices hx
+  have hy' := hq₂.mem_vertices hy
+  exact odd_pathLength_of_two_attachments hG hab
+    (hab.one_le_pathLength_of_ends_ne (hU.ends_ne_of_isSRung hp hab)) (hcomp hx' hy') hxa hyb
+
+/-! ### Replacing a strip by a larger one -/
+
+/-- Let `S` be parallel to `T`, and let `M` contain the vertices of `T`. Suppose every vertex of an
+end set of `U` has the same neighbours in `M` as some vertex of the matching end set of `S`, and
+every vertex of the middle set of `U` lies in the middle set of `S` or has no neighbour in `M`. Then
+`U` is parallel to `T`. -/
+private theorem parallel_of_copied_ends {S U T : StripTriple V} {M : Set V}
+    (h : ParallelStripAntistrip G S T) (hTM : T.vertices ⊆ M)
+    (ha : ∀ v ∈ U.left, ∃ a ∈ S.left, ∀ w ∈ M, G.Adj v w ↔ G.Adj a w)
+    (hb : ∀ v ∈ U.right, ∃ b ∈ S.right, ∀ w ∈ M, G.Adj v w ↔ G.Adj b w)
+    (hc : ∀ v ∈ U.middle, v ∈ S.middle ∨ VertexAnticomplete G v M) :
+    ParallelStripAntistrip G U T where
+  complete_left v hv w hw :=
+    have ⟨_, haA, h'⟩ := ha v hv
+    (h' w (hTM (hw.imp_left Or.inl))).mpr (h.complete_left haA hw)
+  complete_right v hv w hw :=
+    have ⟨_, hbB, h'⟩ := hb v hv
+    (h' w (hTM (hw.imp_left Or.inr))).mpr (h.complete_right hbB hw)
+  anticomplete_left x hx v hv hadj := by
+    have hxM := hTM (T.left_subset hx)
+    rcases hv with hv | hv
+    · obtain ⟨b, hbB, h'⟩ := hb v hv
+      exact h.anticomplete_left hx (Or.inl hbB) ((h' x hxM).mp hadj.symm).symm
+    · exact (hc v hv).elim (fun hv => h.anticomplete_left hx (Or.inr hv) hadj)
+        fun hv => hv x hxM hadj.symm
+  anticomplete_right y hy v hv hadj := by
+    have hyM := hTM (T.right_subset hy)
+    rcases hv with hv | hv
+    · obtain ⟨a, haA, h'⟩ := ha v hv
+      exact h.anticomplete_right hy (Or.inl haA) ((h' y hyM).mp hadj.symm).symm
+    · exact (hc v hv).elim (fun hv => h.anticomplete_right hy (Or.inr hv) hadj)
+        fun hv => hv y hyM hadj.symm
+
+variable {m n : ℕ} {S : Fin m → StripTriple V} {T : Fin n → StripTriple V} {F : Set V} {i : Fin m}
+  {U : StripTriple V}
+
+/-- Let a symmetric relation hold between any two different strips, and between `U` and every strip
+other than `Sᵢ`. Then it holds between any two different strips after `Sᵢ` is replaced by `U`. -/
+private theorem pairwise_update (R : StripTriple V → StripTriple V → Prop)
+    (hR : ∀ X Y, R X Y → R Y X) (hS : ∀ {k l}, k ≠ l → R (S k) (S l))
+    (hU : ∀ k, k ≠ i → R U (S k)) {k l : Fin m} (hkl : k ≠ l) :
+    R (Function.update S i U k) (Function.update S i U l) := by
+  by_cases hki : k = i
+  · have hli : l ≠ i := fun h => hkl (hki.trans h.symm)
+    rw [hki, Function.update_self, Function.update_of_ne hli]
+    exact hU l hli
+  · by_cases hli : l = i
+    · rw [hli, Function.update_self, Function.update_of_ne hki]
+      exact hR _ _ (hU k hki)
+    · rw [Function.update_of_ne hki, Function.update_of_ne hli]
+      exact hS hkl
+
+/-- If `U` has the vertices of `Sᵢ` and `F`, then after `Sᵢ` is replaced by `U` the striation has
+the old vertices and `F`. -/
+private theorem striationVertices_update (hUF : U.vertices = (S i).vertices ∪ F) :
+    striationVertices (Function.update S i U) T = striationVertices S T ∪ F := by
+  have hS : (⋃ k, (Function.update S i U k).vertices) = (⋃ k, (S k).vertices) ∪ F := by
+    ext v
+    rw [Set.mem_iUnion, Function.exists_update_iff S fun _ U' => v ∈ U'.vertices, hUF]
     constructor
-    · intro z hz
-      constructor
-      · intro hadj
-        by_contra hza
-        by_cases hzb : z = b
-        · exact hpar.2.1 hx (Or.inl (hzb ▸ hb)) hadj
-        · exact hpar.2.1 hx (Or.inr
-            (hint z ((mem_interior_iff_of_pathFrom hp').mpr ⟨hz, hza, hzb⟩))) hadj
-      · intro hza
-        simpa only [hza] using (hpar.1.1 ha (Or.inl hx)).symm
-    · intro z hz
-      constructor
-      · intro hadj
-        by_contra hzb
-        by_cases hza : z = a
-        · exact hpar.2.2 hy (Or.inl (hza ▸ ha)) hadj
-        · exact hpar.2.2 hy (Or.inr
-            (hint z ((mem_interior_iff_of_pathFrom hp').mpr ⟨hz, hza, hzb⟩))) hadj
-      · intro hzb
-        simpa only [hzb] using (hpar.1.2 hb (Or.inl hy)).symm
-  rcases hpar with hpar | hpar
-  · exact ⟨a, b, x, y, hp', ha, hb, Or.inl (Or.inl hx), Or.inl (Or.inr hy),
-      step hpar hx hy⟩
-  · exact ⟨a, b, y, x, hp', ha, hb, Or.inl (Or.inr hy), Or.inl (Or.inl hx),
-      step hpar hy hx⟩
+    · rintro ((hv | hv) | ⟨k, -, hv⟩)
+      · exact Or.inl (Set.mem_iUnion_of_mem i hv)
+      · exact Or.inr hv
+      · exact Or.inl (Set.mem_iUnion_of_mem k hv)
+    · rintro (hv | hv)
+      · obtain ⟨k, hv⟩ := Set.mem_iUnion.mp hv
+        by_cases hki : k = i
+        · exact Or.inl (Or.inl (by rwa [← hki]))
+        · exact Or.inr ⟨k, hki, hv⟩
+      · exact Or.inl (Or.inr hv)
+  rw [striationVertices, hS, Set.union_right_comm, ← striationVertices]
 
-/-- Every rung of a strip parallel or co-parallel to at least two complete antistrips is odd. -/
-private theorem odd_rungs {n : ℕ} {T : Fin n → Set V × Set V × Set V}
-    {U : Set V × Set V × Set V} (hG : IsBerge G) (hn : 2 ≤ n)
-    (hU : IsStrip G U) (hT : ∀ j, IsAntistrip G (T j))
-    (hdisj : ∀ j, Disjoint (stripVertices U) (stripVertices (T j)))
-    (hcomp : ∀ j j', j < j' → G.IsCompleteBetween (stripVertices (T j)) (stripVertices (T j')))
-    (hpar : ∀ j, ParallelStripAntistrip G U (T j) ∨ CoParallel G U (T j))
-    {p : List V} (hp : IsSRung G U p) : Odd (pathLength p) := by
-  let j : Fin n := ⟨0, by omega⟩
-  let k : Fin n := ⟨1, by omega⟩
-  obtain ⟨a, b, x, _, hpath, ha, hb, hx, _, hxa, _⟩ :=
-    exists_rung_end_private_neighbours (hT j) (hpar j) hp
-  obtain ⟨a', b', _, y, hpath', _, _, _, hy, _, hyb⟩ :=
-    exists_rung_end_private_neighbours (hT k) (hpar k) hp
-  have hb' : b' = b := Option.some.inj (hpath'.2.2.symm.trans hpath.2.2)
-  subst b'
-  have hab : a ≠ b := by
-    obtain ⟨A, C, B⟩ := U
-    exact fun heq => Set.disjoint_left.mp hU.1 ha (heq ▸ hb)
-  have hlen : 1 ≤ pathLength p := by
-    have hp0 := length_eq_pathLength_add_one hpath.1
-    have hhead := getElem_zero_of_head? hpath.2.1 (by omega)
-    have hlast := getElem_last_of_getLast? hpath.2.2 (by omega)
-    by_contra h
-    have heq : p.length - 1 = 0 := by unfold pathLength at h; omega
-    have hlast' : p[0] = b := by simpa only [heq] using hlast
-    exact hab (hhead.symm.trans hlast')
-  exact odd_of_two_attachments hG hpath hlen
-    (fun hx' => Set.disjoint_left.mp (hdisj j)
-      (mem_stripVertices_of_isSRung hp hx') hx)
-    (fun hy' => Set.disjoint_left.mp (hdisj k)
-      (mem_stripVertices_of_isSRung hp hy') hy)
-    (hcomp j k (Fin.mk_lt_mk.mpr (by omega)) hx hy) hxa hyb
-
-/-- Let `G` be Berge with a striation `(S, T)`, and let `U` be a strip. Suppose `U` is disjoint from
-every other strip and from every antistrip, anticomplete to every other strip, and parallel or
-co-parallel to each antistrip whenever `Sᵢ` is. Then replacing `Sᵢ` by `U` gives a striation. -/
-theorem isStriation_update_strip {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hG : IsBerge G) (hL : IsStriation G S T) (i : Fin m)
-    (U : Set V × Set V × Set V) (hU : IsStrip G U)
-    (hdS : ∀ k, k ≠ i → Disjoint (stripVertices U) (stripVertices (S k)))
-    (hdT : ∀ j, Disjoint (stripVertices U) (stripVertices (T j)))
-    (haS : ∀ k, k ≠ i → G.IsAntiCompleteBetween (stripVertices U) (stripVertices (S k)))
+/-- Let `G` be Berge with a striation `(S, T)`, and let `F` lie off it with no neighbours in strips
+other than `Sᵢ`. Let `U` be a strip on the union of `Sᵢ` and `F` that is parallel to every antistrip
+that `Sᵢ` is parallel to, and co-parallel to every antistrip that `Sᵢ` is co-parallel to. Then `G`
+has a striation on the vertex set of `(S, T)` together with `F`. -/
+private theorem hasStriationOn_update_strip (hG : IsBerge G) (hL : IsStriation G S T)
+    (hF : F ⊆ (striationVertices S T)ᶜ)
+    (hanti : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (S k).vertices)
+    (hU : IsStrip G U) (hUF : U.vertices = (S i).vertices ∪ F)
     (hp : ∀ j, ParallelStripAntistrip G (S i) (T j) → ParallelStripAntistrip G U (T j))
     (hc : ∀ j, CoParallel G (S i) (T j) → CoParallel G U (T j)) :
-    IsStriation G (Function.update S i U) T := by
-  classical
-  obtain ⟨hS, hT, hSS, hTT, hST, hSo, hTo, hm, hn, hSa, hTc, hpc, htwS, htwT⟩ := hL
-  have hup (k : Fin m) (j : Fin n) :
+    HasStriationOn G (striationVertices S T ∪ F) := by
+  obtain ⟨j₁, j₂, hj⟩ := hL.nontrivial_antistrips
+  have hdS : ∀ k, k ≠ i → Disjoint U.vertices (S k).vertices := by
+    intro k hki
+    rw [hUF]
+    exact Set.disjoint_union_left.mpr ⟨hL.disjoint_strips hki.symm, Set.disjoint_left.mpr
+      fun _ hv hk => hF hv (strip_subset_striationVertices S T k hk)⟩
+  have hdT : ∀ j, Disjoint U.vertices (T j).vertices := by
+    intro j
+    rw [hUF]
+    exact Set.disjoint_union_left.mpr ⟨hL.disjoint_strip_antistrip i j, Set.disjoint_left.mpr
+      fun _ hv hj => hF hv (antistrip_subset_striationVertices S T j hj)⟩
+  have haS : ∀ k, k ≠ i → G.IsAntiCompleteBetween U.vertices (S k).vertices := by
+    intro k hki v hv w hw
+    rcases hUF.subset hv with hv | hv
+    · exact hL.anticomplete_strips hki.symm hv hw
+    · exact hanti k hki hv hw
+  have hpc : ∀ j, ParallelStripAntistrip G U (T j) ∨ CoParallel G U (T j) := fun j =>
+    (hL.parallel_or_coParallel i j).imp (hp j) (hc j)
+  -- the new strips keep the relations of the old ones to the antistrips
+  have hup : ∀ j k,
       (ParallelStripAntistrip G (S k) (T j) →
         ParallelStripAntistrip G (Function.update S i U k) (T j)) ∧
-      (CoParallel G (S k) (T j) → CoParallel G (Function.update S i U k) (T j)) := by
-    by_cases hki : k = i
-    · subst k
-      simpa using And.intro (hp j) (hc j)
-    · simp [Function.update_of_ne hki]
-  have htw (k l : Fin m) (j j' : Fin n)
-      (h : IsTwist G (S k) (S l) (T j) (T j')) :
-      IsTwist G (Function.update S i U k) (Function.update S i U l) (T j) (T j') := by
-    have h1 := hup k j
-    have h2 := hup l j
-    have h3 := hup k j'
-    have h4 := hup l j'
-    have ag (j : Fin n) : AgreeOn G (S k) (S l) (T j) →
-        AgreeOn G (Function.update S i U k) (Function.update S i U l) (T j) :=
-      fun h => h.imp (fun h => ⟨(hup k j).1 h.1, (hup l j).1 h.2⟩)
-        (fun h => ⟨(hup k j).2 h.1, (hup l j).2 h.2⟩)
-    rcases h with ⟨hag, hd⟩ | ⟨hag, hd⟩
-    · exact Or.inl ⟨ag j hag, hd.imp (fun h => ⟨h3.1 h.1, h4.2 h.2⟩)
-        (fun h => ⟨h3.2 h.1, h4.1 h.2⟩)⟩
-    · exact Or.inr ⟨ag j' hag, hd.imp (fun h => ⟨h1.1 h.1, h2.2 h.2⟩)
-        (fun h => ⟨h1.2 h.1, h2.1 h.2⟩)⟩
-  refine ⟨?_, hT, ?_, hTT, ?_, ?_, hTo, hm, hn, ?_, hTc, ?_, ?_, ?_⟩
-  · intro k
-    by_cases hki : k = i
-    · subst k; simpa using hU
-    · simpa [Function.update_of_ne hki] using hS k
-  · intro k l hkl
-    by_cases hki : k = i
-    · subst k
-      simpa [Function.update_of_ne hkl.symm] using hdS l hkl.symm
-    · by_cases hli : l = i
-      · subst l
-        simpa [Function.update_of_ne hki] using (hdS k hki).symm
-      · simpa [Function.update_of_ne hki, Function.update_of_ne hli] using hSS k l hkl
-  · intro k j
-    by_cases hki : k = i
-    · subst k; simpa using hdT j
-    · simpa [Function.update_of_ne hki] using hST k j
-  · intro k p hr
-    by_cases hki : k = i
-    · subst k
-      simp only [Function.update_self] at hr
-      exact odd_rungs hG hn hU hT hdT hTc
-        (fun j => (hpc i j).imp (hp j) (hc j)) hr
-    · simp only [Function.update_of_ne hki] at hr
-      exact hSo k p hr
-  · intro k l hkl
-    by_cases hki : k = i
-    · subst k
-      simpa [Function.update_of_ne (ne_of_gt hkl)] using haS l (ne_of_gt hkl)
-    · by_cases hli : l = i
-      · subst l
-        simp only [Function.update_self, Function.update_of_ne hki]
-        exact fun x hx y hy hadj => haS k hki hy hx hadj.symm
-      · simpa [Function.update_of_ne hki, Function.update_of_ne hli] using hSa k l hkl
-  · intro k j
-    exact (hpc k j).imp (hup k j).1 (hup k j).2
-  · intro k l hkl
-    obtain ⟨j, j', hjj', ht⟩ := htwS k l hkl
-    exact ⟨j, j', hjj', htw k l j j' ht⟩
-  · intro j j' hjj'
-    obtain ⟨k, l, hkl, ht⟩ := htwT j j' hjj'
-    exact ⟨k, l, hkl, htw k l j j' ht⟩
+      (CoParallel G (S k) (T j) → CoParallel G (Function.update S i U k) (T j)) := fun j =>
+    (Function.forall_update_iff (a := i) (b := U) S fun k U' =>
+      (ParallelStripAntistrip G (S k) (T j) → ParallelStripAntistrip G U' (T j)) ∧
+      (CoParallel G (S k) (T j) → CoParallel G U' (T j))).mpr
+      ⟨⟨hp j, hc j⟩, fun _ _ => ⟨id, id⟩⟩
+  have htw : ∀ {k l j j'}, IsTwist G (S k) (S l) (T j) (T j') →
+      IsTwist G (Function.update S i U k) (Function.update S i U l) (T j) (T j') :=
+    fun {k l j j'} h => h.imp (hup j k).1 (hup j' k).1 (hup j l).1 (hup j' l).1
+      (hup j k).2 (hup j' k).2 (hup j l).2 (hup j' l).2
+  have h : IsStriation G (Function.update S i U) T :=
+    { nontrivial_strips := hL.nontrivial_strips
+      nontrivial_antistrips := hL.nontrivial_antistrips
+      isStrip := (Function.forall_update_iff S fun _ U' => IsStrip G U').mpr
+        ⟨hU, fun k _ => hL.isStrip k⟩
+      isAntistrip := hL.isAntistrip
+      disjoint_strips := pairwise_update (fun X Y => Disjoint X.vertices Y.vertices)
+        (fun _ _ h => h.symm) hL.disjoint_strips hdS
+      disjoint_strip_antistrip := (Function.forall_update_iff S fun _ U' =>
+        ∀ j, Disjoint U'.vertices (T j).vertices).mpr
+          ⟨hdT, fun k _ => hL.disjoint_strip_antistrip k⟩
+      odd_of_isSRung := (Function.forall_update_iff S fun _ U' =>
+        ∀ {p}, IsSRung G U' p → Odd (pathLength p)).mpr
+          ⟨odd_rung_of_two_complete_antistrips hG hU (hL.isAntistrip j₁) (hL.isAntistrip j₂)
+            (hL.complete_antistrips hj) (hpc j₁) (hpc j₂),
+            fun k _ => hL.odd_of_isSRung k⟩
+      odd_of_isSRung_compl := hL.odd_of_isSRung_compl
+      anticomplete_strips :=
+        pairwise_update (fun X Y => G.IsAntiCompleteBetween X.vertices Y.vertices)
+          (fun _ _ h => h.symm) hL.anticomplete_strips haS
+      complete_antistrips := hL.complete_antistrips
+      parallel_or_coParallel := fun k j =>
+        (hL.parallel_or_coParallel k j).imp (hup j k).1 (hup j k).2
+      exists_isTwist_of_strips := fun hkl =>
+        have ⟨j, j', hjj', ht⟩ := hL.exists_isTwist_of_strips hkl
+        ⟨j, j', hjj', htw ht⟩
+      exists_isTwist_of_antistrips := fun hjj' =>
+        have ⟨k, l, hkl, ht⟩ := hL.exists_isTwist_of_antistrips hjj'
+        ⟨k, l, hkl, htw ht⟩ }
+  exact striationVertices_update hUF ▸ h.hasStriationOn
 
-/-- A replacement containing the old strip and a new vertex strictly enlarges the striation. -/
-private theorem vertices_ssubset_update {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    {i : Fin m} {U : Set V × Set V × Set V}
-    (hsub : stripVertices (S i) ⊆ stripVertices U)
-    {r : V} (hr : r ∈ stripVertices U) (hrout : r ∉ striationVertices S T) :
-    striationVertices S T ⊂ striationVertices (Function.update S i U) T := by
-  classical
-  constructor
-  · intro v hv
+/-- Let `G` be Berge with a striation `(S, T)`, and let `F` lie off it with no neighbours in strips
+other than `Sᵢ`. Let `S₀` be `Sᵢ` or its reverse, and let `U` be a strip on the union of `S₀` and
+`F`. Suppose that, on the antistrips, every vertex of an end set of `U` has the same neighbours as
+some vertex of the matching end set of `S₀`, and every vertex of the middle set of `U` lies in the
+middle set of `S₀` or has no neighbour. Then `G` has a striation on the vertex set of `(S, T)`
+together with `F`. -/
+theorem hasStriationOn_union_of_larger_strip (hG : IsBerge G) (hL : IsStriation G S T)
+    (hF : F ⊆ (striationVertices S T)ᶜ)
+    (hanti : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (S k).vertices)
+    {S₀ : StripTriple V} (hS₀ : S₀ = S i ∨ S₀ = (S i).reverse) (hU : IsStrip G U)
+    (hUF : U.vertices = S₀.vertices ∪ F)
+    (ha : ∀ v ∈ U.left, ∃ a ∈ S₀.left, ∀ w ∈ ⋃ j, (T j).vertices, G.Adj v w ↔ G.Adj a w)
+    (hb : ∀ v ∈ U.right, ∃ b ∈ S₀.right, ∀ w ∈ ⋃ j, (T j).vertices, G.Adj v w ↔ G.Adj b w)
+    (hc : ∀ v ∈ U.middle, v ∈ S₀.middle ∨ VertexAnticomplete G v (⋃ j, (T j).vertices)) :
+    HasStriationOn G (striationVertices S T ∪ F) := by
+  have hT : ∀ j, (T j).vertices ⊆ ⋃ j, (T j).vertices :=
+    Set.subset_iUnion fun j => (T j).vertices
+  have hpar : ∀ j, ParallelStripAntistrip G S₀ (T j) → ParallelStripAntistrip G U (T j) :=
+    fun j h => parallel_of_copied_ends h (hT j) ha hb hc
+  have hcop : ∀ j, CoParallel G S₀ (T j) → CoParallel G U (T j) := fun j h =>
+    parallel_of_copied_ends h ((T j).vertices_reverse.subset.trans (hT j)) ha hb hc
+  rcases hS₀ with rfl | rfl
+  · exact hasStriationOn_update_strip hG hL hF hanti hU hUF hpar hcop
+  · refine hasStriationOn_update_strip hG hL hF hanti hU.reverse
+      (by simpa using hUF) (fun j h => ?_) fun j h => ?_
+    · exact parallel_reverse_left.mpr (hcop j (coParallel_reverse_left.mpr h))
+    · exact coParallel_reverse_left.mpr (hpar j (parallel_reverse_left.mpr h))
+
+/-! ### Adding a path to a strip -/
+
+/-- The union of two triples, taken set by set. -/
+private def unionStrip (S S' : StripTriple V) : StripTriple V :=
+  ⟨S.left ∪ S'.left, S.middle ∪ S'.middle, S.right ∪ S'.right⟩
+
+/-- The vertex set of the union of two triples is the union of their vertex sets. -/
+private theorem vertices_unionStrip (S S' : StripTriple V) :
+    (unionStrip S S').vertices = S.vertices ∪ S'.vertices := by
+  simp only [unionStrip, StripTriple.vertices]
+  ac_rfl
+
+/-- The union of two strips with disjoint vertex sets is a strip. -/
+private theorem isStrip_unionStrip {S S' : StripTriple V} (hS : IsStrip G S) (hS' : IsStrip G S')
+    (hd : Disjoint S.vertices S'.vertices) : IsStrip G (unionStrip S S') where
+  disjoint_left_right := Set.disjoint_union_left.mpr
+    ⟨Set.disjoint_union_right.mpr
+      ⟨hS.disjoint_left_right, hd.mono S.left_subset S'.right_subset⟩,
+    Set.disjoint_union_right.mpr
+      ⟨hd.symm.mono S'.left_subset S.right_subset, hS'.disjoint_left_right⟩⟩
+  disjoint_left_middle := Set.disjoint_union_left.mpr
+    ⟨Set.disjoint_union_right.mpr
+      ⟨hS.disjoint_left_middle, hd.mono S.left_subset S'.middle_subset⟩,
+    Set.disjoint_union_right.mpr
+      ⟨hd.symm.mono S'.left_subset S.middle_subset, hS'.disjoint_left_middle⟩⟩
+  disjoint_right_middle := Set.disjoint_union_left.mpr
+    ⟨Set.disjoint_union_right.mpr
+      ⟨hS.disjoint_right_middle, hd.mono S.right_subset S'.middle_subset⟩,
+    Set.disjoint_union_right.mpr
+      ⟨hd.symm.mono S'.right_subset S.middle_subset, hS'.disjoint_right_middle⟩⟩
+  left_nonempty := hS.left_nonempty.mono Set.subset_union_left
+  right_nonempty := hS.right_nonempty.mono Set.subset_union_left
+  exists_isSRung_mem hv := by
+    have hd := Set.disjoint_left.mp hd
+    rw [vertices_unionStrip] at hv
     rcases hv with hv | hv
-    · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hv
-      refine Or.inl (Set.mem_iUnion_of_mem k ?_)
-      by_cases hki : k = i
-      · subst k; simpa using hsub hk
-      · simpa [Function.update_of_ne hki] using hk
-    · exact Or.inr hv
-  · intro hback
-    apply hrout
-    exact hback (Or.inl (Set.mem_iUnion_of_mem i (by simpa using hr)))
+    · obtain ⟨p, hp, hvp⟩ := hS.exists_isSRung_mem hv
+      exact ⟨p, hp.of_subset Set.subset_union_left Set.subset_union_left Set.subset_union_left
+        (fun v hv h => h.resolve_right fun h => hd hv (S'.left_subset h))
+        (fun v hv h => h.resolve_right fun h => hd hv (S'.right_subset h)), hvp⟩
+    · obtain ⟨p, hp, hvp⟩ := hS'.exists_isSRung_mem hv
+      exact ⟨p, hp.of_subset Set.subset_union_right Set.subset_union_right Set.subset_union_right
+        (fun v hv h => h.resolve_left fun h => hd (S.left_subset h) hv)
+        (fun v hv h => h.resolve_left fun h => hd (S.right_subset h) hv), hvp⟩
 
-/-- The strip extension contradicts maximality as soon as it adds a vertex outside L. -/
-private theorem maximal_absurd {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hG : IsBerge G) (hmax : MaximalStriation G S T) {F : Set V}
-    (hF : F ⊆ (striationVertices S T)ᶜ) (i : Fin m)
-    (hanti : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (stripVertices (S k)))
-    (U : Set V × Set V × Set V) (hU : IsStrip G U)
-    (hsub : stripVertices (S i) ⊆ stripVertices U)
-    (hsupport : stripVertices U ⊆ stripVertices (S i) ∪ F)
-    {r : V} (hrF : r ∈ F) (hrU : r ∈ stripVertices U)
-    (hp : ∀ j, ParallelStripAntistrip G (S i) (T j) → ParallelStripAntistrip G U (T j))
-    (hc : ∀ j, CoParallel G (S i) (T j) → CoParallel G U (T j)) : False := by
-  obtain ⟨-, -, hdisjS, -, hdisjST, -, -, -, -, hantiS_L, -⟩ := id hmax.1
-  have hdS : ∀ k, k ≠ i → Disjoint (stripVertices U) (stripVertices (S k)) := by
-    intro k hki
-    refine Set.disjoint_left.mpr ?_
-    intro v hv hk
-    rcases hsupport hv with hi | hf
-    · exact Set.disjoint_left.mp (hdisjS i k hki.symm) hi hk
-    · exact hF hf (stripVertices_S_subset S T k hk)
-  have hdT : ∀ j, Disjoint (stripVertices U) (stripVertices (T j)) := by
-    intro j
-    refine Set.disjoint_left.mpr ?_
-    intro v hv hj
-    rcases hsupport hv with hi | hf
-    · exact Set.disjoint_left.mp (hdisjST i j) hi hj
-    · exact hF hf (stripVertices_T_subset S T j hj)
-  have haS : ∀ k, k ≠ i → G.IsAntiCompleteBetween (stripVertices U) (stripVertices (S k)) := by
-    intro k hki v hv w hw hadj
-    rcases hsupport hv with hi | hf
-    · rcases lt_or_gt_of_ne hki with hlt | hlt
-      · exact hantiS_L k i hlt hw hi hadj.symm
-      · exact hantiS_L i k hlt hi hw hadj
-    · exact hanti k hki hf hw hadj
-  exact hmax.2 ⟨m, n, Function.update S i U, T,
-    isStriation_update_strip hG hmax.1 i U hU hdS hdT haS hp hc,
-    vertices_ssubset_update hsub hrU (hF hrF)⟩
-
-/-- Let `A ⊆ A'`, `C ⊆ C'` and `B ⊆ B'`, and suppose every vertex of `A ∪ B ∪ C` that lies in `A'`
-lies in `A`, and every one that lies in `B'` lies in `B`. Then every rung of `(A, C, B)` is a rung
-of `(A', C', B')`. -/
-theorem isSRung_of_enlarged_strip {A C B A' C' B' : Set V}
-    (ha : A ⊆ A') (hc : C ⊆ C') (hb : B ⊆ B')
-    (hA : ∀ v ∈ A ∪ B ∪ C, v ∈ A' → v ∈ A)
-    (hB : ∀ v ∈ A ∪ B ∪ C, v ∈ B' → v ∈ B)
-    {p : List V} (hp : IsSRung G (A, C, B) p) : IsSRung G (A', C', B') p := by
-  obtain ⟨a, b, hpath, haA, hbB, htail, hlast, hint⟩ := id hp
-  have hmem : ∀ {v}, v ∈ p → v ∈ A ∪ B ∪ C := fun hv =>
-    mem_stripVertices_of_isSRung hp hv
-  refine ⟨a, b, hpath, ha haA, hb hbB, ?_, ?_, fun v hv => hc (hint v hv)⟩
-  · intro v hv hvA
-    exact htail v hv (hA v (hmem (List.mem_of_mem_tail hv)) hvA)
-  · intro v hv hvB
-    exact hlast v hv (hB v (hmem (List.mem_of_mem_dropLast hv)) hvB)
-
-/-- Let `G` be Berge with a maximal striation `(S, T)`, and let `F` lie off it with no neighbours in
-strips other than `Sᵢ`. Let `S₀` be `Sᵢ` or its reverse, and let `U` be a strip whose vertex set
-contains that of `S₀`, lies in it together with `F`, and contains a vertex of `F`. If `U` is
-parallel to every antistrip that `S₀` is parallel to, and co-parallel to every antistrip that `S₀`
-is co-parallel to, then we get a contradiction. -/
-theorem false_of_larger_strip_of_maximal {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hG : IsBerge G) (hmax : MaximalStriation G S T) {F : Set V}
-    (hF : F ⊆ (striationVertices S T)ᶜ) (i : Fin m)
-    (hanti : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (stripVertices (S k)))
-    (S₀ U : Set V × Set V × Set V) (hor : S₀ = S i ∨ S₀ = reverseStrip (S i))
-    (hU : IsStrip G U) (hsub : stripVertices S₀ ⊆ stripVertices U)
-    (hsupport : stripVertices U ⊆ stripVertices S₀ ∪ F)
-    {r : V} (hrF : r ∈ F) (hrU : r ∈ stripVertices U)
-    (hp : ∀ j, ParallelStripAntistrip G S₀ (T j) → ParallelStripAntistrip G U (T j))
-    (hc : ∀ j, CoParallel G S₀ (T j) → CoParallel G U (T j)) : False := by
-  rcases hor with hor | hor <;> subst S₀
-  · exact maximal_absurd hG hmax hF i hanti U hU hsub hsupport hrF hrU hp hc
-  · apply maximal_absurd hG hmax hF i hanti (reverseStrip U)
-      (isStrip_reverseStrip hU)
-    · simpa only [stripVertices_reverseStrip] using hsub
-    · simpa only [stripVertices_reverseStrip] using hsupport
-    · exact hrF
-    · simpa only [stripVertices_reverseStrip] using hrU
-    · intro j hpar
-      exact (parallel_reverseStrip_left U (T j)).mpr
-        (hc j ((coParallel_reverseStrip_left (S i) (T j)).mpr hpar))
-    · intro j hcop
-      exact (coParallel_reverseStrip_left U (T j)).mpr
-        (hp j ((parallel_reverseStrip_left (S i) (T j)).mpr hcop))
-
-/-- A vertex in the tail of a path from `a` to `b` is different from `a`. -/
-theorem ne_of_mem_tail_of_isPathFrom {p : List V} {a b : V} (hp : IsPathFrom G p a b)
-    {v : V} (hv : v ∈ p.tail) : v ≠ a := by
-  obtain ⟨⟨hne, hnd, -⟩, hhd, -⟩ := hp
-  cases p with
-  | nil => exact (hne rfl).elim
-  | cons c q =>
-    have hca : c = a := Option.some.inj hhd
-    have hvq : v ∈ q := hv
-    intro hva
-    exact (List.nodup_cons.mp hnd).1 (hca.symm ▸ hva ▸ hvq)
-
-/-- A vertex of a path from `a` to `b` other than its last entry is different from `b`. -/
-theorem ne_of_mem_dropLast_of_isPathFrom {p : List V} {a b : V} (hp : IsPathFrom G p a b)
-    {v : V} (hv : v ∈ p.dropLast) : v ≠ b := by
-  obtain ⟨⟨hne, hnd, -⟩, -, hlt⟩ := hp
-  have hv' := (mem_dropLast_iff hnd hne).mp hv
-  have hb : p.getLast hne = b :=
-    Option.some.inj ((List.getLast?_eq_some_getLast hne).symm.trans hlt)
-  simpa only [hb] using hv'.2
-
-/-- Let `(A, C, B)` be a strip, and let `R` be a path from `r` to `s ≠ r` that misses `A ∪ B ∪ C`.
-Then adding `r` to `A`, the interior of `R` to `C` and `s` to `B` gives a strip. -/
-theorem isStrip_insert_path_ends {A C B : Set V} (hS : IsStrip G (A, C, B))
-    {R : List V} {r s : V} (hR : IsPathFrom G R r s) (hrs : r ≠ s)
-    (hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C) :
-    IsStrip G (insert r A, C ∪ {v | v ∈ interior R}, insert s B) := by
-  obtain ⟨hdAB, hdAC, hdBC, -, -, hcov⟩ := hS
-  have hr := List.mem_of_mem_head? hR.2.1
-  have hs := List.mem_of_mem_getLast? hR.2.2
-  have hrout := hout r hr
-  have hsout := hout s hs
-  have hdisj : Disjoint (insert r A) (insert s B) ∧
-      Disjoint (insert r A) (C ∪ {v | v ∈ interior R}) ∧
-      Disjoint (insert s B) (C ∪ {v | v ∈ interior R}) := by
-    refine ⟨Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_⟩
-    · intro v hv hw
-      rcases hv with heq | hv <;> rcases hw with heq' | hw
-      · exact hrs (heq.symm.trans heq')
-      · exact hrout (Or.inl (Or.inr (heq ▸ hw)))
-      · exact hsout (Or.inl (Or.inl (heq' ▸ hv)))
-      · exact Set.disjoint_left.mp hdAB hv hw
-    · intro v hv hw
-      rcases hv with heq | hv <;> rcases hw with hw | hw
-      · exact hrout (Or.inr (heq ▸ hw))
-      · exact ((mem_interior_iff_of_pathFrom hR).mp hw).2.1 heq
-      · exact Set.disjoint_left.mp hdAC hv hw
-      · exact hout v (interior_subset hw) (Or.inl (Or.inl hv))
-    · intro v hv hw
-      rcases hv with heq | hv <;> rcases hw with hw | hw
-      · exact hsout (Or.inr (heq ▸ hw))
-      · exact ((mem_interior_iff_of_pathFrom hR).mp hw).2.2 heq
-      · exact Set.disjoint_left.mp hdBC hv hw
-      · exact hout v (interior_subset hw) (Or.inl (Or.inr hv))
-  have hnew : IsSRung G (insert r A, C ∪ {v | v ∈ interior R}, insert s B) R := by
-    refine ⟨r, s, hR, Or.inl rfl, Or.inl rfl, ?_, ?_, fun v hv => Or.inr hv⟩
-    · intro v hv hvA
-      rcases hvA with hvA | hvA
-      · exact ne_of_mem_tail_of_isPathFrom hR hv hvA
-      · exact hout v (List.mem_of_mem_tail hv) (Or.inl (Or.inl hvA))
-    · intro v hv hvB
-      rcases hvB with hvB | hvB
-      · exact ne_of_mem_dropLast_of_isPathFrom hR hv hvB
-      · exact hout v (List.mem_of_mem_dropLast hv) (Or.inl (Or.inr hvB))
-  have hold {p : List V} (hp : IsSRung G (A, C, B) p) :
-      IsSRung G (insert r A, C ∪ {v | v ∈ interior R}, insert s B) p := by
-    apply isSRung_of_enlarged_strip (fun _ => Or.inr) (fun _ => Or.inl) (fun _ => Or.inr) ?_ ?_ hp
-    · intro v hv hvA
-      rcases hvA with heq | hvA
-      · exact (hrout (heq ▸ hv)).elim
-      · exact hvA
-    · intro v hv hvB
-      rcases hvB with heq | hvB
-      · exact (hsout (heq ▸ hv)).elim
-      · exact hvB
-  refine ⟨hdisj.1, hdisj.2.1, hdisj.2.2, ⟨r, Or.inl rfl⟩, ⟨s, Or.inl rfl⟩, ?_⟩
-  intro v hv
-  by_cases hvold : v ∈ A ∪ B ∪ C
-  · obtain ⟨p, hp, hvp⟩ := hcov v hvold
-    exact ⟨p, hold hp, hvp⟩
-  · refine ⟨R, hnew, ?_⟩
-    rcases hv with ((heq | hA) | (heq | hB)) | (hC | hI)
-    · exact heq ▸ hr
-    · exact (hvold (Or.inl (Or.inl hA))).elim
-    · exact heq ▸ hs
-    · exact (hvold (Or.inl (Or.inr hB))).elim
-    · exact (hvold (Or.inr hC)).elim
-    · exact interior_subset hI
-
-/-- Let `(A, C, B)` be parallel to `T`. Suppose every vertex of `A'` has the same neighbours in `T`
-as some vertex of `A`, every vertex of `B'` has the same neighbours in `T` as some vertex of `B`,
-and every vertex of `C'` lies in `C` or has no neighbour in `T`. Then `(A', C', B')` is parallel to
-`T`. -/
-theorem parallelStripAntistrip_of_copied_ends {A C B A' C' B' : Set V} {T : Set V × Set V × Set V}
-    (hpar : ParallelStripAntistrip G (A, C, B) T)
-    (ha : ∀ v ∈ A', ∃ a ∈ A, ∀ w ∈ stripVertices T, G.Adj v w ↔ G.Adj a w)
-    (hb : ∀ v ∈ B', ∃ b ∈ B, ∀ w ∈ stripVertices T, G.Adj v w ↔ G.Adj b w)
-    (hc : ∀ v ∈ C', v ∈ C ∨ VertexAnticomplete G v (stripVertices T)) :
-    ParallelStripAntistrip G (A', C', B') T := by
-  obtain ⟨X, Z, Y⟩ := T
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · intro v hv w hw
-    obtain ⟨a, haA, hcopy⟩ := ha v hv
-    have hwT : w ∈ stripVertices (X, Z, Y) := hw.elim (fun h => Or.inl (Or.inl h)) Or.inr
-    exact (hcopy w hwT).mpr (hpar.1.1 haA hw)
-  · intro v hv w hw
-    obtain ⟨b, hbB, hcopy⟩ := hb v hv
-    have hwT : w ∈ stripVertices (X, Z, Y) := hw.elim (fun h => Or.inl (Or.inr h)) Or.inr
-    exact (hcopy w hwT).mpr (hpar.1.2 hbB hw)
-  · intro x hx v hv hadj
-    rcases hv with hv | hv
-    · obtain ⟨b, hbB, hcopy⟩ := hb v hv
-      exact hpar.2.1 hx (Or.inl hbB)
-        ((hcopy x (Or.inl (Or.inl hx))).mp hadj.symm).symm
-    · rcases hc v hv with hvC | hanti
-      · exact hpar.2.1 hx (Or.inr hvC) hadj
-      · exact hanti x (Or.inl (Or.inl hx)) hadj.symm
-  · intro y hy v hv hadj
-    rcases hv with hv | hv
-    · obtain ⟨a, haA, hcopy⟩ := ha v hv
-      exact hpar.2.2 hy (Or.inl haA)
-        ((hcopy y (Or.inl (Or.inr hy))).mp hadj.symm).symm
-    · rcases hc v hv with hvC | hanti
-      · exact hpar.2.2 hy (Or.inr hvC) hadj
-      · exact hanti y (Or.inl (Or.inr hy)) hadj.symm
-
-/-- Let `(A, C, B)` be co-parallel to `T`. Suppose every vertex of `A'` has the same neighbours in
-`T` as some vertex of `A`, every vertex of `B'` has the same neighbours in `T` as some vertex of
-`B`, and every vertex of `C'` lies in `C` or has no neighbour in `T`. Then `(A', C', B')` is
-co-parallel to `T`. -/
-theorem coParallel_of_copied_ends {A C B A' C' B' : Set V} {T : Set V × Set V × Set V}
-    (hpar : CoParallel G (A, C, B) T)
-    (ha : ∀ v ∈ A', ∃ a ∈ A, ∀ w ∈ stripVertices T, G.Adj v w ↔ G.Adj a w)
-    (hb : ∀ v ∈ B', ∃ b ∈ B, ∀ w ∈ stripVertices T, G.Adj v w ↔ G.Adj b w)
-    (hc : ∀ v ∈ C', v ∈ C ∨ VertexAnticomplete G v (stripVertices T)) :
-    CoParallel G (A', C', B') T := by
-  have heq : stripVertices (reverseStrip T) = stripVertices T := by
-    obtain ⟨X, Z, Y⟩ := T
-    exact congrArg (· ∪ Z) (Set.union_comm Y X)
-  apply parallelStripAntistrip_of_copied_ends hpar
-  · simpa only [heq] using ha
-  · simpa only [heq] using hb
-  · simpa only [heq] using hc
-
-/-- Let `G` be Berge with a maximal striation `(S, T)`, and let `F` lie off it with no neighbours in
-strips other than `Sᵢ`. Let `R` be a path in `F` from `r` to `s ≠ r`, let `a` lie in the first end
-set of `Sᵢ`, and let `b` lie in its last end set. Suppose that on every antistrip `r` has the same
-neighbours as `a`, `s` has the same neighbours as `b`, and the interior of `R` has no neighbours.
-Then we get a contradiction. -/
-theorem false_of_path_copying_both_rung_ends {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hG : IsBerge G) (hmax : MaximalStriation G S T) {F : Set V}
-    (hF : F ⊆ (striationVertices S T)ᶜ) (i : Fin m)
-    (hantiS : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (stripVertices (S k)))
-    {R : List V} {r s a b : V} (hR : IsPathFrom G R r s) (hrs : r ≠ s)
-    (hRF : ∀ v ∈ R, v ∈ F) (ha : a ∈ (S i).1) (hb : b ∈ (S i).2.2)
-    (hra : ∀ j w, w ∈ stripVertices (T j) → (G.Adj r w ↔ G.Adj a w))
-    (hsb : ∀ j w, w ∈ stripVertices (T j) → (G.Adj s w ↔ G.Adj b w))
-    (hantiT : ∀ j, G.IsAntiCompleteBetween {v | v ∈ interior R} (stripVertices (T j))) : False := by
-  rcases hSi : S i with ⟨A, C, B⟩
-  have haA : a ∈ A := by simpa only [hSi] using ha
-  have hbB : b ∈ B := by simpa only [hSi] using hb
-  have hS : IsStrip G (A, C, B) := by simpa only [hSi] using hmax.1.1 i
-  have hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C := by
-    intro v hv hvS
-    apply hF (hRF v hv)
-    exact stripVertices_S_subset S T i (by rw [hSi]; exact hvS)
-  let U : Set V × Set V × Set V := (insert r A, C ∪ {v | v ∈ interior R}, insert s B)
-  have hU : IsStrip G U := isStrip_insert_path_ends hS hR hrs hout
-  have hcopyA : ∀ j v, v ∈ U.1 →
-      ∃ a ∈ A, ∀ w ∈ stripVertices (T j), G.Adj v w ↔ G.Adj a w := by
-    intro j v hv
-    rcases hv with heq | hv
-    · subst v
-      exact ⟨a, haA, hra j⟩
-    · exact ⟨v, hv, fun _ _ => Iff.rfl⟩
-  have hcopyB : ∀ j v, v ∈ U.2.2 →
-      ∃ b ∈ B, ∀ w ∈ stripVertices (T j), G.Adj v w ↔ G.Adj b w := by
-    intro j v hv
-    rcases hv with heq | hv
-    · subst v
-      exact ⟨b, hbB, hsb j⟩
-    · exact ⟨v, hv, fun _ _ => Iff.rfl⟩
-  have hcopyC : ∀ j v, v ∈ U.2.1 → v ∈ C ∨ VertexAnticomplete G v (stripVertices (T j)) := by
-    intro j v hv
-    exact hv.imp id (fun hv => hantiT j hv)
-  apply maximal_absurd hG hmax hF i hantiS U hU
-    (r := r) (hrF := hRF r (List.mem_of_mem_head? hR.2.1))
-  · rw [hSi]
-    intro v hv
-    rcases hv with (hv | hv) | hv
-    · exact Or.inl (Or.inl (Or.inr hv))
-    · exact Or.inl (Or.inr (Or.inr hv))
-    · exact Or.inr (Or.inl hv)
-  · intro v hv
-    rw [hSi]
-    rcases hv with ((heq | hv) | (heq | hv)) | (hv | hv)
-    · exact Or.inr (heq ▸ hRF r (List.mem_of_mem_head? hR.2.1))
-    · exact Or.inl (Or.inl (Or.inl hv))
-    · exact Or.inr (heq ▸ hRF s (List.mem_of_mem_getLast? hR.2.2))
-    · exact Or.inl (Or.inl (Or.inr hv))
-    · exact Or.inl (Or.inr hv)
-    · exact Or.inr (hRF v (interior_subset hv))
-  · exact Or.inl (Or.inl (Or.inl rfl))
-  · intro j hp
-    rw [hSi] at hp
-    exact parallelStripAntistrip_of_copied_ends hp (hcopyA j) (hcopyB j) (hcopyC j)
-  · intro j hc
-    rw [hSi] at hc
-    exact coParallel_of_copied_ends hc (hcopyA j) (hcopyB j) (hcopyC j)
+/-- Let `G` be Berge with a striation `(S, T)`, and let `F` lie off it with no neighbours in strips
+other than `Sᵢ`. Let `a` lie in the first end set of `Sᵢ`, and let `b` lie in its last end set. If a
+path with vertex set `F` copies `a` and `b` on the antistrips, then `G` has a striation on the
+vertex set of `(S, T)` together with `F`. -/
+theorem hasStriationOn_union_of_copied_ends (hG : IsBerge G) (hL : IsStriation G S T)
+    (hF : F ⊆ (striationVertices S T)ᶜ)
+    (hanti : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (S k).vertices)
+    {R : List V} {r s a b : V} (ha : a ∈ (S i).left) (hb : b ∈ (S i).right)
+    (hR : IsPathCopyingEnds G F a b (⋃ j, (T j).vertices) R r s) :
+    HasStriationOn G (striationVertices S T ∪ F) := by
+  have hrs : r ≠ s := hR.isPathFrom.ends_ne (by obtain ⟨k, hk⟩ := hR.odd; omega)
+  have hRF : (pathStrip R r s).vertices = F :=
+    hR.isPathFrom.vertices_pathStrip.trans hR.vertices_eq
+  refine hasStriationOn_union_of_larger_strip hG hL hF hanti (Or.inl rfl)
+    (isStrip_unionStrip (hL.isStrip i) (hR.isPathFrom.isStrip_pathStrip hrs) ?_)
+    ((vertices_unionStrip _ _).trans (congrArg _ hRF)) ?_ ?_ ?_
+  · exact hRF ▸ Set.disjoint_right.mpr fun v hv hvS =>
+      hF hv (strip_subset_striationVertices S T i hvS)
+  · rintro v (hv | rfl)
+    exacts [⟨v, hv, fun _ _ => Iff.rfl⟩, ⟨a, ha, hR.adj_iff_first⟩]
+  · rintro v (hv | rfl)
+    exacts [⟨v, hv, fun _ _ => Iff.rfl⟩, ⟨b, hb, hR.adj_iff_last⟩]
+  · refine fun v hv => hv.imp_right fun hv => ?_
+    obtain ⟨-, hvr, hvs⟩ := hR.isPathFrom.mem_interior_iff.mp hv
+    exact hR.not_adj v (hRF.subset (Or.inr hv)) hvr hvs
 
 end PaperLib.PerfectGraph

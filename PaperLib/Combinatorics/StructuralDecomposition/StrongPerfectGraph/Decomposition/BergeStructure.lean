@@ -38,25 +38,21 @@ namespace PaperLib.PerfectGraph
 open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
-/-- Every Berge graph `G` is basic, or `G` or its complement admits a proper 2-join, or `G` admits a
-proper homogeneous pair, or `G` admits a balanced skew partition. This is statement 1.3 of
+
+/-- Every finite Berge graph `G` is basic, or `G` or its complement admits a proper 2-join, or `G`
+admits a proper homogeneous pair, or `G` admits a balanced skew partition. This is statement 1.3 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem isBasic_or_decomposition_of_isBerge [Finite V] (G : SimpleGraph V) (hG : IsBerge G) :
     IsBasic G ∨
       (AdmitsProper2Join G ∨ AdmitsProper2Join Gᶜ) ∨
       AdmitsProperHomogeneousPair G ∨
       AdmitsBalancedSkewPartition G := by
-  classical
   by_contra hcon
+  rw [IsBasic] at hcon
   push Not at hcon
-  obtain ⟨hbasic, ⟨h2j, h2jc⟩, hhp, hskew⟩ := hcon
-  -- The failure of the first alternative unpacks into the six negations of `IsBasic`.
-  rw [IsBasic] at hbasic
-  push Not at hbasic
-  obtain ⟨⟨hbip, hlg, hds⟩, ⟨hbipc, hlgc, _hdsc⟩⟩ := hbasic
-  have hrec : Recalcitrant G :=
-    ⟨hG, ⟨hlg, hlgc, hds⟩, ⟨h2j, h2jc⟩, ⟨hhp, hskew⟩⟩
-  rcases isBipartite_or_compl_of_recalcitrant G hrec with h | h
+  obtain ⟨⟨⟨hbip, hlg, hds⟩, hbipc, hlgc, -⟩, ⟨h2j, h2jc⟩, hhp, hskew⟩ := hcon
+  have hrec : Recalcitrant G := ⟨hG, hlg, hlgc, hds, h2j, h2jc, hhp, hskew⟩
+  rcases hrec.isBipartite_or_compl with h | h
   · exact hbip h
   · exact hbipc h
 

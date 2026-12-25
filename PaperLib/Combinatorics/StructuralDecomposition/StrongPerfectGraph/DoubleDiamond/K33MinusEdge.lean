@@ -9,28 +9,28 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SmallPaths
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K33LineGraphComplement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K33MinusEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.K33Model
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 import Mathlib.Tactic.TypeStar
 
 /-!
-# The line graph of `K₃,₃` minus an edge
+# Eight vertices that do not occur in the class `F₆`
 
 `K₃,₃` with one edge removed is a bipartite subdivision of `K₄`, with branch-vertices the four
-vertices of degree three. So its line graph is an appearance of `K₄` with eight vertices. This file
-shows that eight vertices of `G` inducing this line graph contradict membership in `F₃`. It is used
-to rule out one of the two pairings in the proof about the class `F₆`.
+vertices of degree three. So its line graph is an appearance of `K₄` with eight vertices, and no
+eight vertices of a graph in `F₃` induce this line graph.
 
-## Main definitions
-
-* `k33eRel`: the raw edge relation of `K₃,₃` minus an edge
-* `K33eAdj`: its symmetric form
-* `k33MinusEdge`: `K₃,₃` minus an edge
-* `lkIdx`: the eight edges of `K₃,₃` minus an edge
-* `LineK33eAdj`: the adjacency of its line graph
-* `lineK33MinusEdge`: the line graph of `K₃,₃` minus an edge
+Now take a hole of length six and two nonadjacent vertices, both adjacent to the same two opposite
+vertices of the hole. The other four vertices of the hole form two edges. If each of these edges is
+joined to the two vertices by a matching, then the eight vertices induce either this line graph or a
+double diamond. So this does not occur in `F₆`.
 
 ## Main results
 
-* `not_inF3_of_lineK33MinusEdge`: eight such vertices rule out `F₃`
+* `InF6.false_of_isHoleList_six`: such a hole of length six does not occur in `F₆`
 
 ## References
 
@@ -42,282 +42,84 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-! ### Generic facts about short tracks -/
+/-! ### `K₃,₃` minus an edge
 
-/-- If consecutive entries of `q` are adjacent in `D`, then every edge of the track `q` is an edge
-of `D`. -/
-private theorem trackEdges_subset_edgeSet_of_isChain {W : Type*} {D : SimpleGraph W} {q : List W}
-    (h : q.IsChain D.Adj) : trackEdges q ⊆ D.edgeSet := by
-  rintro e ⟨i, hi, rfl⟩
-  exact List.isChain_iff_getElem.mp h i hi
+The parts are `0, 1, 2` and `3, 4, 5`, and the removed edge joins `2` and `5`. -/
 
-/-! ### `K₃,₃ \ e` on `Fin 6`
+/-- `K₃,₃` on `Fin 6` without the edge between the vertices `2` and `5`. -/
+private abbrev k33MinusEdge : SimpleGraph (Fin 6) := k33ModelMinus (2, 2)
 
-`0, 1, 2 = x₀, x₁, x₂` and `3, 4, 5 = y₀, y₁, y₂`; the deleted edge is `x₂y₂ = s(2,5)`. -/
+/-- `K₃,₃` minus an edge is bipartite. -/
+private theorem k33MinusEdge_bipartite : k33MinusEdge.IsBipartite :=
+  ⟨k33ModelColoring.comp (SimpleGraph.Hom.ofLE (SimpleGraph.deleteEdges_le _))⟩
 
-/-- The edge relation of `K₃,₃` minus the edge `x₂y₂`, in one direction. -/
-private def k33eRel (x y : Fin 6) : Bool :=
-  ((x == 0 || x == 1) && (y == 3 || y == 4 || y == 5)) ||
-  (x == 2 && (y == 3 || y == 4))
-
-/-- The edge relation of `K₃,₃` minus the edge `x₂y₂`, made symmetric. -/
-private def K33eAdj (x y : Fin 6) : Prop := k33eRel x y = true ∨ k33eRel y x = true
-
-private instance : DecidableRel K33eAdj := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
-
-/-- **`K₃,₃ \ e`**: the complete bipartite graph `K₃,₃` with one edge deleted. -/
-private def k33MinusEdge : SimpleGraph (Fin 6) where
-  Adj := K33eAdj
-  symm := ⟨fun _ _ h => h.symm⟩
-  loopless := ⟨by decide⟩
-
-private instance : DecidableRel k33MinusEdge.Adj := inferInstanceAs (DecidableRel K33eAdj)
-
-/-- `K₃,₃ \ e` is bipartite: the `x`'s get colour `0`, the `y`'s colour `1`. -/
-private theorem k33MinusEdge_bipartite : k33MinusEdge.IsBipartite := by
-  refine ⟨SimpleGraph.Coloring.mk ![0, 0, 0, 1, 1, 1] ?_⟩
-  intro u v h
-  revert h
-  revert u v
-  decide
-
-/-- The eight edges of `K₃,₃ \ e`. -/
-private def eightEdges : Set (Sym2 (Fin 6)) :=
-  {s(0, 3), s(0, 4), s(0, 5), s(1, 3), s(1, 4), s(1, 5), s(2, 3), s(2, 4)}
-
-private theorem k33MinusEdge_edgeSet : k33MinusEdge.edgeSet = eightEdges := by
-  ext e
-  induction e using Sym2.ind with
-  | _ a b =>
-    simp only [SimpleGraph.mem_edgeSet, eightEdges, Set.mem_insert_iff, Set.mem_singleton_iff]
-    revert a b
-    decide
-
-/-! ### `K₃,₃ \ e` as a subdivision of `K₄`
-
-The branch vertices are `x₀, x₁, y₀, y₁`; the edges `x₀x₁` and `y₀y₁` of the `K₄` they carry
-are subdivided by `y₂` and `x₂` respectively. -/
-
-/-- The branch-vertex injection `V(K₄) → V(K₃,₃ \ e)`. -/
-private def k33eIota : Fin 4 → Fin 6 := ![0, 1, 3, 4]
-
-/-- The six tracks of the subdivision, in both orientations.  Four of them are single edges;
-the two tracks for the opposite pair `{0,1}`, `{2,3}` of `K₄`-edges pass through `y₂ = 5` and
-`x₂ = 2`. -/
-private def k33eTrack : Fin 4 → Fin 4 → List (Fin 6)
-  | 0, 1 => [0, 5, 1]
-  | 1, 0 => [1, 5, 0]
-  | 0, 2 => [0, 3]
-  | 2, 0 => [3, 0]
-  | 0, 3 => [0, 4]
-  | 3, 0 => [4, 0]
-  | 1, 2 => [1, 3]
-  | 2, 1 => [3, 1]
-  | 1, 3 => [1, 4]
-  | 3, 1 => [4, 1]
-  | 2, 3 => [3, 2, 4]
-  | 3, 2 => [4, 2, 3]
-  | _, _ => []
-
-/-- **`K₃,₃ \ e` is a subdivision of `K₄`.** -/
-private theorem k33MinusEdge_isSubdivision : IsSubdivision (⊤ : SimpleGraph (Fin 4))
-    k33MinusEdge := by
-  have h2 : ∀ u v : Fin 4, u ≠ v →
-      (k33eTrack u v ≠ [] ∧ (k33eTrack u v).Nodup ∧ (k33eTrack u v).IsChain k33MinusEdge.Adj ∧
-       (k33eTrack u v).head? = some (k33eIota u) ∧
-       (k33eTrack u v).getLast? = some (k33eIota v)) := by decide
-  refine ⟨k33eIota, k33eTrack, by decide, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- each `T u v` is a track from `ι u` to `ι v`
-    intro u v huv
-    rw [SimpleGraph.top_adj] at huv
-    obtain ⟨q1, q2, q3, q4, q5⟩ := h2 u v huv
-    exact ⟨⟨q1, q2, fun i hi => List.isChain_iff_getElem.mp q3 i hi⟩, q4, q5⟩
-  · -- each track has at least one edge
-    intro u v huv
-    rw [SimpleGraph.top_adj] at huv
-    revert huv; revert u v; decide
-  · -- reversing the edge reverses the track
-    intro u v huv
-    rw [SimpleGraph.top_adj] at huv
-    revert huv; revert u v; decide
-  · -- distinct tracks meet only in their ends
-    intro u v u' v' huv huv' hs
-    rw [SimpleGraph.top_adj] at huv huv'
-    revert hs; revert huv'; revert huv; revert u v u' v'; decide
-  · -- no internal vertex of a track is a branch vertex
-    intro u v huv
-    rw [SimpleGraph.top_adj] at huv
-    revert huv; revert u v; decide
-  · -- every vertex is a branch vertex or internal to a track
-    intro w
-    have : (∃ u, w = k33eIota u) ∨
-        ∃ u v : Fin 4, u ≠ v ∧ w ∈ interior (k33eTrack u v) := by revert w; decide
-    rcases this with h | ⟨u, v, huv, hw⟩
-    · exact Or.inl h
-    · exact Or.inr ⟨u, v, by rw [SimpleGraph.top_adj]; exact huv, hw⟩
-  · -- the tracks carry exactly the edges of `K₃,₃ \ e`
-    apply Set.Subset.antisymm
-    · rw [k33MinusEdge_edgeSet]
-      intro e he
-      simp only [eightEdges, Set.mem_insert_iff, Set.mem_singleton_iff] at he
-      simp only [Set.mem_iUnion]
-      rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact ⟨0, 2, by decide, 0, by decide, rfl⟩
-      · exact ⟨0, 3, by decide, 0, by decide, rfl⟩
-      · exact ⟨0, 1, by decide, 0, by decide, rfl⟩
-      · exact ⟨1, 2, by decide, 0, by decide, rfl⟩
-      · exact ⟨1, 3, by decide, 0, by decide, rfl⟩
-      · exact ⟨1, 0, by decide, 0, by decide, rfl⟩
-      · exact ⟨3, 2, by decide, 1, by decide, rfl⟩
-      · exact ⟨2, 3, by decide, 1, by decide, rfl⟩
-    · intro e he
-      simp only [Set.mem_iUnion] at he
-      obtain ⟨u, v, huv, he⟩ := he
-      rw [SimpleGraph.top_adj] at huv
-      obtain ⟨-, -, q3, -⟩ := h2 u v huv
-      exact trackEdges_subset_edgeSet_of_isChain q3 he
-
-/-- `K₃,₃ \ e` is a bipartite subdivision of `K₄`. -/
+/-- `K₃,₃` minus an edge is a bipartite subdivision of `K₄`. -/
 private theorem k33MinusEdge_isBipartiteSubdivision :
     IsBipartiteSubdivision (⊤ : SimpleGraph (Fin 4)) k33MinusEdge :=
-  ⟨k33MinusEdge_isSubdivision, k33MinusEdge_bipartite⟩
+  ⟨⟨_, _, isSubdivisionWith_k33ModelMinus⟩, k33MinusEdge_bipartite⟩
 
-/-! ### `L(K₃,₃ \ e)` on `Fin 8`
+/-! ### An appearance of `K₃,₃` minus an edge in a graph -/
 
-Its eight vertices are the eight edges `xᵢyⱼ` of `K₃,₃ \ e` (all `(i, j)` except `(2,2)`), two
-being adjacent exactly when the corresponding edges share an end, i.e. when `i = i'` or
-`j = j'`. -/
-
-/-- The eight edges of `K₃,₃ \ e`, as pairs `(i, j)` standing for `xᵢyⱼ`. -/
-private def lkIdx : Fin 8 → Fin 3 × Fin 3 :=
-  ![(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1)]
-
-/-- The same eight edges, as elements of `Sym2 (Fin 6)`: `(i, j) ↦ s(i, 3 + j)`. -/
-private def lkPsi : Fin 8 → Sym2 (Fin 6) :=
-  ![s(0, 3), s(0, 4), s(0, 5), s(1, 3), s(1, 4), s(1, 5), s(2, 3), s(2, 4)]
-
-private theorem lkPsi_mem (k : Fin 8) : lkPsi k ∈ k33MinusEdge.edgeSet := by revert k; decide
-
-/-- The eight vertices of `L(K₃,₃ \ e)`. -/
-private def lkPsiE (k : Fin 8) : k33MinusEdge.edgeSet := ⟨lkPsi k, lkPsi_mem k⟩
-
-private theorem lkPsiE_inj : Function.Injective lkPsiE := by decide
-
-private theorem lkPsiE_bij : Function.Bijective lkPsiE :=
-  (Fintype.bijective_iff_injective_and_card lkPsiE).mpr ⟨lkPsiE_inj, by decide⟩
-
-/-- Two edges of `K₃,₃` minus an edge are adjacent in its line graph if they share an end, that is,
-the same `x`-index or the same `y`-index. -/
-private def LineK33eAdj (k l : Fin 8) : Prop :=
-  k ≠ l ∧ ((lkIdx k).1 = (lkIdx l).1 ∨ (lkIdx k).2 = (lkIdx l).2)
-
-private instance : DecidableRel LineK33eAdj := fun _ _ => inferInstanceAs (Decidable (_ ∧ _))
-
-/-- **`L(K₃,₃ \ e)`** as an abstract graph on eight vertices. -/
-private def lineK33MinusEdge : SimpleGraph (Fin 8) where
-  Adj := LineK33eAdj
-  symm := by
-    refine ⟨?_⟩
-    intro x y h
-    exact ⟨h.1.symm, h.2.elim (fun e => Or.inl e.symm) (fun e => Or.inr e.symm)⟩
-  loopless := ⟨by decide⟩
-
-private instance : DecidableRel lineK33MinusEdge.Adj := inferInstanceAs (DecidableRel LineK33eAdj)
-
-/-- **`lineK33MinusEdge` really is the line graph of `K₃,₃ \ e`.** -/
-private noncomputable def lkIsoLine : lineK33MinusEdge ≃g k33MinusEdge.lineGraph where
-  toEquiv := Equiv.ofBijective lkPsiE lkPsiE_bij
-  map_rel_iff' := by
-    intro p q
-    dsimp only [Equiv.ofBijective_apply]
-    rw [SimpleGraph.lineGraph_adj_iff_exists]
-    revert p q
-    decide
-
-private theorem lkIdx_ne (k : Fin 8) : lkIdx k ≠ (2, 2) := by revert k; decide
-
-private theorem lkIdx_inj : Function.Injective lkIdx := by decide
-
-private theorem lkIdx_surj : ∀ p : Fin 3 × Fin 3, p ≠ (2, 2) → ∃ k : Fin 8, lkIdx k = p := by decide
-
-/-! ### An appearance of `L(K₃,₃ \ e)` in a graph -/
-
-/-- **Eight vertices of `G` indexed by the edges of `K₃,₃ \ e`, adjacent exactly when the
-corresponding edges share an end, induce a copy of `L(K₃,₃ \ e)`.** -/
-private theorem lk33e_iso_induce {V : Type*} {G : SimpleGraph V}
-    (w : Fin 3 × Fin 3 → V)
-    (hne : ∀ p q, p ≠ (2, 2) → q ≠ (2, 2) → p ≠ q → w p ≠ w q)
-    (hadj : ∀ p q, p ≠ (2, 2) → q ≠ (2, 2) → p ≠ q →
-      (G.Adj (w p) (w q) ↔ (p.1 = q.1 ∨ p.2 = q.2))) :
-    Nonempty (G.induce (w '' {p : Fin 3 × Fin 3 | p ≠ (2, 2)}) ≃g k33MinusEdge.lineGraph) := by
-  have hf : ∀ k : Fin 8, w (lkIdx k) ∈ w '' {p : Fin 3 × Fin 3 | p ≠ (2, 2)} :=
-    fun k => ⟨lkIdx k, lkIdx_ne k, rfl⟩
-  set F : Fin 8 → (w '' {p : Fin 3 × Fin 3 | p ≠ (2, 2)} : Set V) :=
-    fun k => ⟨w (lkIdx k), hf k⟩ with hF
-  have hinj : Function.Injective F := by
-    intro k l hkl
-    by_contra hc
-    have hidx : lkIdx k ≠ lkIdx l := fun h => hc (lkIdx_inj h)
-    exact hne _ _ (lkIdx_ne k) (lkIdx_ne l) hidx (congrArg Subtype.val hkl)
-  have hsurj : Function.Surjective F := by
-    rintro ⟨v, p, hp, rfl⟩
-    obtain ⟨k, hk⟩ := lkIdx_surj p hp
-    exact ⟨k, Subtype.ext (by rw [hF]; simp only [hk])⟩
-  have hrel : ∀ k l : Fin 8,
-      (G.induce (w '' {p : Fin 3 × Fin 3 | p ≠ (2, 2)})).Adj (F k) (F l) ↔ lineK33MinusEdge.Adj k
-          l := by
-    intro k l
-    dsimp only [F, lineK33MinusEdge, LineK33eAdj]
-    rw [SimpleGraph.induce_adj]
-    by_cases hkl : k = l
-    · subst hkl
-      exact ⟨fun h => absurd h G.irrefl, fun h => absurd rfl h.1⟩
-    · have hidx : lkIdx k ≠ lkIdx l := fun h => hkl (lkIdx_inj h)
-      rw [hadj _ _ (lkIdx_ne k) (lkIdx_ne l) hidx]
-      exact ⟨fun h => ⟨hkl, h⟩, fun h => h.2⟩
-  exact ⟨(⟨Equiv.ofBijective F ⟨hinj, hsurj⟩, fun {k l} => hrel k l⟩ :
-    lineK33MinusEdge ≃g G.induce (w '' {p : Fin 3 × Fin 3 | p ≠ (2, 2)})).symm.trans lkIsoLine⟩
-
-/-- **If some induced subgraph of `G` is isomorphic to `L(K₃,₃ \ e)`, then `G ∉ F₃`.** -/
-private theorem not_inF3_of_iso {V : Type*} {G : SimpleGraph V}
-    {K : Set V} (e : Nonempty (G.induce K ≃g lineK33MinusEdge)) : ¬ InF3 G := by
-  classical
-  intro hF
-  obtain ⟨e⟩ := e
-  exact (hF.2 6 k33MinusEdge k33MinusEdge_isBipartiteSubdivision).1 ⟨K, ⟨e.trans lkIsoLine⟩⟩
-
-/-- **If some induced subgraph of `Ḡ` is isomorphic to `L(K₃,₃ \ e)`, then `G ∉ F₃`.** -/
-private theorem not_inF3_of_iso_compl {V : Type*} {G : SimpleGraph V}
-    {K : Set V} (e : Nonempty (Gᶜ.induce K ≃g lineK33MinusEdge)) : ¬ InF3 G := by
-  classical
-  intro hF
-  obtain ⟨e⟩ := e
-  exact (hF.2 6 k33MinusEdge k33MinusEdge_isBipartiteSubdivision).2 ⟨K, ⟨e.trans lkIsoLine⟩⟩
-
-/-- Let `w` map the cells of a `3 × 3` board to `V`. If the eight cells other than `(2, 2)` go to
-distinct vertices, adjacent exactly when the cells share a row or a column, then `G` is not in `F₃`.
+/-- Let `w` map the cells of a `3 × 3` board to `V`. If any two of the eight cells other than `(2,
+2)` go to adjacent vertices exactly when the cells share a row or a column, then `G` is not in `F₃`.
 -/
-theorem not_inF3_of_lineK33MinusEdge {V : Type*} {G : SimpleGraph V}
+private theorem not_inF3_of_lineK33MinusEdge {V : Type*} {G : SimpleGraph V}
     (w : Fin 3 × Fin 3 → V)
-    (hne : ∀ p q, p ≠ (2, 2) → q ≠ (2, 2) → p ≠ q → w p ≠ w q)
     (hadj : ∀ p q, p ≠ (2, 2) → q ≠ (2, 2) → p ≠ q →
       (G.Adj (w p) (w q) ↔ (p.1 = q.1 ∨ p.2 = q.2))) :
     ¬ InF3 G := by
-  classical
   intro hF
-  exact (hF.2 6 k33MinusEdge k33MinusEdge_isBipartiteSubdivision).1
-    ⟨w '' {p : Fin 3 × Fin 3 | p ≠ (2, 2)}, lk33e_iso_induce w hne hadj⟩
+  -- for any two cells, some third cell shares a line with the first one only
+  have hthird : ∀ p q : Fin 3 × Fin 3, p ≠ (2, 2) → p ≠ q → ¬ (p.1 = q.1 ∨ p.2 = q.2) →
+      ∃ r, r ≠ (2, 2) ∧ p ≠ r ∧ q ≠ r ∧ (p.1 = r.1 ∨ p.2 = r.2) ∧ ¬ (q.1 = r.1 ∨ q.2 = r.2) := by
+    decide
+  have hinj : Function.Injective fun p : {p : Fin 3 × Fin 3 // p ≠ (2, 2)} => w p := by
+    intro p q (h : w p = w q)
+    by_contra hpq
+    have hpq' : p.val ≠ q.val := fun h' => hpq (Subtype.ext h')
+    have hn : ¬ (p.val.1 = q.val.1 ∨ p.val.2 = q.val.2) := fun h' =>
+      G.irrefl (h ▸ (hadj p q p.property q.property hpq').mpr h')
+    obtain ⟨r, hr, hpr, hqr, hpr', hqr'⟩ := hthird p q p.property hpq' hn
+    exact hqr' ((hadj q r q.property hr hqr).mp (h ▸ (hadj p r p.property hr hpr).mpr hpr'))
+  let edge := k33ModelMinusEdgeEquiv (2, 2)
+  let f : k33MinusEdge.lineGraph ↪g G :=
+    { toFun x := w (edge.symm x)
+      inj' := hinj.comp edge.symm.injective
+      map_rel_iff' := by
+        intro x y
+        obtain ⟨p, rfl⟩ := edge.surjective x
+        obtain ⟨q, rfl⟩ := edge.surjective y
+        refine Iff.trans ?_ (k33ModelMinus_lineGraph_adj _ p q).symm
+        simp only [Function.Embedding.coeFn_mk, Equiv.symm_apply_apply, rookGraph_adj_iff]
+        by_cases hpq : p.val = q.val
+        · simp [hpq]
+        · simp [hadj p q p.property q.property hpq, hpq] }
+  exact hF.not_appears
+    ⟨6, k33MinusEdge, _, k33MinusEdge_isBipartiteSubdivision, ⟨f.isoInduceRange⟩⟩
 
-/-- The `Ḡ` twin of `not_inF3_of_lineK33MinusEdge`. -/
-private theorem not_inF3_of_lineK33MinusEdge_compl {V : Type*} {G : SimpleGraph V}
-    (w : Fin 3 × Fin 3 → V)
-    (hne : ∀ p q, p ≠ (2, 2) → q ≠ (2, 2) → p ≠ q → w p ≠ w q)
-    (hadj : ∀ p q, p ≠ (2, 2) → q ≠ (2, 2) → p ≠ q →
-      (Gᶜ.Adj (w p) (w q) ↔ (p.1 = q.1 ∨ p.2 = q.2))) :
-    ¬ InF3 G := by
-  classical
-  intro hF
-  exact (hF.2 6 k33MinusEdge k33MinusEdge_isBipartiteSubdivision).2
-    ⟨w '' {p : Fin 3 × Fin 3 | p ≠ (2, 2)}, lk33e_iso_induce w hne hadj⟩
+/-! ### A hole of length six -/
+
+/-- Let `u-c-d-v-e-f-u` be a hole of length six, and let `r, s` be nonadjacent vertices, both
+adjacent to `u` and `v`. Suppose that `c` sees `s` but not `r`, that `d` sees `r` but not `s`, and
+that `{e, f}` is joined to `{r, s}` by two disjoint edges. Then `G` is not in `F₆`. If the edges are
+`es` and `fr`, then the eight vertices induce the line graph of `K₃,₃` minus an edge. Otherwise they
+induce a double diamond. -/
+theorem InF6.false_of_isHoleList_six {V : Type*} {G : SimpleGraph V} (hG : InF6 G)
+    {u c d v e f r s : V} (hC : IsHoleList G [u, c, d, v, e, f]) (hur : G.Adj u r)
+    (hus : G.Adj u s) (hvr : G.Adj v r) (hvs : G.Adj v s) (hrs : ¬ G.Adj r s)
+    (hc : G.Adj c s ∧ ¬ G.Adj c r) (hd : G.Adj d r ∧ ¬ G.Adj d s)
+    (hef : (G.Adj e s ∧ ¬ G.Adj e r ∧ G.Adj f r ∧ ¬ G.Adj f s) ∨
+      (G.Adj e r ∧ ¬ G.Adj e s ∧ G.Adj f s ∧ ¬ G.Adj f r)) : False := by
+  have hadj := hC.adj_of_six
+  simp only [SimpleGraph.compl_adj] at hadj
+  clear hC
+  rcases hef with hef | hef
+  · refine not_inF3_of_lineK33MinusEdge
+      (fun p => (![![u, s, c], ![r, v, d], ![f, e, u]] : Fin 3 → Fin 3 → V) p.1 p.2) ?_ hG.toInF3
+    simp [Prod.forall, Fin.forall_fin_succ]
+    grind [G.adj_comm]
+  · refine hG.not_isDoubleDiamond ⟨u, s, c, f, r, v, d, e, ?_⟩
+    simp only [isDoubleDiamond_def, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false]
+    grind [G.adj_comm]
 
 end PaperLib.PerfectGraph

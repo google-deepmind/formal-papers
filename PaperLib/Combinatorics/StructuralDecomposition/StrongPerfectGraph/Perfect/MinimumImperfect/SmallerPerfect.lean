@@ -9,7 +9,6 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.IsoInvariance
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -21,8 +20,8 @@ vertex type, is perfect. Every proper induced subgraph is perfect, since it is B
 
 ## Main results
 
-* `isPerfect_of_berge_of_card_lt`: smaller Berge graphs
-* `isPerfect_induce_of_ne_univ`: proper induced subgraphs
+* `MinimumImperfect.isPerfect_of_berge_of_card_lt`: smaller Berge graphs
+* `MinimumImperfect.isPerfect_induce_of_ne_univ`: proper induced subgraphs
 
 ## References
 
@@ -38,30 +37,21 @@ open PaperLib.SimpleGraph (IsBerge)
 
 /-- If `G` is minimum imperfect, then every Berge graph on a finite vertex type with fewer vertices
 than `G` is perfect. -/
-theorem isPerfect_of_berge_of_card_lt {V : Type*} {G : SimpleGraph V}
+theorem MinimumImperfect.isPerfect_of_berge_of_card_lt {V : Type*} {G : SimpleGraph V}
     (hG : MinimumImperfect G) {W : Type*} [Finite W] (K : SimpleGraph W)
     (hK : IsBerge K) (hcard : Nat.card W < Nat.card V) :
     K.IsPerfect := by
   by_contra hnp
-  obtain ⟨H, ⟨e⟩⟩ := exists_iso_fin K
-  have hH := hG.2.2 (Nat.card W) H ((PaperLib.SimpleGraph.Iso.isBerge_iff e).mp hK)
-    (fun h => hnp ((SimpleGraph.Iso.isPerfect_iff e).mpr h))
-  omega
+  have := Fintype.ofFinite W
+  have e := K.overFinIso Nat.card_eq_fintype_card.symm
+  exact hcard.not_ge (hG.card_le (Nat.card W) _ ((PaperLib.SimpleGraph.Iso.isBerge_iff e).mp hK)
+    fun h => hnp ((SimpleGraph.Iso.isPerfect_iff e).mpr h))
 
 /-- If `G` is minimum imperfect, then every proper induced subgraph of `G` is perfect. -/
-theorem isPerfect_induce_of_ne_univ {V : Type*} [Finite V] {G : SimpleGraph V}
+theorem MinimumImperfect.isPerfect_induce_of_ne_univ {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : MinimumImperfect G) {X : Set V} (hX : X ≠ Set.univ) :
-    (G.induce X).IsPerfect := by
-  -- `G` is Berge, hence so is every induced subgraph
-  have hBG : IsBerge G :=
-    minimumImperfect_berge hG
-  have hBX : IsBerge (G.induce X) := hBG.induce X
-  -- `X` is a proper subset, so `|X| < |V|`
-  obtain ⟨v, hv⟩ : ∃ v : V, v ∉ X := by
-    by_contra h
-    push Not at h
-    exact hX (Set.eq_univ_of_forall h)
-  have hcard : Nat.card ↥X < Nat.card V := Finite.card_subtype_lt (p := (· ∈ X)) hv
-  exact isPerfect_of_berge_of_card_lt hG _ hBX hcard
+    (G.induce X).IsPerfect :=
+  hG.isPerfect_of_berge_of_card_lt _ (hG.isBerge.induce X)
+    ((Nat.card_coe_set_eq X).trans_lt (Set.ncard_lt_card hX))
 
 end PaperLib.PerfectGraph

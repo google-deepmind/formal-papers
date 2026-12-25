@@ -8,34 +8,30 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.AntirungEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripReplacement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Joining pieces of two antirungs
 
-Let `T = (X, Z, Y)` be an antistrip. Say that `w` reaches `x` through `Z` if some set inside `Z ∪
-{x}` that contains `w` and `x` is connected in the complement. Along an antirung, every vertex other
-than the end in `Y` reaches the end in `X`, and every vertex other than the end in `X` reaches the
-end in `Y`. This file shows that if `u` reaches `x ∈ X`, `v` reaches `y ∈ Y`, and `u` and `v` are
-not adjacent, then `T` has an antirung from `x` to `y`. The two connected sets join along the
-nonedge `uv` into a set that is connected in the complement, and an induced path in it from `x` to
-`y` is the antirung. This is used to show that a nonedge between the two offspring of an antistrip
-joins two vertices of `X` or two vertices of `Y`.
+Let `X`, `Z` and `Y` be sets of vertices. Along a rung of `(X, Z, Y)`, every vertex other than the
+end in `Y` reaches the end in `X` through `Z`, and every vertex other than the end in `X` reaches
+the end in `Y` through `Z`. In the complement graph this holds for antirungs.
 
-## Main definitions
-
-* `ReachThroughZ`: reaching an end through the middle set
+Now let `T = (X, Z, Y)` be an antistrip. Suppose that in the complement `u` reaches `x ∈ X` through
+`Z` and `v` reaches `y ∈ Y` through `Z`, and that `u` and `v` are not adjacent in `G`. Then `x`
+reaches `y` through `Z` over the nonedge `uv`, and an induced path of the complement from `x` to `y`
+inside `Z ∪ {x, y}` is an antirung.
 
 ## Main results
 
-* `exists_sRung_of_reachThroughZ`: an antirung from the two reaches
+* `IsSRung.reachableIn_first`, `IsSRung.reachableIn_last`: reaching the ends of a rung
+* `IsAntistrip.exists_antirung_of_not_adj`: an antirung from two pieces that are joined by a nonedge
 
 ## References
 
@@ -47,145 +43,53 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} {G : SimpleGraph V}
+variable {V : Type*} {G : SimpleGraph V} {S T : StripTriple V} {p : List V} {u v w x y : V}
 
-/-- Some set inside `Z ∪ {x}` that contains `w` and `x` is connected in the complement of `G`. -/
-def ReachThroughZ (G : SimpleGraph V) (Z : Set V) (w x : V) : Prop :=
-  ∃ A : Set V, ConnectedSet Gᶜ A ∧ w ∈ A ∧ x ∈ A ∧ A ⊆ insert x Z
+/-- Every vertex of a rung other than its last end reaches the first end through the middle set. -/
+theorem IsSRung.reachableIn_first (hp : IsSRung G S p) (hxy : IsPathFrom G p x y) (hw : w ∈ p)
+    (hwy : w ≠ y) : ReachableIn G (insert x S.middle) w x := by
+  have hxy' : x ≠ y := by
+    rintro rfl
+    rw [hxy.eq_singleton_of_self] at hw
+    exact hwy (by simpa using hw)
+  exact hxy.connectedSet_sdiff_last.reachableIn (fun z ⟨hzp, hzy⟩ => or_iff_not_imp_left.mpr
+    fun hzx => hp.mem_middle_of_mem_interior z (hxy.mem_interior_iff.mpr ⟨hzp, hzx, hzy⟩))
+    ⟨hw, hwy⟩ ⟨hxy.ends_mem.1, hxy'⟩
 
-/-! ### Reading `ReachThroughZ` off a piece of an antirung -/
+/-- Every vertex of a rung other than its first end reaches the last end through the middle set. -/
+theorem IsSRung.reachableIn_last (hp : IsSRung G S p) (hxy : IsPathFrom G p x y) (hw : w ∈ p)
+    (hwx : w ≠ x) : ReachableIn G (insert y S.middle) w y :=
+  hp.reverse.reachableIn_first hxy.reverse (List.mem_reverse.mpr hw) hwx
 
-/-- Extract `getLast` from `getLast? = some y`. -/
-private theorem getLast_eq {Q : List V} (hne : Q ≠ []) {y : V} (h : Q.getLast? = some y) :
-    Q.getLast hne = y :=
-  Option.some.inj ((List.getLast?_eq_some_getLast hne).symm.trans h)
+/-- If an end `x` in the first set of a strip reaches an end `y` in the last set through the middle
+set, then the strip has a rung from `x` to `y`. -/
+private theorem exists_isSRung_of_reachableIn (hS : IsStrip G S) (hx : x ∈ S.left)
+    (hy : y ∈ S.right) (h : ReachableIn G (insert x (insert y S.middle)) x y) :
+    ∃ p : List V, IsSRung G S p ∧ IsPathFrom G p x y := by
+  obtain ⟨p, hp, hmem⟩ := h.exists_isPathFrom
+  refine ⟨p, ⟨x, y, hp, hx, hy, fun z hz hzX => (hmem z hz).resolve_right ?_,
+    fun z hz hzY => (or_left_comm.mp (hmem z hz)).resolve_right ?_, fun z hz => ?_⟩, hp⟩
+  · rintro (rfl | hzZ)
+    exacts [Set.disjoint_left.mp hS.disjoint_left_right hzX hy,
+      Set.disjoint_left.mp hS.disjoint_left_middle hzX hzZ]
+  · rintro (rfl | hzZ)
+    exacts [Set.disjoint_left.mp hS.disjoint_left_right hx hzY,
+      Set.disjoint_left.mp hS.disjoint_right_middle hzY hzZ]
+  · obtain ⟨hzp, hzx, hzy⟩ := hp.mem_interior_iff.mp hz
+    exact ((hmem z hzp).resolve_left hzx).resolve_left hzy
 
-/-- Every vertex of an antirung of `T` other than its end `y` in the last set reaches its end `x` in
-the first set through the middle set of `T`. -/
-theorem reachThroughZ_head {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsSRung
-    Gᶜ Tx Q)
-    {x y : V} (hxy : IsPathFrom Gᶜ Q x y) {w : V} (hw : w ∈ Q) (hwy : w ≠ y) :
-    ReachThroughZ G Tx.2.1 w x := by
-  classical
-  obtain ⟨⟨hne, hnd, -⟩, hhd, hlt⟩ := id hxy
-  have hlast : Q.getLast hne = y := getLast_eq hne hlt
-  have hxQ : x ∈ Q := List.mem_of_mem_head? hhd
-  have hint : ∀ v ∈ interior Q, v ∈ Tx.2.1 := mem_middle_of_mem_interior_sRung Tx Q hQ
-  have hlen2 : 2 ≤ Q.length := by
-    match Q, hne with
-    | (a :: t), _ =>
-      match t with
-      | [] =>
-        have hay : a = y := Option.some.inj hxy.2.2
-        have hwa : w = a := by simpa using hw
-        exact absurd (hwa.trans hay) hwy
-      | (b :: t') => simp
-  have hxy' : x ≠ y :=
-    isPathFrom_ends_ne hxy (by simp only [pathLength]; omega)
-  have hdl : Q.dropLast = Q.take (Q.length - 1) := List.dropLast_eq_take
-  have hpath : IsPathList Gᶜ Q.dropLast := by
-    rw [hdl]
-    exact isPathList_take hxy.1 (by omega)
-  refine ⟨{z : V | z ∈ Q.dropLast},
-    connectedSet_setOf_mem_of_isPathList hpath, ?_, ?_, ?_⟩
-  · exact (mem_dropLast_iff hnd hne).mpr ⟨hw, by rw [hlast]; exact hwy⟩
-  · exact (mem_dropLast_iff hnd hne).mpr ⟨hxQ, by rw [hlast]; exact hxy'⟩
-  · intro z hz
-    obtain ⟨hzQ, hzy⟩ := (mem_dropLast_iff hnd hne).mp hz
-    rw [hlast] at hzy
-    by_cases hzx : z = x
-    · exact Or.inl hzx
-    · exact Or.inr (hint z ((mem_interior_iff_of_pathFrom hxy).mpr ⟨hzQ, hzx, hzy⟩))
-
-/-- Every vertex of an antirung of `T` other than its end `x` in the first set reaches its end `y`
-in the last set through the middle set of `T`. -/
-theorem reachThroughZ_last {Tx : Set V × Set V × Set V} {Q : List V} (hQ : IsSRung
-    Gᶜ Tx Q)
-    {x y : V} (hxy : IsPathFrom Gᶜ Q x y) {w : V} (hw : w ∈ Q) (hwx : w ≠ x) :
-    ReachThroughZ G Tx.2.1 w y := by
-  classical
-  obtain ⟨⟨hne, -, -⟩, hhd, hlt⟩ := id hxy
-  have hyQ : y ∈ Q := List.mem_of_mem_getLast? hlt
-  have hint : ∀ v ∈ interior Q, v ∈ Tx.2.1 := mem_middle_of_mem_interior_sRung Tx Q hQ
-  have hlen2 : 2 ≤ Q.length := by
-    match Q, hne with
-    | (a :: t), _ =>
-      match t with
-      | [] =>
-        have hax : a = x := Option.some.inj hxy.2.1
-        have hwa : w = a := by simpa using hw
-        exact absurd (hwa.trans hax) hwx
-      | (b :: t') => simp
-  have hxy' : x ≠ y :=
-    isPathFrom_ends_ne hxy (by simp only [pathLength]; omega)
-  have hpath : IsPathList Gᶜ Q.tail := by
-    have h1 : Q.tail = Q.drop 1 := List.drop_one.symm
-    rw [h1]
-    exact isPathList_drop hxy.1 (by omega)
-  refine ⟨{z : V | z ∈ Q.tail},
-    connectedSet_setOf_mem_of_isPathList hpath, ?_, ?_, ?_⟩
-  · exact mem_tail_of_ne_head hw hxy.2.1 hwx
-  · exact mem_tail_of_ne_head hyQ hxy.2.1 (Ne.symm hxy')
-  · intro z hz
-    have hzQ : z ∈ Q := List.mem_of_mem_tail hz
-    have hzx : z ≠ x := ne_of_mem_tail_of_isPathFrom hxy hz
-    by_cases hzy : z = y
-    · exact Or.inl hzy
-    · exact Or.inr (hint z ((mem_interior_iff_of_pathFrom hxy).mpr ⟨hzQ, hzx, hzy⟩))
-
-/-! ### Gluing two pieces along a nonedge -/
-
-/-- Let `T` be an antistrip with `x` in its first set and `y` in its last set. If `u` reaches `x`
-and `v` reaches `y` through the middle set of `T`, and `u` and `v` are not adjacent, then `T` has an
-antirung from `x` to `y`. Here `u = v` is allowed. -/
-theorem exists_sRung_of_reachThroughZ {Tx : Set V × Set V × Set V} (hTx :
-    IsAntistrip G Tx)
-    {u v x y : V} (hx : x ∈ Tx.1) (hy : y ∈ Tx.2.2)
-    (hu : ReachThroughZ G Tx.2.1 u x) (hv : ReachThroughZ G Tx.2.1 v y)
-    (huv : ¬ G.Adj u v) :
-    ∃ Q : List V, IsSRung Gᶜ Tx Q ∧ IsPathFrom Gᶜ Q x y := by
-  classical
-  obtain ⟨A, hAconn, huA, hxA, hAsub⟩ := hu
-  obtain ⟨B, hBconn, hvB, hyB, hBsub⟩ := hv
-  have hlink : (A ∩ B).Nonempty ∨ ∃ a ∈ A, ∃ b ∈ B, Gᶜ.Adj a b := by
-    by_cases huv' : u = v
-    · exact Or.inl ⟨u, huA, huv' ▸ hvB⟩
-    · exact Or.inr ⟨u, huA, v, hvB, (SimpleGraph.compl_adj G u v).mpr ⟨huv', huv⟩⟩
-  have hconn : ConnectedSet Gᶜ (A ∪ B) :=
-    connectedSet_union hAconn hBconn hlink
-  obtain ⟨P, hP, hPsub⟩ :=
-    exists_isPathFrom_of_connected (G := Gᶜ) hconn
-      (Or.inl hxA) (Or.inr hyB)
-  have hmem : ∀ z ∈ P, z = x ∨ z = y ∨ z ∈ Tx.2.1 := by
-    intro z hz
-    rcases hPsub z hz with h | h
-    · rcases hAsub h with h' | h'
-      · exact Or.inl h'
-      · exact Or.inr (Or.inr h')
-    · rcases hBsub h with h' | h'
-      · exact Or.inr (Or.inl h')
-      · exact Or.inr (Or.inr h')
-  refine ⟨P, ?_, hP⟩
-  obtain ⟨X, Z, Y⟩ := Tx
-  obtain ⟨hdXY, hdXZ, hdYZ, -⟩ := hTx
-  refine ⟨x, y, hP, hx, hy, ?_, ?_, ?_⟩
-  · intro z hz hzX
-    have hzx : z ≠ x := ne_of_mem_tail_of_isPathFrom hP hz
-    rcases hmem z (List.mem_of_mem_tail hz) with h | h | h
-    · exact hzx h
-    · exact Set.disjoint_left.mp hdXY hzX (h ▸ hy)
-    · exact Set.disjoint_left.mp hdXZ hzX h
-  · intro z hz hzY
-    have hzy : z ≠ y := ne_of_mem_dropLast_of_isPathFrom hP hz
-    rcases hmem z (List.mem_of_mem_dropLast hz) with h | h | h
-    · exact Set.disjoint_left.mp hdXY (h ▸ hx) hzY
-    · exact hzy h
-    · exact Set.disjoint_left.mp hdYZ hzY h
-  · intro z hz
-    obtain ⟨hzP, hzx, hzy⟩ := (mem_interior_iff_of_pathFrom hP).mp hz
-    rcases hmem z hzP with h | h | h
-    · exact absurd h hzx
-    · exact absurd h hzy
-    · exact h
+/-- Let `T` be an antistrip with `x` in its first set and `y` in its last set. If in the complement
+`u` reaches `x` and `v` reaches `y` through the middle set of `T`, and `u` and `v` are not adjacent,
+then `T` has an antirung from `x` to `y`. Here `u = v` is allowed. -/
+theorem IsAntistrip.exists_antirung_of_not_adj (hT : IsAntistrip G T) (hx : x ∈ T.left)
+    (hy : y ∈ T.right) (hu : ReachableIn Gᶜ (insert x T.middle) u x)
+    (hv : ReachableIn Gᶜ (insert y T.middle) v y) (huv : ¬ G.Adj u v) :
+    ∃ Q : List V, IsSRung Gᶜ T Q ∧ IsPathFrom Gᶜ Q x y := by
+  have hu' := hu.mono le_rfl (Set.insert_subset_insert (Set.subset_insert y T.middle))
+  have hv' := hv.mono le_rfl (Set.subset_insert x _)
+  refine exists_isSRung_of_reachableIn hT hx hy (hu'.symm.trans ?_)
+  by_cases h : u = v
+  · rwa [h]
+  · exact (ReachableIn.of_adj (H := Gᶜ) hu'.mem_left hv'.mem_left ⟨h, huv⟩).trans hv'
 
 end PaperLib.PerfectGraph

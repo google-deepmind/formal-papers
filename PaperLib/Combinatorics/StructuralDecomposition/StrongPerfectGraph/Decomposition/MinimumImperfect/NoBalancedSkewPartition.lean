@@ -9,31 +9,36 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Anticomponent
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.BalancedSkew.ComponentSplit
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.AdjoinedVertexBerge
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.NoStarCutset
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.SplitOverComponents
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumberUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.NotColourable
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.IsoInvariance
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.SmallerPerfect
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.WeightedColouring
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Minimum imperfect graphs have no balanced skew partition
+# A minimum imperfect graph has no balanced skew partition
 
-Suppose `(A, B)` is a balanced skew partition of a minimum imperfect graph `G` whose largest clique
-has `t` vertices. Choose an anticomponent `B₁` of `B`, and let `s` be the size of its largest
-clique, so that `s < t`. The proof splits the vertices into two sets, one containing `B₁` and the
-other containing the rest of `B`, so that the first has clique number `s` and the second has clique
-number at most `t - s`. Both sets are smaller than `G`, so they induce perfect graphs. Colouring
-them with `s` and `t - s` colours gives a colouring of `G` with `t` colours, which is impossible for
-a minimum imperfect graph.
+Suppose `(A, B)` is a balanced skew partition of a minimum imperfect graph `G`. Choose an
+anticomponent `B₁` of `B`. The proof splits the vertices into two sets, one containing `B₁` and the
+other containing the rest of `B`, so that the first has clique number at most `ω(B₁)` and the second
+has clique number at most `ω(G) - ω(B₁)`. This is impossible, because the two sets induce perfect
+graphs. It is enough to split each component `P` of `A` on its own
+(`MinimumImperfect.false_of_split_components`).
+
+For this, add to `G` a new vertex adjacent to `B₁`. The new graph is Berge, and at least two
+vertices of `A` are outside `P`, so the subgraph induced on `B`, `P` and the new vertex is perfect.
+We take a colouring of it in which the new vertex has a set of `ω(G) - ω(B₁)` colours, and split `P`
+by these colours.
 
 ## Main results
 
-* `not_admitsBalancedSkewPartition_of_minimumImperfect`: no balanced skew partition
+* `MinimumImperfect.not_admitsBalancedSkewPartition`: no balanced skew partition
 
 ## References
 
@@ -45,150 +50,106 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
-/-- In `not_admitsBalancedSkewPartition_of_minimumImperfect`, the sets `C` and `D` cover the vertex
-set, and neither of them is all of it. A vertex of a component `P` of `A` lies in `f P` or in
-`P \ f P`, distinct components are disjoint, and `B₁` and `B \ B₁` are nonempty. -/
-private theorem union_eq_univ_and_ne_univ_of_split [Finite V] {G : SimpleGraph V}
-    {A B B₁ CC DD : Set V} {f : Set V → Set V} (hcov : A ∪ B = Set.univ)
-    (hdisjAB : Disjoint A B) (hB₁B : B₁ ⊆ B)
-    (hfsub : ∀ P, IsComponent G A P → f P ⊆ P)
-    (hmemC : ∀ x : V, x ∈ CC ↔ (x ∈ B₁ ∨ ∃ P, IsComponent G A P ∧ x ∈ f P))
-    (hmemD : ∀ x : V, x ∈ DD ↔ (x ∈ B \ B₁ ∨ ∃ P, IsComponent G A P ∧ x ∈ P \ f P))
-    (hB₁ne : B₁.Nonempty) (hBB₁ne : (B \ B₁).Nonempty) :
-    CC ∪ DD = Set.univ ∧ CC ≠ Set.univ ∧ DD ≠ Set.univ := by
-  have hdisjCD : Disjoint CC DD := by
-    rw [Set.disjoint_left]
-    intro x hxC hxD
-    rcases (hmemC x).mp hxC with hxB₁ | ⟨P, hP, hxfP⟩
-    · rcases (hmemD x).mp hxD with hxBB₁ | ⟨Q, hQ, hxQ⟩
-      · exact hxBB₁.2 hxB₁
-      · exact Set.disjoint_left.mp hdisjAB (hQ.1 hxQ.1) (hB₁B hxB₁)
-    · rcases (hmemD x).mp hxD with hxBB₁ | ⟨Q, hQ, hxQ⟩
-      · exact Set.disjoint_left.mp hdisjAB (hP.1 (hfsub P hP hxfP)) hxBB₁.1
-      · -- Distinct components are disjoint, so `x ∈ f P ⊆ P` and `x ∈ Q` force `P = Q`.
-        by_cases hPQ : P = Q
-        · subst hPQ
-          exact hxQ.2 hxfP
-        · exact Set.disjoint_left.mp
-            (disjoint_of_isComponent G hP hQ hPQ)
-            (hfsub P hP hxfP) hxQ.1
-  refine ⟨?_, ?_, ?_⟩
-  · refine Set.eq_univ_of_forall (fun x => ?_)
-    have hx : x ∈ A ∪ B := by rw [hcov]; exact Set.mem_univ x
-    rcases (Set.mem_union x A B).mp hx with hxA | hxB
-    · obtain ⟨P, hP, hxP⟩ := exists_isComponent_mem G A hxA
-      by_cases hxf : x ∈ f P
-      · exact Or.inl ((hmemC x).mpr (Or.inr ⟨P, hP, hxf⟩))
-      · exact Or.inr ((hmemD x).mpr (Or.inr ⟨P, hP, hxP, hxf⟩))
-    · by_cases hxB₁ : x ∈ B₁
-      · exact Or.inl ((hmemC x).mpr (Or.inl hxB₁))
-      · exact Or.inr ((hmemD x).mpr (Or.inl ⟨hxB, hxB₁⟩))
-  · obtain ⟨v, hv⟩ := hBB₁ne
-    intro h
-    have hvC : v ∈ CC := by rw [h]; exact Set.mem_univ v
-    exact Set.disjoint_left.mp hdisjCD hvC ((hmemD v).mpr (Or.inl hv))
-  · obtain ⟨v, hv⟩ := hB₁ne
-    intro h
-    have hvD : v ∈ DD := by rw [h]; exact Set.mem_univ v
-    exact Set.disjoint_left.mp hdisjCD ((hmemC v).mpr (Or.inl hv)) hvD
+variable {V : Type*} [Finite V] {G : SimpleGraph V} {A B B₁ P : Set V}
+
+/-- Let `(A, B)` be a skew partition of a minimum imperfect graph, and let `P` be a component of
+`A`. Then at least two vertices of `A` lie outside `P`. If `a` were the only one, then `a` would
+have no neighbour in `P`, so `A` would be a star cutset of the complement with centre `a`. -/
+private theorem exists_two_mem_sdiff (hG : MinimumImperfect G) (hAB : IsSkewPartition G A B)
+    (hP : IsComponent G A P) : ∃ a ∈ A \ P, ∃ b ∈ A \ P, a ≠ b := by
+  obtain ⟨hcompl, hA, hB⟩ := hAB
+  obtain ⟨a, ha⟩ : (A \ P).Nonempty :=
+    Set.sdiff_nonempty.mpr fun h => hA (h.antisymm hP.subset ▸ hP.connectedSet)
+  refine ⟨a, ha, by_contra fun hno => ?_⟩
+  push Not at hno
+  refine hG.compl.not_admitsStarCutset
+    ⟨B, A, hcompl.symm, hB, a, ha.1, fun u hu hne => ⟨hne.symm, ?_⟩⟩
+  exact fun h => ha.2 (hP.mem_of_adj (by_contra fun hu' => hne (hno u ⟨hu, hu'⟩).symm) ha.1 h.symm)
+
+/-- Let `(A, B)` be a balanced skew partition of a minimum imperfect graph `G`, let `B₁` be an
+anticomponent of `B`, and let `P` be a component of `A`. Then there is `C ⊆ P` with
+`ω(B₁ ∪ C) ≤ ω(B₁)` and `ω((B \ B₁) ∪ (P \ C)) ≤ ω(G) - ω(B₁)`. -/
+private theorem exists_subset_cliqueNum_split (hG : MinimumImperfect G)
+    (hAB : IsBalancedSkewPartition G A B) (hB₁ : IsAnticomponent G B B₁) (hP : IsComponent G A P) :
+    ∃ C ⊆ P, (G.induce (B₁ ∪ C)).cliqueNum ≤ (G.induce B₁).cliqueNum ∧
+      (G.induce ((B \ B₁) ∪ (P \ C))).cliqueNum ≤ G.cliqueNum - (G.induce B₁).cliqueNum := by
+  have hs := G.cliqueNum_induce_le B₁
+  have hcn : ∀ Y : Set V, (G.induce Y).cliqueNum =
+      ((G.attachCliqueGraph B₁).induce (some '' Y)).cliqueNum := fun Y =>
+    SimpleGraph.cliqueNum_congr ((SimpleGraph.attachCliqueGraphSomeEmbedding G B₁).isoInduceImage Y)
+  -- the new vertex with `B` and `P` gives fewer vertices than `G` has
+  have hperf : ((G.attachCliqueGraph B₁).induce (some '' (B ∪ P) ∪ {none})).IsPerfect := by
+    refine hG.isPerfect_of_berge_of_card_lt _
+      ((berge_attachCliqueGraph hG.isBerge hAB.isCompl.sup_eq_top hAB.isBalanced hB₁).induce _) ?_
+    obtain ⟨a, ha, b, hb, hab⟩ := exists_two_mem_sdiff hG hAB.toIsSkewPartition hP
+    have hsub : B ∪ P ⊆ {a, b}ᶜ := by
+      rintro x hx (rfl | rfl)
+      exacts [hx.elim (Set.disjoint_left.mp hAB.isCompl.disjoint ha.1) ha.2,
+        hx.elim (Set.disjoint_left.mp hAB.isCompl.disjoint hb.1) hb.2]
+    have h₁ := Set.ncard_le_ncard hsub
+    have h₂ := Set.ncard_add_ncard_compl {a, b}
+    rw [Set.ncard_pair hab] at h₂
+    have h₃ := Set.ncard_insert_le none (some '' (B ∪ P))
+    rw [Set.ncard_image_of_injective _ (Option.some_injective V)] at h₃
+    rw [Set.union_singleton, Nat.card_coe_set_eq]
+    omega
+  -- colour this graph with `ω(G)` colours, where the new vertex gets a set of `ω(G) - ω(B₁)`
+  -- colours
+  obtain ⟨c, φ, hφw, -, hcφ⟩ := exists_colouring_and_sets (n := G.cliqueNum) (by simp) hperf
+    (fun _ => G.cliqueNum - (G.induce B₁).cliqueNum) fun L hL _ N hN hNadj => by
+      rcases Finset.subset_singleton_iff.mp (Finset.coe_subset.mp (by simpa using hL) : L ⊆ {none})
+        with rfl | rfl
+      · rw [Finset.sum_empty, add_zero]
+        exact (cliqueNum_induce_mono _ hN).trans
+          ((hcn _).symm.trans_le (G.cliqueNum_induce_le _))
+      · -- the neighbours of the new vertex are the vertices of `B₁`
+        have hsub : N ⊆ some '' B₁ := fun y hy => by
+          obtain ⟨x, -, rfl⟩ := hN hy
+          exact ⟨x, by simpa using hNadj _ hy none (Finset.mem_singleton_self _), rfl⟩
+        have := cliqueNum_induce_mono (G.attachCliqueGraph B₁) hsub
+        rw [← hcn] at this
+        rw [Finset.sum_singleton]
+        omega
+  have hT := hφw none rfl
+  have hTc := (Set.ncard_add_ncard_compl (φ none)).trans (Nat.card_fin _)
+  have hmem : ∀ x ∈ B ∪ P, some x ∈ some '' (B ∪ P) := fun x => Set.mem_image_of_mem some
+  have hB₁T : ∀ (x : V) (hx : x ∈ B₁), c ⟨some x, hmem x (Or.inl (hB₁.subset hx))⟩ ∉ φ none :=
+    fun x hx => hcφ _ _ none rfl (by simpa using hx)
+  -- let `C` be the set of vertices of `P` whose colours are not among those of the new vertex
+  refine ⟨{x ∈ P | ∀ hx : x ∈ B ∪ P, c ⟨some x, hmem x hx⟩ ∉ φ none}, Set.sep_subset _ _, ?_, ?_⟩
+  · rw [hcn]
+    refine le_trans (cliqueNum_le_ncard_of_colouring c (T := (φ none)ᶜ) ?_) (by omega)
+    rintro _ ⟨x, hx | hx, rfl⟩
+    exacts [⟨_, hB₁T x hx⟩, ⟨_, hx.2 (Or.inr hx.1)⟩]
+  · -- the colours of a maximum clique `K` of `B₁` are not used by the vertices of the second set
+    obtain ⟨K, hKB₁, hK, hKcard⟩ := exists_clique_card_eq_cliqueNum G B₁
+    let col : K → Fin G.cliqueNum := fun x =>
+      c ⟨some ↑x, hmem x (Or.inl (hB₁.subset (hKB₁ x.property)))⟩
+    have hinj : Function.Injective col := fun x y h => by_contra fun hne =>
+      c.valid (v := ⟨some ↑x, _⟩) (w := ⟨some ↑y, _⟩)
+        (by simpa using hK x.property y.property fun h' => hne (Subtype.ext h')) h
+    have hKc := (Set.ncard_add_ncard_compl (Set.range col)).trans (Nat.card_fin _)
+    rw [Set.ncard_range_of_injective hinj, Nat.card_eq_finsetCard, hKcard] at hKc
+    rw [hcn]
+    refine le_trans (cliqueNum_le_ncard_of_colouring c (T := (Set.range col)ᶜ) ?_) (by omega)
+    rintro _ ⟨x, hx | hx, rfl⟩
+    · refine ⟨hmem x (Or.inl hx.1), ?_⟩
+      rintro ⟨y, hy⟩
+      exact c.valid (v := ⟨some ↑y, _⟩) (w := ⟨some x, _⟩)
+        (by simpa using hB₁.complete_sdiff (hKB₁ y.property) hx) hy
+    · refine ⟨hmem x (Or.inr hx.1), ?_⟩
+      rintro ⟨y, hy⟩
+      exact hx.2 ⟨hx.1, fun _ h => hB₁T y (hKB₁ y.property) (hy.symm ▸ h : col y ∈ φ none)⟩
 
 /-- A minimum imperfect graph admits no balanced skew partition. This is statement 1.5 of
 Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem not_admitsBalancedSkewPartition_of_minimumImperfect [Finite V] (G : SimpleGraph V) (hG :
-    MinimumImperfect G) :
-    ¬ AdmitsBalancedSkewPartition G := by
-  classical
-  -- let `(A, B)` be a balanced skew partition of `G`
+theorem MinimumImperfect.not_admitsBalancedSkewPartition {G : SimpleGraph V}
+    (hG : MinimumImperfect G) : ¬ AdmitsBalancedSkewPartition G := by
   rintro ⟨A, B, hAB⟩
-  obtain ⟨hcov, hdisjAB, hAnc, hBna⟩ := hAB.1
-  -- `A` and `B` are nonempty (`∅` is connected and anticonnected).
-  have hAne : A.Nonempty := by
-    rcases Set.eq_empty_or_nonempty A with rfl | h
-    · exact absurd (by intro u v; exact absurd u.property (Set.notMem_empty _)) hAnc
-    · exact h
-  have hBne : B.Nonempty := by
-    rcases Set.eq_empty_or_nonempty B with rfl | h
-    · exact absurd (by intro u v; exact absurd u.property (Set.notMem_empty _)) hBna
-    · exact h
-  -- take an anticomponent `B₁` of `B`
-  obtain ⟨b, hb⟩ := hBne
-  obtain ⟨B₁, hB₁c, hbB₁⟩ := exists_isComponent_mem Gᶜ B hb
-  have hB₁ : IsAnticomponent G B B₁ := hB₁c
-  -- `s := ω(B₁)`, `t := ω(A ∪ B)`, and `s < t`.
-  have hst : (G.induce B₁).cliqueNum < (G.induce (A ∪ B)).cliqueNum :=
-    lt_of_lt_of_le (cliqueNum_lt_of_isAnticomponent G hB₁ hBna)
-      (cliqueNum_induce_mono G Set.subset_union_right)
-  have hsplit : ∀ P : Set V, IsComponent G A P →
-      ∃ C : Set V, C ⊆ P ∧
-        (G.induce (C ∪ B₁)).cliqueNum = (G.induce B₁).cliqueNum ∧
-        (G.induce ((P \ C) ∪ (B \ B₁))).cliqueNum ≤
-          (G.induce (A ∪ B)).cliqueNum - (G.induce B₁).cliqueNum :=
-    fun P hP => exists_subset_cliqueNum_split hG hAB hB₁ hP
-  choose! f hfsub hfC hfD using hsplit
-  -- Let `C = B₁ ∪ C₁ ∪ ⋯ ∪ C_m` and `D = V(G) \ C`. Written out, `D` is the set
-  -- `(B \ B₁) ∪ ⋃_P (P \ C_P)`.
-  obtain ⟨CC, hCC⟩ :
-      ∃ X : Set V, X = B₁ ∪ ⋃ P ∈ {Q : Set V | IsComponent G A Q}, f P := ⟨_, rfl⟩
-  obtain ⟨DD, hDD⟩ :
-      ∃ X : Set V, X = (B \ B₁) ∪ ⋃ P ∈ {Q : Set V | IsComponent G A Q}, (P \ f P) :=
-    ⟨_, rfl⟩
-  have hmemC : ∀ x : V, x ∈ CC ↔ (x ∈ B₁ ∨ ∃ P, IsComponent G A P ∧ x ∈ f P) := by
-    intro x
-    rw [hCC]
-    simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
-  have hmemD : ∀ x : V,
-      x ∈ DD ↔ (x ∈ B \ B₁ ∨ ∃ P, IsComponent G A P ∧ x ∈ P \ f P) := by
-    intro x
-    rw [hDD]
-    simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
-  -- there are no edges between different anticomponents of `A`, so `ω(C) = s`
-  have hCle : (G.induce CC).cliqueNum ≤ (G.induce B₁).cliqueNum := by
-    rw [hCC]
-    refine cliqueNum_union_iUnion_le
-      (R := B₁) (f := f) (k := (G.induce B₁).cliqueNum) G hAne
-      (fun P hP => hfsub P hP) (fun P hP => ?_)
-    rw [Set.union_comm B₁ (f P)]
-    exact le_of_eq (hfC P hP)
-  have hB₁sub : B₁ ⊆ CC := by rw [hCC]; exact Set.subset_union_left
-  have hCeq : (G.induce CC).cliqueNum = (G.induce B₁).cliqueNum :=
-    le_antisymm hCle (cliqueNum_induce_mono G hB₁sub)
-  -- in the same way `ω(D) ≤ t - s`
-  have hDle : (G.induce DD).cliqueNum ≤
-      (G.induce (A ∪ B)).cliqueNum - (G.induce B₁).cliqueNum := by
-    rw [hDD]
-    refine cliqueNum_union_iUnion_le
-      (R := B \ B₁) (f := fun P => P \ f P)
-      (k := (G.induce (A ∪ B)).cliqueNum - (G.induce B₁).cliqueNum) G hAne
-      (fun P _ => Set.sdiff_subset) (fun P hP => ?_)
-    rw [Set.union_comm (B \ B₁) (P \ f P)]
-    exact hfD P hP
-  -- `C` and `D` partition `V(G)` into proper subsets, because `B₁` and `B \ B₁` are nonempty
-  obtain ⟨hcovCD, hCuniv, hDuniv⟩ := union_eq_univ_and_ne_univ_of_split hcov hdisjAB hB₁c.1 hfsub
-    hmemC hmemD (nonempty_of_isAnticomponent G hB₁ hBna)
-    (sdiff_nonempty_of_isAnticomponent G hB₁ hBna)
-  -- `G|C` and `G|D` are both perfect
-  have hpC := isPerfect_induce_of_ne_univ hG hCuniv
-  have hpD := isPerfect_induce_of_ne_univ hG hDuniv
-  -- by perfection, `C` is `s`-colourable and `D` is `(t - s)`-colourable
-  have hcolC : (G.induce CC).Colorable ((G.induce B₁).cliqueNum) :=
-    SimpleGraph.Colorable.mono (le_of_eq hCeq)
-      (colorable_cliqueNum_of_isPerfect (G.induce CC) hpC)
-  have hcolD : (G.induce DD).Colorable
-      ((G.induce (A ∪ B)).cliqueNum - (G.induce B₁).cliqueNum) :=
-    SimpleGraph.Colorable.mono hDle
-      (colorable_cliqueNum_of_isPerfect (G.induce DD) hpD)
-  -- combining the two colourings colours `G` with `t` colours
-  have hcolG : G.Colorable ((G.induce (A ∪ B)).cliqueNum) := by
-    have h := SimpleGraph.colorable_of_union_induce
-      (fun v => Set.eq_univ_iff_forall.mp hcovCD v) hcolC hcolD
-    rwa [Nat.add_sub_cancel' (le_of_lt hst)] at h
-  -- `A ∪ B = V(G)`, so `t = ω(G)` and this contradicts
-  -- `MinimumImperfectNotCliqueNumColorable.not_colorable_cliqueNum`.
-  have htG : (G.induce (A ∪ B)).cliqueNum = G.cliqueNum := by
-    rw [hcov]
-    exact SimpleGraph.cliqueNum_congr (SimpleGraph.induceUnivIso G)
-  rw [htG] at hcolG
-  exact not_colorable_cliqueNum hG hcolG
+  obtain ⟨b, hb⟩ := nonempty_of_not_connected hAB.not_anticonnectedSet
+  obtain ⟨B₁, hB₁, hbB₁⟩ := exists_isComponent_mem Gᶜ B hb
+  exact hG.false_of_split_components hAB.isCompl (nonempty_of_not_connected hAB.not_connectedSet)
+    hB₁.subset ⟨b, hbB₁⟩ ((IsAnticomponent.cliqueNum_lt hB₁ hAB.not_anticonnectedSet).trans_le
+      (G.cliqueNum_induce_le B)) fun P hP => exists_subset_cliqueNum_split hG hAB hB₁ hP
 
 end PaperLib.PerfectGraph

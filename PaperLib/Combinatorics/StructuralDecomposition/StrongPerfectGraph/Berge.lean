@@ -7,11 +7,11 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.Cograph
 public import PaperLib.Combinatorics.StructuralDecomposition.Split
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
-import Mathlib.Tactic.Lemma
+import PaperLib.Combinatorics.GirthRamseyTheory.CycleGirth
+import PaperLib.Combinatorics.GraphMinor.WellQuasiOrder
+import PaperLib.Combinatorics.SimpleGraph.Chordal.Perfection
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import Mathlib.Tactic.TypeStar
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Berge graphs
@@ -56,7 +56,7 @@ public section
 
 namespace PaperLib.SimpleGraph
 
-open _root_.SimpleGraph
+open _root_.SimpleGraph PaperLib.PerfectGraph
 
 /-! ### Odd holes and Berge graphs -/
 
@@ -101,17 +101,11 @@ theorem not_hasOddHole_bot : ¬ HasOddHole (⊥ : SimpleGraph V) := by
 @[simp]
 theorem not_hasOddHole_top : ¬ HasOddHole (⊤ : SimpleGraph V) := by
   rintro ⟨n, _, hn, ⟨f⟩⟩
-  let u : Fin n := ⟨0, by omega⟩
-  let v : Fin n := ⟨2, by omega⟩
-  have huv : u ≠ v := by simp [u, v]
-  have hadj : (cycleGraph n).Adj u v := f.map_adj_iff.mp ((top_adj _ _).mpr (f.injective.ne huv))
-  rcases cycleGraph_adj'.mp hadj with h1 | h2
-  · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by simp [u, v]))] at h1
-    simp only [u, v] at h1
-    omega
-  · rw [Fin.sub_val_of_le (Fin.le_def.mpr (by simp [u, v]))] at h2
-    simp only [u, v] at h2
-    omega
+  have hadj : (cycleGraph n).Adj ⟨0, by omega⟩ ⟨2, by omega⟩ :=
+    f.map_adj_iff.mp ((top_adj _ _).mpr (f.injective.ne (by simp)))
+  rw [TauCeti.cycleGraph_adj_iff_val (by omega)] at hadj
+  dsimp only at hadj
+  omega
 
 /-- A simple graph `G` is a *Berge graph* if neither `G` nor its complement `Gᶜ` contains an odd
 hole (equivalently, `G` contains neither an odd hole nor an odd antihole). -/
@@ -175,156 +169,74 @@ theorem isBerge_top : IsBerge (⊤ : SimpleGraph V) :=
 
 end OddHoleAndBerge
 
-/-! ### Under standard Lean axioms, forward direction (`IsPerfect → IsBerge`) and base cases -/
+/-! ### Perfect graphs are Berge -/
 
 section ForwardAndBaseCases
 
 /-- For every `n ≥ 4`, the cycle graph `cycleGraph n` has clique number `2` (every adjacent pair
 forms a `2`-clique, and `cycleGraph n` is triangle-free). -/
 theorem cliqueNum_cycleGraph_of_four_le {n : ℕ} (hn : 4 ≤ n) : (cycleGraph n).cliqueNum = 2 := by
-  have : NeZero n := ⟨by omega⟩
-  apply le_antisymm
-  · obtain ⟨s, hs⟩ := (cycleGraph n).exists_isNClique_cliqueNum
-    rw [← hs.card_eq]
-    by_contra! hgt
-    obtain ⟨t, hts, hcard⟩ := Finset.exists_subset_card_eq hgt
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hcard
-    have h1n : (1 : Fin n).val = 1 := by rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
-    have hval {x y : Fin n} (h : (cycleGraph n).Adj x y) :
-        y.val = (x.val + 1) % n ∨ x.val = (y.val + 1) % n :=
-      (TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj h).imp
-        (fun h' ↦ by rw [h', Fin.val_add, h1n]) (fun h' ↦ by rw [h', Fin.val_add, h1n])
-    have step_mod {x y : Fin n} (h : y.val = (x.val + 1) % n) :
-        y.val = x.val + 1 ∨ (x.val = n - 1 ∧ y.val = 0) := by
-      by_cases hlast : x.val + 1 = n
-      · exact .inr ⟨by omega, by rwa [hlast, Nat.mod_self] at h⟩
-      · exact .inl (by rwa [Nat.mod_eq_of_lt (by omega)] at h)
-    have := Fin.val_ne_of_ne hab
-    have := Fin.val_ne_of_ne hac
-    have := Fin.val_ne_of_ne hbc
-    have := a.isLt
-    have := b.isLt
-    have := c.isLt
-    have hab' := (hval (hs.isClique (hts (by simp)) (hts (by simp)) hab)).imp step_mod step_mod
-    have hac' := (hval (hs.isClique (hts (by simp)) (hts (by simp)) hac)).imp step_mod step_mod
-    have hbc' := (hval (hs.isClique (hts (by simp)) (hts (by simp)) hbc)).imp step_mod step_mod
-    rcases hab' with _ | _ <;> rcases hac' with _ | _ <;> rcases hbc' with _ | _ <;> omega
-  · have hadj : (cycleGraph n).Adj ⟨0, by omega⟩ ⟨1, by omega⟩ := by
-      have h := TauCeti.cycleGraph_adj_add_one (m := n) (by omega) ⟨0, by omega⟩
-      have heq : (⟨0, by omega⟩ : Fin n) + 1 = ⟨1, by omega⟩ := by
-        ext
-        rw [Fin.val_add, Fin.val_one', zero_add, Nat.mod_mod, Nat.mod_eq_of_lt (by omega)]
-      rwa [heq] at h
-    let t : Finset (Fin n) := {⟨0, by omega⟩, ⟨1, by omega⟩}
-    have hcl : (cycleGraph n).IsClique (t : Set (Fin n)) := by
-      rw [Finset.coe_insert, Finset.coe_singleton, isClique_insert]
-      exact ⟨isClique_singleton _, fun w hw _ ↦ (Set.mem_singleton_iff.mp hw) ▸ hadj⟩
-    have hcard : t.card = 2 := Finset.card_pair (by simp)
-    simpa [hcard] using hcl.card_le_cliqueNum
+  rw [TauCeti.cliqueNum_cycleGraph, ite_eq_right (by omega)]
 
 /-- No odd cycle graph `cycleGraph n` with odd `n ≥ 5` is perfect (`ω(Cₙ) = 2 < 3 = χ(Cₙ)`). -/
 theorem not_isPerfect_cycleGraph_of_odd_five_le {n : ℕ} (hodd : Odd n) (hn : 5 ≤ n) :
     ¬ (cycleGraph n).IsPerfect := by
   intro h
-  have huniv := h (Set.toFinite Set.univ)
-  rw [chromaticNumber_congr (induceUnivIso _), cliqueNum_congr (induceUnivIso _),
-    chromaticNumber_cycleGraph_of_odd n (by omega) hodd,
-    cliqueNum_cycleGraph_of_four_le (by omega)] at huniv
-  exact absurd (congrArg ENat.toNat huniv) (by decide)
+  have h := chromaticNumber_eq_cliqueNum_of_isPerfect _ h
+  rw [chromaticNumber_cycleGraph_of_odd n (by omega) hodd,
+    cliqueNum_cycleGraph_of_four_le (by omega)] at h
+  exact absurd (congrArg ENat.toNat h) (by decide)
 
 /-- For every `k ≥ 2`, the complement `(cycleGraph (2 * k + 1))ᶜ` of an odd cycle has clique number
 `k` (equivalently, the independence number of `C_{2k+1}` is `k`). -/
 theorem cliqueNum_compl_cycleGraph_of_odd_five_le {k : ℕ} (hk : 2 ≤ k) :
     (cycleGraph (2 * k + 1))ᶜ.cliqueNum = k := by
+  rw [cliqueNum_compl]
   apply le_antisymm
-  · obtain ⟨s, hs⟩ := (cycleGraph (2 * k + 1))ᶜ.exists_isNClique_cliqueNum
-    have hindep : (cycleGraph (2 * k + 1)).IsIndepSet (s : Set (Fin (2 * k + 1))) :=
-      (cycleGraph (2 * k + 1)).isClique_compl.mp hs.isClique
-    let shift : Fin (2 * k + 1) → Fin (2 * k + 1) := fun v ↦ v + 1
-    have hshift_inj : Function.Injective shift := fun _ _ h ↦ add_right_cancel h
-    have hdisj : Disjoint s (s.image shift) := by
-      rw [Finset.disjoint_left]
-      intro v hv hv_img
-      obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hv_img
-      have hadj : (cycleGraph (2 * k + 1)).Adj u (u + 1) :=
-        TauCeti.cycleGraph_adj_add_one (m := 2 * k + 1) (by omega) u
-      exact hindep hu hv hadj.ne hadj
-    have hsum : s.card + (s.image shift).card ≤ Fintype.card (Fin (2 * k + 1)) := by
-      rw [← Finset.card_union_of_disjoint hdisj]
-      exact Finset.card_le_univ _
-    rw [Finset.card_image_of_injective s hshift_inj, Fintype.card_fin, hs.card_eq] at hsum
+  · obtain ⟨s, hs⟩ := (cycleGraph (2 * k + 1)).exists_isNIndepSet_indepNum
+    -- a stable set and its shift by one are disjoint
+    have hdisj : Disjoint s (s.image (· + 1)) := by
+      rw [Finset.disjoint_right]
+      intro _ hv hs'
+      obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hv
+      have hadj := TauCeti.cycleGraph_adj_add_one (m := 2 * k + 1) (by omega) u
+      exact hs.isIndepSet hu hs' hadj.ne hadj
+    have hcard := Finset.card_le_univ (s ∪ s.image (· + 1))
+    rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective s
+      (add_left_injective 1), Fintype.card_fin, hs.card_eq] at hcard
     omega
-  · let emb : Fin k → Fin (2 * k + 1) := fun i ↦ ⟨2 * i.val, by omega⟩
-    have hemb_inj : Function.Injective emb := fun i j hij ↦ by
-      have hval : 2 * i.val = 2 * j.val := Fin.mk.inj hij
-      exact Fin.ext (by omega)
-    let s : Finset (Fin (2 * k + 1)) := Finset.univ.image emb
-    have hcl : (cycleGraph (2 * k + 1))ᶜ.IsClique (s : Set (Fin (2 * k + 1))) := by
-      rw [isClique_compl]
-      rintro _ hu _ hv hne hadj
-      obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hu
-      obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hv
-      have hi := i.isLt
-      have hj := j.isLt
-      have step : ∀ {a b : Fin k}, ((emb a - emb b).val = 1) → False := fun {a b} hsub ↦ by
-        have ha := a.isLt
-        have hb := b.isLt
-        rcases lt_or_ge a.val b.val with hlt | hge
-        · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by dsimp [emb]; omega))] at hsub
-          dsimp [emb] at hsub
-          omega
-        · rw [Fin.sub_val_of_le (Fin.le_def.mpr (by dsimp [emb]; omega))] at hsub
-          dsimp [emb] at hsub
-          omega
-      exact (cycleGraph_adj'.mp hadj).elim step step
-    have hcard : s.card = k := by
-      rw [Finset.card_image_of_injective _ hemb_inj, Finset.card_univ, Fintype.card_fin]
-    simpa [hcard] using hcl.card_le_cliqueNum
+  · -- the vertices `0, 2, …, 2 * k - 2` form a stable set
+    let e : Fin k ↪ Fin (2 * k + 1) :=
+      ⟨fun i ↦ ⟨2 * i, by omega⟩, fun i j h ↦ by simpa [Fin.ext_iff] using h⟩
+    have he : ∀ i, (e i : ℕ) = 2 * i := fun _ ↦ rfl
+    have hs : (cycleGraph (2 * k + 1)).IsIndepSet (Finset.univ.map e : Finset _) := by
+      intro _ hu _ hv _ hadj
+      obtain ⟨i, -, rfl⟩ := Finset.mem_map.mp hu
+      obtain ⟨j, -, rfl⟩ := Finset.mem_map.mp hv
+      rw [TauCeti.cycleGraph_adj_iff_val (by omega)] at hadj
+      simp only [he] at hadj
+      omega
+    simpa using hs.card_le_indepNum
 
 /-- For every `k ≥ 2`, the odd antihole `(cycleGraph (2 * k + 1))ᶜ` is not `k`-colorable, since
 each color class is a clique of `cycleGraph (2 * k + 1)` and therefore has cardinality at most
 `2`. -/
 theorem not_colorable_compl_cycleGraph_of_odd_five_le {k : ℕ} (hk : 2 ≤ k) :
     ¬ (cycleGraph (2 * k + 1))ᶜ.Colorable k := by
-  rintro ⟨c⟩
-  have hfiber_le : ∀ a : Fin k, (Finset.univ.filter fun v ↦ c v = a).card ≤ 2 := fun a ↦ by
-    have hcl : (cycleGraph (2 * k + 1)).IsClique
-        ((Finset.univ.filter fun v ↦ c v = a : Finset (Fin (2 * k + 1))) :
-          Set (Fin (2 * k + 1))) := by
-      intro u hu v hv hne
-      have hcu : c u = a := (Finset.mem_filter.mp hu).2
-      have hcv : c v = a := (Finset.mem_filter.mp hv).2
-      have hnc : ¬ (cycleGraph (2 * k + 1))ᶜ.Adj u v := fun hadj ↦ c.valid hadj (hcu.trans hcv.symm)
-      rw [compl_adj] at hnc
-      by_contra hnadj
-      exact hnc ⟨hne, hnadj⟩
-    exact hcl.card_le_cliqueNum.trans_eq (cliqueNum_cycleGraph_of_four_le (by omega))
-  have htot : (Finset.univ : Finset (Fin (2 * k + 1))).card =
-      ∑ a ∈ (Finset.univ : Finset (Fin k)), (Finset.univ.filter fun v ↦ c v = a).card :=
-    Finset.card_eq_sum_card_fiberwise fun _ _ ↦ Finset.mem_univ _
-  have hle : ∑ a ∈ (Finset.univ : Finset (Fin k)), (Finset.univ.filter fun v ↦ c v = a).card ≤
-      ∑ _a ∈ (Finset.univ : Finset (Fin k)), 2 :=
-    Finset.sum_le_sum fun a _ ↦ hfiber_le a
-  rw [Finset.card_univ, Fintype.card_fin] at htot
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hle
+  refine not_colorable_of_mul_indepNum_lt_natCard ?_
+  rw [indepNum_compl, cliqueNum_cycleGraph_of_four_le (by omega), Nat.card_fin]
   omega
 
 /-- No odd antihole `(cycleGraph n)ᶜ` with odd `n ≥ 5` is perfect. -/
 theorem not_isPerfect_compl_cycleGraph_of_odd_five_le {n : ℕ} (hodd : Odd n) (hn : 5 ≤ n) :
     ¬ (cycleGraph n)ᶜ.IsPerfect := by
   obtain ⟨k, rfl⟩ := hodd
-  have hk : 2 ≤ k := by omega
   intro h
-  have huniv := h (Set.toFinite Set.univ)
-  rw [chromaticNumber_congr (induceUnivIso _), cliqueNum_congr (induceUnivIso _),
-    cliqueNum_compl_cycleGraph_of_odd_five_le hk] at huniv
-  exact not_colorable_compl_cycleGraph_of_odd_five_le hk
-    (chromaticNumber_le_iff_colorable.mp huniv.le)
+  refine not_colorable_compl_cycleGraph_of_odd_five_le (k := k) (by omega) ?_
+  simpa only [cliqueNum_compl_cycleGraph_of_odd_five_le (by omega : 2 ≤ k)] using
+    colorable_cliqueNum_of_isPerfect _ h
 
-/-- **Forward Direction of the Strong Perfect Graph Theorem (under standard Lean axioms)**: every
-perfect simple
-graph `G` on an arbitrary vertex type `V` is a Berge graph (contains neither an odd hole nor an odd
-antihole). -/
+/-- Every perfect graph is a Berge graph. The vertex set may be infinite. -/
 theorem IsPerfect.isBerge {V : Type*} {G : SimpleGraph V} (hG : G.IsPerfect) : IsBerge G := by
   refine ⟨?_, ?_⟩
   · rintro ⟨n, hodd, hn, ⟨f⟩⟩
@@ -333,69 +245,49 @@ theorem IsPerfect.isBerge {V : Type*} {G : SimpleGraph V} (hG : G.IsPerfect) : I
     let f' : (cycleGraph n)ᶜ ↪g G := compl_compl G ▸ Embedding.complEquiv f
     exact not_isPerfect_compl_cycleGraph_of_odd_five_le hodd hn (f'.isPerfect hG)
 
-/-- Every `2`-colorable (bipartite) simple graph on an arbitrary vertex type `V` is perfect
-(under standard Lean axioms). -/
+/-- Every `2`-colorable (bipartite) simple graph on an arbitrary vertex type `V` is perfect. -/
 theorem Colorable.isPerfect_of_two {V : Type*} {G : SimpleGraph V} (hG : G.Colorable 2) :
     G.IsPerfect := by
   intro S hS
   have : Finite S := hS.to_subtype
-  obtain ⟨c⟩ := hG
-  let H := G.induce S
-  -- State the goal with the name `H`, so that the rewrites below match it.
-  change H.chromaticNumber = H.cliqueNum
-  have hH2 : H.Colorable 2 := ⟨c.comp (Embedding.induce S).toHom⟩
-  have hle2 : H.chromaticNumber ≤ (2 : ℕ) := chromaticNumber_le_iff_colorable.mpr hH2
-  by_cases hempty : IsEmpty S
-  · rw [chromaticNumber_eq_zero_of_isEmpty, H.cliqueNum_of_isEmpty, Nat.cast_zero]
-  · have : Nonempty S := not_isEmpty_iff.mp hempty
-    by_cases hbot : H = ⊥
-    · rw [hbot, chromaticNumber_bot, cliqueNum_bot, Nat.cast_one]
-    · obtain ⟨u, v, hadj⟩ : ∃ u v : S, H.Adj u v := by
-        by_contra! hall
-        refine hbot (SimpleGraph.ext ?_)
-        exact funext₂ fun x y ↦ propext ⟨fun h ↦ (hall x y h).elim, False.elim⟩
-      have h2le : 2 ≤ H.cliqueNum := by
-        classical
-        let t : Finset S := {u, v}
-        have hcl : H.IsClique (t : Set S) := by
-          rw [Finset.coe_insert, Finset.coe_singleton, isClique_insert]
-          exact ⟨isClique_singleton _, fun w hw _ ↦ (Set.mem_singleton_iff.mp hw) ▸ hadj⟩
-        have hcard : t.card = 2 := Finset.card_pair hadj.ne
-        simpa [hcard] using hcl.card_le_cliqueNum
-      exact le_antisymm (hle2.trans (Nat.cast_le.mpr h2le)) H.cliqueNum_le_chromaticNumber
+  by_cases h : ∃ u v, (G.induce S).Adj u v
+  · obtain ⟨u, v, huv⟩ := h
+    have hle : (G.induce S).chromaticNumber ≤ (2 : ℕ) :=
+      (hG.of_hom (Embedding.induce S).toHom).chromaticNumber_le
+    exact le_antisymm (hle.trans (Nat.cast_le.mpr huv.two_le_cliqueNum))
+      (G.induce S).cliqueNum_le_chromaticNumber
+  · push Not at h
+    rw [eq_bot_iff_forall_not_adj.mpr h]
+    exact isChordal_bot.chromaticNumber_eq_cliqueNum
 
-/-- Every `2`-colorable (bipartite) simple graph on an arbitrary vertex type `V` is Berge
-(under standard Lean axioms). -/
+/-- Every `2`-colorable (bipartite) simple graph on an arbitrary vertex type `V` is Berge. -/
 theorem Colorable.isBerge_of_two {V : Type*} {G : SimpleGraph V} (hG : G.Colorable 2) :
     IsBerge G :=
   IsPerfect.isBerge (Colorable.isPerfect_of_two hG)
 
-/-- Every acyclic simple graph (forest) on an arbitrary vertex type `V` is perfect (in Lean with
-standard axioms). -/
+/-- Every acyclic simple graph (forest) on an arbitrary vertex type `V` is perfect. -/
 theorem IsAcyclic.isPerfect {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) : G.IsPerfect :=
   hG.isChordal.isPerfect
 
-/-- Every acyclic simple graph (forest) on an arbitrary vertex type `V` is Berge (in Lean with
-standard axioms). -/
+/-- Every acyclic simple graph (forest) on an arbitrary vertex type `V` is Berge. -/
 theorem IsAcyclic.isBerge {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) : IsBerge G :=
   IsPerfect.isBerge (IsAcyclic.isPerfect hG)
 
-/-- Every chordal simple graph on an arbitrary vertex type `V` is Berge (in Lean with standard
-axioms). -/
+/-- Every chordal simple graph on an arbitrary vertex type `V` is Berge. -/
 theorem IsChordal.isBerge {V : Type*} {G : SimpleGraph V} (hG : G.IsChordal) : IsBerge G :=
   IsPerfect.isBerge hG.isPerfect
 
-/-- Every cograph on an arbitrary vertex type `V` is Berge (under standard Lean axioms). -/
+/-- Every cograph on an arbitrary vertex type `V` is Berge. -/
 theorem IsCograph.isBerge {V : Type*} {G : SimpleGraph V} (hG : G.IsCograph) : IsBerge G :=
   IsPerfect.isBerge hG.isPerfect
 
-/-- Every split graph on an arbitrary vertex type `V` is Berge (under standard Lean axioms). -/
+/-- Every split graph on an arbitrary vertex type `V` is Berge. -/
 theorem IsSplit.isBerge {V : Type*} {G : SimpleGraph V} (hG : G.IsSplit) : IsBerge G :=
   IsPerfect.isBerge hG.isPerfect
 
 end ForwardAndBaseCases
 
-/-! ### Sharpness (under standard Lean axioms) and hypothesis-necessity counterexamples -/
+/-! ### Both halves of the Berge condition are needed -/
 
 section SharpnessCounterexamples
 
@@ -411,88 +303,20 @@ theorem not_isBerge_cycleGraph_five : ¬ IsBerge (cycleGraph 5) :=
 theorem hasOddHole_cycleGraph_seven : HasOddHole (cycleGraph 7) :=
   ⟨7, ⟨3, rfl⟩, by omega, ⟨Embedding.refl⟩⟩
 
-/-- `cycleGraph 5` does not embed as an induced subgraph into `cycleGraph 7`. -/
-private lemma isEmpty_cycleGraph_five_embedding_seven : IsEmpty (cycleGraph 5 ↪g cycleGraph 7) := by
-  refine ⟨fun g ↦ ?_⟩
-  have step {i j : Fin 5} (hij : (cycleGraph 5).Adj i j) :
-      g j = g i + 1 ∨ g j = g i - 1 := by
-    rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj (g.map_adj_iff.mpr hij) with h | h
-    · exact .inl h
-    · exact .inr (eq_sub_of_add_eq h.symm)
-  have next_pos {a b c : Fin 7} (hb : b = a + 1) (hca : c ≠ a) (hc : c = b + 1 ∨ c = b - 1) :
-      c = b + 1 :=
-    hc.resolve_right fun h ↦ hca (by rw [h, hb, add_sub_cancel_right])
-  have next_neg {a b c : Fin 7} (hb : b = a - 1) (hca : c ≠ a) (hc : c = b + 1 ∨ c = b - 1) :
-      c = b - 1 :=
-    hc.resolve_left fun h ↦ hca (by rw [h, hb, sub_add_cancel])
-  rcases step (by decide : (cycleGraph 5).Adj 0 1) with h1 | h1
-  · have h2 : g 2 = g 1 + 1 :=
-      next_pos h1 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 1 2))
-    have h3 : g 3 = g 2 + 1 :=
-      next_pos h2 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 2 3))
-    have h4 : g 4 = g 3 + 1 :=
-      next_pos h3 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 3 4))
-    have h5 : g 0 = g 4 + 1 :=
-      next_pos h4 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 4 0))
-    rw [h4, h3, h2, h1, add_assoc, add_assoc, add_assoc, add_assoc] at h5
-    have h0 : (0 : Fin 7) = 1 + (1 + (1 + (1 + 1))) := by
-      have hsub := congrArg (· - g 0) h5
-      simp only [sub_self, add_sub_cancel_left] at hsub
-      exact hsub
-    exact absurd h0 (by decide)
-  · have h2 : g 2 = g 1 - 1 :=
-      next_neg h1 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 1 2))
-    have h3 : g 3 = g 2 - 1 :=
-      next_neg h2 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 2 3))
-    have h4 : g 4 = g 3 - 1 :=
-      next_neg h3 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 3 4))
-    have h5 : g 0 = g 4 - 1 :=
-      next_neg h4 (g.injective.ne (by decide)) (step (by decide : (cycleGraph 5).Adj 4 0))
-    rw [h4, h3, h2, h1, sub_sub, sub_sub, sub_sub, sub_sub] at h5
-    have h0 : (0 : Fin 7) = 1 + (1 + (1 + (1 + 1))) := by
-      have hsub := congrArg (fun x ↦ g 0 - x) h5
-      simp only [sub_self, sub_sub_cancel] at hsub
-      exact hsub
-    exact absurd h0 (by decide)
-
 /-- The complement `(cycleGraph 7)ᶜ` contains no odd hole (`C₇` has no odd antihole, witnessing
 that odd-hole exclusion cannot be dropped while retaining odd-antihole exclusion). -/
 theorem not_hasOddHole_compl_cycleGraph_seven : ¬ HasOddHole (cycleGraph 7)ᶜ := by
-  rintro ⟨n, hodd, hn, ⟨f⟩⟩
-  have hle : n ≤ 7 := by simpa using Fintype.card_le_of_injective f f.injective
-  obtain ⟨k, rfl⟩ := hodd
-  have hk : k = 2 ∨ k = 3 := by omega
-  rcases hk with rfl | rfl
-  · let g : cycleGraph 5 ↪g cycleGraph 7 :=
-      (compl_compl (cycleGraph 7) ▸ Embedding.complEquiv f).comp
-        cycleGraphFiveIsoCompl.toEmbedding
-    exact isEmpty_cycleGraph_five_embedding_seven.false g
-  · have hsurj : Function.Surjective f := Finite.injective_iff_surjective.mp f.injective
-    obtain ⟨a, ha⟩ := hsurj (f 0 + 2)
-    obtain ⟨b, hb⟩ := hsurj (f 0 + 3)
-    obtain ⟨c, hc⟩ := hsurj (f 0 + 4)
-    have adj_compl : ∀ x : Fin 7,
-        (cycleGraph 7)ᶜ.Adj x (x + 2) ∧ (cycleGraph 7)ᶜ.Adj x (x + 3) ∧
-          (cycleGraph 7)ᶜ.Adj x (x + 4) := fun x ↦ by fin_cases x <;> decide
-    have h0a : (cycleGraph 7).Adj 0 a := f.map_adj_iff.mp (ha.symm ▸ (adj_compl (f 0)).1)
-    have h0b : (cycleGraph 7).Adj 0 b := f.map_adj_iff.mp (hb.symm ▸ (adj_compl (f 0)).2.1)
-    have h0c : (cycleGraph 7).Adj 0 c := f.map_adj_iff.mp (hc.symm ▸ (adj_compl (f 0)).2.2)
-    have hab : a ≠ b := fun h ↦ by
-      have := ha.symm.trans ((congrArg f h).trans hb)
-      have h23 : (2 : Fin 7) = 3 := add_left_cancel this
-      exact absurd h23 (by decide)
-    have hbc : b ≠ c := fun h ↦ by
-      have := hb.symm.trans ((congrArg f h).trans hc)
-      have h34 : (3 : Fin 7) = 4 := add_left_cancel this
-      exact absurd h34 (by decide)
-    have hca : c ≠ a := fun h ↦ by
-      have := hc.symm.trans ((congrArg f h).trans ha)
-      have h42 : (4 : Fin 7) = 2 := add_left_cancel this
-      exact absurd h42 (by decide)
-    rcases TauCeti.eq_or_eq_or_eq_of_cycleGraph_adj h0a h0b h0c with h | h | h
-    · exact hab h
-    · exact hbc h
-    · exact hca h
+  rintro ⟨n, ⟨k, rfl⟩, hn, ⟨f⟩⟩
+  let g : (cycleGraph (2 * k + 1))ᶜ ↪g cycleGraph 7 :=
+    compl_compl (cycleGraph 7) ▸ Embedding.complEquiv f
+  -- comparing clique numbers gives `k ≤ 2`, so the hole is `C₅`, which is its own complement
+  have hk : k ≤ 2 := by
+    have h := g.toHom.cliqueNum_le ⟨3, TauCeti.cliqueFree_three_cycleGraph (by omega)⟩
+    rwa [cliqueNum_compl_cycleGraph_of_odd_five_le (by omega),
+      cliqueNum_cycleGraph_of_four_le (by omega)] at h
+  obtain rfl : k = 2 := by omega
+  exact (isEmpty_embedding_cycleGraph_of_ne (m := 5) (n := 7) (by omega) (by omega)).false
+    (g.comp cycleGraphFiveIsoCompl.toEmbedding)
 
 /-- The `7`-cycle `cycleGraph 7` is not perfect (refuting perfection when `¬ HasOddHole G` is
 dropped while `¬ HasOddHole Gᶜ` holds). -/

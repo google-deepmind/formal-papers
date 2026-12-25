@@ -8,41 +8,31 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripParts
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.EndPatterns
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.NoStripNeighbours
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.Antistrips
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.MergeIntoStrip
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.PathOffStrips
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.EndPatterns
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.PathCopies
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.CompleteOffspring
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.PathStripParallel
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.Reindex
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
-import Mathlib.Tactic.Lemma
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.Offspring.TwistOrCopy
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripReplacement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
 import Mathlib.Tactic.TypeStar
 
 /-!
-# A larger striation from an antirung of attachments
+# A larger striation from a path off the strips
 
-Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
-overshadowed appearance of `K₄` in either, and let `F` be a connected set off a striation `L`.
-Suppose every connected subset of `F` whose attachments are not local equals `F`, `F` has no
-neighbours on the strips, and every vertex of some antirung has a neighbour in `F`. This file shows
-that some striation has vertex set `V(L) ∪ F`. By an earlier step, `F` is the vertex set of an odd
-path from `r` to `s`, and each antistrip vertex sees `r` or `s` in the same way as it sees the two
-ends of some strip. Each antistrip `Tⱼ` splits into two offspring: the part covered by antirungs
-whose first end is adjacent to `r`, and the part covered by antirungs whose first end is adjacent to
-`s`. The path strip `({r}, interior, {s})` is parallel to the first offspring and co-parallel to the
-second. If every old strip forms a twist with the path strip on two offspring, then the old strips,
-the path strip and the nonempty offspring form a striation. Otherwise `r` and `s` copy the ends of
-some old strip on every antistrip, and the path can be added to that strip.
+Let `R` be an odd path from `r` to `s` off a striation of a Berge graph, with no neighbours on the
+strips, whose ends share the antistrips. This file shows that `R` can be added to the striation.
+Each antistrip splits into two offspring, one for the neighbours of `r` and one for those of `s`.
+The path strip of `R` is parallel to the first and co-parallel to the second. If every strip forms a
+twist with the path strip on two nonempty offspring, then the strips, the path strip and the
+nonempty offspring form a striation. Otherwise the path strip agrees with some strip, or with its
+reverse, on all offspring. Then `r` and `s` copy the ends of that strip, and `R` can be added to it.
 
 ## Main results
 
-* `exists_striation_on_union_of_attached_antirung`: the larger striation
+* `IsPathOffStrips.hasStriationOn_union`: the larger striation
 
 ## References
 
@@ -56,389 +46,200 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*}
-
-/-- The offspring of the `p.1`-th antistrip determined by the path end `p.2`. -/
-private def offAt (Gx : SimpleGraph V) {n : ℕ} (T : Fin n → Set V × Set V × Set V) (r s : V)
-    (p : Fin n × Bool) : Set V × Set V × Set V :=
-  offspring Gx (T p.1) (pathEndNeighbours Gx r s p.2)
-
-/-- The vertex set of the offspring of the `p.1`-th antistrip for path end `p.2`. -/
-private def offVertsAt (Gx : SimpleGraph V) {n : ℕ} (T : Fin n → Set V × Set V × Set V) (r s : V)
-    (p : Fin n × Bool) : Set V :=
-  offspringVertices Gx (T p.1) (pathEndNeighbours Gx r s p.2)
+variable {V : Type*} {G : SimpleGraph V} {m n : ℕ} {S : Fin m → StripTriple V}
+  {T : Fin n → StripTriple V} {R : List V} {r s : V}
 
 /-- The family of old strips together with the new path strip at `none`. -/
-private def stripsWithNew {m : ℕ} (S : Fin m → Set V × Set V × Set V) (R : List V) (r s : V) :
-    Option (Fin m) → Set V × Set V × Set V
+private def stripsWithNew (S : Fin m → StripTriple V) (R : List V) (r s : V) :
+    Option (Fin m) → StripTriple V
   | none => pathStrip R r s
   | some i => S i
 
-/-- Any two distinct nonempty offspring form a twist with two strips of the enlarged family. -/
-private theorem exists_twist_of_ne_offspring {Gx : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hL : IsStriation Gx S T) {R : List V} {r s : V}
-    (hS0par : ∀ j : Fin n, ParallelStripAntistrip Gx (pathStrip R r s) (offAt Gx T r s (j, true)))
-    (hS0cop : ∀ j : Fin n, CoParallel Gx (pathStrip R r s) (offAt Gx T r s (j, false)))
-    (p q : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}) (hpq : p ≠ q) :
+/-- Any two different offspring of the antistrips are complete to each other. -/
+private theorem pathOffspring_complete (hG : IsBerge G) (hL : IsStriation G S T)
+    (hR : IsPathOffStrips G S T R r s) {p q : Fin n × Bool} (hpq : p ≠ q) :
+    G.IsCompleteBetween (pathOffspring G T r s p).vertices
+      (pathOffspring G T r s q).vertices := by
+  obtain ⟨j, b⟩ := p
+  obtain ⟨j', b'⟩ := q
+  by_cases hjj' : j = j'
+  · subst hjj'
+    have h := hR.offspring_complete hG hL j
+    cases b <;> cases b'
+    · exact absurd rfl hpq
+    · exact h.symm
+    · exact h
+    · exact absurd rfl hpq
+  · exact fun _ hv _ hw => hL.complete_antistrips hjj'
+      (vertices_pathOffspring_subset (j, b) hv)
+      (vertices_pathOffspring_subset (j', b') hw)
+
+/-- Any two different offspring form a twist with two strips of the enlarged family. -/
+private theorem exists_twist_of_ne_offspring (hG : IsBerge G) (hL : IsStriation G S T)
+    (hR : IsPathOffStrips G S T R r s) {p q : Fin n × Bool} (hpq : p ≠ q) :
     ∃ o o' : Option (Fin m), o ≠ o' ∧
-      IsTwist Gx (stripsWithNew S R r s o) (stripsWithNew S R r s o')
-        (offAt Gx T r s p.val) (offAt Gx T r s q.val) := by
-  obtain ⟨-, -, -, -, -, -, -, hm2, -, -, -, hparL, -, htwT_L⟩ := hL
-  let i₀ : Fin m := ⟨0, by omega⟩
-  obtain ⟨⟨j, b⟩, _hpne⟩ := p
-  obtain ⟨⟨j', b'⟩, _hqne⟩ := q
-  by_cases hjj : j = j'
-  · subst j'
-    have hbb : b ≠ b' := fun h => hpq (Subtype.ext (congrArg (Prod.mk j) h))
-    have hone : IsTwist Gx (pathStrip R r s) (S i₀) (offAt Gx T r s (j, true))
-        (offAt Gx T r s (j, false)) := by
-      rcases hparL i₀ j with hp | hp
-      · exact Or.inl ⟨Or.inl ⟨hS0par j,
-            parallelStripAntistrip_mono hp (fun _ h => h.2) (fun _ h => h.2) (fun _ h => h.2)⟩,
-          Or.inr ⟨hS0cop j,
-            parallelStripAntistrip_mono hp (fun _ h => h.2) (fun _ h => h.2) (fun _ h => h.2)⟩⟩
-      · exact Or.inr ⟨Or.inr ⟨hS0cop j,
-            coParallel_mono hp (fun _ h => h.2) (fun _ h => h.2) (fun _ h => h.2)⟩,
-          Or.inl ⟨hS0par j,
-            coParallel_mono hp (fun _ h => h.2) (fun _ h => h.2) (fun _ h => h.2)⟩⟩
-    have hne0 : (none : Option (Fin m)) ≠ some i₀ := by simp
+      IsTwist G (stripsWithNew S R r s o) (stripsWithNew S R r s o')
+        (pathOffspring G T r s p) (pathOffspring G T r s q) := by
+  obtain ⟨j, b⟩ := p
+  obtain ⟨j', b'⟩ := q
+  by_cases hjj' : j = j'
+  · subst hjj'
+    have ⟨i, _⟩ := hL.nontrivial_strips
+    have hne : (none : Option (Fin m)) ≠ some i := (Option.some_ne_none i).symm
+    have h : IsTwist G (pathStrip R r s) (S i) (pathOffspring G T r s (j, true))
+        (pathOffspring G T r s (j, false)) := by
+      have hp := hR.parallel_offspring hG hL j
+      have hc := hR.coParallel_offspring hG hL j
+      rcases hL.parallel_or_coParallel i j with h | h
+      · exact Or.inl ⟨Or.inl ⟨hp, h.to_offspring _⟩, Or.inr ⟨hc, h.to_offspring _⟩⟩
+      · exact Or.inr ⟨Or.inr ⟨hc, h.to_offspring _⟩, Or.inl ⟨hp, h.to_offspring _⟩⟩
     cases b <;> cases b'
-    · exact absurd rfl hbb
-    · exact ⟨none, some i₀, hne0, isTwist_swap_antistrips hone⟩
-    · exact ⟨none, some i₀, hne0, hone⟩
-    · exact absurd rfl hbb
-  · have key : ∀ k k' : Fin n, k < k' → ∀ c c' : Bool,
-        ∃ o o' : Option (Fin m), o ≠ o' ∧
-          IsTwist Gx (stripsWithNew S R r s o) (stripsWithNew S R r s o')
-            (offAt Gx T r s (k, c)) (offAt Gx T r s (k', c')) := by
-      intro k k' h c c'
-      obtain ⟨i, i', hii, htw⟩ := htwT_L k k' h
-      exact ⟨some i, some i', by simp [hii], isTwist_offspring _ _ htw⟩
-    rcases lt_or_gt_of_ne hjj with h | h
-    · exact key j j' h b b'
-    · obtain ⟨o, o', hoo, htw⟩ := key j' j h b' b
-      exact ⟨o, o', hoo, isTwist_swap_antistrips htw⟩
+    · exact absurd rfl hpq
+    · exact ⟨none, some i, hne, h.swap_antistrips⟩
+    · exact ⟨none, some i, hne, h⟩
+    · exact absurd rfl hpq
+  · obtain ⟨i, i', hii', h⟩ := hL.exists_isTwist_of_antistrips hjj'
+    exact ⟨some i, some i', (Option.some_injective _).ne hii', h.offspring _ _⟩
 
-/-- The union of the enlarged strip family and all nonempty offspring equals `V(L) ∪ F`. -/
-private theorem vertices_enlarged_striation {Gx : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
-    {R : List V} {r s : V} (hVnew : stripVertices (pathStrip R r s) = F)
-    (hcov : ∀ j : Fin n,
-      offVertsAt Gx T r s (j, true) ∪ offVertsAt Gx T r s (j, false) = stripVertices (T j)) :
-    (⋃ o : Option (Fin m), stripVertices (stripsWithNew S R r s o)) ∪
-        (⋃ p : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty},
-          stripVertices (offAt Gx T r s p.val)) =
-      striationVertices S T ∪ F := by
-  have hOVsub : ∀ p : Fin n × Bool, offVertsAt Gx T r s p ⊆ stripVertices (T p.1) :=
-    fun _ => offspringVertices_subset _ _
-  have hOVeq : ∀ p : Fin n × Bool, stripVertices (offAt Gx T r s p) = offVertsAt Gx T r s p :=
-    fun _ => stripVertices_offspring _ _
-  refine Set.ext (fun v => ⟨?_, ?_⟩)
-  · rintro (hv | hv)
-    · obtain ⟨o, ho⟩ := Set.mem_iUnion.mp hv
-      cases o with
-      | none => exact Or.inr (hVnew ▸ ho)
-      | some i => exact Or.inl (Or.inl (Set.mem_iUnion_of_mem i ho))
-    · obtain ⟨p, hp⟩ := Set.mem_iUnion.mp hv
-      rw [hOVeq] at hp
-      exact Or.inl (Or.inr (Set.mem_iUnion_of_mem p.val.1 (hOVsub p.val hp)))
-  · rintro ((hv | hv) | hv)
-    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hv
-      exact Or.inl (Set.mem_iUnion_of_mem (some i) hi)
-    · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hv
-      rw [← hcov j] at hj
-      rcases hj with hj | hj
-      · exact Or.inr (Set.mem_iUnion_of_mem (⟨(j, true), ⟨v, hj⟩⟩ :
-          {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}) (by rw [hOVeq]; exact hj))
-      · exact Or.inr (Set.mem_iUnion_of_mem (⟨(j, false), ⟨v, hj⟩⟩ :
-          {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}) (by rw [hOVeq]; exact hj))
-    · refine Or.inl (Set.mem_iUnion_of_mem none ?_)
-      dsimp only [stripsWithNew]
-      rw [hVnew]; exact hv
+/-- Suppose every strip forms a twist with the path strip on two nonempty offspring. Then any two
+strips of the enlarged family form a twist with two nonempty offspring. -/
+private theorem exists_twist_of_ne_stripsWithNew (hL : IsStriation G S T)
+    (hR : IsPathOffStrips G S T R r s)
+    (htw : ∀ i, ∃ p q : Fin n × Bool, p ≠ q ∧
+      (pathOffspring G T r s p).vertices.Nonempty ∧
+      (pathOffspring G T r s q).vertices.Nonempty ∧
+      IsTwist G (pathStrip R r s) (S i) (pathOffspring G T r s p) (pathOffspring G T r s q))
+    {o o' : Option (Fin m)} (hoo' : o ≠ o') :
+    ∃ p q : {p : Fin n × Bool // (pathOffspring G T r s p).vertices.Nonempty}, p ≠ q ∧
+      IsTwist G (stripsWithNew S R r s o) (stripsWithNew S R r s o')
+        (pathOffspring G T r s p.val) (pathOffspring G T r s q.val) := by
+  rcases o with _ | i <;> rcases o' with _ | i'
+  · exact absurd rfl hoo'
+  · obtain ⟨p, q, hpq, hp, hq, h⟩ := htw i'
+    exact ⟨⟨p, hp⟩, ⟨q, hq⟩, fun h => hpq (congrArg Subtype.val h), h⟩
+  · obtain ⟨p, q, hpq, hp, hq, h⟩ := htw i
+    exact ⟨⟨p, hp⟩, ⟨q, hq⟩, fun h => hpq (congrArg Subtype.val h), h.swap_strips⟩
+  · obtain ⟨j, j', hjj', h⟩ :=
+      hL.exists_isTwist_of_strips fun hii' : i = i' => hoo' (congrArg some hii')
+    obtain ⟨w, hw⟩ := (hL.isAntistrip j).vertices_nonempty
+    obtain ⟨w', hw'⟩ := (hL.isAntistrip j').vertices_nonempty
+    obtain ⟨b, hb⟩ := hR.exists_mem_pathOffspring hL hw
+    obtain ⟨b', hb'⟩ := hR.exists_mem_pathOffspring hL hw'
+    exact ⟨⟨(j, b), ⟨w, hb⟩⟩, ⟨(j', b'), ⟨w', hb'⟩⟩,
+      fun h => hjj' (congrArg (fun x => (Subtype.val x).1) h), h.offspring _ _⟩
 
-/-- Any two distinct offspring of the antistrips are disjoint and complete to each other. -/
-private lemma offspring_disjoint_and_complete {Gx : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
-    (hG : IsBerge Gx) (hL : IsStriation Gx S T) (hFsub : F ⊆ (striationVertices S T)ᶜ)
-    {R : List V} {r s : V} (hR : IsPathFrom Gx R r s) (hodd : Odd (pathLength R))
-    (hRset : {v : V | v ∈ R} = F)
-    (hnoS : ∀ k : Fin m, Gx.IsAntiCompleteBetween F (stripVertices (S k)))
-    (hcover : ∀ (k : Fin n) (z : V), z ∈ stripVertices (T k) → (Gx.Adj r z ∨ Gx.Adj s z))
-    (hZ : ∀ (k : Fin n) (z : V), z ∈ (T k).2.1 → (Gx.Adj r z ∧ Gx.Adj s z))
-    (hXY : ∀ (k : Fin n) (z : V), z ∈ (T k).1 ∪ (T k).2.2 → ¬ (Gx.Adj r z ∧ Gx.Adj s z))
-    (hint : ∀ k : Fin n,
-      Gx.IsAntiCompleteBetween {v : V | v ∈ interior R} (stripVertices (T k)))
-    {p q : Fin n × Bool} (hpq : p ≠ q) :
-    Disjoint (offVertsAt Gx T r s p) (offVertsAt Gx T r s q) ∧
-      Gx.IsCompleteBetween (offVertsAt Gx T r s p) (offVertsAt Gx T r s q) := by
-  obtain ⟨-, -, -, hdisjT, -, -, -, -, -, -, hcompT_L, -, -, -⟩ := id hL
-  obtain ⟨j, b⟩ := p; obtain ⟨j', b'⟩ := q
-  by_cases hjj : j = j'
-  · subst j'
-    have hbb : b ≠ b' := fun h => hpq (by rw [h])
-    have hgapD := offspringVertices_disjoint hG hL hFsub hR hodd hRset hnoS
-      hcover hZ hXY hint j
-    have hgapC := offspringVertices_complete hG hL hFsub hR hodd hRset hnoS
-      hcover hZ hXY hint j
-    cases b <;> cases b'
-    · exact absurd rfl hbb
-    · exact ⟨hgapD.symm, hgapC.symm⟩
-    · exact ⟨hgapD, hgapC⟩
-    · exact absurd rfl hbb
-  · refine ⟨Set.disjoint_of_subset (offspringVertices_subset _ _) (offspringVertices_subset _ _)
-      (hdisjT j j' hjj), ?_⟩
-    rcases lt_or_gt_of_ne hjj with h | h
-    · exact fun _ hx _ hy =>
-        hcompT_L j j' h (offspringVertices_subset _ _ hx) (offspringVertices_subset _ _ hy)
-    · exact SimpleGraph.IsCompleteBetween.symm Gx fun _ hx _ hy =>
-        hcompT_L j' j h (offspringVertices_subset _ _ hx) (offspringVertices_subset _ _ hy)
+/-- The nonempty offspring cover the antistrips. -/
+private theorem iUnion_pathOffspring (hL : IsStriation G S T) (hR : IsPathOffStrips G S T R r s) :
+    (⋃ p : {p : Fin n × Bool // (pathOffspring G T r s p).vertices.Nonempty},
+      (pathOffspring G T r s p.val).vertices) = ⋃ j, (T j).vertices := by
+  refine Set.Subset.antisymm (Set.iUnion_subset fun p w hw => ?_) fun w hw => ?_
+  · exact Set.mem_iUnion_of_mem p.val.1 (vertices_pathOffspring_subset p.val hw)
+  · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hw
+    obtain ⟨b, hb⟩ := hR.exists_mem_pathOffspring hL hj
+    exact Set.mem_iUnion_of_mem ⟨(j, b), ⟨w, hb⟩⟩ hb
 
-/-- Any two distinct strips among `stripsWithNew S R r s` have two distinct nonempty offspring
-forming a twist with them. -/
-private lemma exists_twist_of_ne_stripsWithNew {Gx : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hL : IsStriation Gx S T) {R : List V} {r s : V}
-    (hsome : ∀ j : Fin n, ∃ b : Bool, (offVertsAt Gx T r s (j, b)).Nonempty)
-    (hbullet : ∀ i : Fin m, ∃ p q : Fin n × Bool, p ≠ q ∧
-      (offVertsAt Gx T r s p).Nonempty ∧ (offVertsAt Gx T r s q).Nonempty ∧
-      IsTwist Gx (pathStrip R r s) (S i) (offAt Gx T r s p) (offAt Gx T r s q))
-    {a b : Option (Fin m)} (hne : a ≠ b) :
-    ∃ p q : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}, p ≠ q ∧
-      IsTwist Gx (stripsWithNew S R r s a) (stripsWithNew S R r s b)
-        (offAt Gx T r s p.val) (offAt Gx T r s q.val) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, htwS_L, -⟩ := id hL
-  rcases a with _ | i <;> rcases b with _ | i'
-  · exact absurd rfl hne
-  · obtain ⟨p, q, hpq, hpne, hqne, htw⟩ := hbullet i'
-    exact ⟨⟨p, hpne⟩, ⟨q, hqne⟩, fun h => hpq (congrArg Subtype.val h), htw⟩
-  · obtain ⟨p, q, hpq, hpne, hqne, htw⟩ := hbullet i
-    exact ⟨⟨p, hpne⟩, ⟨q, hqne⟩, fun h => hpq (congrArg Subtype.val h), isTwist_swap_strips htw⟩
-  · have key : ∀ k k' : Fin m, k < k' →
-        ∃ p q : {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty}, p ≠ q ∧
-          IsTwist Gx (S k) (S k') (offAt Gx T r s p.val) (offAt Gx T r s q.val) := by
-      intro k k' h
-      obtain ⟨j, j', hjj, htw⟩ := htwS_L k k' h
-      obtain ⟨c, hc⟩ := hsome j; obtain ⟨c', hc'⟩ := hsome j'
-      exact ⟨⟨(j, c), hc⟩, ⟨(j', c'), hc'⟩,
-        fun hcon => hjj (congrArg (fun x => (Subtype.val x).1) hcon), isTwist_offspring _ _ htw⟩
-    rcases lt_or_gt_of_ne (fun h => hne (congrArg some h)) with h | h
-    · exact key i i' h
-    · obtain ⟨p, q, hpq, htw⟩ := key i' i h; exact ⟨p, q, hpq, isTwist_swap_strips htw⟩
+/-- If every strip forms a twist with the path strip on two nonempty offspring, then the strips, the
+path strip and the nonempty offspring form a striation. -/
+private theorem hasStriationOn_union_of_twists (hG : IsBerge G) (hL : IsStriation G S T)
+    (hR : IsPathOffStrips G S T R r s)
+    (htw : ∀ i, ∃ p q : Fin n × Bool, p ≠ q ∧
+      (pathOffspring G T r s p).vertices.Nonempty ∧
+      (pathOffspring G T r s q).vertices.Nonempty ∧
+      IsTwist G (pathStrip R r s) (S i) (pathOffspring G T r s p) (pathOffspring G T r s q)) :
+    HasStriationOn G (striationVertices S T ∪ {v | v ∈ R}) := by
+  have ⟨i₀, _⟩ := hL.nontrivial_strips
+  obtain ⟨p₀, q₀, hpq₀, hp₀, hq₀, -⟩ := htw i₀
+  have hnew : IsStrip G (pathStrip R r s) := hR.isPathFrom.isStrip_pathStrip hR.ends_ne
+  have hvert : (pathStrip R r s).vertices = {v | v ∈ R} := hR.isPathFrom.vertices_pathStrip
+  have hanti : ∀ p, (pathOffspring G T r s p).vertices.Nonempty →
+      IsAntistrip G (pathOffspring G T r s p) := fun p hp =>
+    (hL.isAntistrip p.1).offspring hp
+  -- the path strip is disjoint from the strips and the offspring, and has no edges to the strips
+  have hnewS : ∀ i, Disjoint (pathStrip R r s).vertices (S i).vertices := fun i =>
+    hvert ▸ Set.disjoint_left.mpr fun v hv hvS =>
+      hR.notMem v hv (strip_subset_striationVertices S T i hvS)
+  have hnewT : ∀ p, Disjoint (pathStrip R r s).vertices (pathOffspring G T r s p).vertices :=
+    fun p => hvert ▸ Set.disjoint_left.mpr fun v hv hvT => hR.notMem v hv
+      (antistrip_subset_striationVertices S T p.1 (vertices_pathOffspring_subset p hvT))
+  have hnewSa : ∀ i, G.IsAntiCompleteBetween (pathStrip R r s).vertices (S i).vertices :=
+    fun i => hvert ▸ fun v hv w hw => hR.not_adj_strip v hv i w hw
+  have hpc := hR.parallel_or_coParallel_pathOffspring hG hL
+  -- the strips with the path strip, together with the nonempty offspring, form a striation
+  have h : IsStriation G (stripsWithNew S R r s)
+      fun p : {p : Fin n × Bool // (pathOffspring G T r s p).vertices.Nonempty} =>
+        pathOffspring G T r s p.val :=
+    { nontrivial_strips := ⟨none, some i₀, (Option.some_ne_none i₀).symm⟩
+      nontrivial_antistrips := ⟨⟨p₀, hp₀⟩, ⟨q₀, hq₀⟩, fun h => hpq₀ (congrArg Subtype.val h)⟩
+      isStrip := Option.forall.mpr ⟨hnew, hL.isStrip⟩
+      isAntistrip := fun p => hanti p.val p.property
+      disjoint_strips := by
+        rintro (_ | i) (_ | i') hii'
+        · exact absurd rfl hii'
+        · exact hnewS i'
+        · exact (hnewS i).symm
+        · exact hL.disjoint_strips fun h : i = i' => hii' (congrArg some h)
+      disjoint_strip_antistrip := Option.forall.mpr ⟨fun p => hnewT p.val, fun i p =>
+        (hL.disjoint_strip_antistrip i p.val.1).mono_right (vertices_pathOffspring_subset p.val)⟩
+      odd_of_isSRung := Option.forall.mpr
+        ⟨odd_rung_of_two_complete_antistrips hG hnew (hanti p₀ hp₀) (hanti q₀ hq₀)
+          (pathOffspring_complete hG hL hR hpq₀) (hpc p₀) (hpc q₀),
+        fun i => hL.odd_of_isSRung i⟩
+      odd_of_isSRung_compl := fun p _ hq =>
+        hL.odd_of_isSRung_compl p.val.1 hq.of_offspring
+      anticomplete_strips := by
+        rintro (_ | i) (_ | i') hii'
+        · exact absurd rfl hii'
+        · exact hnewSa i'
+        · exact (hnewSa i).symm
+        · exact hL.anticomplete_strips fun h : i = i' => hii' (congrArg some h)
+      complete_antistrips := fun hpq =>
+        pathOffspring_complete hG hL hR (Subtype.val_injective.ne hpq)
+      parallel_or_coParallel := Option.forall.mpr ⟨fun p => hpc p.val, fun i p =>
+        (hL.parallel_or_coParallel i p.val.1).imp (fun h => h.to_offspring _)
+          fun h => h.to_offspring _⟩
+      exists_isTwist_of_strips := exists_twist_of_ne_stripsWithNew hL hR htw
+      exists_isTwist_of_antistrips := fun hpq =>
+        exists_twist_of_ne_offspring hG hL hR (Subtype.val_injective.ne hpq) }
+  -- the new family covers the old striation together with `R`
+  have hS : (⋃ o, (stripsWithNew S R r s o).vertices) = {v | v ∈ R} ∪ ⋃ i, (S i).vertices := by
+    rw [Set.iUnion_option, ← hvert]
+    rfl
+  have h := h.hasStriationOn
+  rwa [striationVertices, hS, iUnion_pathOffspring hL hR, Set.union_assoc, Set.union_comm] at h
 
-/-- Assemble a striation on `V(L) ∪ F` when the path strip forms a twist with every old strip. -/
-private theorem striation_of_offspring_twists {Gx : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
-    (hG : IsBerge Gx) (hL : IsStriation Gx S T) (hFsub : F ⊆ (striationVertices S T)ᶜ)
-    {R : List V} {r s : V} (hR : IsPathFrom Gx R r s) (hodd : Odd (pathLength R))
-    (hRset : {v : V | v ∈ R} = F) (hrs : r ≠ s)
-    (hnoS : ∀ k : Fin m, Gx.IsAntiCompleteBetween F (stripVertices (S k)))
-    (hcover : ∀ (k : Fin n) (z : V), z ∈ stripVertices (T k) → (Gx.Adj r z ∨ Gx.Adj s z))
-    (hZ : ∀ (k : Fin n) (z : V), z ∈ (T k).2.1 → (Gx.Adj r z ∧ Gx.Adj s z))
-    (hXY : ∀ (k : Fin n) (z : V), z ∈ (T k).1 ∪ (T k).2.2 → ¬ (Gx.Adj r z ∧ Gx.Adj s z))
-    (hint : ∀ k : Fin n,
-      Gx.IsAntiCompleteBetween {v : V | v ∈ interior R} (stripVertices (T k)))
-    (hcov : ∀ j : Fin n,
-      offVertsAt Gx T r s (j, true) ∪ offVertsAt Gx T r s (j, false) = stripVertices (T j))
-    (hsome : ∀ j : Fin n, ∃ b : Bool, (offVertsAt Gx T r s (j, b)).Nonempty)
-    (hS0par : ∀ j : Fin n, ParallelStripAntistrip Gx (pathStrip R r s) (offAt Gx T r s (j, true)))
-    (hS0cop : ∀ j : Fin n, CoParallel Gx (pathStrip R r s) (offAt Gx T r s (j, false)))
-    (hbullet : ∀ i : Fin m, ∃ p q : Fin n × Bool, p ≠ q ∧
-      (offVertsAt Gx T r s p).Nonempty ∧ (offVertsAt Gx T r s q).Nonempty ∧
-      IsTwist Gx (pathStrip R r s) (S i) (offAt Gx T r s p) (offAt Gx T r s q)) :
-    ∃ (m' n' : ℕ) (S' : Fin m' → Set V × Set V × Set V)
-      (T' : Fin n' → Set V × Set V × Set V), IsStriation Gx S' T' ∧
-      striationVertices S' T' = striationVertices S T ∪ F := by
-  classical
-  obtain ⟨hSstrip, hTanti, hdisjS, -, hdisjST, hoddS, hoddT, hm2, hn2,
-    hantiS_L, -, hparL, -, -⟩ := id hL
-  have hVnew : stripVertices (pathStrip R r s) = F := (stripVertices_pathStrip hR).trans hRset
-  have hOVsub : ∀ p : Fin n × Bool, offVertsAt Gx T r s p ⊆ stripVertices (T p.1) :=
-    fun _ => offspringVertices_subset _ _
-  have hOVeq : ∀ p : Fin n × Bool, stripVertices (offAt Gx T r s p) = offVertsAt Gx T r s p :=
-    fun _ => stripVertices_offspring _ _
-  have hS0pc : ∀ p : Fin n × Bool,
-      ParallelStripAntistrip Gx (pathStrip R r s) (offAt Gx T r s p) ∨
-        CoParallel Gx (pathStrip R r s) (offAt Gx T r s p) :=
-    fun ⟨j, b⟩ => b.casesOn (Or.inr (hS0cop j)) (Or.inl (hS0par j))
-  let i₀ : Fin m := ⟨0, by omega⟩; let j₀ : Fin n := ⟨0, by omega⟩; let j₁ : Fin n := ⟨1, by omega⟩
-  have hj₀₁ : j₀ ≠ j₁ := fun h => absurd (congrArg Fin.val h) (by simp [j₀, j₁])
-  obtain ⟨b₀, hb₀⟩ := hsome j₀; obtain ⟨b₁, hb₁⟩ := hsome j₁
-  have hoffDC : ∀ {p q : Fin n × Bool}, p ≠ q →
-      Disjoint (offVertsAt Gx T r s p) (offVertsAt Gx T r s q) ∧
-        Gx.IsCompleteBetween (offVertsAt Gx T r s p) (offVertsAt Gx T r s q) :=
-    fun hpq => offspring_disjoint_and_complete hG hL hFsub hR hodd hRset hnoS
-      hcover hZ hXY hint hpq
-  obtain ⟨m', n', S', T', hstr, heq⟩ :=
-    isStriation_of_finite_index (G := Gx)
-      (ι := Option (Fin m)) (κ := {p : Fin n × Bool // (offVertsAt Gx T r s p).Nonempty})
-      (stripsWithNew S R r s) (fun p => offAt Gx T r s p.val)
-      (by rintro (_ | i); exacts [pathStrip_isStrip hR hrs, hSstrip i])
-      (fun p => offspring_isAntistrip (hTanti p.val.1) _ p.property)
-      (by
-        rintro (_ | i) (_ | i') hne
-        · exact absurd rfl hne
-        · dsimp only [stripsWithNew]; rw [hVnew]
-          exact Set.disjoint_left.mpr fun _ hv hv' => hFsub hv (stripVertices_S_subset S T i' hv')
-        · dsimp only [stripsWithNew]; rw [hVnew]
-          exact Set.disjoint_right.mpr fun _ hv hv' => hFsub hv (stripVertices_S_subset S T i hv')
-        · exact hdisjS i i' (fun h => hne (by rw [h])))
-      (fun p q hpq => by
-        rw [hOVeq, hOVeq]; exact (hoffDC (fun h => hpq (Subtype.ext h))).1)
-      (by
-        rintro (_ | i) p
-        · dsimp only [stripsWithNew]; rw [hVnew, hOVeq]
-          exact Set.disjoint_left.mpr fun _ hv hv' =>
-            hFsub hv (stripVertices_T_subset S T p.val.1 (hOVsub p.val hv'))
-        · dsimp only [stripsWithNew]; rw [hOVeq]
-          exact Set.disjoint_of_subset (fun _ h => h) (hOVsub p.val) (hdisjST i p.val.1))
-      (by
-        rintro (_ | i) q hq
-        · refine odd_rung_of_two_complete_antistrips hG (pathStrip_isStrip hR hrs)
-            (offspring_isAntistrip (hTanti j₀) _ hb₀) (offspring_isAntistrip (hTanti j₁) _ hb₁)
-            (by rw [hVnew, stripVertices_offspring]; exact Set.disjoint_left.mpr fun _ hv hv' =>
-              hFsub hv (stripVertices_T_subset S T j₀ (hOVsub (j₀, b₀) hv')))
-            (by rw [hVnew, stripVertices_offspring]; exact Set.disjoint_left.mpr fun _ hv hv' =>
-              hFsub hv (stripVertices_T_subset S T j₁ (hOVsub (j₁, b₁) hv')))
-            (by rw [stripVertices_offspring, stripVertices_offspring]
-                exact (hoffDC (p := (j₀, b₀)) (q := (j₁, b₁))
-                  (fun h => hj₀₁ (congrArg Prod.fst h))).2)
-            (hS0pc (j₀, b₀)) (hS0pc (j₁, b₁)) hq
-        · exact hoddS i q hq)
-      (fun p q hq => hoddT p.val.1 q (isSRung_of_isSRung_offspring hq))
-      ⟨none, some i₀, by simp⟩
-      ⟨⟨(j₀, b₀), hb₀⟩, ⟨(j₁, b₁), hb₁⟩,
-        fun h => hj₀₁ (congrArg (fun x => (Subtype.val x).1) h)⟩
-      (by
-        rintro (_ | i) (_ | i') hne
-        · exact absurd rfl hne
-        · dsimp only [stripsWithNew]; rw [hVnew]; exact hnoS i'
-        · dsimp only [stripsWithNew]; rw [hVnew]; exact (hnoS i).symm
-        · rcases lt_or_gt_of_ne (fun h => hne (congrArg some h)) with h | h
-          · exact hantiS_L i i' h
-          · exact (hantiS_L i' i h).symm)
-      (fun p q hpq => by
-        rw [hOVeq, hOVeq]; exact (hoffDC (fun h => hpq (Subtype.ext h))).2)
-      (by
-        rintro (_ | i) p
-        · exact hS0pc p.val
-        · exact parallel_or_coParallel_offspring _ (hparL i p.val.1))
-      (fun _ _ hne => exists_twist_of_ne_stripsWithNew hL hsome hbullet hne)
-      (exists_twist_of_ne_offspring hL hS0par hS0cop)
-  exact ⟨m', n', S', T', hstr, heq.trans (vertices_enlarged_striation hVnew hcov)⟩
-
-/-- Either the offspring and the path strip form a larger striation, or the path merges into an
-existing strip. -/
-private theorem offspring_striation {Gx : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
-    (hG : IsBerge Gx) (hL : IsStriation Gx S T)
-    (hFsub : F ⊆ (striationVertices S T)ᶜ)
-    {R : List V} {r s : V}
-    (hR : IsPathFrom Gx R r s) (hodd : Odd (pathLength R)) (hRset : {v : V | v ∈ R} = F)
-    (hrs : r ≠ s)
-    (hnoS : ∀ k : Fin m, Gx.IsAntiCompleteBetween F (stripVertices (S k)))
-    (hcover : ∀ (k : Fin n) (z : V), z ∈ stripVertices (T k) → (Gx.Adj r z ∨ Gx.Adj s z))
-    (hZ : ∀ (k : Fin n) (z : V), z ∈ (T k).2.1 → (Gx.Adj r z ∧ Gx.Adj s z))
-    (hXY : ∀ (k : Fin n) (z : V), z ∈ (T k).1 ∪ (T k).2.2 → ¬ (Gx.Adj r z ∧ Gx.Adj s z))
-    (hint : ∀ k : Fin n,
-      Gx.IsAntiCompleteBetween {v : V | v ∈ interior R} (stripVertices (T k))) :
-    ∃ (m' n' : ℕ) (S' : Fin m' → Set V × Set V × Set V)
-      (T' : Fin n' → Set V × Set V × Set V), IsStriation Gx S' T' ∧
-      striationVertices S' T' = striationVertices S T ∪ F := by
-  classical
-  have hXsub : ∀ Tx : Set V × Set V × Set V, Tx.1 ⊆ stripVertices Tx := by
-    rintro ⟨X, Z, Y⟩ z hz; exact Or.inl (Or.inl hz)
-  have hTanti : ∀ j, IsAntistrip Gx (T j) := hL.2.1
-  have hsplit : ∀ (j : Fin n) (Q : List V) (x y : V), IsSRung Gxᶜ (T j) Q →
-      IsPathFrom Gxᶜ Q x y → (Gx.Adj r x ∧ Gx.Adj s y) ∨ (Gx.Adj s x ∧ Gx.Adj r y) :=
-    fun j Q x y hQ hp => antirung_ends_adj_different_path_ends hG hL hFsub hR hRset
-      hnoS hcover hZ hXY j hQ hp
-  have hcov : ∀ j : Fin n,
-      offVertsAt Gx T r s (j, true) ∪ offVertsAt Gx T r s (j, false) = stripVertices (T j) :=
-    fun j => offspringVertices_union_eq (hTanti j) (fun z hz => hcover j z (hXsub (T j) hz))
-  have hsome : ∀ j : Fin n, ∃ b : Bool, (offVertsAt Gx T r s (j, b)).Nonempty := by
-    intro j
-    obtain ⟨Q, hQ⟩ := IsStrip.exists_sRung (hTanti j)
-    obtain ⟨a, b, hpath, ha, -, -, -, -⟩ := id hQ
-    rcases hcover j a (hXsub (T j) ha) with h | h
-    · exact ⟨true, a, Q, hQ, List.mem_of_mem_head? hpath.head?_eq, a, hpath.head?_eq, h⟩
-    · exact ⟨false, a, Q, hQ, List.mem_of_mem_head? hpath.head?_eq, a, hpath.head?_eq, h⟩
-  have hS0par : ∀ j : Fin n,
-      ParallelStripAntistrip Gx (pathStrip R r s) (offAt Gx T r s (j, true)) :=
-    fun j => parallel_pathStrip_offspring (hTanti j) (hsplit j) (hZ j) (hXY j) (hint j)
-  have hS0cop : ∀ j : Fin n, CoParallel Gx (pathStrip R r s) (offAt Gx T r s (j, false)) :=
-    fun j => coParallel_pathStrip_offspring (hTanti j) (hsplit j) (hZ j) (hXY j) (hint j)
-  rcases twist_or_copy_of_path_off_strips hG hL hFsub hR hRset hnoS hcover hZ hXY
-      hint with hbullet | hmerge
-  · exact striation_of_offspring_twists hG hL hFsub hR hodd hRset hrs hnoS hcover hZ hXY hint
-      hcov hsome hS0par hS0cop hbullet
-  · obtain ⟨i, a, b, hab, hra, hsb⟩ := hmerge
-    rcases hab with ⟨ha, hb⟩ | ⟨ha, hb⟩
-    · exact exists_striation_on_union_of_copied_ends hG hL hFsub i hnoS hR hrs hRset ha hb
-        hra hsb hint
-    · refine exists_striation_on_union_of_copied_ends hG hL hFsub i hnoS
-        (isPathFrom_reverse hR) (Ne.symm hrs) ?_ hb ha hsb hra ?_
-      · rw [← hRset]
-        exact Set.ext (fun v => by simp)
-      · intro j x hx
-        exact hint j (mem_interior_reverse.mp hx)
-
-/-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
-overshadowed appearance of `K₄` in either, and let `(S, T)` be a striation. Let `F` be a connected
-set off the striation such that every connected subset of `F` whose attachments are not local equals
-`F`, and suppose `F` has no neighbours on the strips. If every vertex of some antirung has a
-neighbour in `F`, then some striation has as its vertex set the vertex set of `(S, T)` together with
-`F`. -/
-theorem exists_striation_on_union_of_attached_antirung [Finite V] {Gx : SimpleGraph V} {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V} {F : Set V}
-    (hG : IsBerge Gx)
-    (hnoenl : ¬ ∃ (k : ℕ) (J' : SimpleGraph (Fin k)),
-      IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ (Appears Gx J' ∨ Appears Gxᶜ J'))
-    (hnoover : ¬ ∃ (k : ℕ) (H : SimpleGraph (Fin k)) (K' : Set V)
-      (φ : H.lineGraph ≃g Gx.induce K'),
-      IsAppearance Gx (⊤ : SimpleGraph (Fin 4)) H K' ∧ IsOvershadowedAppearance Gx H K' φ)
-    (hnoovercompl : ¬ ∃ (k : ℕ) (H : SimpleGraph (Fin k)) (K' : Set V)
-      (φ : H.lineGraph ≃g Gxᶜ.induce K'),
-      IsAppearance Gxᶜ (⊤ : SimpleGraph (Fin 4)) H K' ∧ IsOvershadowedAppearance Gxᶜ H K' φ)
-    (hL : IsStriation Gx S T)
-    (hFsub : F ⊆ (striationVertices S T)ᶜ) (hFconn : ConnectedSet Gx F)
-    (hminEq : ∀ F' : Set V, F' ⊆ F → ConnectedSet Gx F' →
-      ¬ LocalForStriation Gx S T (attachments Gx F' (striationVertices S T)) → F' = F)
-    (hno : ∀ k : Fin m, Gx.IsAntiCompleteBetween F (stripVertices (S k)))
-    {j : Fin n} {Q : List V} (hQ : IsSRung Gxᶜ (T j) Q)
-    (hQall : ∀ v ∈ Q, ∃ f ∈ F, Gx.Adj v f) :
-    ∃ (m' n' : ℕ) (S' : Fin m' → Set V × Set V × Set V)
-      (T' : Fin n' → Set V × Set V × Set V), IsStriation Gx S' T' ∧
-      striationVertices S' T' = striationVertices S T ∪ F := by
-  classical
-  obtain ⟨R, r, s, hR, hodd, hRset, hrs, hmatch, hint⟩ :=
-    oddPath_copying_ends_of_no_strip_neighbours hG hnoenl hnoover hnoovercompl hL hFsub hFconn
-        hminEq
-      hno hQ hQall
-  have hZsub : ∀ (Tx : Set V × Set V × Set V) (z : V), z ∈ Tx.2.1 → z ∈ stripVertices Tx := by
-    intro Tx z hz
-    obtain ⟨X, Z, Y⟩ := Tx
-    exact Set.mem_union_right _ hz
-  have hXYsub : ∀ (Tx : Set V × Set V × Set V) (z : V), z ∈ Tx.1 ∪ Tx.2.2 →
-      z ∈ stripVertices Tx := by
-    intro Tx z hz
-    obtain ⟨X, Z, Y⟩ := Tx
-    rcases hz with hz | hz
-    · exact Set.mem_union_left _ (Set.mem_union_left _ hz)
-    · exact Set.mem_union_left _ (Set.mem_union_right _ hz)
-  refine offspring_striation hG hL hFsub hR hodd hRset hrs hno ?_ ?_ ?_ hint
-  · intro k z hz
-    obtain ⟨Sx, a, b, hpar, ha, hb, h1, h2⟩ := hmatch k z hz
-    rcases adj_or_adj_of_parallel_or_coParallel hpar ha hb z hz with h | h
-    · exact Or.inl (h1.mpr h)
-    · exact Or.inr (h2.mpr h)
-  · intro k z hz
-    obtain ⟨Sx, a, b, hpar, ha, hb, h1, h2⟩ := hmatch k z (hZsub (T k) z hz)
-    obtain ⟨hzz, -⟩ := adj_pattern_of_parallel_or_coParallel hpar ha hb
-    exact ⟨h1.mpr (hzz z hz).1, h2.mpr (hzz z hz).2⟩
-  · intro k z hz
-    obtain ⟨Sx, a, b, hpar, ha, hb, h1, h2⟩ := hmatch k z (hXYsub (T k) z hz)
-    obtain ⟨-, hxy⟩ := adj_pattern_of_parallel_or_coParallel hpar ha hb
-    exact fun hboth => hxy z hz ⟨h1.mp hboth.1, h2.mp hboth.2⟩
+/-- Let `G` be Berge with a striation `(S, T)`, and let `R` be a path off the strips that shares the
+antistrips. Then `G` has a striation on the vertex set of `(S, T)` together with that of `R`. -/
+theorem IsPathOffStrips.hasStriationOn_union (hG : IsBerge G) (hL : IsStriation G S T)
+    (hR : IsPathOffStrips G S T R r s) :
+    HasStriationOn G (striationVertices S T ∪ {v | v ∈ R}) := by
+  by_cases hcopy : ∃ i S₀, (S₀ = S i ∨ S₀ = (S i).reverse) ∧
+      ∀ p, (pathOffspring G T r s p).vertices.Nonempty →
+        AgreeOn G (pathStrip R r s) S₀ (pathOffspring G T r s p)
+  · obtain ⟨i, S₀, hS₀, hag⟩ := hcopy
+    have hF : {v | v ∈ R} ⊆ (striationVertices S T)ᶜ := hR.notMem
+    have hanti : ∀ k, k ≠ i → G.IsAntiCompleteBetween {v | v ∈ R} (S k).vertices :=
+      fun k _ v hv w hw => hR.not_adj_strip v hv k w hw
+    -- the ends of the path copy the ends of the strip
+    have hends : ∀ a ∈ S₀.left, ∀ b ∈ S₀.right,
+        IsPathCopyingEnds G {v | v ∈ R} a b (⋃ j, (T j).vertices) R r s := by
+      intro a ha b hb
+      have hadj : ∀ w ∈ ⋃ j, (T j).vertices,
+          (G.Adj r w ↔ G.Adj a w) ∧ (G.Adj s w ↔ G.Adj b w) := by
+        intro w hw
+        obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hw
+        obtain ⟨c, hc⟩ := hR.exists_mem_pathOffspring hL hj
+        exact (hag (j, c) ⟨w, hc⟩).adj_iff (Set.mem_singleton r) (Set.mem_singleton s) ha hb hc
+      refine ⟨hR.isPathFrom, rfl, hR.odd, fun w hw => (hadj w hw).1, fun w hw => (hadj w hw).2,
+        fun f hf hfr hfs w hw => ?_⟩
+      obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hw
+      exact hR.not_adj_interior f
+        (hR.isPathFrom.mem_interior_iff.mpr ⟨hf, hfr, hfs⟩) j w hj
+    obtain ⟨a, ha⟩ := (hL.isStrip i).left_nonempty
+    obtain ⟨b, hb⟩ := (hL.isStrip i).right_nonempty
+    rcases hS₀ with hS₀ | hS₀ <;> subst hS₀
+    · exact hasStriationOn_union_of_copied_ends hG hL hF hanti ha hb (hends a ha b hb)
+    · exact hasStriationOn_union_of_copied_ends hG hL hF hanti ha hb (hends b hb a ha).reverse
+  · exact hasStriationOn_union_of_twists hG hL hR fun i =>
+      (hR.exists_isTwist_or_agreeOn hG hL i).resolve_right fun h => hcopy ⟨i, h⟩
 
 end PaperLib.PerfectGraph

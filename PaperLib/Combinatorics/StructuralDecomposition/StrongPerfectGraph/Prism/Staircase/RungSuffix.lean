@@ -8,13 +8,16 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.AttachedPath.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAttachment
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.EvenPrism.SingleVertexAttachments
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.AdjoinLeftEnd
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Basic
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BanisterPrism
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.StripEnlargement
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.StepConnectedStrip.StripFacts
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -28,8 +31,8 @@ and `B` exchanged.
 
 ## Main results
 
-* `false_of_path_from_left_ends`: the left version
-* `false_of_path_from_right_ends`: the right version
+* `MaximalStaircase.eq_zero_of_joinsTriangleToRung`: the version for the triangle `{a₀, a₁, a₂}`
+* `MaximalStaircase.eq_zero_of_joinsTriangleToRung_right`: the version for `{b₀, b₁, b₂}`
 
 ## References
 
@@ -41,173 +44,83 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
-/-- Gluing an outside path `q` from `p₁` to `p₂` with a proper suffix `R₁.drop k` forms a step
-with `R₂` in the enlarged strip `(A ∪ {p₁}, C ∪ (q \ {p₁}), B)`. -/
-private theorem isStep_adjoin_rung_suffix
-    {G : SimpleGraph V} {A C B : Set V} {a₁ b₁ a₂ b₂ p₁ : V} {R₁ R₂ q : List V} {k : ℕ}
-    (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
-    (hpout : p₁ ∉ A ∪ B ∪ C) (hqstrip : ∀ x ∈ q, x ∉ A ∪ B ∪ C)
-    (hpa₂ : G.Adj p₁ a₂)
+variable {V : Type*} {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ a₁ b₁ a₂ b₂ p₁ p₂ : V}
+  {R₀ R₁ R₂ q : List V}
+
+/-- Let the staircase be maximal with a step `a₁-R₁-b₁, a₂-R₂-b₂`. Then there is no path `q` outside
+it from `p₁` to `p₂` such that the only edge from `q` to `R₀` is `p₁a₀`, the only edge from `q` to
+`R₂` is `p₁a₂`, and in `q` the vertex `p₂`, and no other, has a neighbour in `R₁ \ {a₁}`. -/
+private theorem false_of_path_from_left_ends (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
+    (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) (hq : IsPathFrom G q p₁ p₂)
+    (hqout : ∀ x ∈ q, x ∉ staircaseVertices A C B R₀)
+    (hcross₀ : ∀ x ∈ q, ∀ z ∈ R₀, G.Adj x z ↔ x = p₁ ∧ z = a₀)
     (hcross₂ : ∀ x ∈ q, ∀ z ∈ R₂, G.Adj x z ↔ x = p₁ ∧ z = a₂)
-    (hSufSub : ∀ z ∈ R₁.drop k, z ∈ R₁) (hSufNe : ∀ z ∈ R₁.drop k, z ≠ a₁)
-    (hT : IsPathFrom G (q ++ R₁.drop k) p₁ b₁) :
-    IsStep G (A ∪ {p₁}) (C ∪ {x | x ∈ q ∧ x ≠ p₁}) B p₁ (q ++ R₁.drop k) b₁ a₂ R₂ b₂ := by
-  have hb₁R := List.mem_of_mem_getLast? hstep.rung₁.isPathFrom.getLast?_eq
-  have hb₂R := List.mem_of_mem_getLast? hstep.rung₂.isPathFrom.getLast?_eq
-  have hnewrung : IsRungOfStrip G (A ∪ {p₁}) (C ∪ {x | x ∈ q ∧ x ≠ p₁}) B
-      p₁ (q ++ R₁.drop k) b₁ := by
-    refine ⟨hT, Or.inr rfl, hstep.rung₁.right_mem, ?_, ?_, ?_⟩
-    · rintro z hz (hzA | he)
-      · rcases List.mem_append.mp hz with hzq | hzS
-        · exact (hqstrip z hzq (Or.inl (Or.inl hzA))).elim
-        · exact (hSufNe z hzS (hstep.rung₁.eq_left z (hSufSub z hzS) hzA)).elim
-      · exact he
-    · intro z hz hzB
-      rcases List.mem_append.mp hz with hzq | hzS
-      · exact (hqstrip z hzq (Or.inl (Or.inr hzB))).elim
-      · exact hstep.rung₁.eq_right z (hSufSub z hzS) hzB
-    · intro z hz
-      obtain ⟨hzmem, hzp₁, hzb₁⟩ := (mem_interior_iff_of_pathFrom hT).1 hz
-      rcases List.mem_append.mp hzmem with hzq | hzS
-      · exact Or.inr ⟨hzq, hzp₁⟩
-      · exact Or.inl (hstep.rung₁.interior_mem z
-          ((mem_interior_iff_of_pathFrom hstep.rung₁.isPathFrom).2
-            ⟨hSufSub z hzS, hSufNe z hzS, hzb₁⟩))
-  refine ⟨hnewrung, isRungOfStrip_adjoin_left hpout hstep.rung₂, ?_, ?_⟩
-  · intro z hz hz₂
-    rcases List.mem_append.mp hz with hzq | hzS
-    · exact hqstrip z hzq (IsRungOfStrip.mem_strip hstep.rung₂ z hz₂)
-    · exact hstep.disjoint z (hSufSub z hzS) hz₂
-  · intro x hx z hz
-    constructor
-    · intro hadj
-      rcases List.mem_append.mp hx with hxq | hxS
-      · exact Or.inl ((hcross₂ x hxq z hz).1 hadj)
-      · rcases (hstep.adj_iff x (hSufSub x hxS) z hz).1 hadj with h | h
-        · exact (hSufNe x hxS h.1).elim
-        · exact Or.inr h
-    · rintro (⟨hx', hz'⟩ | ⟨hx', hz'⟩)
-      · exact hx' ▸ hz' ▸ hpa₂
-      · exact hx' ▸ hz' ▸ (hstep.adj_iff b₁ hb₁R b₂ hb₂R).2 (Or.inr ⟨rfl, rfl⟩)
-
-/-- Let the staircase be maximal with a step `a₁-R₁-b₁, a₂-R₂-b₂`, and let `q` be a path outside it
-from `p₁` to `p₂`. Suppose `p₁` sees `a₀` and `a₂`, `p₂` has a neighbour in `R₁ \ {a₁}`, and apart
-from `a₁` the only edges between `q` and the three rungs go from `p₁` to `a₀, a₂` or from `p₂` to
-`R₁`. Then we get a contradiction. -/
-theorem false_of_path_from_left_ends
-    {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
-    (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
-    {q : List V} {p₁ p₂ : V} (hq : IsPathFrom G q p₁ p₂)
-    (hqout : ∀ x ∈ q, x ∉ staircaseVertices A C B R₀)
-    (hpa₀ : G.Adj p₁ a₀) (hpa₂ : G.Adj p₁ a₂)
     (hattach : ∃ y ∈ R₁, y ≠ a₁ ∧ G.Adj p₂ y)
-    (honly : ∀ x ∈ q, ∀ z ∈
-      ({z : V | z ∈ R₁} ∪ {z : V | z ∈ R₂} ∪ {z : V | z ∈ R₀}),
-      z ≠ a₁ → G.Adj x z →
-        (x = p₁ ∧ (z = a₀ ∨ z = a₂)) ∨ (x = p₂ ∧ z ∈ R₁)) : False := by
-  classical
-  have hban := hMax.1.isBanister
-  have hpq := List.mem_of_mem_head? hq.head?_eq
-  have hpout : p₁ ∉ A ∪ B ∪ C := fun hp => hqout p₁ hpq (Or.inr hp)
+    (honly : ∀ x ∈ q, ∀ z ∈ R₁, z ≠ a₁ → G.Adj x z → x = p₂) : False := by
+  have hpq := hq.ends_mem.1
   have hqstrip : ∀ x ∈ q, x ∉ A ∪ B ∪ C := fun x hx h => hqout x hx (Or.inr h)
-  have ha₀R := List.mem_of_mem_head? hban.isPathFrom.head?_eq
-  have ha₁R := List.mem_of_mem_head? hstep.rung₁.isPathFrom.head?_eq
-  have ha₂R := List.mem_of_mem_head? hstep.rung₂.isPathFrom.head?_eq
-  have ha₀not₁ : a₀ ∉ R₁ := fun hm =>
-      hban.notMem a₀ ha₀R (IsRungOfStrip.mem_strip hstep.rung₁ a₀ hm)
-  have ha₀not₂ : a₀ ∉ R₂ := fun hm =>
-      hban.notMem a₀ ha₀R (IsRungOfStrip.mem_strip hstep.rung₂ a₀ hm)
-  have ha₂not₁ : a₂ ∉ R₁ := fun hm => hstep.disjoint a₂ hm ha₂R
-  have ha₁not₂ : a₁ ∉ R₂ := hstep.disjoint a₁ ha₁R
-  have hcross₀ : ∀ x ∈ q, ∀ z ∈ R₀, G.Adj x z ↔ x = p₁ ∧ z = a₀ := by
-    intro x hx z hz
-    have hzne : z ≠ a₁ := fun he =>
-      hban.notMem z hz (he ▸ IsRungOfStrip.mem_strip hstep.rung₁ z (he ▸ ha₁R))
-    refine ⟨fun hadj => ?_, fun ⟨rfl, rfl⟩ => hpa₀⟩
-    rcases honly x hx z (Or.inr hz) hzne hadj with ⟨he, hz₀ | hz₂⟩ | ⟨_, hz₁⟩
-    · exact ⟨he, hz₀⟩
-    · exact (hban.notMem z hz (hz₂ ▸ IsRungOfStrip.mem_strip hstep.rung₂ z (hz₂ ▸ ha₂R))).elim
-    · exact (hban.notMem z hz (IsRungOfStrip.mem_strip hstep.rung₁ z hz₁)).elim
-  have hcross₂ : ∀ x ∈ q, ∀ z ∈ R₂, G.Adj x z ↔ x = p₁ ∧ z = a₂ := by
-    intro x hx z hz
-    refine ⟨fun hadj => ?_, fun ⟨rfl, rfl⟩ => hpa₂⟩
-    rcases honly x hx z (Or.inl (Or.inr hz)) (fun he => ha₁not₂ (he ▸ hz)) hadj with
-      ⟨he, hz₀ | hz₂⟩ | ⟨_, hz₁⟩
-    · exact (ha₀not₂ (hz₀ ▸ hz)).elim
-    · exact ⟨he, hz₂⟩
-    · exact (hstep.disjoint z hz₁ hz).elim
-  obtain ⟨y, hyR, hya, hp₂y⟩ := hattach
-  obtain ⟨k, hk, hSuf, hp₂k, hSufSub, hlast, haSuf, hmax⟩ :=
-    exists_last_attachment hstep.rung₁.isPathFrom ⟨y, hyR, hp₂y⟩
-  have haNotSuf : a₁ ∉ R₁.drop k := fun ha => by
-    have hfirst := getElem_zero_of_head? hstep.rung₁.isPathFrom.head?_eq
-      (path_length_pos hstep.rung₁.isPathFrom.isPathList)
-    have hkzero : k = 0 := hstep.rung₁.isPathFrom.nodup.getElem_inj_iff.mp
-      ((haSuf.mp ha).trans hfirst.symm)
-    obtain ⟨j, hj, hjy⟩ := List.getElem_of_mem hyR
-    have hjle := hmax j hj (hjy ▸ hp₂y)
-    have hjzero : j = 0 := by omega
-    have hsame : R₁[j]'hj = R₁[0]'(path_length_pos hstep.rung₁.isPathFrom.isPathList) := by
-      congr 1
-    exact hya (hjy.symm.trans (hsame.trans hfirst))
-  have hSufNe : ∀ z ∈ R₁.drop k, z ≠ a₁ := fun z hz he => haNotSuf (he ▸ hz)
-  have hqSuf : ∀ x ∈ q, ∀ z ∈ R₁.drop k, G.Adj x z ↔ x = p₂ ∧ z = R₁[k]'hk := by
-    intro x hx z hz
-    have hzR := hSufSub z hz
-    refine ⟨fun hadj => ?_, fun ⟨hx', hz'⟩ => hx' ▸ hz' ▸ hp₂k⟩
-    rcases honly x hx z (Or.inl (Or.inl hzR)) (hSufNe z hz) hadj with
-      ⟨_, he | he⟩ | ⟨hxp, _⟩
-    · exact (ha₀not₁ (he ▸ hzR)).elim
-    · exact (ha₂not₁ (he ▸ hzR)).elim
-    · exact ⟨hxp, hlast z hz (hxp ▸ hadj)⟩
-  have hT : IsPathFrom G (q ++ R₁.drop k) p₁ b₁ := glue_path hq hSuf
-    (fun x hx hm => hqstrip x hx (IsRungOfStrip.mem_strip hstep.rung₁ x (hSufSub x hm))) hqSuf
-  have hnewstep := isStep_adjoin_rung_suffix hstep hpout hqstrip hpa₂ hcross₂ hSufSub hSufNe hT
-  have hSnew := stepConnected_adjoin_left hMax.1.stepConnected p₁ {x | x ∈ q ∧ x ≠ p₁}
-    hpout (fun z hz => hqstrip z hz.1) (fun h => h.2 rfl)
-    b₁ a₂ b₂ (q ++ R₁.drop k) R₂ hstep.rung₂.left_mem hnewstep
-    (fun z hz => List.mem_append_left _ hz.1)
-  exact false_of_stepConnected_adjoin_left hMax hpq hqout hSnew hcross₀
+  obtain ⟨S, s, hSub, hS₁, hS, hlast⟩ :=
+    hstep.rung₁.isPathFrom.exists_suffix_from_last_of_ne hattach
+  have hSne : ∀ x ∈ S, x ≠ a₁ := fun _ hx => ne_of_mem_of_not_mem hx hS₁
+  have hT : IsPathFrom G (q ++ S) p₁ b₁ := hq.append hS
+    (fun x hx hm => hqstrip x hx (hstep.rung₁.mem_strip x (hSub.subset hm))) fun x hx z hz => by
+      refine ⟨fun hadj => ?_, fun h => h.1 ▸ (hlast z hz).2 h.2⟩
+      obtain rfl := honly x hx z (hSub.subset hz) (hSne z hz) hadj
+      exact ⟨rfl, (hlast z hz).1 hadj⟩
+  have hSufStrip : ∀ x ∈ S, x ∈ A ∪ B ∪ C := fun x hx =>
+    hstep.rung₁.mem_strip x (hSub.subset hx)
+  have hp₁ : ∀ x ∈ S, x ≠ p₁ := fun x hx he => hqstrip p₁ hpq (he ▸ hSufStrip x hx)
+  have hb₁ := hstep.rung₁.mem_strip b₁ hstep.rung₁.last_mem
+  have hTq : ∀ x ∈ q ++ S, x ∉ A ∪ B ∪ C → x ∈ q := fun x hx hxS =>
+    (List.mem_append.mp hx).resolve_right fun h => hxS (hSufStrip x h)
+  refine hMax.false_of_new_rung hstep.rung₂ hT (fun h => hqstrip p₁ hpq (h ▸ hb₁))
+    (fun x hx hxS => ?_) (List.mem_append_left _ hpq) (hqstrip p₁ hpq) (fun x hx hx₂ => ?_)
+    (fun x hx z hz => ?_) fun x hx hxS => ⟨fun h => hqout x (hTq x hx hxS) (Or.inl h),
+      fun z hz => (hcross₀ x (hTq x hx hxS) z hz).trans ?_⟩
+  · have hx := (List.mem_append.mp hx).resolve_left fun h => hqstrip x h hxS
+    exact ⟨iff_of_false (fun h => hSne x hx (hstep.rung₁.eq_left x (hSub.subset hx) h)) (hp₁ x hx),
+      hstep.rung₁.eq_right x (hSub.subset hx), fun h => h ▸ hstep.rung₁.right_mem⟩
+  · exact (List.mem_append.mp hx).elim (fun h => hqstrip x h (hstep.rung₂.mem_strip x hx₂))
+      fun h => hstep.disjoint x (hSub.subset h) hx₂
+  · rcases List.mem_append.mp hx with hx | hx
+    · rw [hcross₂ x hx z hz, or_iff_left (mt And.left fun h : x = b₁ => hqstrip x hx (h ▸ hb₁))]
+    · rw [hstep.adj_iff x (hSub.subset hx) z hz, or_iff_right (mt And.left (hSne x hx)),
+        or_iff_right (mt And.left (hp₁ x hx))]
+  · exact (or_iff_left (mt And.left fun h : x = b₁ => hxS (h ▸ hb₁))).symm
 
-/-- The version of `false_of_path_from_left_ends` with `A` and `B` exchanged: `p₁` sees `b₀` and
-`b₂`, and `p₂` has a neighbour in `R₁ \ {b₁}`. It follows by reversing both rungs and the banister.
--/
-theorem false_of_path_from_right_ends
-    {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
-    (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
-    {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
-    (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
-    {q : List V} {p₁ p₂ : V} (hq : IsPathFrom G q p₁ p₂)
-    (hqout : ∀ x ∈ q, x ∉ staircaseVertices A C B R₀)
-    (hpb₀ : G.Adj p₁ b₀) (hpb₂ : G.Adj p₁ b₂)
-    (hattach : ∃ y ∈ R₁, y ≠ b₁ ∧ G.Adj p₂ y)
-    (honly : ∀ x ∈ q, ∀ z ∈
-      ({z : V | z ∈ R₁} ∪ {z : V | z ∈ R₂} ∪ {z : V | z ∈ R₀}),
-      z ≠ b₁ → G.Adj x z →
-        (x = p₁ ∧ (z = b₀ ∨ z = b₂)) ∨ (x = p₂ ∧ z ∈ R₁)) : False := by
-  classical
-  have rung_rev : ∀ {a b : V} {R : List V}, IsRungOfStrip G A C B a R b →
-      IsRungOfStrip G B C A b R.reverse a := by
-    intro a b R h
-    exact ⟨isPathFrom_reverse h.isPathFrom, h.right_mem, h.left_mem,
-      fun z hz => h.eq_right z (List.mem_reverse.mp hz),
-      fun z hz => h.eq_left z (List.mem_reverse.mp hz),
-      fun z hz => h.interior_mem z (mem_interior_reverse.mp hz)⟩
-  have hrev : IsStep G B C A b₁ R₁.reverse a₁ b₂ R₂.reverse a₂ := by
-    refine ⟨rung_rev hstep.rung₁, rung_rev hstep.rung₂, ?_, ?_⟩
-    · simpa only [List.mem_reverse] using hstep.disjoint
-    · intro x hx z hz
-      exact (hstep.adj_iff x (List.mem_reverse.mp hx) z (List.mem_reverse.mp hz)).trans or_comm
-  have hsets : staircaseVertices B C A R₀.reverse = staircaseVertices A C B R₀ := by
-    ext z
-    simp only [staircaseVertices, Set.mem_union, Set.mem_ofPred_eq, List.mem_reverse]
-    tauto
-  apply false_of_path_from_left_ends (maximalStaircase_swap.mp hMax) hrev hq
-    (by simpa only [hsets] using hqout) hpb₀ hpb₂
-  · simpa only [List.mem_reverse] using hattach
-  · simpa only [List.mem_reverse] using honly
+/-- Let the staircase be maximal, and consider the prism of its banister and a step. If a path
+outside the staircase joins two vertices of the triangle `{a₀, a₁, a₂}` to the third path of the
+prism, then the third path is the banister. Otherwise it is a rung `Rᵢ`, and the path together with
+a proper suffix of `Rᵢ` is a rung of a larger staircase. -/
+theorem MaximalStaircase.eq_zero_of_joinsTriangleToRung (hMax : MaximalStaircase G A C B a₀ R₀ b₀)
+    (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) (hq : IsPathFrom G q p₁ p₂)
+    (hqout : ∀ x ∈ q, x ∉ staircaseVertices A C B R₀) {m : Fin 3}
+    (h : JoinsTriangleToRung G ![a₀, a₁, a₂] ![R₀, R₁, R₂] m q p₁ p₂) : m = 0 := by
+  have hprism := hMax.isBanister.isPrism hstep
+  have hcross : ∀ l ≠ m, ∀ x ∈ q, ∀ z ∈ ![R₀, R₁, R₂] l,
+      G.Adj x z ↔ x = p₁ ∧ z = ![a₀, a₁, a₂] l := by
+    refine fun l hl x hx z hz => ⟨fun hxz => ?_, fun h' => h'.1 ▸ h'.2 ▸ h.adj hl⟩
+    rcases h.eq_of_adj hx hz (fun he => hprism.disjoint hl hz (he ▸ hprism.a_mem m)) hxz with h | h
+    exacts [⟨h.1, h.2.2⟩, absurd h.2 hl]
+  have honly : ∀ x ∈ q, ∀ z ∈ ![R₀, R₁, R₂] m, z ≠ ![a₀, a₁, a₂] m → G.Adj x z → x = p₂ :=
+    fun x hx z hz hne hxz => ((h.eq_of_adj hx hz hne hxz).resolve_left fun h => h.2.1 rfl).1
+  fin_cases m
+  · rfl
+  · exact (false_of_path_from_left_ends hMax hstep hq hqout (hcross 0 (by decide))
+      (hcross 2 (by decide)) h.exists_adj honly).elim
+  · exact (false_of_path_from_left_ends hMax hstep.symm hq hqout (hcross 0 (by decide))
+      (hcross 1 (by decide)) h.exists_adj honly).elim
+
+/-- The version of `MaximalStaircase.eq_zero_of_joinsTriangleToRung` for the triangle
+`{b₀, b₁, b₂}`. -/
+theorem MaximalStaircase.eq_zero_of_joinsTriangleToRung_right
+    (hMax : MaximalStaircase G A C B a₀ R₀ b₀) (hstep : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂)
+    (hq : IsPathFrom G q p₁ p₂) (hqout : ∀ x ∈ q, x ∉ staircaseVertices A C B R₀) {m : Fin 3}
+    (h : JoinsTriangleToRung G ![b₀, b₁, b₂] ![R₀, R₁, R₂] m q p₁ p₂) : m = 0 := by
+  refine (maximalStaircase_swap.mp hMax).eq_zero_of_joinsTriangleToRung hstep.swap hq
+    (by rwa [staircaseVertices_swap_ends]) (JoinsTriangleToRung.of_reverse ?_)
+  convert h using 1
+  funext i
+  fin_cases i <;> simp
 
 end PaperLib.PerfectGraph

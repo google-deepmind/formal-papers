@@ -8,26 +8,40 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackWalk
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Cyclically 3-connected graphs have no cutvertex
+# Deleting vertices from a cyclically 3-connected graph
 
-This file shows that deleting one vertex from a cyclically 3-connected graph leaves it connected. As
-a consequence, if `S` has at least two vertices, every nonempty component of the complement of `S`
-has at least two attachments in `S`. This is used for a copy of `K₃,₃` inside a cyclically
-3-connected bipartite graph.
+A cyclically 3-connected graph `H` is a subdivision of a 3-connected graph `J`. This file shows two
+facts about deleting a few vertices from `H`. After deleting at most two vertices, any two remaining
+branch-vertices are still joined. After deleting at most one vertex, the whole graph stays
+connected, so `H` has no cutvertex.
+
+The reason is the same in both cases. A deleted vertex of `H` is either a branch-vertex or an
+internal vertex of one track. So it removes from `J` either one vertex or one edge, and a
+3-connected graph stays connected after losing two vertices or edges.
+
+As a consequence, if `S` has at least two vertices, every nonempty component of the complement of
+`S` has at least two attachments in `S`.
 
 ## Main results
 
-* `no_cutvertex_of_cyclicallyThreeConnected`: no cutvertex
-* `two_attachments_of_component`: a component has two attachments
+* `reachableIn_of_deleted`: deleting vertices and edges, fewer than three in total, from the
+  3-connected graph
+* `CyclicallyThreeConnected.reachableIn_compl`: deleting two vertices keeps the remaining
+  branch-vertices joined
+* `CyclicallyThreeConnected.connectedSet_compl_of_subsingleton`: no cutvertex
+* `CyclicallyThreeConnected.isVertexConnected_two`: the graph is 2-connected
+* `CyclicallyThreeConnected.two_attachments_of_component`: a component has two attachments
 
 ## References
 
@@ -39,328 +53,128 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*}
+variable {W : Type*} {H : SimpleGraph W} {X : Set W}
 
-/-! ### Building `ReachableIn` out of chains and walks -/
+/-! ### Deleting vertices of a subdivision -/
 
-section Build
+/-- Let `J` be 3-connected, and delete from `J` a set `A` of vertices and a set `E` of edges, fewer
+than three in total. Let `f` map the vertices outside `A` into `X`, so that the ends of every edge
+that is left go to vertices that reach each other inside `X`. Then the images of any two vertices
+outside `A` reach each other inside `X`. -/
+theorem reachableIn_of_deleted {U : Type*} [Finite U] {J : SimpleGraph U}
+    (hJ : J.IsVertexConnected 3) (f : U → W) {A : Set U} {E : Set (Sym2 U)}
+    (hAE : A.encard + E.encard < 3) (hmem : ∀ c ∉ A, f c ∈ X)
+    (hedge : ∀ c ∉ A, ∀ d ∉ A, J.Adj c d → s(c, d) ∉ E → ReachableIn H X (f c) (f d))
+    {p q : U} (hp : p ∉ A) (hq : q ∉ A) : ReachableIn H X (f p) (f q) := by
+  have hconn : ConnectedSet (J.deleteEdges E) Aᶜ :=
+    (hJ.connected_deleteEdges_induce_compl hAE).preconnected
+  refine (hconn.reachableIn subset_rfl hp hq).map f hmem fun c hc d hd hcd => ?_
+  obtain ⟨hcd, hne⟩ := SimpleGraph.deleteEdges_adj.mp hcd
+  exact hedge c hc d hd hcd hne
 
-variable {H : SimpleGraph W} {X : Set W}
+/-- Let `ι` and `T` place a subdivision of a 3-connected graph `J` inside `H`, and delete a set `S`
+of at most two vertices of `H`. Then any two vertices `ι p` and `ι q` outside `S` still reach each
+other. The reason is that a vertex of `S` is some `ι u` or an internal vertex of one track, so it
+destroys at most one vertex or one edge of `J`. -/
+private theorem SubdivWitness.reachableIn_compl {U : Type*} [Finite U] {J : SimpleGraph U}
+    (hJ : J.IsVertexConnected 3) {ι : U → W} {T : U → U → List W} (hD : SubdivWitness J H ι T)
+    {S : Set W} (hS : S.encard ≤ 2) {p q : U} (hp : ι p ∉ S) (hq : ι q ∉ S) :
+    ReachableIn H Sᶜ (ι p) (ι q) := by
+  have : Nonempty W := ⟨ι p⟩
+  have : Nonempty U := ⟨p⟩
+  -- `E` is the set of edges whose track has an internal vertex in `S`
+  let E : Set (Sym2 U) := {e | ∃ x ∈ S, ∃ a b, J.Adj a b ∧ e = s(a, b) ∧ x ∈ interior (T a b)}
+  have hE : ∀ e ∈ E, ∃ x ∈ S, ∃ a b, J.Adj a b ∧ e = s(a, b) ∧ x ∈ interior (T a b) :=
+    fun _ he => he
+  choose! g hgS a b hab he hgi using hE
+  have hginj : Set.InjOn g E := by
+    intro e h e' h' hgg
+    by_contra hne
+    refine hD.disj _ _ _ _ (hab e h) (hab e' h') ?_ _ (hgi e h) ?_
+    · rwa [← he e h, ← he e' h']
+    · rw [hgg]
+      exact interior_subset (hgi e' h')
+  have hcard : (ι ⁻¹' S).encard + E.encard < 3 := by
+    have hdisj : Disjoint (ι '' (ι ⁻¹' S)) (g '' E) := by
+      rw [Set.disjoint_left]
+      rintro _ ⟨u, -, rfl⟩ ⟨e, h, hgu⟩
+      exact hD.new _ _ (hab e h) _ (hgi e h) ⟨u, hgu.symm⟩
+    rw [← hD.inj.encard_image (ι ⁻¹' S), ← hginj.encard_image, ← Set.encard_union_eq hdisj]
+    exact ((Set.encard_le_encard (Set.union_subset (Set.image_preimage_subset ι S)
+      (Set.image_subset_iff.mpr hgS))).trans hS).trans_lt (by norm_num)
+  refine reachableIn_of_deleted hJ ι hcard (fun _ hc => hc) (fun c hc d hd hcd hne => ?_) hp hq
+  refine (hD.track c d hcd).reachableIn fun z hz hzS => ?_
+  by_cases hint : z ∈ interior (T c d)
+  · exact hne ⟨z, hzS, c, d, hcd, rfl, hint⟩
+  · rcases (hD.track c d hcd).eq_or_eq_of_notMem_interior hz hint with rfl | rfl
+    · exact hc hzS
+    · exact hd hzS
 
-/-- Every element of an adjacency chain inside `X` is reachable from its head inside `X`. -/
-private theorem reachableIn_of_chain_head :
-    ∀ (t : List W) (x : W), List.IsChain H.Adj (x :: t) →
-      (∀ z ∈ x :: t, z ∈ X) → ∀ b ∈ x :: t, ReachableIn H X x b := by
-  intro t
-  induction t with
-  | nil =>
-    intro x _ hX b hb
-    have hbx : b = x := by simpa using hb
-    rw [hbx]
-    exact ReachableIn.refl (hX x (by simp))
-  | cons y rest ih =>
-    intro x hch hX b hb
-    have hxX : x ∈ X := hX x (by simp)
-    have hyX : y ∈ X := hX y (by simp)
-    rcases List.mem_cons.mp hb with hbx | hb'
-    · rw [hbx]
-      exact ReachableIn.refl hxX
-    · exact (ReachableIn.of_adj hxX hyX hch.rel).trans
-        (ih y hch.tail (fun z hz => hX z (List.mem_cons_of_mem _ hz)) b hb')
+/-- After deleting a set `S` of at most two vertices from a cyclically 3-connected graph, any two
+branch-vertices outside `S` still reach each other. -/
+theorem CyclicallyThreeConnected.reachableIn_compl (hc3 : CyclicallyThreeConnected H) {S : Set W}
+    (hS : S.encard ≤ 2) {u v : W} (hub : u ∈ branchVertices H) (hvb : v ∈ branchVertices H)
+    (hu : u ∉ S) (hv : v ∉ S) : ReachableIn H Sᶜ u v := by
+  obtain ⟨n, J, hJ, ι, T, hD⟩ := hc3
+  rw [branch_eq_range hJ hD] at hub hvb
+  obtain ⟨p, rfl⟩ := hub
+  obtain ⟨q, rfl⟩ := hvb
+  exact hD.reachableIn_compl hJ hS hu hv
 
-/-- Any two vertices of a chain of adjacent vertices inside `X` reach each other inside `X`. -/
-theorem reachableIn_of_chain (q : List W) (hch : List.IsChain H.Adj q)
-    (hX : ∀ z ∈ q, z ∈ X) {a b : W} (ha : a ∈ q) (hb : b ∈ q) : ReachableIn H X a b := by
-  cases q with
-  | nil => simp at ha
-  | cons x t =>
-    exact (reachableIn_of_chain_head t x hch hX a ha).symm.trans
-      (reachableIn_of_chain_head t x hch hX b hb)
+/-! ### No cutvertex -/
 
-/-- Let `f` map the vertices of a graph `K` into `X` so that adjacent vertices go to vertices that
-reach each other inside `X`. Then the ends of any walk of `K` go to vertices that reach each other
-inside `X`. -/
-theorem reachableIn_of_walk {U : Type*} {K : SimpleGraph U} (f : U → W)
-    (hmem : ∀ z : U, f z ∈ X) (hedge : ∀ z w : U, K.Adj z w → ReachableIn H X (f z) (f w))
-    {x y : U} (p : K.Walk x y) : ReachableIn H X (f x) (f y) := by
-  induction p with
-  | nil => exact ReachableIn.refl (hmem _)
-  | cons hadj _ ih => exact (hedge _ _ hadj).trans ih
-
-end Build
-
-/-! ### Splitting a track at the deleted vertex
-
-If at most one vertex is deleted, a track keeps a connected piece containing at least one of
-its two ends, and every surviving vertex of the track is in one of those pieces. -/
-
-/-- Let `A` contain at most one vertex.  Every vertex `w` of a track (a `Nodup` chain) that is
-not in `A` is joined, inside the complement of `A`, to one of the two ends of the track. -/
-private theorem reachableIn_track_of_mem {H : SimpleGraph W} {A : Set W} (hA : A.Subsingleton)
-    {q : List W}
-    (hch : List.IsChain H.Adj q) (hnd : q.Nodup) {e₁ e₂ : W}
-    (hhead : q.head? = some e₁) (hlast : q.getLast? = some e₂)
-    {w : W} (hwq : w ∈ q) (hwA : w ∉ A) :
-    ReachableIn H Aᶜ w e₁ ∨ ReachableIn H Aᶜ w e₂ := by
-  by_cases hdis : ∃ z ∈ q, z ∈ A
-  · obtain ⟨z, hzq, hzA⟩ := hdis
-    have hAz : ∀ a ∈ A, a = z := fun a ha => hA ha hzA
-    obtain ⟨s, t, rfl⟩ := List.append_of_mem hzq
-    have hnd' := List.nodup_append.mp hnd
-    have hzs : z ∉ s := fun hz => hnd'.2.2 z hz z List.mem_cons_self rfl
-    have hzt : z ∉ t := (List.nodup_cons.mp hnd'.2.1).1
-    rcases List.mem_append.mp hwq with hws | hwt
-    · left
-      have hus : e₁ ∈ s := by
-        cases s with
-        | nil => exact absurd hws (by simp)
-        | cons a s' =>
-          have hae : a = e₁ := by simpa using hhead
-          rw [← hae]
-          exact List.mem_cons_self
-      refine reachableIn_of_chain s hch.left_of_append ?_ hws hus
-      intro y hy hyA
-      exact hzs (hAz y hyA ▸ hy)
-    · rcases List.mem_cons.mp hwt with hwz | hwt'
-      · exact absurd (by rw [hwz]; exact hzA) hwA
-      · right
-        have htne : t ≠ [] := List.ne_nil_of_mem hwt'
-        have hlast' : t.getLast? = some e₂ := by
-          rw [List.getLast?_append_of_ne_nil s (List.cons_ne_nil z t),
-            List.getLast?_cons_of_ne_nil htne] at hlast
-          exact hlast
-        refine reachableIn_of_chain t hch.right_of_append.tail ?_ hwt'
-          (List.mem_of_getLast? hlast')
-        intro y hy hyA
-        exact hzt (hAz y hyA ▸ hy)
-  · left
-    refine reachableIn_of_chain q hch ?_ hwq (List.mem_of_head? hhead)
-    intro y hy hyA
-    exact hdis ⟨y, hy, hyA⟩
-
-/-! ### Pushing connectivity of the subdivided graph up to its subdivision -/
-
-section Branch
-
-variable {H : SimpleGraph W} {X : Set W} {n : ℕ} {J : SimpleGraph (Fin n)}
-
-/-- All branch-vertices other than `ι u₀` are `ReachableIn`-connected, given that every edge of `J`
-avoiding `u₀` gives an `ReachableIn`-connection. -/
-private theorem branch_avoiding (hJ : IsKConnected J 3) (ι : Fin n → W) (u₀ : Fin n)
-    (hmem : ∀ u : Fin n, u ≠ u₀ → ι u ∈ X)
-    (hedge : ∀ z w : Fin n, J.Adj z w → z ≠ u₀ → w ≠ u₀ → ReachableIn H X (ι z) (ι w))
-    {x y : Fin n} (hx : x ≠ u₀) (hy : y ≠ u₀) : ReachableIn H X (ι x) (ι y) := by
-  have hc : (J.induce (({u₀} : Set (Fin n))ᶜ)).Connected :=
-    hJ.connected_induce_compl ({u₀} : Set (Fin n)) (by rw [Set.ncard_singleton]; omega)
-  obtain ⟨p⟩ := hc.preconnected ⟨x, hx⟩ ⟨y, hy⟩
-  exact reachableIn_of_walk (X := X) (fun z : ↥(({u₀} : Set (Fin n))ᶜ) => ι (z : Fin n))
-    (fun z => hmem _ z.property) (fun z w hzw => hedge z.val w.val hzw z.property w.property) p
-
-/-- All branch-vertices are `ReachableIn`-connected, given that every edge of `J` other than `cd`
-gives an `ReachableIn`-connection.  The extra work over `branch_avoiding` is routing out of `c`:
-`c` has degree `≥ 3` in `J`, so it has a neighbour other than `d`. -/
-private theorem branch_all (hJ : IsKConnected J 3) (ι : Fin n → W) (c d : Fin n)
-    (hmem : ∀ u : Fin n, ι u ∈ X)
-    (hedge : ∀ z w : Fin n, J.Adj z w → s(z, w) ≠ s(c, d) → ReachableIn H X (ι z) (ι w))
-    (x y : Fin n) : ReachableIn H X (ι x) (ι y) := by
-  have hgen : ∀ x' y' : Fin n, x' ≠ c → y' ≠ c → ReachableIn H X (ι x') (ι y') := by
-    intro x' y' hx' hy'
-    refine branch_avoiding hJ ι c (fun u _ => hmem u) ?_ hx' hy'
-    intro z w hzw hz hw
-    refine hedge z w hzw ?_
-    intro he
-    rcases Sym2.eq_iff.mp he with ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact hz h1
-    · exact hw h2
-  obtain ⟨z, hzn, hzd⟩ : ∃ z : Fin n, J.Adj c z ∧ z ≠ d := by
-    have h3 := three_le_degree_of_three_connected J hJ c
-    obtain ⟨z, hz, hzd⟩ :=
-      Set.exists_ne_of_one_lt_ncard (s := J.neighborSet c) (by omega) d
-    exact ⟨z, hz, hzd⟩
-  have hczr : ReachableIn H X (ι c) (ι z) := by
-    refine hedge c z hzn ?_
-    intro he
-    rcases Sym2.eq_iff.mp he with ⟨-, h2⟩ | ⟨-, h2⟩
-    · exact hzd h2
-    · exact hzn.ne h2.symm
-  have hzc : z ≠ c := hzn.ne'
-  by_cases hx : x = c
-  · by_cases hy : y = c
-    · rw [hx, hy]
-      exact ReachableIn.refl (hmem c)
-    · rw [hx]
-      exact hczr.trans (hgen z y hzc hy)
-  · by_cases hy : y = c
-    · rw [hy]
-      exact (hczr.trans (hgen z x hzc hx)).symm
-    · exact hgen x y hx hy
-
-end Branch
-
-/-! ### The main connectivity theorem -/
-
-/-- **A cyclically 3-connected graph stays connected after deleting at most one vertex.** -/
-private theorem connectedSet_compl_of_subsingleton {H : SimpleGraph W}
-    (hc3 : CyclicallyThreeConnected H) {A : Set W} (hA : A.Subsingleton) :
-    ConnectedSet H Aᶜ := by
-  obtain ⟨n, J, hJ, ι, T, hinj, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩ := hc3
-  have hn3 : 3 < n := by
-    have h := hJ.lt_card
-    rwa [Nat.card_fin] at h
-  -- basic facts about the tracks of the subdivision
-  have htrchain : ∀ x y : Fin n, J.Adj x y → List.IsChain H.Adj (T x y) := by
-    intro x y h
-    obtain ⟨⟨-, -, hadj⟩, -, -⟩ := htrack x y h
-    exact List.isChain_iff_getElem.mpr hadj
-  have htrnd : ∀ x y : Fin n, J.Adj x y → (T x y).Nodup := by
-    intro x y h
-    obtain ⟨⟨-, hnd, -⟩, -, -⟩ := htrack x y h
-    exact hnd
-  have htrhead : ∀ x y : Fin n, J.Adj x y → (T x y).head? = some (ι x) := fun x y h =>
-    (htrack x y h).2.1
-  have htrlast : ∀ x y : Fin n, J.Adj x y → (T x y).getLast? = some (ι y) := fun x y h =>
-    (htrack x y h).2.2
-  -- every surviving vertex reaches a surviving branch-vertex
-  have hreduce : ∀ w : W, w ∉ A → ∃ x : Fin n, ReachableIn H Aᶜ w (ι x) := by
+/-- A cyclically 3-connected graph stays connected after deleting a set of at most one vertex. So it
+has no cutvertex. -/
+theorem CyclicallyThreeConnected.connectedSet_compl_of_subsingleton
+    (hc3 : CyclicallyThreeConnected H) {A : Set W} (hA : A.Subsingleton) : ConnectedSet H Aᶜ := by
+  obtain ⟨n, J, hJ, ι, T, hD⟩ := hc3
+  -- every remaining vertex reaches some remaining `ι x` along its track
+  have hreduce : ∀ w ∉ A, ∃ x, ReachableIn H Aᶜ w (ι x) := by
     intro w hw
-    rcases hcover w with ⟨x, hx⟩ | ⟨x, y, hxy, hint⟩
-    · refine ⟨x, ?_⟩
-      rw [← hx]
-      exact ReachableIn.refl hw
-    · have hwq : w ∈ T x y := interior_subset hint
-      rcases reachableIn_track_of_mem hA (htrchain x y hxy) (htrnd x y hxy)
-        (htrhead x y hxy) (htrlast x y hxy) hwq hw with h | h
+    rcases hD.cover w with ⟨x, rfl⟩ | ⟨x, y, hxy, hint⟩
+    · exact ⟨x, .refl hw⟩
+    · rcases (hD.track x y hxy).reachableIn_or_reachableIn (X := Aᶜ)
+          (fun z hz z' hz' => hA (not_not.mp hz.2) (not_not.mp hz'.2)) (interior_subset hint) hw
+        with h | h
       · exact ⟨x, h⟩
       · exact ⟨y, h⟩
-  -- all surviving branch-vertices are joined to each other
-  have hbranch : ∀ x y : Fin n, ι x ∈ (Aᶜ : Set W) → ι y ∈ (Aᶜ : Set W) →
-      ReachableIn H Aᶜ (ι x) (ι y) := by
-    rcases hA.eq_empty_or_singleton with rfl | ⟨v, rfl⟩
-    · -- nothing is deleted
-      intro x y _ _
-      refine branch_all hJ ι ⟨0, by omega⟩ ⟨0, by omega⟩ (fun u => by simp) ?_ x y
-      intro z w hzw _
-      refine reachableIn_of_chain (T z w) (htrchain z w hzw) ?_
-        (List.mem_of_head? (htrhead z w hzw)) (List.mem_of_getLast? (htrlast z w hzw))
-      intro a _ ha
-      simp at ha
-    · by_cases hvr : v ∈ Set.range ι
-      · -- the deleted vertex is a branch-vertex
-        obtain ⟨u₀, hu₀⟩ := hvr
-        intro x y hxX hyX
-        have hbr : ∀ u : Fin n, ι u ∈ (({v} : Set W)ᶜ) → u ≠ u₀ := by
-          intro u hu hcon
-          exact hu (Set.mem_singleton_iff.mpr (by rw [hcon]; exact hu₀))
-        refine branch_avoiding hJ ι u₀ ?_ ?_ (hbr x hxX) (hbr y hyX)
-        · intro u hu hcon
-          exact hu (hinj ((Set.mem_singleton_iff.mp hcon).trans hu₀.symm))
-        · intro z w hzw hz hw
-          refine reachableIn_of_chain (T z w) (htrchain z w hzw) ?_
-            (List.mem_of_head? (htrhead z w hzw)) (List.mem_of_getLast? (htrlast z w hzw))
-          intro a ha hacon
-          have hav : a = v := Set.mem_singleton_iff.mp hacon
-          by_cases hintr : a ∈ interior (T z w)
-          · exact hnew z w hzw a hintr ⟨u₀, hu₀.trans hav.symm⟩
-          · rcases mem_ends_of_mem (htrhead z w hzw) (htrlast z w hzw)
-              ha hintr with h | h
-            · exact hz (hinj (h.symm.trans (hav.trans hu₀.symm)))
-            · exact hw (hinj (h.symm.trans (hav.trans hu₀.symm)))
-      · -- the deleted vertex is internal to a track
-        rcases hcover v with ⟨u, hu⟩ | ⟨c, d, hcd, hvint⟩
-        · exact absurd ⟨u, hu.symm⟩ hvr
-        intro x y _ _
-        refine branch_all hJ ι c d ?_ ?_ x y
-        · intro u hcon
-          exact hvr ⟨u, Set.mem_singleton_iff.mp hcon⟩
-        · intro z w hzw hne
-          have hvnot : v ∉ T z w := hdisj c d z w hcd hzw (Ne.symm hne) v hvint
-          refine reachableIn_of_chain (T z w) (htrchain z w hzw) ?_
-            (List.mem_of_head? (htrhead z w hzw)) (List.mem_of_getLast? (htrlast z w hzw))
-          intro a ha hacon
-          exact hvnot (Set.mem_singleton_iff.mp hacon ▸ ha)
-  -- assemble
-  intro pp qq
-  obtain ⟨x, hxr⟩ := hreduce (pp : W) pp.property
-  obtain ⟨y, hyr⟩ := hreduce (qq : W) qq.property
-  have hfin : ReachableIn H Aᶜ (pp : W) (qq : W) :=
-    hxr.trans ((hbranch x y hxr.mem_right hyr.mem_right).trans
-        hyr.symm)
-  obtain ⟨h1, h2, hr⟩ := hfin
-  exact hr
+  have hA2 : A.encard ≤ 2 := (Set.encard_le_one_iff_subsingleton.mpr hA).trans (by norm_num)
+  refine connectedSet_of_forall_reachableIn fun u hu v hv => ?_
+  obtain ⟨x, hx⟩ := hreduce u hu
+  obtain ⟨y, hy⟩ := hreduce v hv
+  exact hx.trans ((hD.reachableIn_compl hJ hA2 hx.mem_right hy.mem_right).trans hy.symm)
 
-/-- **A cyclically 3-connected graph has no cutvertex.** -/
-theorem no_cutvertex_of_cyclicallyThreeConnected {H : SimpleGraph W}
-    (hc3 : CyclicallyThreeConnected H) (v : W) : ConnectedSet H (({v} : Set W)ᶜ) :=
-  connectedSet_compl_of_subsingleton hc3 Set.subsingleton_singleton
+/-- A finite cyclically 3-connected graph is 2-connected. -/
+theorem CyclicallyThreeConnected.isVertexConnected_two [Finite W]
+    (hc3 : CyclicallyThreeConnected H) : H.IsVertexConnected 2 := by
+  refine SimpleGraph.isVertexConnected_iff.mpr ⟨?_, fun s hs => ?_⟩
+  · obtain ⟨n, J, hJ, ι, T, hD⟩ := hc3
+    have h : 2 + 1 ≤ Nat.card W := (Nat.le_succ _).trans
+      (hJ.add_one_le_natCard.trans (Nat.card_le_card_of_injective ι hD.inj))
+    rw [ENat.card_eq_coe_natCard]
+    exact_mod_cast h
+  · exact hc3.connectedSet_compl_of_subsingleton
+      (Set.encard_le_one_iff_subsingleton.mp (Order.le_of_lt_add_one hs))
 
-/-- The `ncard` phrasing of `connectedSet_compl_of_subsingleton`. -/
-theorem connectedSet_compl_of_ncard_le_one [Finite W] {H : SimpleGraph W}
-    (hc3 : CyclicallyThreeConnected H) {A : Set W} (hA : A.ncard ≤ 1) :
-    ConnectedSet H Aᶜ :=
-  connectedSet_compl_of_subsingleton hc3 (Set.ncard_le_one_iff_subsingleton.mp hA)
-
-/-- A cyclically 3-connected graph is connected. -/
-private theorem connectedSet_univ_of_cyclicallyThreeConnected {H : SimpleGraph W}
-    (hc3 : CyclicallyThreeConnected H) : ConnectedSet H (Set.univ : Set W) := by
-  have h := connectedSet_compl_of_subsingleton hc3 (A := (∅ : Set W)) Set.subsingleton_empty
-  rwa [Set.compl_empty] at h
-
-/-- A cyclically 3-connected graph is preconnected. -/
-theorem preconnected_of_cyclicallyThreeConnected {H : SimpleGraph W}
-    (hc3 : CyclicallyThreeConnected H) : H.Preconnected := by
-  intro a b
-  obtain ⟨p⟩ := connectedSet_univ_of_cyclicallyThreeConnected hc3
-    ⟨a, Set.mem_univ a⟩ ⟨b, Set.mem_univ b⟩
-  exact ⟨p.map (⟨fun z => (z : W), fun {_ _} h => h⟩ :
-    (H.induce (Set.univ : Set W)) →g H)⟩
-
-/-! ### The attachment corollary -/
+/-! ### Attachments of a component -/
 
 /-- Let `H` be cyclically 3-connected, and let `S` have at least two vertices. Then every nonempty
 component of the complement of `S` has neighbours at two or more vertices of `S`. -/
-theorem two_attachments_of_component [Finite W] {H : SimpleGraph W}
-    (hc3 : CyclicallyThreeConnected H) (S F : Set W)
-    (hF : IsComponent H Sᶜ F) (hFne : F.Nonempty) (hS : 2 ≤ S.ncard) :
-    2 ≤ {w ∈ S | ∃ f ∈ F, H.Adj f w}.ncard := by
+theorem CyclicallyThreeConnected.two_attachments_of_component [Finite W]
+    (hc3 : CyclicallyThreeConnected H) (S F : Set W) (hF : IsComponent H Sᶜ F) (hFne : F.Nonempty)
+    (hS : 2 ≤ S.ncard) : 2 ≤ {w ∈ S | ∃ f ∈ F, H.Adj f w}.ncard := by
   by_contra hcon
-  obtain ⟨Att, hAtt⟩ : ∃ Y : Set W, Y = {w ∈ S | ∃ f ∈ F, H.Adj f w} := ⟨_, rfl⟩
-  have hmemAtt : ∀ y : W, y ∈ Att ↔ (y ∈ S ∧ ∃ f ∈ F, H.Adj f y) := by
-    rw [hAtt]; intro y; exact Iff.rfl
-  rw [← hAtt] at hcon
-  have hle : Att.ncard ≤ 1 := by omega
-  have hconn : ConnectedSet H Attᶜ := connectedSet_compl_of_ncard_le_one hc3 hle
-  have hAttS : Att ⊆ S := fun w hw => ((hmemAtt w).mp hw).1
-  have hFS : F ⊆ Sᶜ := hF.1
-  have hFA : ∀ f, f ∈ F → f ∈ (Attᶜ : Set W) := fun f hf hfA => hFS hf (hAttS hfA)
-  -- `F` is closed under `H`-adjacency inside the complement of the attachments
-  have hclosed : ∀ x, x ∈ F → ∀ y, y ∈ (Attᶜ : Set W) → H.Adj x y → y ∈ F := by
-    intro x hx y hy hadj
-    by_cases hyS : y ∈ S
-    · exact absurd ((hmemAtt y).mpr ⟨hyS, x, hx, hadj⟩) hy
-    · have hconn' : ConnectedSet H (F ∪ {y}) :=
-        connectedSet_union_singleton hF.2.1 ⟨x, hx, hadj.symm⟩
-      have heq : F ∪ {y} = F :=
-        hF.2.2 (F ∪ {y}) Set.subset_union_left
-          (Set.union_subset hFS (Set.singleton_subset_iff.mpr hyS)) hconn'
-      have hy' : y ∈ F ∪ {y} := Or.inr rfl
-      rwa [heq] at hy'
-  -- hence everything outside the attachments lies in `F`
-  have hstay : ∀ (a b : ↥(Attᶜ : Set W)) (_ : (H.induce (Attᶜ : Set W)).Walk a b),
-      (a : W) ∈ F → (b : W) ∈ F := by
-    intro a b p
-    induction p with
-    | nil => exact id
-    | @cons u v w hadj _ ih => exact fun hu => ih (hclosed (u : W) hu (v : W) v.property hadj)
-  obtain ⟨f₀, hf₀⟩ := hFne
-  have hall : ∀ z : ↥(Attᶜ : Set W), (z : W) ∈ F := by
-    intro z
-    obtain ⟨p⟩ := hconn ⟨f₀, hFA f₀ hf₀⟩ z
-    exact hstay _ _ p hf₀
-  have hSA : S ⊆ Att := by
+  have hconn := hc3.connectedSet_compl_of_subsingleton
+    (Set.ncard_le_one_iff_subsingleton (s := {w ∈ S | ∃ f ∈ F, H.Adj f w}).mp (by omega))
+  obtain ⟨f, hf⟩ := hFne
+  -- without its attachments `S` is cut off from `F`, so `S` consists of attachments
+  have hSA : S ⊆ {w ∈ S | ∃ f ∈ F, H.Adj f w} := by
     intro w hw
     by_contra hwA
-    exact hFS (hall ⟨w, hwA⟩) hw
-  have hcard := Set.ncard_le_ncard hSA (Set.toFinite _)
+    refine hF.subset ((hconn.reachableIn subset_rfl (fun h => hF.subset hf h.1) hwA).mem_of_closed
+      ?_ hf) hw
+    exact fun x hx y hy hadj => hF.mem_of_adj hx (fun hyS => hy ⟨hyS, x, hx, hadj⟩) hadj
+  have := Set.ncard_le_ncard hSA
   omega
 
 end PaperLib.PerfectGraph

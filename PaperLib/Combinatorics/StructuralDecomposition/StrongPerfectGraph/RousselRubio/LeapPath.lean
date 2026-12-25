@@ -10,14 +10,23 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SmallPaths
 
 /-!
 # The path through a leap
 
-If `a, b` is a leap for a path, then replacing the ends of the path by `a` and `b` gives another
-path of the same length.
+If `a, b` is a leap for a path, then `a` and `b` are not on the path, and replacing the ends of the
+path by `a` and `b` gives another path of the same length. When the path is written as `s-p-t`, the
+vertex `a` sees only the first vertex of `p` and `b` sees only the last one.
+
+## Main results
+
+* `IsLeapForPath.notMem`: the vertices of a leap are off the path
+* `IsLeapForPath.isPathFrom`: the path between the two vertices of a leap
+* `IsLeapForPath.adj_iff_of_cons_concat`: the neighbours of the two vertices of a leap
 
 ## References
 
@@ -29,45 +38,77 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- The path between the two vertices of a leap, whose interior is the
-interior of the path on which the leap sits. -/
-theorem leap_path {V : Type*} {G : SimpleGraph V} {T : Set V}
-    {P : List V} {p₀ pₙ u v : V}
-    (hP : IsPathFrom G P p₀ pₙ) (hP5 : 5 ≤ pathLength P)
-    (hPT : ∀ z ∈ P, z ∉ T) (huT : u ∈ T) (hvT : v ∈ T)
-    (hleap : IsLeapForPath G P u v) :
-    IsPathFrom G (u :: (interior P ++ [v])) u v ∧
-      pathLength (u :: (interior P ++ [v])) = pathLength P := by
-  obtain ⟨-, -, huv, hnuv, huadj, hvadj⟩ := hleap
-  have ⟨⟨_, hPnd, _⟩, _, _⟩ := hP
-  have hP6 : 6 ≤ P.length := by
-    rw [pathLength.eq_1] at hP5
+variable {V : Type*} {G : SimpleGraph V} {P : List V} {a b : V}
+
+/-- Neither vertex of a leap for a path is on the path. -/
+theorem IsLeapForPath.notMem (h : IsLeapForPath G P a b) : a ∉ P ∧ b ∉ P := by
+  obtain ⟨hP, h2, -, -, hA, hB⟩ := h
+  rw [pathLength.eq_1] at h2
+  refine ⟨fun hmem => ?_, fun hmem => ?_⟩
+  · obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hmem
+    have h0 := (hP.adj_iff hk (by omega)).mp ((hA 0 (by omega)).mpr (Or.inl rfl))
+    have h1 := (hP.adj_iff hk (by omega)).mp ((hA 1 (by omega)).mpr (Or.inr (Or.inl rfl)))
     omega
-  have hIP : IsPathFrom G (interior P) (P[1]'(by omega))
-      (P[P.length - 2]'(by omega)) :=
-    isPathFrom_interior hP.1 (by omega)
-  have huFirst : G.Adj u (P[1]'(by omega)) :=
-    (huadj 1 (by omega)).mpr (Or.inr (Or.inl rfl))
-  have hvLast : G.Adj v (P[P.length - 2]'(by omega)) :=
-    (hvadj (P.length - 2) (by omega)).mpr (Or.inr (Or.inl rfl))
-  have huNot : u ∉ interior P := fun hm => hPT u (interior_subset hm) huT
-  have hvNot : v ∉ interior P := fun hm => hPT v (interior_subset hm) hvT
-  have huOther : ∀ z ∈ interior P, z ≠ P[1]'(by omega) → ¬ G.Adj u z := by
-    intro z hz hzne hadj
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hP.1 hz
-    have hkne : k ≠ 1 := fun he => hzne (hPnd.getElem_inj_iff.mpr he)
-    rcases (huadj k hk).mp hadj with h | h | h <;> omega
-  have hvOther : ∀ z ∈ interior P, z ≠ P[P.length - 2]'(by omega) →
-      ¬ G.Adj v z := by
-    intro z hz hzne hadj
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := exists_getElem_of_mem_interior hP.1 hz
-    have hkne : k ≠ P.length - 2 := fun he => hzne (hPnd.getElem_inj_iff.mpr he)
-    rcases (hvadj k hk).mp hadj with h | h | h <;> omega
-  have hQ : IsPathFrom G (u :: (interior P ++ [v])) u v :=
-    isPathFrom_cons_concat hIP huFirst hvLast hnuv huv huNot hvNot huOther hvOther
-  refine ⟨hQ, ?_⟩
-  rw [pathLength_cons_append_singleton, length_interior,
-    pathLength.eq_1]
+  · obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hmem
+    have h0 := (hP.adj_iff hk (by omega)).mp
+      ((hB (P.length - 2) (by omega)).mpr (Or.inr (Or.inl rfl)))
+    have h1 := (hP.adj_iff hk (by omega)).mp
+      ((hB (P.length - 1) (by omega)).mpr (Or.inr (Or.inr rfl)))
+    omega
+
+/-- If `a, b` is a leap for a path `P`, then replacing the ends of `P` by `a` and `b` gives a
+path. -/
+theorem IsLeapForPath.isPathFrom (h : IsLeapForPath G P a b) :
+    IsPathFrom G (a :: (interior P ++ [b])) a b := by
+  obtain ⟨ha, hb⟩ := h.notMem
+  obtain ⟨hP, h2, hab, hnab, hA, hB⟩ := h
+  rw [pathLength.eq_1] at h2
+  refine IsPathFrom.cons_concat (hP.isPathFrom_interior (by omega))
+    ((hA 1 (by omega)).mpr (Or.inr (Or.inl rfl)))
+    ((hB (P.length - 2) (by omega)).mpr (Or.inr (Or.inl rfl)))
+    hnab hab ?_ ?_
+  · intro x hx hxne hadj
+    obtain ⟨k, hk, hk1, hk2, rfl⟩ := mem_interior_iff_exists_getElem.mp hx
+    have hcase := (hA k hk).mp hadj
+    exact hxne (getElem_congr_idx (c := P) (by omega))
+  · intro x hx hxne hadj
+    obtain ⟨k, hk, hk1, hk2, rfl⟩ := mem_interior_iff_exists_getElem.mp hx
+    have hcase := (hB k hk).mp hadj
+    exact hxne (getElem_congr_idx (c := P) (by omega))
+
+/-- The path through a leap for `P` has the same length as `P`. -/
+theorem IsLeapForPath.pathLength_eq (h : IsLeapForPath G P a b) :
+    pathLength (a :: (interior P ++ [b])) = pathLength P := by
+  have h2 := h.two_le_pathLength
+  rw [pathLength.eq_1] at h2
+  rw [pathLength_cons_append_singleton, length_interior, pathLength.eq_1]
   omega
+
+/-- Let `a, b ∈ X` be a leap for an odd path `P`. If `P` has length less than five, then it is
+`x₀-x₁-x₂-x₃`, and `x₁-b-a-x₂` is an antipath between its interior vertices. -/
+theorem IsLeapForPath.hasLongLeap_or_hasShortAntipath {X : Set V} (h : IsLeapForPath G P a b)
+    (ha : a ∈ X) (hb : b ∈ X) (hodd : Odd (pathLength P)) :
+    HasLongLeap G X P ∨ HasShortAntipath G X P := by
+  by_cases h5 : 5 ≤ pathLength P
+  · exact Or.inl ⟨h5, a, ha, b, hb, h⟩
+  have h4 : P.length = 4 := by
+    obtain ⟨k, hk⟩ := hodd
+    have := h.two_le_pathLength
+    have := h.isPathList.length_eq_pathLength_add_one
+    omega
+  obtain ⟨x₀, x₁, x₂, x₃, rfl⟩ := List.length_eq_four.mp h4
+  refine Or.inr ⟨rfl, x₁, x₂, rfl, [x₁, b, a, x₂],
+    ⟨h.isPathFrom.isPathList.compl_four, rfl, rfl⟩, ⟨1, rfl⟩, fun w hw => ?_⟩
+  rcases List.mem_pair.mp hw with rfl | rfl
+  exacts [hb, ha]
+
+/-- Let `x, y` be a leap for the path `s :: (P ++ [t])`, where `P` is a path from `u` to `v`. Then
+the only neighbour of `x` on `P` is `u`, and the only neighbour of `y` on `P` is `v`. -/
+theorem IsLeapForPath.adj_iff_of_cons_concat {P : List V} {s t u v x y : V}
+    (hleap : IsLeapForPath G (s :: (P ++ [t])) x y) (hP : IsPathFrom G P u v) :
+    (∀ z ∈ P, (G.Adj x z ↔ z = u)) ∧ ∀ z ∈ P, (G.Adj y z ↔ z = v) := by
+  have hR := hleap.isPathFrom
+  rw [interior_cons_append_singleton] at hR
+  exact ⟨hR.adj_head_iff_of_cons_concat hP.head?_eq, hR.adj_last_iff_of_cons_concat hP.getLast?_eq⟩
 
 end PaperLib.PerfectGraph

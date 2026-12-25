@@ -40,30 +40,21 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*}
 
 /-- Let `(S, N)` be a nondegenerate `J`-strip system in a Berge graph `G`, where `J` is 3-connected.
 If no appearance of `J` in `G` is overshadowed, then for every choice of rungs forming `L(H)`, the
 appearance given by `H` is nondegenerate. This is statement 8.3 of Chudnovsky, Robertson, Seymour
 and Thomas (2006). -/
-theorem nondegenerateAppearance_of_formsLineGraph [Finite V] {U : Type*} [Finite U] (G :
-    SimpleGraph V) (hG : IsBerge G)
-    (J : SimpleGraph U) (hJ : IsKConnected J 3)
-    (S : U → U → Set V) (N : U → Set V) (hSN : IsJStripSystem G J S N)
-    (hnd : NondegenerateStripSystem G J S N)
-    (hnoover : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V)
-        (φ : H.lineGraph ≃g G.induce K'),
-        IsAppearance G J H K' ∧ IsOvershadowedAppearance G H K' φ) :
-    ∀ (n : ℕ) (H : SimpleGraph (Fin n)) (R : U → U → List V),
-      FormsLineGraph G J S N R H → NondegenerateAppearance J H := by
-  classical
+theorem nondegenerateAppearance_of_formsLineGraph {V U : Type*} [Finite U]
+    {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V} (hG : IsBerge G)
+    (hJ : J.IsVertexConnected 3) (hSN : IsJStripSystem G J S N)
+    (hnd : NondegenerateStripSystem G J S N) (hnoover : ¬ HasOvershadowedAppearance G J) {n : ℕ}
+    {H : SimpleGraph (Fin n)} {R : U → U → List V} (hForms : FormsLineGraph G J S N R H) :
+    NondegenerateAppearance J H := by
+  intro hdeg
   obtain ⟨n₀, H₀, R₀, hForms₀, hnd₀⟩ := hnd
-  intro n H R hForms hdeg
-  obtain ⟨u, v, huv, hzero, hpos⟩ :=
-    exists_zero_rung_of_degenerate G J hJ S N hSN
-      hForms₀ hnd₀ hForms hdeg
-  exact hnoover
-    (exists_overshadowed_of_mixed_rungs G hG J hJ S N hSN
-      ⟨u, v, huv, R u v, R₀ u v, hForms.1 u v huv, hzero, hForms₀.1 u v huv, hpos⟩)
+  obtain ⟨u, v, huv, hzero, hpos⟩ := exists_zero_rung_of_degenerate hJ hSN hForms₀ hnd₀ hForms hdeg
+  exact hnoover (exists_overshadowed_of_mixed_rungs hG hJ hSN (hForms.isUVRung u v huv) hzero
+    (hForms₀.isUVRung u v huv) hpos)
 
 end PaperLib.PerfectGraph

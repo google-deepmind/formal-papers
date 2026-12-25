@@ -9,21 +9,22 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import Mathlib.Data.Fintype.Lattice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Two non-cut vertices of a connected set
+# Non-cut vertices of a connected set
 
-A connected set with at least two vertices has two vertices whose removal leaves it connected. This
-file proves this with distances, not trees. Fix a root and take a vertex farthest from it. Removing
-it keeps the set connected, since every other vertex reaches the root by a shortest path that avoids
-it. The same fact for anticonnected sets follows in the complement.
+A connected set with at least two vertices has two vertices whose removal leaves it connected. More
+generally, if a connected set `A` properly contains a connected set `F`, then some vertex of `A`
+outside `F` can be removed. The same fact for anticonnected sets follows in the complement.
 
 ## Main results
 
-* `exists_two_noncut`: two non-cut vertices
-* `exists_two_nonanticut`: the version for anticonnected sets
+* `ConnectedSet.exists_noncut_outside`: a non-cut vertex outside a connected subset
+* `ConnectedSet.exists_two_noncut`: two non-cut vertices
+* `AnticonnectedSet.exists_two_nonanticut`: the version for anticonnected sets
 
 ## References
 
@@ -37,113 +38,52 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- **A vertex at maximum distance from a root is non-cut.** -/
-private theorem connectedSet_sdiff_of_max_dist {S : Set V} (hS : ConnectedSet G S) {r a : ↥S}
-    (hmax : ∀ x : ↥S, (G.induce S).dist r x ≤ (G.induce S).dist r a)
-    (hra : (r : V) ≠ (a : V)) :
-    ConnectedSet G (S \ {(a : V)}) := by
-  have hrT : (r : V) ∈ S \ {(a : V)} := ⟨r.property, hra⟩
-  -- every vertex other than `a` can be reached from `r` without using `a`
-  have key : ∀ (n : ℕ) (x : V) (hxS : x ∈ S) (hxa : x ≠ (a : V)),
-      (G.induce S).dist r ⟨x, hxS⟩ ≤ n →
-      (G.induce (S \ {(a : V)})).Reachable ⟨(r : V), hrT⟩ ⟨x, ⟨hxS, hxa⟩⟩ := by
-    intro n
-    induction n with
-    | zero =>
-        intro x hxS hxa hd
-        have h0 : (G.induce S).dist r ⟨x, hxS⟩ = 0 := by omega
-        have hxr : (r : ↥S) = ⟨x, hxS⟩ := ((hS r ⟨x, hxS⟩).dist_eq_zero_iff).mp h0
-        have hval : (r : V) = x := congrArg Subtype.val hxr
-        have : (⟨(r : V), hrT⟩ : ↥(S \ {(a : V)})) = ⟨x, ⟨hxS, hxa⟩⟩ := Subtype.ext hval
-        rw [this]
-    | succ m ih =>
-        intro x hxS hxa hd
-        by_cases h0 : (G.induce S).dist r ⟨x, hxS⟩ = 0
-        · have hxr : (r : ↥S) = ⟨x, hxS⟩ := ((hS r ⟨x, hxS⟩).dist_eq_zero_iff).mp h0
-          have hval : (r : V) = x := congrArg Subtype.val hxr
-          have : (⟨(r : V), hrT⟩ : ↥(S \ {(a : V)})) = ⟨x, ⟨hxS, hxa⟩⟩ := Subtype.ext hval
-          rw [this]
-        · obtain ⟨w, hw⟩ := (hS r ⟨x, hxS⟩).exists_walk_length_eq_dist
-          set d := (G.induce S).dist r ⟨x, hxS⟩ with hdef
-          have hd1 : 1 ≤ d := by omega
-          have hklt : d - 1 < w.length := by omega
-          have hadj := w.adj_getVert_succ hklt
-          have hk1 : (d - 1) + 1 = w.length := by omega
-          have hend : w.getVert ((d - 1) + 1) = ⟨x, hxS⟩ := by
-            rw [hk1]; exact w.getVert_length
-          have hdy : (G.induce S).dist r (w.getVert (d - 1)) ≤ d - 1 := by
-            have h := SimpleGraph.dist_le (w.take (d - 1))
-            rw [SimpleGraph.Walk.take_length] at h
-            omega
-          have hya : ((w.getVert (d - 1) : ↥S) : V) ≠ (a : V) := by
-            intro he
-            have : (w.getVert (d - 1) : ↥S) = a := Subtype.ext he
-            rw [this] at hdy
-            have := hmax ⟨x, hxS⟩
-            omega
-          have hreach := ih ((w.getVert (d - 1) : ↥S) : V) (w.getVert (d - 1)).property hya
-            (le_trans hdy (by omega))
-          refine hreach.trans (SimpleGraph.Adj.reachable ?_)
-          rw [SimpleGraph.induce_adj]
-          have : G.Adj ((w.getVert (d - 1) : ↥S) : V) ((w.getVert ((d - 1) + 1) : ↥S) : V) := hadj
-          rw [hend] at this
-          exact this
-  intro p q
-  have hp : (G.induce (S \ {(a : V)})).Reachable ⟨(r : V), hrT⟩ p := by
-    have := key ((G.induce S).dist r ⟨(p : V), p.property.1⟩) (p : V) p.property.1 p.property.2
-        le_rfl
-    convert this using 2
-  have hq : (G.induce (S \ {(a : V)})).Reachable ⟨(r : V), hrT⟩ q := by
-    have := key ((G.induce S).dist r ⟨(q : V), q.property.1⟩) (q : V) q.property.1 q.property.2
-        le_rfl
-    convert this using 2
-  exact hp.symm.trans hq
+/-- Let `F ⊆ A` be connected sets with `F ≠ A`. Then some `f ∈ A \ F` leaves `A \ {f}` connected.
+Take a maximal connected set `M` with `F ⊆ M ⊆ A` and `M ≠ A`. Some vertex `f` of `A` outside `M`
+has a neighbour in `M`, or `M` is empty. In both cases adding `f` to `M` gives a connected set, so
+it gives `A`. -/
+theorem ConnectedSet.exists_noncut_outside [Finite V] {A F : Set V} (hA : ConnectedSet G A)
+    (hF : ConnectedSet G F) (hFA : F ⊆ A) (hne : F ≠ A) :
+    ∃ f ∈ A \ F, ConnectedSet G (A \ {f}) := by
+  obtain ⟨M, ⟨hFM, hMA, hM, hMne⟩, hmax⟩ := Set.Finite.exists_maximal
+    (Set.toFinite {M : Set V | F ⊆ M ∧ M ⊆ A ∧ ConnectedSet G M ∧ M ≠ A})
+    ⟨F, Set.Subset.rfl, hFA, hF, hne⟩
+  obtain ⟨f, hfA, hfM, hMf⟩ : ∃ f ∈ A, f ∉ M ∧ ConnectedSet G (M ∪ {f}) := by
+    obtain ⟨w, hwA, hwM⟩ := Set.exists_of_ssubset (hMA.ssubset_of_ne hMne)
+    rcases M.eq_empty_or_nonempty with rfl | ⟨r, hr⟩
+    · exact ⟨w, hwA, hwM, by simpa using connectedSet_singleton G w⟩
+    · obtain ⟨m, -, hm, f, hfA, hfM, hadj⟩ :=
+        (hA.reachableIn Set.Subset.rfl (hMA hr) hwA).exists_adj_of_mem_of_notMem hr hwM
+      exact ⟨f, hfA, hfM, hM.union_singleton ⟨m, hm, hadj.symm⟩⟩
+  have hMf : M ∪ {f} = A := by
+    by_contra h
+    have hsub : M ∪ {f} ⊆ M := hmax (y := M ∪ {f}) ⟨hFM.trans Set.subset_union_left,
+      Set.union_subset hMA (Set.singleton_subset_iff.mpr hfA), hMf, h⟩ Set.subset_union_left
+    exact hfM (hsub (Or.inr rfl))
+  refine ⟨f, ⟨hfA, fun h => hfM (hFM h)⟩, ?_⟩
+  rwa [← hMf, Set.union_sdiff_right, Set.sdiff_singleton_eq_self hfM]
 
-/-- **Two non-cut vertices.**  A connected set with more than one vertex has two distinct
-vertices whose removal leaves it connected. -/
-theorem exists_two_noncut [Finite V] {S : Set V} (hS : ConnectedSet G S)
+/-- A connected set with more than one vertex has two distinct vertices whose removal leaves it
+connected. The first is a vertex outside a one-vertex set, and the second is a vertex other than the
+first. -/
+theorem ConnectedSet.exists_two_noncut [Finite V] {S : Set V} (hS : ConnectedSet G S)
     (hns : ¬ S.Subsingleton) :
     ∃ a ∈ S, ∃ b ∈ S, a ≠ b ∧
       ConnectedSet G (S \ {a}) ∧ ConnectedSet G (S \ {b}) := by
-  obtain ⟨x₀, hx₀, y₀, hy₀, hxy⟩ := Set.not_subsingleton_iff.mp hns
-  have : Nonempty ↥S := ⟨⟨x₀, hx₀⟩⟩
-  set r : ↥S := ⟨x₀, hx₀⟩ with hrdef
-  -- the first non-cut vertex: at maximum distance from `r`
-  obtain ⟨a, hamax⟩ := Finite.exists_max (fun z : ↥S => (G.induce S).dist r z)
-  have hra : (r : V) ≠ (a : V) := by
-    intro he
-    have hare : (a : ↥S) = r := Subtype.ext he.symm
-    have h1 : 0 < (G.induce S).dist r ⟨y₀, hy₀⟩ :=
-      (hS r ⟨y₀, hy₀⟩).pos_dist_of_ne (by
-        intro hcon
-        exact hxy (congrArg Subtype.val hcon))
-    have h2 := hamax ⟨y₀, hy₀⟩
-    rw [hare] at h2
-    simp only [SimpleGraph.dist_self] at h2
-    omega
-  have h1 : ConnectedSet G (S \ {(a : V)}) := connectedSet_sdiff_of_max_dist hS hamax hra
-  -- the second: at maximum distance from `a`
-  obtain ⟨b, hbmax⟩ := Finite.exists_max (fun z : ↥S => (G.induce S).dist a z)
-  have hab : (a : V) ≠ (b : V) := by
-    intro he
-    have hbae : (b : ↥S) = a := Subtype.ext he.symm
-    have h1' : 0 < (G.induce S).dist a r :=
-      (hS a r).pos_dist_of_ne (by
-        intro hcon
-        exact hra (congrArg Subtype.val hcon).symm)
-    have h2 := hbmax r
-    rw [hbae] at h2
-    simp only [SimpleGraph.dist_self] at h2
-    omega
-  have h2 : ConnectedSet G (S \ {(b : V)}) := connectedSet_sdiff_of_max_dist hS hbmax hab
-  exact ⟨(a : V), a.property, (b : V), b.property, hab, h1, h2⟩
+  have key : ∀ r ∈ S, ∃ f ∈ S \ {r}, ConnectedSet G (S \ {f}) := fun r hr =>
+    hS.exists_noncut_outside (connectedSet_singleton G r) (Set.singleton_subset_iff.mpr hr)
+      fun h => hns (h ▸ Set.subsingleton_singleton)
+  obtain ⟨r, hr⟩ := (Set.not_subsingleton_iff.mp hns).nonempty
+  obtain ⟨a, ha, hca⟩ := key r hr
+  obtain ⟨b, hb, hcb⟩ := key a ha.1
+  exact ⟨a, ha.1, b, hb.1, fun h => hb.2 h.symm, hca, hcb⟩
 
 /-- An anticonnected set with more than one vertex has two distinct vertices whose removal leaves it
 anticonnected. -/
-theorem exists_two_nonanticut [Finite V] {S : Set V} (hS : AnticonnectedSet G S)
+theorem AnticonnectedSet.exists_two_nonanticut [Finite V] {S : Set V} (hS : AnticonnectedSet G S)
     (hns : ¬ S.Subsingleton) :
     ∃ a ∈ S, ∃ b ∈ S, a ≠ b ∧
       AnticonnectedSet G (S \ {a}) ∧ AnticonnectedSet G (S \ {b}) :=
-  exists_two_noncut (G := Gᶜ) hS hns
+  hS.exists_two_noncut (G := Gᶜ) hns
 
 end PaperLib.PerfectGraph

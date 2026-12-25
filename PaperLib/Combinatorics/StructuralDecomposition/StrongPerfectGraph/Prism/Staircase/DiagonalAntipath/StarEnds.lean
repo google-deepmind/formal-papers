@@ -8,22 +8,20 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BreakerFree
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AntipathFacts
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.AdjacentEnds
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.LeftEndOnly
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.NonadjacentEnds
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.RightEndOnly
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Diagonal antipaths end in stars
 
-For a strongly maximal staircase, take an antipath whose interior vertices are both left-diagonal
-and right-diagonal, whose first vertex is left-diagonal and not right-diagonal, and whose last
-vertex is right-diagonal and not left-diagonal. Then its first vertex is a left star and its last
-vertex is a right star.
+The first vertex of a diagonal antipath of a strongly maximal staircase is a left-star and its last
+vertex is a right-star. There are four cases, by whether `q₁` sees `a₀` and whether `q_k` sees `b₀`.
+Exchanging the two ends of the staircase and reversing the antipath leaves three.
 
 ## Main results
 
@@ -41,39 +39,24 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
-
-variable {V : Type*}
 /-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker.
-Let the staircase be strongly maximal, and let `q₁-⋯-q_k` be an antipath whose interior vertices are
-left-diagonal and right-diagonal, with `q₁` left-diagonal and not right-diagonal and `q_k`
-right-diagonal and not left-diagonal. Then `q₁` is a left star and `q_k` is a right star. This is
-statement 12.5 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem stars_of_diagonal_antipath [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
-    (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (hprism : ¬ ∃ (a b : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G a b R₁ R₂ R₃)
-    (hbreaker : ¬ ∃ A' C' B' F' Q' : Set V, IsOneBreaker G A' C' B' F' Q')
-    (h2breaker : ¬ ∃ (A' C' B' : Set V) (a₀' : V) (R₀' : List V) (b₀' : V) (Q' : Set V),
-      IsTwoBreaker G A' C' B' a₀' R₀' b₀' Q')
-    (A C B : Set V) (a₀ b₀ : V) (R₀ : List V)
+Let `q₁-⋯-q_k` be a diagonal antipath of a strongly maximal staircase. Then `q₁` is a left-star and
+`q_k` is a right-star. This is statement 12.5 of Chudnovsky, Robertson, Seymour and Thomas (2006).
+-/
+theorem stars_of_diagonal_antipath {V : Type*} [Finite V] {G : SimpleGraph V}
+    (hG : TwoBreakerFree G) {A C B : Set V} {a₀ b₀ q₁ qk : V} {R₀ q : List V}
     (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (q : List V) (q₁ qk : V) (hq : IsAntipathFrom G q q₁ qk)
-    (hqint : ∀ w ∈ interior q,
-      LeftDiagonal G A C B R₀ b₀ w ∧ RightDiagonal G A C B a₀ R₀ w)
-    (hq₁ : LeftDiagonal G A C B R₀ b₀ q₁ ∧ ¬ RightDiagonal G A C B a₀ R₀ q₁)
-    (hqk : RightDiagonal G A C B a₀ R₀ qk ∧ ¬ LeftDiagonal G A C B R₀ b₀ qk) :
+    (h : IsDiagonalAntipath G A C B a₀ R₀ b₀ q q₁ qk) :
     IsLeftStar G A C B q₁ ∧ IsRightStar G A C B qk := by
-  classical
-  by_cases hqa₀ : G.Adj q₁ a₀
-  · by_cases hqkb₀ : G.Adj qk b₀
-    · exact stars_of_diagonal_antipath_of_adj_ends G hG hprism hbreaker
-        A C B a₀ b₀ R₀ hK q q₁ qk hq hqint hq₁ hqk hqa₀ hqkb₀
-    · exact stars_of_diagonal_antipath_of_adj_left_end G hG hK4 hprism hbreaker
-        A C B a₀ b₀ R₀ hK q q₁ qk hq hqint hq₁ hqk hqa₀ hqkb₀
-  · by_cases hqkb₀ : G.Adj qk b₀
-    · exact stars_of_diagonal_antipath_of_adj_right_end G hG hK4 hprism hbreaker
-        A C B a₀ b₀ R₀ hK q q₁ qk hq hqint hq₁ hqk hqa₀ hqkb₀
-    · exact stars_of_diagonal_antipath_of_nonadj_ends G hG hK4 hprism hbreaker
-        h2breaker A C B a₀ b₀ R₀ hK q q₁ qk hq hqint hq₁ hqk hqa₀ hqkb₀
+  have hK' := stronglyMaximalStaircase_swap.mp hK
+  by_cases ha₀ : G.Adj a₀ q₁ <;> by_cases hb₀ : G.Adj b₀ qk
+  · exact ⟨h.isLeftStar_first_of_adj_ends hG.toOneBreakerFree hK.toIsStaircase ha₀ hb₀,
+      isRightStar_swap.mpr
+      (h.swap.isLeftStar_first_of_adj_ends hG.toOneBreakerFree hK'.toIsStaircase hb₀ ha₀)⟩
+  · exact h.stars_of_adj_left_end hG.toOneBreakerFree hK ha₀ hb₀
+  · exact (h.swap.stars_of_adj_left_end hG.toOneBreakerFree hK' hb₀ ha₀).symm.imp
+      isLeftStar_swap.mpr isRightStar_swap.mpr
+  · exact ⟨isLeftStar_swap.mpr (h.swap.isRightStar_last_of_nonadj_ends hG hK' hb₀ ha₀),
+      h.isRightStar_last_of_nonadj_ends hG hK ha₀ hb₀⟩
 
 end PaperLib.PerfectGraph

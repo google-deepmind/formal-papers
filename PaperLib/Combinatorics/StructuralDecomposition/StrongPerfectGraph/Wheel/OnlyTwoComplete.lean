@@ -9,20 +9,23 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInHole
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.CompleteRuns
-import Mathlib.Tactic.IntervalCases
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OddWheelParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.RimParity
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Only two complete vertices on a hole
 
-In a graph with no odd wheel, let `C` be a hole of length at least six with an adjacent pair `u, v`
-of `Y`-complete vertices whose other neighbours on `C` are not `Y`-complete. This file shows that
-`u` and `v` are the only `Y`-complete vertices of `C`. Then the result on holes with two adjacent
-complete vertices applies at `uv`. This is used several times in the later sections.
+Let `G` be a Berge graph with no odd wheel, let `Y` be a nonempty anticonnected set, and let `C` be
+a hole of length at least six that is disjoint from `Y`. Let `u` and `v` be adjacent `Y`-complete
+vertices of `C` whose other neighbours on `C` are not `Y`-complete. This file shows that `u` and `v`
+are the only `Y`-complete vertices of `C`. Otherwise `C` has an even number of `Y`-complete edges.
+The path of `C` from the vertex before `u` to the vertex after `v` has exactly one such edge, so its
+two ends have opposite wheel parity. They are not `Y`-complete, so `(C, Y)` would be an odd wheel.
 
 ## Main results
 
@@ -42,154 +45,49 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- Two shifts of a base index by distinct amounts below the modulus stay distinct. -/
-private theorem mod_shift_ne {n : ℕ} (k : ℕ) {a b : ℕ} (ha : a < n) (hb : b < n)
-    (hab : a ≠ b) : (k + a) % n ≠ (k + b) % n := by
-  intro he
-  have h : a % n = b % n := Nat.ModEq.add_left_cancel' k he
-  rw [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h
-  exact hab h
-
-/-- The rim positions of `u` and `v`, with `v` the cyclic successor of `u` (after possibly
-swapping the two). -/
-private theorem exists_consecutive_index {G : SimpleGraph V} {C : List V}
-    (hC : IsHoleList G C) {u v : V} (hu : u ∈ C) (hv : v ∈ C) (huv : G.Adj u v) :
-    ∃ k : ℕ, ∃ hk : k % C.length < C.length,
-      ∃ hk1 : (k + 1) % C.length < C.length,
-      ((C[k % C.length]'hk = u ∧ C[(k + 1) % C.length]'hk1 = v) ∨
-        (C[k % C.length]'hk = v ∧ C[(k + 1) % C.length]'hk1 = u)) := by
-  have hn : 0 < C.length := by have := hC.1; omega
-  obtain ⟨a, ha, hau⟩ := List.getElem_of_mem hu
-  obtain ⟨b, hb, hbv⟩ := List.getElem_of_mem hv
-  have hcyc : b = (a + 1) % C.length ∨ a = (b + 1) % C.length :=
-    (hC.adj_iff ha hb).mp (by rw [hau, hbv]; exact huv)
-  rcases hcyc with hcyc | hcyc
-  · refine ⟨a, by rwa [Nat.mod_eq_of_lt ha], Nat.mod_lt _ hn, Or.inl ⟨?_, ?_⟩⟩
-    · exact (getElem_eq_of_index_eq C (Nat.mod_eq_of_lt ha) _ ha).trans hau
-    · exact (getElem_eq_of_index_eq C hcyc.symm _ hb).trans hbv
-  · refine ⟨b, by rwa [Nat.mod_eq_of_lt hb], Nat.mod_lt _ hn, Or.inr ⟨?_, ?_⟩⟩
-    · exact (getElem_eq_of_index_eq C (Nat.mod_eq_of_lt hb) _ hb).trans hbv
-    · exact (getElem_eq_of_index_eq C hcyc.symm _ ha).trans hau
-
-/-- An even number of `Y`-complete edges on `C`, together with an isolated `Y`-complete edge `uv`,
-produces an odd wheel `(C, Y)`. -/
-private theorem false_of_even_complete_edges [Finite V] {G : SimpleGraph V}
-    (hno : ¬ ∃ (C' : List V) (Y' : Set V), IsOddWheel G C' Y')
-    {C : List V} {Y : Set V} (hC : IsHoleList G C) (h6 : 6 ≤ C.length)
-    (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y) (hCY : ∀ w ∈ C, w ∉ Y)
-    {u v : V} (hu : u ∈ C) (hv : v ∈ C) (huv : G.Adj u v)
-    (hcu : VertexComplete G u Y) (hcv : VertexComplete G v Y)
-    (hnbr : ∀ w ∈ C, (G.Adj w u ∨ G.Adj w v) → VertexComplete G w Y → w = u ∨ w = v)
-    (heven : Even {e : Sym2 V | ∃ u' ∈ C, ∃ v' ∈ C, e = s(u', v') ∧
-      EdgeComplete G Y u' v'}.ncard) : False := by
-  classical
-  have hn : 0 < C.length := by omega
-  set E : Set (Sym2 V) :=
-    {e : Sym2 V | ∃ u' ∈ C, ∃ v' ∈ C, e = s(u', v') ∧ EdgeComplete G Y u' v'}
-  have huvE : s(u, v) ∈ E := ⟨u, hu, v, hv, rfl, huv, hcu, hcv⟩
-  have hpos : 0 < E.ncard := Set.ncard_pos (Set.toFinite _) |>.mpr ⟨_, huvE⟩
-  have h2 : 2 ≤ E.ncard := by obtain ⟨d, hd⟩ := heven; omega
-  obtain ⟨e, heE, hene⟩ : ∃ e ∈ E, e ≠ s(u, v) := by
-    by_contra hcon
-    push Not at hcon
-    have hsub : E ⊆ {s(u, v)} := fun e he => by simpa using hcon e he
-    have := Set.ncard_le_ncard hsub (Set.toFinite _)
-    simp only [Set.ncard_singleton] at this
-    omega
-  obtain ⟨a', ha'C, b', hb'C, rfl, hadj', hca', hcb'⟩ := heE
-  have hkey : ∀ w ∈ C, ∀ w' ∈ C, VertexComplete G w Y → VertexComplete G w' Y →
-      G.Adj w w' → s(w, w') ≠ s(u, v) → (w ≠ u ∧ w ≠ v) := by
-    intro w hw w' hw' hcw hcw' hadjw hne
-    constructor
-    · rintro rfl
-      rcases hnbr w' hw' (Or.inl hadjw.symm) hcw' with rfl | rfl
-      · exact G.irrefl hadjw
-      · exact hne rfl
-    · rintro rfl
-      rcases hnbr w' hw' (Or.inr hadjw.symm) hcw' with rfl | rfl
-      · exact hne (by rw [Sym2.eq_swap])
-      · exact G.irrefl hadjw
-  obtain ⟨ha'u, ha'v⟩ := hkey a' ha'C b' hb'C hca' hcb' hadj' hene
-  obtain ⟨hb'u, hb'v⟩ := hkey b' hb'C a' ha'C hcb' hca' hadj'.symm
-    (by rw [Sym2.eq_swap]; exact hene)
-  have hwheel : IsWheel G C Y :=
-    ⟨hC, h6, hYne, hYanti, hCY,
-      u, v, a', b', hu, hv, ha'C, hb'C, ⟨huv, hcu, hcv⟩, ⟨hadj', hca', hcb'⟩,
-      fun he => ha'u he.symm, fun he => hb'u he.symm,
-      fun he => ha'v he.symm, fun he => hb'v he.symm⟩
-  obtain ⟨k, hk, hk1, hor⟩ := exists_consecutive_index hC hu hv huv
-  have hrun : ∀ (c d : V), C[k % C.length]'hk = c → C[(k + 1) % C.length]'hk1 = d →
-      VertexComplete G c Y → VertexComplete G d Y →
-      (∀ w ∈ C, (G.Adj w c ∨ G.Adj w d) → VertexComplete G w Y → w = c ∨ w = d) →
-      False := by
-    intro c d hkc hk1d hcc hcd hnb
-    have hnextpos : ¬ CycVert G Y C (k + 2) := by
-      rintro ⟨w, hw, hwY⟩
-      have hwlt : (k + 2) % C.length < C.length := Nat.mod_lt _ hn
-      rw [List.getElem?_eq_getElem hwlt] at hw
-      have hwe : C[(k + 2) % C.length]'hwlt = w := Option.some.inj hw
-      have hadjw : G.Adj (C[(k + 1) % C.length]'hk1) (C[(k + 2) % C.length]'hwlt) := by
-        simpa only [Nat.add_assoc] using adj_of_succ_pos hC hn (k + 1)
-      rcases hnb w (hwe ▸ List.getElem_mem hwlt)
-          (Or.inr (by rw [← hwe, ← hk1d]; exact hadjw.symm)) hwY with he | he
-      · rw [← hwe, ← hkc] at he
-        exact mod_shift_ne k (n := C.length) (a := 2) (b := 0) (by omega) (by omega)
-          (by omega) (by simpa using hC.2.1.getElem_inj_iff.mp he)
-      · rw [← hwe, ← hk1d] at he
-        exact mod_shift_ne k (n := C.length) (a := 2) (b := 1) (by omega) (by omega)
-          (by omega) (by simpa using hC.2.1.getElem_inj_iff.mp he)
-    have hprevpos : ¬ CycVert G Y C (k + (C.length - 1)) := by
-      rintro ⟨w, hw, hwY⟩
-      have hwlt : (k + (C.length - 1)) % C.length < C.length := Nat.mod_lt _ hn
-      rw [List.getElem?_eq_getElem hwlt] at hw
-      have hwe : C[(k + (C.length - 1)) % C.length]'hwlt = w := Option.some.inj hw
-      have hadjw : G.Adj (C[(k + (C.length - 1)) % C.length]'hwlt) (C[k % C.length]'hk) := by
-        have hh := adj_of_succ_pos hC hn (k + (C.length - 1))
-        have heq : (k + (C.length - 1) + 1) % C.length = k % C.length := by
-          rw [show k + (C.length - 1) + 1 = k + C.length from by omega, Nat.add_mod_right]
-        rwa [getElem_eq_of_index_eq C heq (Nat.mod_lt _ hn) hk] at hh
-      rcases hnb w (hwe ▸ List.getElem_mem hwlt)
-          (Or.inl (by rw [← hwe, ← hkc]; exact hadjw)) hwY with he | he
-      · rw [← hwe, ← hkc] at he
-        exact mod_shift_ne k (n := C.length) (a := C.length - 1) (b := 0) (by omega)
-          (by omega) (by omega) (by simpa using hC.2.1.getElem_inj_iff.mp he)
-      · rw [← hwe, ← hk1d] at he
-        exact mod_shift_ne k (n := C.length) (a := C.length - 1) (b := 1) (by omega)
-          (by omega) (by omega) (by simpa using hC.2.1.getElem_inj_iff.mp he)
-    refine run_odd_of_not_isOddWheel hC hwheel
-      (fun hodd => hno ⟨C, Y, hodd⟩) (L := 2) (by omega) (by omega) ?_ hnextpos hprevpos ⟨1, rfl⟩
-    intro s hs
-    interval_cases s
-    · exact ⟨_, by rw [Nat.add_zero, List.getElem?_eq_getElem hk], by rw [hkc]; exact hcc⟩
-    · exact ⟨_, by rw [List.getElem?_eq_getElem hk1], by rw [hk1d]; exact hcd⟩
-  rcases hor with ⟨h1, h2'⟩ | ⟨h1, h2'⟩
-  · exact hrun u v h1 h2' hcu hcv hnbr
-  · exact hrun v u h1 h2' hcv hcu (fun w hw hadjw hcw => (hnbr w hw hadjw.symm hcw).symm)
-
-/-- Let `G` be Berge with no odd wheel, let `Y` be nonempty and anticonnected, and let `C` be a hole
-off `Y` of length at least six. Let `u` and `v` be adjacent `Y`-complete vertices of `C` such that
-no other neighbour of `u` or `v` on `C` is `Y`-complete. Then `u` and `v` are the only `Y`-complete
-vertices of `C`. -/
+/-- Let `G` be Berge with no odd wheel, let `Y` be anticonnected, and let `C` be a hole off `Y` of
+length at least six. Let `u` and `v` be adjacent `Y`-complete vertices of `C` such that no other
+neighbour of `u` or `v` on `C` is `Y`-complete. Then `u` and `v` are the only `Y`-complete vertices
+of `C`. -/
 theorem only_two_complete [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
     (hno : ¬ ∃ (C' : List V) (Y' : Set V), IsOddWheel G C' Y')
     {C : List V} {Y : Set V} (hC : IsHoleList G C) (h6 : 6 ≤ C.length)
-    (hYne : Y.Nonempty) (hYanti : AnticonnectedSet G Y) (hCY : ∀ w ∈ C, w ∉ Y)
+    (hYanti : AnticonnectedSet G Y) (hCY : ∀ w ∈ C, w ∉ Y)
     {u v : V} (hu : u ∈ C) (hv : v ∈ C) (huv : G.Adj u v)
     (hcu : VertexComplete G u Y) (hcv : VertexComplete G v Y)
     (hnbr : ∀ w ∈ C, (G.Adj w u ∨ G.Adj w v) → VertexComplete G w Y → w = u ∨ w = v) :
     ∀ w ∈ C, VertexComplete G w Y → w = u ∨ w = v := by
-  classical
-  rcases (completeEdge_parity G hBerge Y hYanti C hCY).2 hC with
-    heven | ⟨a, b, hset, _, _⟩
-  · exact False.elim (false_of_even_complete_edges hno hC h6 hYne hYanti hCY hu hv huv hcu hcv
-      hnbr heven)
-  · intro w hw hcw
-    have huset : u ∈ ({a, b} : Set V) := by rw [← hset]; exact ⟨hu, hcu⟩
-    have hvset : v ∈ ({a, b} : Set V) := by rw [← hset]; exact ⟨hv, hcv⟩
-    have hwset : w ∈ ({a, b} : Set V) := by rw [← hset]; exact ⟨hw, hcw⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at huset hvset hwset
-    have huv' : u ≠ v := huv.ne
-    rcases huset with rfl | rfl <;> rcases hvset with rfl | rfl <;>
-      rcases hwset with rfl | rfl <;> simp_all
+  intro w hw hcw
+  by_contra! hne
+  have hwu : ¬ G.Adj w u := fun h => (hnbr w hw (Or.inl h) hcw).elim hne.1 hne.2
+  have heven := even_completeEdges_of_not_adj hBerge hYanti hC ⟨hw, hcw⟩ ⟨hu, hcu⟩ hne.1 hwu
+  -- walk along the hole from the vertex `a` before `u` to the vertex `b` after `v`
+  have huvC : ∀ x ∈ [u, v], x ∈ C := by simp [hu, hv]
+  obtain ⟨a, ha, haP⟩ := hC.exists_isPathList_cons (isPathFrom_pair huv).isPathList huvC
+    (by simp only [List.length_cons, List.length_nil, zero_add, Nat.reduceAdd]; omega)
+  have haC : ∀ x ∈ [a, u, v], x ∈ C := List.forall_mem_cons.mpr ⟨ha, huvC⟩
+  obtain ⟨b, hb, hP⟩ := hC.exists_isPathList_concat haP haC (by grind)
+  have hau : G.Adj a u := hP.adj_succ (i := 0) (by simp)
+  have hvb : G.Adj v b := hP.adj_succ (i := 2) (by simp)
+  have hnd := hP.nodup
+  simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, List.not_mem_nil,
+    or_false, not_or] at hnd
+  obtain ⟨⟨hau', hav', -⟩, ⟨-, hub'⟩, hvb', -⟩ := hnd
+  have haY : ¬ VertexComplete G a Y := fun h =>
+    (hnbr a ha (Or.inl hau) h).elim hau' hav'
+  have hbY : ¬ VertexComplete G b Y := fun h =>
+    (hnbr b hb (Or.inr hvb.symm) h).elim (Ne.symm hub') (Ne.symm hvb')
+  -- `uv` is the only complete edge of this path, so `a` and `b` have opposite wheel parity
+  refine hno ⟨C, Y, hC.isOddWheel_of_opposite h6 hYanti hCY heven
+    ((hC.oppositeWheelParity_iff_odd heven ⟨hP, rfl, rfl⟩
+      (List.forall_mem_append.mpr ⟨haC, by simpa using hb⟩)).mpr ?_) haY hbY⟩
+  have : listCompleteEdges G Y ([a, u, v] ++ [b]) = {s(u, v)} := by
+    refine (listCompleteEdges_subset_singleton fun x hx hxY => ?_).antisymm
+      (Set.singleton_subset_iff.mpr ⟨u, by simp, v, by simp, rfl, huv, hcu, hcv⟩)
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | h | h | rfl
+    exacts [(haY hxY).elim, Or.inl h, Or.inr h, (hbY hxY).elim]
+  rw [this, Set.ncard_singleton]
+  decide
 
 end PaperLib.PerfectGraph

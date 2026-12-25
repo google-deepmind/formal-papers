@@ -8,20 +8,21 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A hole has no odd number of complete edges
 
-Let `Y` be an anticonnected set in a Berge graph and let `C` be a hole disjoint from `Y`. An edge of
-`C` is `Y`-complete if both its ends are complete to `Y`. This file shows that the number of
-`Y`-complete edges of `C` cannot be odd and at least three. It follows from the result on complete
-edges of a hole, since two complete vertices give at most one complete edge. Many arguments about
-wheels end with this step.
+Let `Y` be an anticonnected set in a Berge graph and let `C` be a hole. An edge of `C` is
+`Y`-complete if both its ends are complete to `Y`. This file shows that the number of `Y`-complete
+edges of `C` cannot be odd and at least three. It follows from the result on complete edges of a
+hole, since two complete vertices give at most one complete edge.
 
 ## Main results
 
+* `exactly_one_yEdge_of_odd`: an odd number of complete edges is one
 * `false_of_odd_three_le_yEdges_ncard`: no odd number, at least three, of complete edges
 
 ## References
@@ -38,53 +39,30 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-- If a hole has exactly two `Y`-complete vertices then it has at most one `Y`-complete
-edge. -/
-theorem yEdges_ncard_le_one_of_pair [Finite V] {G : SimpleGraph V} {Y : Set V} {C : List V}
-    {c d : V} (hset : {w : V | w ∈ C ∧ VertexComplete G w Y} = {c, d}) :
-    (listCompleteEdges G Y C).ncard ≤ 1 := by
-  have hsub : listCompleteEdges G Y C ⊆ {s(c, d)} := by
-    rintro e ⟨u, hu, v, hv, rfl, hadj, huY, hvY⟩
-    have hum : u ∈ ({c, d} : Set V) := by rw [← hset]; exact ⟨hu, huY⟩
-    have hvm : v ∈ ({c, d} : Set V) := by rw [← hset]; exact ⟨hv, hvY⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hum hvm
-    have huv : u ≠ v := hadj.ne
-    rcases hum with rfl | rfl <;> rcases hvm with rfl | rfl
-    · exact absurd rfl huv
-    · exact rfl
-    · exact Set.mem_singleton_iff.mpr (Sym2.eq_swap)
-    · exact absurd rfl huv
-  calc (listCompleteEdges G Y C).ncard ≤ ({s(c, d)} : Set (Sym2 V)).ncard :=
-        Set.ncard_le_ncard hsub (Set.toFinite _)
-    _ = 1 := Set.ncard_singleton _
+/-- Let `G` be Berge, `Y` anticonnected, and `C` a hole. If the number of
+`Y`-complete edges of `C` is odd, then it is one, and `C` has exactly two `Y`-complete vertices,
+which are adjacent. -/
+theorem exactly_one_yEdge_of_odd [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+    {Y : Set V} (hY : AnticonnectedSet G Y) {C : List V} (hC : IsHoleList G C)
+    (hodd : Odd (listCompleteEdges G Y C).ncard) :
+    (listCompleteEdges G Y C).ncard = 1 ∧
+      ∃ c d : V, {w : V | w ∈ C ∧ VertexComplete G w Y} = {c, d} ∧ c ≠ d ∧ G.Adj c d := by
+  have h := ((completeEdge_parity G hBerge Y hY C).2 hC).resolve_left
+    (Nat.not_even_iff_odd.mpr hodd)
+  have ⟨c, d, hset, _⟩ := h
+  have hle : (listCompleteEdges G Y C).ncard ≤ 1 := (Set.ncard_le_ncard
+    (listCompleteEdges_subset_singleton fun _ hw hwY => hset.subset ⟨hw, hwY⟩)
+    (Set.finite_singleton _)).trans_eq (Set.ncard_singleton s(c, d))
+  have hpos := hodd.pos
+  exact ⟨by omega, h⟩
 
-/-- An anticonnected set does not yield an odd number, at least three, of complete edges on a hole.
--/
-private theorem not_odd_ge_three_yEdges [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
-    {Y : Set V}
-    (hY : AnticonnectedSet G Y) {C : List V} (hC : IsHoleList G C)
-    (hCY : ∀ w ∈ C, w ∉ Y)
-    (hodd : (listCompleteEdges G Y C).ncard % 2 = 1) (h3 : 3 ≤ (listCompleteEdges G Y C).ncard) :
-        False := by
-  classical
-  have h23 := (completeEdge_parity G hBerge Y hY C
-    hCY).2 hC
-  rcases h23 with heven | ⟨c, d, hset, -, -⟩
-  · obtain ⟨m, hm⟩ := heven
-    simp only [listCompleteEdges] at hodd hm
-    omega
-  · have := yEdges_ncard_le_one_of_pair (G := G) (Y := Y) (C := C) hset
-    omega
-
-/-- Let `G` be Berge, `Y` anticonnected, and `C` a hole disjoint from `Y`. Then the number of
+/-- Let `G` be Berge, `Y` anticonnected, and `C` a hole. Then the number of
 `Y`-complete edges of `C` is not an odd number at least three. -/
-theorem false_of_odd_three_le_yEdges_ncard [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G) {Y :
-    Set V}
-    (hY : AnticonnectedSet G Y) {C : List V} (hC : IsHoleList G C)
-    (hCY : ∀ w ∈ C, w ∉ Y)
+theorem false_of_odd_three_le_yEdges_ncard [Finite V] {G : SimpleGraph V} (hBerge : IsBerge G)
+    {Y : Set V} (hY : AnticonnectedSet G Y) {C : List V} (hC : IsHoleList G C)
     (hodd : Odd (listCompleteEdges G Y C).ncard) (h3 : 3 ≤ (listCompleteEdges G Y C).ncard) :
-        False :=
-  open scoped Classical in
-  not_odd_ge_three_yEdges hBerge hY hC hCY (Nat.odd_iff.mp hodd) h3
+    False := by
+  have h1 := (exactly_one_yEdge_of_odd hBerge hY hC hodd).1
+  omega
 
 end PaperLib.PerfectGraph

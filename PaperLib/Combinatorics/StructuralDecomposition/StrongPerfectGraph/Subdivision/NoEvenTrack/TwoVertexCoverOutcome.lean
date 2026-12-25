@@ -8,31 +8,39 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Indices
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.CoverVerticesParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.DeletePairConnected
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.ExtendTwoVertexCover
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Branches
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.EdgeCover
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.EdgesAtTwoVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.EndColours
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.ThreeDisjointEdges
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TwoVertexCover
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.UnmarkedComponent
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackThroughEdgeParts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.PairComplementConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.SmallSeparation
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Two vertices cover `X`
+# Edge sets that no single branch meets
 
-This file assembles the last case of the theorem on edge sets with no even track. The edges of `X`
-that meet a large component with no edge of `X` are covered by two vertices `c₁, c₂`. These two
-vertices are not in a common branch, cover all of `X`, and lie on different sides of the
-bipartition. The theorem on partitioned edge stars then shows that `X` is the set of all edges at
-`c₁` or `c₂`.
+Let `X` be a set of edges of a cyclically 3-connected bipartite graph `H` such that no even track of
+length at least four has its two end edges in `X` and no other edge in `X`. Suppose that `X` has two
+disjoint edges, that no branch of `H` meets every edge of `X`, and that `X` does not saturate the
+line graph of `H`. Then `X` is the set of all edges at two vertices `c₁, c₂`.
+
+Some branch-vertex `b` has two edges outside `X`. Let `A` be the component of `b` in `H` without the
+edges of `X`. No three pairwise disjoint edges of `X` meet `A`, so by König's theorem two vertices
+`c₁, c₂` meet every edge of `X` that has an end in `A`. Every edge that leaves `A` is in `X`, so no
+edge leaves `A \ {c₁, c₂}` except at `c₁` or `c₂`. Hence one side of this separation is empty or
+lies in a branch. The side of `A` has too many neighbours of `b` for that, and if the other side
+lies in a branch, then the branch meets every edge of `X`. So `c₁` and `c₂` meet every edge of `X`,
+and the argument on edges at two vertices finishes the proof.
 
 ## Main results
 
-* `edgesAtTwoVertices_of_not_saturatesLineGraph`: the last case of the theorem
+* `edgesAtTwoVertices_of_not_saturatesLineGraph`: `X` is the set of all edges at two vertices
 
 ## References
 
@@ -44,268 +52,120 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {W : Type*}
+variable {W : Type*} [Finite W] {H : SimpleGraph W} {X : Set (Sym2 W)}
 
-/-- Finds two vertices `c₁, c₂` not in a common branch that cover all edges of `X`. -/
-private theorem twoCentresCover_gap [Finite W] (H : SimpleGraph W) (hbip : H.IsBipartite)
-    (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
-    (hnoB : ¬ SomeBranchMeetsAll H X)
-    (hnotsat : ¬ SaturatesLineGraph H X)
-    (hno_three_edges : ¬ ∃ (A : Set W) (x₁ x₂ x₃ : Sym2 W),
-      ConnectedSet (H.deleteEdges X) A ∧
-      x₁ ∈ X ∧ x₂ ∈ X ∧ x₃ ∈ X ∧
-      DisjointEdges x₁ x₂ ∧ DisjointEdges x₁ x₃ ∧ DisjointEdges x₂ x₃ ∧
-      (∃ v ∈ A, v ∈ x₁) ∧ (∃ v ∈ A, v ∈ x₂) ∧ (∃ v ∈ A, v ∈ x₃)) :
-    ∃ c₁ c₂ : W,
-      (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-      X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂ := by
+/-- Suppose there is no even track between edges of `X`, and no branch of `H` meets every edge of
+`X`. If `X` does not saturate the line graph of `H`, then at most two vertices meet every edge of
+`X`. -/
+private theorem exists_cover_card_le_two (hbip : H.IsBipartite) (hc3 : CyclicallyThreeConnected H)
+    (hXE : X ⊆ H.edgeSet) (hX : NoEvenTrackBetweenEdges H X)
+    (hbranch : ¬ ∃ q, IsBranch H q ∧ ∀ e ∈ X, ∃ v ∈ q, v ∈ e) (hsat : ¬ SaturatesLineGraph H X) :
+    ∃ C : Finset W, C.card ≤ 2 ∧ ∀ e ∈ X, ∃ v ∈ C, v ∈ e := by
   classical
-  obtain ⟨A, hconn, hlarge, hnoA, hboundary⟩ :=
-    exists_component H hc3 X hnotsat
-  obtain ⟨a, _⟩ := Set.nonempty_of_ncard_ne_zero (by omega : A.ncard ≠ 0)
-  let : Nonempty W := ⟨a⟩
-  let Y : Set (Sym2 W) := {e ∈ X | ∃ v ∈ A, v ∈ e}
-  have hYE : Y ⊆ H.edgeSet := fun _ he => hXE he.1
-  have hno : ¬ ∃ e ∈ Y, ∃ f ∈ Y, ∃ g ∈ Y,
-      DisjointEdges e f ∧ DisjointEdges e g ∧ DisjointEdges f g := by
-    rintro ⟨e, he, f, hf, g, hg, hef, heg, hfg⟩
-    exact hno_three_edges ⟨A, e, f, g, hconn, he.1, hf.1, hg.1,
-      hef, heg, hfg, he.2, hf.2, hg.2⟩
-  obtain ⟨c₁, c₂, hcover⟩ := two_vertex_cover H hbip Y hYE hno
-  exact ⟨c₁, c₂, extend_cover H hc3 X hXE hnoB A hlarge
-    hnoA hboundary c₁ c₂ (fun e he hmeet => hcover e ⟨he, hmeet⟩)⟩
-
-/-- Two vertices sharing no branch are nonadjacent and deleting them leaves a connected set. -/
-private theorem connectivityFacts_gap [Finite W] (H : SimpleGraph W)
-    (hc3 : CyclicallyThreeConnected H)
-    (c₁ c₂ : W)
-    (hnoBranch : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) :
-    ¬ H.Adj c₁ c₂ ∧
-      ConnectedSet H (({c₁, c₂} : Set W)ᶜ) ∧
-      ∀ e ∈ H.edgeSet, ∀ u v : W, e = s(u, v) →
-        ConnectedSet H (({u, v} : Set W)ᶜ) := by
-  classical
-  refine ⟨?_, ?_, ?_⟩
-  · intro hadj
-    exact hnoBranch
-      (adjacent_vertices_lie_in_branch H hc3 hadj)
-  · exact connected_compl_pair_of_no_common_branch
-      H hc3 c₁ c₂ hnoBranch
-  · exact connectedSet_compl_ends_of_mem_edgeSet H hc3
-
-/-- Two disjoint edges covered by `c₁` and `c₂` assign one edge to each centre. -/
-private theorem allocate_disjoint_edges (H : SimpleGraph W) (X : Set (Sym2 W))
-    (c₁ c₂ : W) (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
-    (hdisj : TwoDisjointEdges X) :
-    ∃ e₁ ∈ H.incidenceSet c₁ ∩ X, ∃ e₂ ∈ H.incidenceSet c₂ ∩ X,
-      DisjointEdges e₁ e₂ := by
-  obtain ⟨e, heX, f, hfX, hef⟩ := hdisj
-  rcases hcover heX with he1 | he2
-  · rcases hcover hfX with hf1 | hf2
-    · exact False.elim (hef c₁ ⟨he1.2, hf1.2⟩)
-    · exact ⟨e, ⟨he1, heX⟩, f, ⟨hf2, hfX⟩, hef⟩
-  · rcases hcover hfX with hf1 | hf2
-    · refine ⟨f, ⟨hf1, hfX⟩, e, ⟨he2, heX⟩, ?_⟩
-      intro w hw
-      exact hef w ⟨hw.2, hw.1⟩
-    · exact False.elim (hef c₂ ⟨he2.2, hf2.2⟩)
-
-/-- Having opposite biparity is symmetric. -/
-private theorem differentBiparity_symm {H : SimpleGraph W} {a b : W}
-    (h : DifferentBiparity H a b) : DifferentBiparity H b a := by
-  intro q hq
-  have hr := h q.reverse (isTrackFrom_reverse hq)
-  simpa only [pathLength, List.length_reverse] using hr
-
-/-- Rules out a track starting with an `X`-edge and non-`X`-edge at `c₁` and ending with an
-`X`-edge at `c₂`. -/
-private theorem no_five_six_track (H : SimpleGraph W) (X : Set (Sym2 W))
-    (hnotrack : NoEvenTrackBetweenEdges H X) (c₁ c₂ : W)
-    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂)
-    (hdiff : DifferentBiparity H c₁ c₂)
-    (q : List W) (hlen : 3 ≤ q.length) (hq : IsTrackList H q)
-    (hfirst : s(q[0], q[1]) ∈ H.incidenceSet c₁ ∩ X)
-    (hsecond : s(q[1], q[2]) ∈
-      H.incidenceSet c₁ \ (H.incidenceSet c₁ ∩ X))
-    (hlastv : q.getLast? = some c₂)
-    (hlast : s(q[q.length - 2], q[q.length - 1]) ∈ H.incidenceSet c₂ ∩ X) :
-    False := by
-  have hq1c : q[1]'(by omega) = c₁ := by
-    by_contra hne
-    have hfirstEq : s(q[0], q[1]) = s(q[1], c₁) :=
-      eq_sym2_of_mem_mem hne (by simp) hfirst.1.2
-    have hsecondEq : s(q[1], q[2]) = s(q[1], c₁) :=
-      eq_sym2_of_mem_mem hne (by simp) hsecond.1.2
-    apply hsecond.2
-    rw [hsecondEq, ← hfirstEq]
-    exact hfirst
-  have htail : IsTrackFrom H q.tail c₁ c₂ := by
-    refine ⟨⟨?_, hq.2.1.tail, ?_⟩, ?_, ?_⟩
-    · intro he
-      have : q.tail.length = 0 := by rw [he]; rfl
-      simp only [List.length_tail] at this
-      omega
-    · intro i hi
-      have h := hq.2.2 (i + 1) (by simp only [List.length_tail] at hi; omega)
-      simpa only [List.getElem_tail] using h
-    · rw [List.head?_eq_getElem?, List.getElem?_eq_getElem (by
-        simp only [List.length_tail]; omega)]
-      exact congrArg some (by simpa only [List.getElem_tail] using hq1c)
-    · rw [List.getLast?_tail, ite_eq_right (by omega)]
-      exact hlastv
-  have hoddTail : Odd (pathLength q.tail) := hdiff q.tail htail
-  have heven : Even (pathLength q) := by
-    obtain ⟨k, hk⟩ := hoddTail
-    refine ⟨k + 1, ?_⟩
-    simp only [pathLength, List.length_tail] at hk ⊢
-    omega
-  have hnot3 : q.length ≠ 3 := by
-    intro h3
-    have hi1 : q[1]'(by omega) = q[q.length - 2]'(by omega) :=
-      getElem_eq_of_index_eq q (by omega)
-        (by omega) (by omega)
-    have hi2 : q[2]'(by omega) = q[q.length - 1]'(by omega) :=
-      getElem_eq_of_index_eq q (by omega)
-        (by omega) (by omega)
-    have hedge : s(q[1], q[2]) = s(q[q.length - 2], q[q.length - 1]) := by
-      exact congrArg₂ (fun a b : W => s(a, b)) hi1 hi2
-    apply hsecond.2
-    exact ⟨hsecond.1, hedge ▸ hlast.2⟩
-  have h5 : 5 ≤ q.length := by
-    obtain ⟨k, hk⟩ := heven
-    simp only [pathLength] at hk
-    omega
-  apply hnotrack
-  refine ⟨q, h5, hq, heven, hfirst.2, hlast.2, ?_⟩
-  intro e he heFirst heLast heX
-  obtain ⟨i, hi, rfl⟩ := he
-  rcases hcover heX with hc1 | hc2
-  · rcases Sym2.mem_iff.mp hc1.2 with hic | hic
-    · have hii : i = 1 := hq.2.1.getElem_inj_iff.mp
-        (hic.symm.trans hq1c.symm)
-      subst i
-      exact hsecond.2 ⟨hsecond.1, heX⟩
-    · have hii : i + 1 = 1 := hq.2.1.getElem_inj_iff.mp
-        (hic.symm.trans hq1c.symm)
-      have : i = 0 := by omega
-      subst i
-      exact heFirst rfl
-  · have hlastElem : q[q.length - 1]'(by omega) = c₂ :=
-      getElem_last_of_getLast? hlastv (by omega)
-    rcases Sym2.mem_iff.mp hc2.2 with hic | hic
-    · have hii : i = q.length - 1 := hq.2.1.getElem_inj_iff.mp
-        (hic.symm.trans hlastElem.symm)
-      omega
-    · have hii : i + 1 = q.length - 1 := hq.2.1.getElem_inj_iff.mp
-        (hic.symm.trans hlastElem.symm)
-      have : i = q.length - 2 := by omega
-      subst i
-      apply heLast
-      exact congrArg (fun z : W => s(q[q.length - 2], z))
-        (getElem_eq_of_index_eq q
-          (by omega) (by omega) (by omega))
-
-/-- The part of the endgame after the two covering vertices have been found. -/
-private theorem endgame_from_two_centres [Finite W] (H : SimpleGraph W) (hbip : H.IsBipartite)
-    (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W))
-    (hnotrack : NoEvenTrackBetweenEdges H X) (hdisj : TwoDisjointEdges X)
-    (c₁ c₂ : W)
-    (hnoBranch : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q)
-    (hcover : X ⊆ H.incidenceSet c₁ ∪ H.incidenceSet c₂) :
-    EdgesAtTwoVertices H X := by
-  classical
-  obtain ⟨hnadj, hconn, hEdgeConn⟩ := connectivityFacts_gap H hc3 c₁ c₂ hnoBranch
-  have hdiff : DifferentBiparity H c₁ c₂ :=
-    differentBiparity_of_two_vertex_cover H hbip X hnotrack c₁ c₂ hconn hcover hdisj
-  let A₁ : Set (Sym2 W) := H.incidenceSet c₁ ∩ X
-  let B₁ : Set (Sym2 W) := H.incidenceSet c₁ \ A₁
-  let A₂ : Set (Sym2 W) := H.incidenceSet c₂ ∩ X
-  let B₂ : Set (Sym2 W) := H.incidenceSet c₂ \ A₂
-  obtain ⟨e₁, he₁, e₂, he₂, hedisj⟩ :=
-    allocate_disjoint_edges H X c₁ c₂ hcover hdisj
-  have he₁A : e₁ ∈ A₁ := he₁
-  have he₂A : e₂ ∈ A₂ := he₂
-  have hpart₁ : A₁ ∪ B₁ = H.incidenceSet c₁ := by
-    ext e
-    simp only [A₁, B₁, Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]
-    tauto
-  have hpart₂ : A₂ ∪ B₂ = H.incidenceSet c₂ := by
-    ext e
-    simp only [A₂, B₂, Set.mem_union, Set.mem_inter_iff, Set.mem_sdiff]
-    tauto
-  have hpartsDisj₁ : Disjoint A₁ B₁ := by
-    refine Set.disjoint_left.mpr ?_
-    intro e heA heB
-    exact heB.2 heA
-  have hpartsDisj₂ : Disjoint A₂ B₂ := by
-    refine Set.disjoint_left.mpr ?_
-    intro e heA heB
-    exact heB.2 heA
-  have hAconn : ∀ e ∈ A₁ ∪ A₂, ∀ u v : W, e = s(u, v) →
-      ConnectedSet H (({u, v} : Set W)ᶜ) := by
-    intro e he u v huv
-    apply hEdgeConn e
-    · rcases he with he | he
-      · exact he.1.1
-      · exact he.1.1
-    · exact huv
-  have hnocover : ¬ ∃ w : W, ∀ e ∈ A₁ ∪ A₂, w ∈ e := by
-    rintro ⟨w, hw⟩
-    exact hedisj w ⟨hw e₁ (Or.inl he₁A), hw e₂ (Or.inr he₂A)⟩
-  have hBempty : B₁ = ∅ ∧ B₂ = ∅ := by
-    have hnone : ¬ (B₁.Nonempty ∨ B₂.Nonempty) := by
-      intro hB
-      have hout := exists_track_through_edge_parts
-        H c₁ c₂ hnadj hconn A₁ B₁ A₂ B₂ hpart₁ hpartsDisj₁
-        hpart₂ hpartsDisj₂ ⟨e₁, he₁A⟩ ⟨e₂, he₂A⟩ hB hAconn hnocover
-      rcases hout with ⟨q, hlen, hq, hfirst, hsecond, hlastv, hlast⟩ |
-          ⟨q, hlen, hq, hfirst, hsecond, hlastv, hlast⟩
-      · exact no_five_six_track H X hnotrack c₁ c₂ hcover hdiff q hlen hq
-          hfirst hsecond hlastv hlast
-      · have hcover' : X ⊆ H.incidenceSet c₂ ∪ H.incidenceSet c₁ := by
-          intro e he
-          rcases hcover he with he | he
-          · exact Or.inr he
-          · exact Or.inl he
-        exact no_five_six_track H X hnotrack c₂ c₁ hcover'
-          (differentBiparity_symm hdiff) q hlen hq hfirst hsecond hlastv hlast
-    constructor
-    · apply Set.not_nonempty_iff_eq_empty.mp
-      intro h
-      exact hnone (Or.inl h)
-    · apply Set.not_nonempty_iff_eq_empty.mp
-      intro h
-      exact hnone (Or.inr h)
-  have hstars : H.incidenceSet c₁ ∪ H.incidenceSet c₂ ⊆ X := by
+  obtain ⟨b, hb, e, he, f, hf, hef⟩ :
+      ∃ b ∈ branchVertices H, (H.incidenceSet b \ X).Nontrivial := by
+    simpa only [SaturatesLineGraph, not_forall, exists_prop, Set.not_subsingleton_iff] using hsat
+  obtain ⟨a, rfl⟩ := Sym2.mem_iff_exists.mp he.1.2
+  obtain ⟨c, rfl⟩ := Sym2.mem_iff_exists.mp hf.1.2
+  have hba : H.Adj b a := he.1.1
+  have hbc : H.Adj b c := hf.1.1
+  obtain ⟨A, hA, hbA⟩ := exists_isComponent_mem (H.deleteEdges X) Set.univ (Set.mem_univ b)
+  have haA := hA.mem_of_adj hbA (Set.mem_univ a) (SimpleGraph.deleteEdges_adj.mpr ⟨hba, he.2⟩)
+  have hcA := hA.mem_of_adj hbA (Set.mem_univ c) (SimpleGraph.deleteEdges_adj.mpr ⟨hbc, hf.2⟩)
+  -- two vertices meet every edge of `X` with an end in `A`
+  obtain ⟨C, hC, hcov⟩ := exists_cover_of_forall_card_le (X := {e ∈ X | ∃ v ∈ A, v ∈ e}) (n := 2)
+    hbip (fun e he => hXE he.1) fun M hM hdisj => by
+      by_contra! hcard
+      obtain ⟨e, he, f, hf, g, hg, hef, heg, hfg⟩ := Finset.two_lt_card.mp hcard
+      exact no_connected_set_meets_three_disjoint_edges hbip hc3 hXE hX hA.connectedSet (hM he).1
+        (hM hf).1 (hM hg).1 (hdisj he hf hef) (hdisj he hg heg) (hdisj hf hg hfg) (hM he).2
+        (hM hf).2 (hM hg).2
+  refine ⟨C, hC, ?_⟩
+  have hP : (A \ C).Nonempty := by
+    by_contra! hP
+    have h3 : ({b, a, c} : Finset W).card = 3 := Finset.card_eq_three.mpr
+      ⟨b, a, c, hba.ne, hbc.ne, fun h => hef (congrArg _ h), rfl⟩
+    have hsub : ({b, a, c} : Finset W) ⊆ C := by
+      have := Set.sdiff_eq_empty.mp hP
+      simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff]
+      exact ⟨this hbA, this haA, this hcA⟩
+    exact absurd ((Finset.card_le_card hsub).trans hC) (by omega)
+  have hcl : ∀ x ∈ A \ C, ∀ y ∈ (C : Set W)ᶜ, H.Adj x y → y ∈ A \ C := by
+    refine fun x hx y hy hxy => ⟨hA.mem_of_adj hx.1 (Set.mem_univ y)
+      (SimpleGraph.deleteEdges_adj.mpr ⟨hxy, fun h => ?_⟩), hy⟩
+    obtain ⟨v, hv, hve⟩ := hcov _ ⟨h, x, hx.1, Sym2.mem_mk_left _ _⟩
+    rcases Sym2.mem_iff.mp hve with rfl | rfl
+    exacts [hx.2 hv, hy hv]
+  -- every edge of `X` has an end outside `A \ C`
+  have hend : ∀ e ∈ X, ∃ v ∉ A \ C, v ∈ e := by
     intro e he
-    rcases he with he | he
-    · have : e ∈ A₁ ∪ B₁ := hpart₁.symm ▸ he
-      rcases this with heA | heB
-      · exact heA.2
-      · rw [hBempty.1] at heB
-        exact False.elim heB
-    · have : e ∈ A₂ ∪ B₂ := hpart₂.symm ▸ he
-      rcases this with heA | heB
-      · exact heA.2
-      · rw [hBempty.2] at heB
-        exact False.elim heB
-  exact ⟨c₁, c₂, hdiff, hnoBranch, Set.Subset.antisymm hcover hstars⟩
+    by_cases h : ∃ v ∈ A, v ∈ e
+    · obtain ⟨v, hv, hve⟩ := hcov e ⟨he, h⟩
+      exact ⟨v, fun h => h.2 hv, hve⟩
+    · induction e with | _ x y =>
+      exact ⟨x, fun hx => h ⟨x, hx.1, Sym2.mem_mk_left _ _⟩, Sym2.mem_mk_left _ _⟩
+  by_cases hQ : (A \ C ∪ C)ᶜ.Nonempty
+  · rcases hc3.exists_branch_of_closed (S := C) (P := A \ C)
+      (by rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hC) (fun x hx => hx.2) hP hQ hcl
+      with ⟨q, hq, hV, hE⟩ | ⟨q, hq, hV, -⟩
+    · have hAq : ∀ x ∈ A, x ∈ q := fun x hx => hV (by by_cases h : x ∈ C <;> simp [h, hx])
+      exact absurd hb (hq.notMem_branchVertices b (mem_interior_of_two_edges hq.isTrackList.nodup
+        (hc3.mem_trackEdges_of_adj hq (hAq b hbA) (hAq a haA) hba)
+        (hc3.mem_trackEdges_of_adj hq (hAq b hbA) (hAq c hcA) hbc) hef (by simp) (by simp)))
+    · exact absurd ⟨q, hq, fun e he => (hend e he).imp fun v hv => ⟨hV hv.1, hv.2⟩⟩ hbranch
+  · intro e he
+    obtain ⟨v, hv, hve⟩ := hend e he
+    exact ⟨v, by_contra fun h => hQ ⟨v, fun h' => h'.elim hv h⟩, hve⟩
 
 /-- Let `H` be bipartite and cyclically 3-connected, and suppose there is no even track between
-edges of `X`. If `X` has two disjoint edges, no branch meets every edge of `X`, and `X` does not
-saturate `H`, then `EdgesAtTwoVertices` holds. -/
-theorem edgesAtTwoVertices_of_not_saturatesLineGraph [Finite W] (H : SimpleGraph W) (hbip :
-    H.IsBipartite)
-    (hc3 : CyclicallyThreeConnected H) (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
-    (hnotrack : NoEvenTrackBetweenEdges H X) (hdisj : TwoDisjointEdges X)
-    (hnoB : ¬ SomeBranchMeetsAll H X) (hnotsat : ¬ SaturatesLineGraph H X) :
+edges of `X`. If `X` has two disjoint edges, no branch of `H` meets every edge of `X`, and `X` does
+not saturate the line graph of `H`, then `X` is the set of edges at two vertices of different
+colours that are not in a common branch. -/
+theorem edgesAtTwoVertices_of_not_saturatesLineGraph (hbip : H.IsBipartite)
+    (hc3 : CyclicallyThreeConnected H) (hXE : X ⊆ H.edgeSet) (hX : NoEvenTrackBetweenEdges H X)
+    {e f : Sym2 W} (he : e ∈ X) (hf : f ∈ X) (hef : DisjointEdges e f)
+    (hbranch : ¬ ∃ q, IsBranch H q ∧ ∀ e ∈ X, ∃ v ∈ q, v ∈ e) (hsat : ¬ SaturatesLineGraph H X) :
     EdgesAtTwoVertices H X := by
   classical
-  have hno_three_edges := no_connected_set_meets_three_disjoint_edges
-    H hbip hc3 X hXE hnotrack
-  obtain ⟨c₁, c₂, hnoBranch, hcover⟩ :=
-    twoCentresCover_gap H hbip hc3 X hXE hnoB hnotsat hno_three_edges
-  exact endgame_from_two_centres H hbip hc3 X hnotrack hdisj
-    c₁ c₂ hnoBranch hcover
+  obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hbip
+  obtain ⟨C, hC, hcov⟩ := exists_cover_card_le_two hbip hc3 hXE hX hbranch hsat
+  obtain ⟨c₁, hc₁, hce⟩ := hcov e he
+  obtain ⟨c₂, hc₂, hcf⟩ := hcov f hf
+  have hne : c₁ ≠ c₂ := fun h => hef c₁ ⟨hce, h ▸ hcf⟩
+  have hCeq : C = {c₁, c₂} := (Finset.eq_of_subset_of_card_le (by simp [Finset.insert_subset_iff,
+    hc₁, hc₂]) (by rwa [Finset.card_pair hne])).symm
+  have hcov' : ∀ e ∈ X, c₁ ∈ e ∨ c₂ ∈ e := by simpa [hCeq] using hcov
+  have hnb : ¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q := fun ⟨q, hq, h₁, h₂⟩ =>
+    hbranch ⟨q, hq, fun e he => (hcov' e he).elim (fun h => ⟨c₁, h₁, h⟩) fun h => ⟨c₂, h₂, h⟩⟩
+  have hnadj := (hc3.ne_and_not_adj_of_no_common_branch hnb).2
+  have hconn := hc3.connectedSet_compl_pair_of_no_common_branch hnb
+  have hK : ∀ x ∉ ({c₁, c₂} : Set W), ∀ y ∉ ({c₁, c₂} : Set W), s(x, y) ∉ X := by
+    intro x hx y hy hxy
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx hy
+    have := hcov' _ hxy
+    simp only [Sym2.mem_iff] at this
+    tauto
+  obtain ⟨x₁, rfl⟩ := Sym2.mem_iff_exists.mp hce
+  obtain ⟨x₂, rfl⟩ := Sym2.mem_iff_exists.mp hcf
+  have hoff₁ : ∀ {x}, H.Adj c₁ x → x ∉ ({c₁, c₂} : Set W) := by
+    rintro x hx (rfl | rfl)
+    exacts [hx.ne rfl, hnadj hx]
+  have hoff₂ : ∀ {x}, H.Adj c₂ x → x ∉ ({c₁, c₂} : Set W) := by
+    rintro x hx (rfl | rfl)
+    exacts [hnadj hx.symm, hx.ne rfl]
+  have hx₁ := hoff₁ (hXE he)
+  have hx₂ := hoff₂ (hXE hf)
+  have hcol : col c₁ ≠ col c₂ := fun h => false_of_ne
+    (hX.color_ne hXE col (Sym2.eq_swap ▸ he) (Sym2.eq_swap ▸ hf)
+      (by rintro rfl; exact hef x₁ (by simp)) hne
+      ((hconn.reachableIn subset_rfl hx₁ hx₂).deleteEdges hK) (by simp) (by simp))
+    (col.valid (hXE he)).symm (h ▸ (col.valid (hXE hf)).symm)
+  have hmem := fun {y} => hX.mem_of_color_ne hc3 hXE col (D := {c₁, c₂}) (y := y)
+    (fun d hd _ _ _ => hd) hconn hK hcol hx₁ he hx₂ hf
+  refine ⟨c₁, c₂, fun q hq => Nat.not_even_iff_odd.mp fun h =>
+    hcol ((hq.even_pathLength_iff col).mp h), hnb, Set.Subset.antisymm (fun g hg =>
+      (hcov' g hg).imp (fun h => ⟨hXE hg, h⟩) fun h => ⟨hXE hg, h⟩) ?_⟩
+  rintro g (⟨hg, hcg⟩ | ⟨hg, hcg⟩) <;> obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.mp hcg
+  exacts [(hmem (hoff₁ hg)).1 hg, (hmem (hoff₂ hg)).2 hg]
 
 end PaperLib.PerfectGraph

@@ -9,21 +9,22 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.TriangleCatching
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ClosePath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ExtremalChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Construction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
-import Mathlib.Tactic.IntervalCases
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OnlyTwoComplete
 import Mathlib.Tactic.TypeStar
 
 /-!
-# No path in a catching set sees the whole triangle
+# No path beside a triangle sees all its vertices
 
-Let `F` catch a triangle `{a₁, a₂, a₃}` in a graph in `F₇`, where each vertex of `F` sees at most
-one triangle vertex. This file shows that no path inside `F` contains a neighbour of each of `a₁,
-a₂, a₃`. Such a path, with the triangle, would give an odd wheel or a forbidden prism.
+Let `{a₁, a₂, a₃}` be a triangle in a graph in `F₇`, and let `P` be a path such that each vertex of
+`P` sees at most one triangle vertex. This file shows that `P` does not contain a neighbour of each
+of `a₁, a₂, a₃`. Such a path, with the triangle, would give an odd wheel.
 
 ## Main results
 
@@ -41,309 +42,115 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-/-- A nonempty contiguous sublist of an induced path is an induced path. -/
-private theorem isPathList_infix {V : Type*} {G : SimpleGraph V} {Q P : List V}
-    (hP : IsPathList G P) (hQP : Q <:+: P) (hne : Q ≠ []) : IsPathList G Q := by
-  rcases hQP with ⟨L, R, rfl⟩
-  have hdrop : IsPathList G ((L ++ Q ++ R).drop L.length) :=
-    isPathList_drop hP (by
-      have := List.length_pos_of_ne_nil hne
-      simp only [List.length_append]
-      omega)
-  have htake := isPathList_take hdrop (List.length_pos_of_ne_nil hne)
-  simpa using htake
-
-/-- The last vertex of a path of length at least two lies in its tail. -/
-private theorem last_mem_tail_of_path {V : Type*} {G : SimpleGraph V} {Q : List V} {x y : V}
-    (hQ : IsPathFrom G Q x y) (hlen : 2 ≤ Q.length) : y ∈ Q.tail := by
-  rcases Q with _ | ⟨q, T⟩
-  · simp at hlen
-  · simp only [List.tail_cons]
-    have hT : T ≠ [] := by intro h; simp [h] at hlen
-    apply List.mem_of_mem_getLast?
-    simpa [List.getLast?_cons_of_ne_nil hT] using hQ.getLast?_eq
-
-/-- On the hole `b :: a :: Q`, the edge `[b, a]` is a maximal `{c}`-complete segment when `c`
-misses the endpoints `x, y` of `Q`. -/
-private theorem isSegment_ba_of_three_colored {V : Type*} {G : SimpleGraph V}
-    {Q : List V} {x y a b c : V}
-    (hQ : IsPathFrom G Q x y) (hQlen : 3 ≤ Q.length) (hhole : IsHoleList G (b :: a :: Q))
-    (haY : VertexComplete G a {c}) (hbY : VertexComplete G b {c})
-    (hcends : ¬ G.Adj c x ∧ ¬ G.Adj c y) :
-    IsSegment G (b :: a :: Q) {c} [b, a] := by
-  have htake : ((b :: a :: Q).rotate 0).take 2 = [b, a] := rfl
-  rw [← htake]
-  apply isSegment_of_run hhole (k := 0) (L := 2) (by omega)
-    (by simp only [List.length_cons]; omega)
-  · intro t ht
-    interval_cases t
-    · exact ⟨b, by simp only [List.getElem?_cons_zero, Nat.zero_add,
-        Nat.mod_eq_of_lt (by simp only [List.length_cons]; omega : 0 < (b :: a :: Q).length)], hbY⟩
-    · exact ⟨a, by simp only [Nat.zero_add,
-        Nat.mod_eq_of_lt (by simp only [List.length_cons]; omega : 1 < (b :: a :: Q).length),
-        List.getElem?_cons_succ, List.getElem?_cons_zero], haY⟩
-  · rintro ⟨d, hdpos, hdY⟩
-    have hlt : 2 < (b :: a :: Q).length := by simp only [List.length_cons]; omega
-    rw [Nat.mod_eq_of_lt hlt] at hdpos
-    have hQhead : Q[0]? = some x := by rw [← List.head?_eq_getElem?]; exact hQ.head?_eq
-    have hdpos' : d = x :=
-      Option.some_injective _
-        (hdpos.symm.trans (by simpa only [List.getElem?_cons_succ] using hQhead))
-    subst d
-    exact hcends.1 (hdY c rfl).symm
-  · rintro ⟨d, hdpos, hdY⟩
-    have hlt : 0 + ((b :: a :: Q).length - 1) < (b :: a :: Q).length := by
-      simp only [List.length_cons]; omega
-    rw [Nat.mod_eq_of_lt hlt] at hdpos
-    have hlast : (b :: a :: Q)[(b :: a :: Q).length - 1]? = some y := by
-      rw [← List.getLast?_eq_getElem?,
-        List.getLast?_cons_of_ne_nil (List.cons_ne_nil _ _),
-        List.getLast?_cons_of_ne_nil hQ.ne_nil]
-      exact hQ.getLast?_eq
-    have hdpos' : d = y :=
-      Option.some_injective _ (hdpos.symm.trans (by simpa only [Nat.zero_add] using hlast))
-    subst d
-    exact hcends.2 (hdY c rfl).symm
-
-/-- A second `{c}`-complete edge on `b :: a :: Q` distinct from `s(a, b)` is vertex-disjoint
-from `{a, b}` when `a` and `b` attach only to `x` and `y` and `c` misses `x` and `y`. -/
-private theorem disjoint_second_completeEdge {V : Type*} {G : SimpleGraph V}
-    {Q : List V} {x y a b c u v : V}
-    (ha : ∀ q ∈ Q, G.Adj a q ↔ q = x) (hb : ∀ q ∈ Q, G.Adj b q ↔ q = y)
-    (hcends : ¬ G.Adj c x ∧ ¬ G.Adj c y)
-    (huC : u ∈ b :: a :: Q) (hvC : v ∈ b :: a :: Q)
-    (huvE : EdgeComplete G {c} u v) (hene : s(u, v) ≠ s(a, b)) :
-    a ≠ u ∧ a ≠ v ∧ b ≠ u ∧ b ≠ v := by
-  have hnot_ab : ∀ {p q : V}, q ∈ b :: a :: Q → EdgeComplete G {c} p q → s(p, q) ≠ s(a, b) →
-      p ≠ a ∧ p ≠ b := by
-    intro p q hqC hpq hne
-    have hqC' : q = b ∨ q = a ∨ q ∈ Q := by simpa only [List.mem_cons] using hqC
-    constructor
-    · rintro rfl
-      rcases hqC' with rfl | rfl | hqQ
-      · exact hne rfl
-      · exact G.irrefl hpq.1
-      · have hqx : q = x := (ha q hqQ).mp hpq.1
-        exact hcends.1 (hqx ▸ hpq.2.2 c rfl).symm
-    · rintro rfl
-      rcases hqC' with rfl | rfl | hqQ
-      · exact G.irrefl hpq.1
-      · exact hne Sym2.eq_swap
-      · have hqy : q = y := (hb q hqQ).mp hpq.1
-        exact hcends.2 (hqy ▸ hpq.2.2 c rfl).symm
-  have hu := hnot_ab hvC huvE hene
-  have hv := hnot_ab huC ⟨huvE.1.symm, huvE.2.2, huvE.2.1⟩ (by rwa [Sym2.eq_swap])
-  exact ⟨hu.1.symm, hv.1.symm, hu.2.symm, hv.2.symm⟩
-
-/-- A path `Q` between unique neighbours of `a` and `b` whose interior sees `c` creates an odd
-wheel with `{c}` in a Berge graph without odd wheels. -/
-private theorem oddWheel_of_three_colored_path
-    {V : Type*} [Finite V]
-    (G : SimpleGraph V) (hBerge : IsBerge G)
-    (hnoOddWheel : ¬ ∃ (C : List V) (Y : Set V), IsOddWheel G C Y)
-    (Q : List V) (x y a b c : V)
-    (hQ : IsPathFrom G Q x y) (hQlen : 3 ≤ Q.length)
-    (hab : G.Adj a b) (hac : G.Adj a c) (hbc : G.Adj b c)
-    (haQ : a ∉ Q) (hbQ : b ∉ Q) (hcQ : c ∉ Q)
-    (ha : ∀ q ∈ Q, G.Adj a q ↔ q = x)
-    (hb : ∀ q ∈ Q, G.Adj b q ↔ q = y)
-    (hcends : ¬ G.Adj c x ∧ ¬ G.Adj c y)
-    (hcmid : ∃ z ∈ interior Q, G.Adj c z) : False := by
-  classical
-  have hQlength : 1 ≤ pathLength Q := by simp only [pathLength]; omega
-  have hxy : x ≠ y := isPathFrom_ends_ne hQ hQlength
-  have hxQ : x ∈ Q := List.mem_of_mem_head? hQ.head?_eq
-  have hyQ : y ∈ Q := List.mem_of_mem_getLast? hQ.getLast?_eq
-  have hhole : IsHoleList G (b :: a :: Q) := by
-    refine isHoleList_of_path_add_two_vertices hQ hQlength
-      ((ha x hxQ).mpr rfl) ((hb y hyQ).mpr rfl) hab haQ hbQ
-      (fun hay => hxy.symm ((ha y hyQ).mp hay))
-      (fun hbx => hxy ((hb x hxQ).mp hbx))
-      (fun q hq h =>
-        let hqi := (mem_interior_iff_of_pathFrom hQ).mp hq; hqi.2.1 ((ha q hqi.1).mp h))
-      (fun q hq h =>
-        let hqi := (mem_interior_iff_of_pathFrom hQ).mp hq; hqi.2.2 ((hb q hqi.1).mp h))
-  let Y : Set V := {c}
-  have hYanti : AnticonnectedSet G Y := anticonnectedSet_singleton c
-  have hCY : ∀ w ∈ b :: a :: Q, w ∉ Y := by
-    intro w hw; simp only [List.mem_cons, Y, Set.mem_singleton_iff] at hw ⊢
-    rintro rfl; rcases hw with h | h | h
-    · exact hbc.ne h.symm
-    · exact hac.ne h.symm
-    · exact hcQ h
-  have haY : VertexComplete G a Y := fun z hz => by rw [Set.mem_singleton_iff.mp hz]; exact hac
-  have hbY : VertexComplete G b Y := fun z hz => by rw [Set.mem_singleton_iff.mp hz]; exact hbc
-  obtain ⟨z, hzint, hcz⟩ := hcmid
-  have hzQ : z ∈ Q := interior_subset hzint
-  have hzY : VertexComplete G z Y := fun d hd => by rw [Set.mem_singleton_iff.mp hd]; exact hcz.symm
-  have he0 : s(a, b) ∈ listCompleteEdges G Y (b :: a :: Q) :=
-    ⟨a, by simp, b, by simp, rfl, hab, haY, hbY⟩
-  have hsecond : ∃ e ∈ listCompleteEdges G Y (b :: a :: Q), e ≠ s(a, b) := by
-    rcases (completeEdge_parity G hBerge Y hYanti (b :: a :: Q) hCY).2 hhole
-      with heven | ⟨u, v, hpair, -, -⟩
-    · have hpos : 0 < (listCompleteEdges G Y (b :: a :: Q)).ncard :=
-        (Set.ncard_pos (Set.toFinite _)).mpr ⟨s(a, b), he0⟩
-      have heven' : Even (listCompleteEdges G Y (b :: a :: Q)).ncard := heven
-      have htwo : 1 < (listCompleteEdges G Y (b :: a :: Q)).ncard := by
-        rw [Nat.even_iff] at heven'; omega
-      exact Set.exists_ne_of_one_lt_ncard htwo s(a, b)
-    · exfalso
-      have hma : a ∈ ({u, v} : Set V) := hpair ▸ ⟨by simp, haY⟩
-      have hmb : b ∈ ({u, v} : Set V) := hpair ▸ ⟨by simp, hbY⟩
-      have hmz : z ∈ ({u, v} : Set V) := hpair ▸ ⟨by simp [hzQ], hzY⟩
-      have hzxa : z ≠ a := fun h => haQ (h ▸ hzQ)
-      have hzxb : z ≠ b := fun h => hbQ (h ▸ hzQ)
-      have habne : a ≠ b := hab.ne
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hma hmb hmz
-      rcases hma with rfl | rfl <;> rcases hmb with rfl | rfl <;>
-        rcases hmz with rfl | rfl <;> simp_all
-  obtain ⟨_, ⟨u, huC, v, hvC, rfl, huvE⟩, hene⟩ := hsecond
-  obtain ⟨hau, hav, hbu, hbv⟩ := disjoint_second_completeEdge ha hb hcends huC hvC huvE hene
-  have hWheel : IsWheel G (b :: a :: Q) Y := by
-    refine ⟨hhole, ?_, Set.singleton_nonempty c, hYanti, hCY,
-      a, b, u, v, by simp, by simp, huC, hvC, ⟨hab, haY, hbY⟩, huvE, hau, hav, hbu, hbv⟩
-    have heven := hBerge.even_of_isHoleList hhole
+/-- Let `G` be Berge with no odd wheel, and let `abc` be a triangle. Then no path `Q` from `x` to
+`y` is such that `x` is the only neighbour of `a` on `Q`, `y` is the only neighbour of `b`, and `c`
+has a neighbour in the interior of `Q` but is not adjacent to `x` or `y`. Otherwise no vertex of the
+triangle is on `Q`, since its neighbours on `Q` would be wrong, and `Q` with `a` and `b` is the rim
+of an odd wheel with hub `{c}`. -/
+private theorem false_of_three_colored_path {V : Type*} [Finite V] {G : SimpleGraph V}
+    (hG : IsBerge G) (hnoOddWheel : ¬ ∃ (C : List V) (Y : Set V), IsOddWheel G C Y) {Q : List V}
+    {x y a b c : V} (hQ : IsPathFrom G Q x y) (hQlen : 3 ≤ Q.length) (hab : G.Adj a b)
+    (hac : G.Adj a c) (hbc : G.Adj b c) (ha : ∀ q ∈ Q, G.Adj a q ↔ q = x)
+    (hb : ∀ q ∈ Q, G.Adj b q ↔ q = y) (hcx : ¬ G.Adj c x) (hcy : ¬ G.Adj c y)
+    (hc : ∃ z ∈ interior Q, G.Adj c z) : False := by
+  have haQ : a ∉ Q := fun h => hcy ((hb a h).mp hab.symm ▸ hac.symm)
+  have hbQ : b ∉ Q := fun h => hcx ((ha b h).mp hab ▸ hbc.symm)
+  have hcQ : c ∉ Q := fun h => hQ.ends_ne (by rw [pathLength]; omega)
+    (((ha c h).mp hac).symm.trans ((hb c h).mp hbc))
+  have hhole : IsHoleList G (b :: a :: Q) :=
+    hQ.isHoleList_of_two_attachments (by rw [pathLength]; omega) hab ⟨haQ, ha⟩ ⟨hbQ, hb⟩
+  have hlen : 6 ≤ (b :: a :: Q).length := by
+    have heven := hG.even_of_isHoleList hhole
     rw [Nat.even_iff] at heven
     simp only [List.length_cons] at heven ⊢
     omega
-  have hseg := isSegment_ba_of_three_colored hQ hQlen hhole haY hbY hcends
-  exact hnoOddWheel ⟨b :: a :: Q, Y, hWheel, [b, a], hseg, by simp [pathLength]⟩
+  obtain ⟨z, hz, hcz⟩ := hc
+  have hzQ := interior_subset hz
+  -- `a` and `b` are the only neighbours of `c` on the rim, but `z` is another one
+  have honly := only_two_complete hG hnoOddWheel hhole hlen
+    (anticonnectedSet_singleton c)
+    (by simpa [hbc.ne, hac.ne] using fun w hw => ne_of_mem_of_not_mem hw hcQ) (by simp) (by simp)
+    hab.symm (vertexComplete_singleton.mpr hbc) (vertexComplete_singleton.mpr hac)
+    fun w hw hadj hwc => by
+      rw [vertexComplete_singleton] at hwc
+      rcases List.mem_cons.mp hw with h | hw
+      · exact Or.inl h
+      rcases List.mem_cons.mp hw with h | hw
+      · exact Or.inr h
+      rcases hadj with h | h
+      · exact (hcy ((hb w hw).mp h.symm ▸ hwc.symm)).elim
+      · exact (hcx ((ha w hw).mp h.symm ▸ hwc.symm)).elim
+  rcases honly z (by simp [hzQ]) (vertexComplete_singleton.mpr hcz.symm) with rfl | rfl
+  exacts [hbQ hzQ, haQ hzQ]
 
-/-- From a path meeting all three vertices of `av` where no path vertex sees two of them,
-extracts a minimal three-colored subpath with unique attachments at its ends. -/
-private theorem exists_minimal_three_colored_subpath {V : Type*} [Finite V]
-    {G : SimpleGraph V} {P : List V} {av : Fin 3 → V}
-    (hP : IsPathList G P)
+/-- Let each `av i` have a neighbour on the path `P`, and let no vertex of `P` see two of them. Then
+there is a path `Q` from `x` to `y` such that `x` is the only neighbour on `Q` of one of the
+vertices `av i`, `y` is the only neighbour of another one, and the third one has neighbours on `Q`,
+all of them in the interior. The path `Q` is a shortest piece of `P` that sees all three
+vertices. -/
+private theorem exists_minimal_three_colored_subpath {V : Type*} {G : SimpleGraph V} {P : List V}
+    {av : Fin 3 → V} (hP : IsPathList G P)
     (hcolor : ∀ q ∈ P, ∀ i j : Fin 3, i ≠ j → ¬ (G.Adj (av i) q ∧ G.Adj (av j) q))
     (hPmeets : ∀ i : Fin 3, ∃ q ∈ P, G.Adj (av i) q) :
     ∃ (Q : List V) (x y : V) (i j k : Fin 3),
-      (∀ q ∈ Q, q ∈ P) ∧ IsPathFrom G Q x y ∧ 3 ≤ Q.length ∧
-      i ≠ j ∧ k ≠ i ∧ k ≠ j ∧
-      (∀ q ∈ Q, G.Adj (av i) q ↔ q = x) ∧
-      (∀ q ∈ Q, G.Adj (av j) q ↔ q = y) ∧
-      ¬ G.Adj (av k) x ∧ ¬ G.Adj (av k) y ∧
-      ∃ z ∈ interior Q, G.Adj (av k) z := by
-  classical
-  let Meets : List V → Fin 3 → Prop := fun Q i => ∃ q ∈ Q, G.Adj (av i) q
-  let Good : List V → Prop := fun Q => Q <:+: P ∧ ∀ i : Fin 3, Meets Q i
-  have hex : ∃ n : ℕ, ∃ Q : List V, Good Q ∧ Q.length = n :=
-    ⟨P.length, P, ⟨List.infix_refl P, hPmeets⟩, rfl⟩
-  obtain ⟨Q, hQgood, hQlen⟩ := Nat.find_spec hex
-  have hmin : ∀ R : List V, Good R → Q.length ≤ R.length := fun R hR =>
-    hQlen ▸ Nat.find_min' hex ⟨R, hR, rfl⟩
-  have hQsub : ∀ q ∈ Q, q ∈ P := hQgood.1.subset
-  have hQne : Q ≠ [] := fun hnil => by have := hQgood.2 0; simp [Meets, hnil] at this
-  have hQpath : IsPathList G Q := isPathList_infix hP hQgood.1 hQne
-  have hQlen3 : 3 ≤ Q.length := by
-    choose q hqQ hadjq using hQgood.2
-    have hqne : ∀ i j : Fin 3, i ≠ j → q i ≠ q j := fun i j hij heq =>
-      hcolor (q i) (hQsub _ (hqQ i)) i j hij ⟨hadjq i, heq ▸ hadjq j⟩
-    have hsub : ({q 0, q 1, q 2} : Set V) ⊆ {z : V | z ∈ Q} := by
-      rintro z (rfl | rfl | rfl)
-      exacts [hqQ 0, hqQ 1, hqQ 2]
-    have hcard : ({q 0, q 1, q 2} : Set V).ncard = 3 := by
-      rw [Set.ncard_insert_of_notMem (by simp [hqne 0 1 (by decide), hqne 0 2 (by decide)])
-        (Set.toFinite _), Set.ncard_pair (hqne 1 2 (by decide))]
-    have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
-    have hset : {z : V | z ∈ Q} = (Q.toFinset : Set V) := by ext z; simp
-    rw [hset, Set.ncard_coe_finset, List.toFinset_card_of_nodup hQpath.nodup] at hle
+      IsPathFrom G Q x y ∧ 3 ≤ Q.length ∧ i ≠ j ∧ k ≠ i ∧ k ≠ j ∧
+      (∀ q ∈ Q, G.Adj (av i) q ↔ q = x) ∧ (∀ q ∈ Q, G.Adj (av j) q ↔ q = y) ∧
+      ¬ G.Adj (av k) x ∧ ¬ G.Adj (av k) y ∧ ∃ z ∈ interior Q, G.Adj (av k) z := by
+  -- a shortest path in `P` that sees all three vertices
+  obtain ⟨Q, ⟨hQ, hQP, hQa⟩, hmin⟩ := exists_min_nat (fun Q : List V => IsPathList G Q ∧
+    (∀ q ∈ Q, q ∈ P) ∧ ∀ i : Fin 3, ∃ q ∈ Q, G.Adj (av i) q) List.length
+    ⟨P, hP, fun _ h => h, hPmeets⟩
+  have hne : ∀ {q r : V} {i j : Fin 3}, i ≠ j → q ∈ Q → G.Adj (av i) q → G.Adj (av j) r → q ≠ r :=
+    fun hij hq hi hj h => hcolor _ (hQP _ hq) _ _ hij ⟨hi, h ▸ hj⟩
+  obtain ⟨q₀, hq₀, h₀⟩ := hQa 0
+  obtain ⟨q₁, hq₁, h₁⟩ := hQa 1
+  have h2 : 2 ≤ Q.length := two_le_length_of_mem_ne hq₀ hq₁ (hne (by decide) hq₀ h₀ h₁)
+  obtain ⟨x, y, hQxy⟩ : ∃ x y, IsPathFrom G Q x y :=
+    ⟨_, _, hQ.isPathFrom⟩
+  -- without `x` or without `y`, some vertex has no neighbour on the path
+  obtain ⟨i, hi⟩ : ∃ i, ∀ q ∈ Q, G.Adj (av i) q → q = x := by
+    by_contra! h
+    have := hmin Q.tail ⟨(hQxy.tail h2).isPathList, fun q hq =>
+      hQP q (List.mem_of_mem_tail hq), fun i => have ⟨q, hq, hadj, hqx⟩ := h i
+      ⟨q, hQxy.mem_tail_iff.mpr ⟨hq, hqx⟩, hadj⟩⟩
+    rw [List.length_tail] at this
     omega
-  let x := Q[0]'(by omega)
-  let y := Q[Q.length - 1]'(by omega)
-  have hQfrom : IsPathFrom G Q x y :=
-    ⟨hQpath, by simp [x, List.head?_eq_getElem?], by simp [y, List.getLast?_eq_getElem?]⟩
-  have htailQ : Q.tail <:+: Q := by simpa [List.drop_one] using (List.drop_suffix 1 Q).isInfix
-  have htailNot : ¬ ∀ k : Fin 3, Meets Q.tail k := fun h => by
-    have hle := hmin Q.tail ⟨htailQ.trans hQgood.1, h⟩
-    simp only [List.length_tail] at hle; omega
-  have hdropNot : ¬ ∀ k : Fin 3, Meets Q.dropLast k := fun h => by
-    have hle := hmin Q.dropLast ⟨Q.dropLast_prefix.isInfix.trans hQgood.1, h⟩
-    simp only [List.length_dropLast] at hle; omega
-  obtain ⟨i, hi⟩ := not_forall.mp htailNot
-  obtain ⟨j, hj⟩ := not_forall.mp hdropNot
-  have hmem_tail : ∀ q ∈ Q, q ≠ x → q ∈ Q.tail := by
-    intro q hq hqx
-    rcases Q with _ | ⟨q₀, T⟩
-    · simp at hQlen3
-    · simp only [List.tail_cons]
-      exact (List.mem_cons.mp hq).resolve_left (fun h => hqx (by simpa [x] using h))
-  have hmem_drop : ∀ q ∈ Q, q ≠ y → q ∈ Q.dropLast := by
-    intro q hq hqy
-    have hyget : Q.getLast hQpath.ne_nil = y :=
-      Option.some_injective _
-        ((List.getLast?_eq_some_getLast hQpath.ne_nil).symm.trans hQfrom.getLast?_eq)
-    exact (mem_dropLast_iff hQpath.nodup hQpath.ne_nil).mpr ⟨hq, by simpa [hyget] using hqy⟩
-  have hi_only : ∀ q ∈ Q, G.Adj (av i) q → q = x := fun q hq hadj =>
-    by_contra fun hqx => hi ⟨q, hmem_tail q hq hqx, hadj⟩
-  have hj_only : ∀ q ∈ Q, G.Adj (av j) q → q = y := fun q hq hadj =>
-    by_contra fun hqy => hj ⟨q, hmem_drop q hq hqy, hadj⟩
-  have hxadj : G.Adj (av i) x := by
-    obtain ⟨q, hqQ, hadj⟩ := hQgood.2 i; rwa [← hi_only q hqQ hadj]
-  have hyadj : G.Adj (av j) y := by
-    obtain ⟨q, hqQ, hadj⟩ := hQgood.2 j; rwa [← hj_only q hqQ hadj]
-  have hij : i ≠ j := fun h => by
-    subst h; exact hi ⟨y, last_mem_tail_of_path hQfrom (by omega), hyadj⟩
-  obtain ⟨k, hik, hjk⟩ : ∃ k : Fin 3, k ≠ i ∧ k ≠ j := by
-    revert hij; fin_cases i <;> fin_cases j <;> decide
-  obtain ⟨z, hzQ, hzad⟩ := hQgood.2 k
-  refine ⟨Q, x, y, i, j, k, hQsub, hQfrom, hQlen3, hij, hik, hjk,
-    fun q hq => ⟨hi_only q hq, fun h => h ▸ hxadj⟩,
-    fun q hq => ⟨hj_only q hq, fun h => h ▸ hyadj⟩,
-    fun h => hcolor x (hQsub x (List.mem_of_mem_head? hQfrom.head?_eq)) k i hik ⟨h, hxadj⟩,
-    fun h => hcolor y (hQsub y (List.mem_of_mem_getLast? hQfrom.getLast?_eq)) k j hjk ⟨h, hyadj⟩,
-    z, (mem_interior_iff_of_pathFrom hQfrom).mpr ⟨hzQ,
-      fun hzx => hcolor z (hQsub z hzQ) k i hik ⟨hzad, hzx ▸ hxadj⟩,
-      fun hzy => hcolor z (hQsub z hzQ) k j hjk ⟨hzad, hzy ▸ hyadj⟩⟩, hzad⟩
+  obtain ⟨j, hj⟩ : ∃ j, ∀ q ∈ Q, G.Adj (av j) q → q = y := by
+    by_contra! h
+    have := hmin Q.dropLast ⟨(hQxy.dropLast h2).isPathList, fun q hq =>
+      hQP q (List.mem_of_mem_dropLast hq), fun j => have ⟨q, hq, hadj, hqy⟩ := h j
+      ⟨q, hQxy.mem_dropLast_iff.mpr ⟨hq, hqy⟩, hadj⟩⟩
+    rw [List.length_dropLast] at this
+    omega
+  have hx : G.Adj (av i) x := have ⟨q, hq, h⟩ := hQa i; hi q hq h ▸ h
+  have hy : G.Adj (av j) y := have ⟨q, hq, h⟩ := hQa j; hj q hq h ▸ h
+  obtain ⟨hxQ, hyQ⟩ := hQxy.ends_mem
+  have hxy : x ≠ y := hQxy.ends_ne (Nat.le_sub_one_of_lt h2)
+  have hij : i ≠ j := fun h => hxy (hi y hyQ (h ▸ hy)).symm
+  obtain ⟨k, hki, hkj⟩ := Fin.exists_ne_and_ne_of_two_lt i j (by decide)
+  obtain ⟨z, hz, hkz⟩ := hQa k
+  have hzint : z ∈ interior Q := hQxy.mem_interior_iff.mpr
+    ⟨hz, hne hki hz hkz hx, hne hkj hz hkz hy⟩
+  have h3 : 3 ≤ Q.length := by
+    have := List.length_pos_of_mem hzint
+    rw [length_interior] at this
+    omega
+  exact ⟨Q, x, y, i, j, k, hQxy, h3, hij, hki, hkj, fun q hq => ⟨hi q hq, fun h => h ▸ hx⟩,
+    fun q hq => ⟨hj q hq, fun h => h ▸ hy⟩, fun h => hne hki hxQ h hx rfl,
+    fun h => hne hkj hyQ h hy rfl, z, hzint, hkz⟩
 
-/-- Let `G` be in `F₇`, let `{a₁, a₂, a₃}` be a triangle, and let `F` catch it, where each vertex of
-`F` has at most one neighbour in the triangle. Then no path inside `F` contains a neighbour of `a₁`,
-a neighbour of `a₂` and a neighbour of `a₃`. -/
-theorem not_exists_path_through_catch_neighbours
-    {V : Type*} [Finite V]
-    (G : SimpleGraph V) (hG : InF7 G)
-    (A F : Set V) (a₁ a₂ a₃ : V)
-    (hA : IsTriangle G A)
-    (hAeq : A = {a₁, a₂, a₃})
-    (hdistinct : a₁ ≠ a₂ ∧ a₁ ≠ a₃ ∧ a₂ ≠ a₃)
-    (hcatch : Catches G F A)
-    (hatMostOne : ∀ f ∈ F, ¬ 2 ≤ (G.neighborSet f ∩ A).ncard) :
-    ¬ ∃ P : List V,
-      IsPathList G P ∧
-      (∀ p ∈ P, p ∈ F) ∧
-      (∃ b₁ ∈ P, b₁ ∈ F ∧ G.Adj a₁ b₁) ∧
-      (∃ b₂ ∈ P, b₂ ∈ F ∧ G.Adj a₂ b₂) ∧
-      (∃ b₃ ∈ P, b₃ ∈ F ∧ G.Adj a₃ b₃) := by
-  classical
-  rintro ⟨P, hP, hPF, ⟨b₁, hb₁P, -, ha₁b₁⟩, ⟨b₂, hb₂P, -, ha₂b₂⟩, ⟨b₃, hb₃P, -, ha₃b₃⟩⟩
-  obtain ⟨_, _, hdisjFA, _⟩ := hcatch
-  let av : Fin 3 → V := ![a₁, a₂, a₃]
-  have havinj : Function.Injective av := by
-    intro i j hij; fin_cases i <;> fin_cases j <;> simp_all [av]
-  have havA : ∀ i : Fin 3, av i ∈ A := by intro i; fin_cases i <;> simp [av, hAeq]
-  have hcolor : ∀ f ∈ P, ∀ i j : Fin 3, i ≠ j → ¬ (G.Adj (av i) f ∧ G.Adj (av j) f) := by
-    intro f hf i j hij hadj
-    have hsub : ({av i, av j} : Set V) ⊆ G.neighborSet f ∩ A := by
-      rintro z (rfl | rfl)
-      · exact ⟨hadj.1.symm, havA i⟩
-      · exact ⟨hadj.2.symm, havA j⟩
-    exact hatMostOne f (hPF f hf)
-      ((Set.ncard_pair (fun h => hij (havinj h))).symm.trans_le
-        (Set.ncard_le_ncard hsub (Set.toFinite _)))
-  have hPmeets : ∀ i : Fin 3, ∃ q ∈ P, G.Adj (av i) q := by
-    intro i; fin_cases i
-    · exact ⟨b₁, hb₁P, ha₁b₁⟩
-    · exact ⟨b₂, hb₂P, ha₂b₂⟩
-    · exact ⟨b₃, hb₃P, ha₃b₃⟩
-  obtain ⟨Q, x, y, i, j, k, hQsub, hQfrom, hQlen3, hij, hik, hjk,
-    haexact, hbexact, hcx, hcy, hcmid⟩ :=
-    exists_minimal_three_colored_subpath hP hcolor hPmeets
-  have htri : ∀ r s : Fin 3, r ≠ s → G.Adj (av r) (av s) := fun r s hrs =>
-    hA.2 _ (havA r) _ (havA s) (fun h => hrs (havinj h))
-  have hnotQ : ∀ r : Fin 3, av r ∉ Q := fun r h =>
-    (Set.disjoint_left.mp hdisjFA) (hPF _ (hQsub _ h)) (havA r)
-  exact oddWheel_of_three_colored_path G hG.isBerge
-    hG.2.1 Q x y (av i) (av j) (av k) hQfrom hQlen3
-    (htri i j hij) (htri i k hik.symm) (htri j k hjk.symm)
-    (hnotQ i) (hnotQ j) (hnotQ k) haexact hbexact ⟨hcx, hcy⟩ hcmid
+/-- Let `G` be in `F₇`, let `a 0, a 1, a 2` be pairwise adjacent vertices, and let `P` be a path
+such that no vertex of `P` is adjacent to two of them. Then `P` does not contain a neighbour of each
+of them. -/
+theorem not_exists_path_through_catch_neighbours {V : Type*} [Finite V] {G : SimpleGraph V}
+    (hG : InF7 G) {a : Fin 3 → V} (ha : ∀ i j : Fin 3, i ≠ j → G.Adj (a i) (a j)) {P : List V}
+    (hP : IsPathList G P)
+    (hsep : ∀ p ∈ P, ∀ i j : Fin 3, i ≠ j → ¬ (G.Adj (a i) p ∧ G.Adj (a j) p)) :
+    ¬ ∀ i : Fin 3, ∃ p ∈ P, G.Adj (a i) p := by
+  intro hPmeets
+  obtain ⟨Q, x, y, i, j, k, hQfrom, hQlen3, hij, hik, hjk, haexact, hbexact, hcx, hcy, hcmid⟩ :=
+    exists_minimal_three_colored_subpath hP hsep hPmeets
+  exact false_of_three_colored_path hG.isBerge hG.not_isOddWheel hQfrom hQlen3 (ha i j hij)
+    (ha i k hik.symm) (ha j k hjk.symm) haexact hbexact hcx hcy hcmid
 
 end PaperLib.PerfectGraph

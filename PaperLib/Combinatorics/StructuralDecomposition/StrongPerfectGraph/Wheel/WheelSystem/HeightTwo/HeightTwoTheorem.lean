@@ -9,26 +9,29 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.AdjacentCase.OtherHubVertex
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.FirstHubVertex
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.LastContradiction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThirdTermNonadjacent
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.ThreeNeighbourSubset.BothCases
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.UniformInduction
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.RimPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.HeightTwo.UniqueNeighbours
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.SetFacts
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Wheel systems of height two
+# The height-two theorem
 
-This file proves the height-two theorem. For a wheel system `x₀, x₁, x₂` in a graph of the class
-`F₇`, a hub `Y` complete from `x₀` and `x₁` whose members missing `x₂` reach `A₁` and `z` gives a
-wheel with hub `Y` through `x₀`, `x₁` and `z`. The proof takes a counterexample with `|Y|` minimum
-and a good set of minimum size, and runs through the steps in the files of this directory.
+This file proves the height-two theorem. Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let
+`x₀, x₁, x₂` be a wheel system. Let `Y` be an anticonnected set such that `x₀` and `x₁` are
+`Y`-complete and `x₂` is not, and suppose every member of `Y` nonadjacent to `x₂` is adjacent to `z`
+and has a neighbour in `A₁`. Then there is a wheel with hub `Y` through `x₀`, `x₁` and `z`.
+
+The proof states the theorem for a connected set `A` in place of `A₁`. It takes sets `Y` and `A` for
+which the theorem fails such that no smaller pair fails, and runs through the steps in the files of
+this directory.
 
 ## Main results
 
-* `exists_wheel_of_heightTwo`: the wheel
+* `exists_wheel_of_heightTwo`: the height-two theorem
 
 ## References
 
@@ -40,41 +43,25 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
-
 variable {V : Type*}
 
-/-! ### Main induction step -/
-
-private theorem core [Finite V] {G : SimpleGraph V} (hG : InF7 G) {z : V} {A₀ : Set V}
-    (hframe : IsFrame G z A₀) {x : ℕ → V} (hws : IsWheelSystem G z A₀ x 2)
-    {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y)
-    (ih : (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion
-        G z A₀ x Y') ∧
-      HeightTwoInduction G Y.ncard) :
-    HeightTwoConclusion G z A₀ x Y := by
-  classical
-  -- Assume `Y` is a counterexample of minimum size.
-  by_contra hcex
-  -- Find `y ∈ Y` adjacent to `z` with a neighbour in `A₁` such that `Y \ {y}` is empty or
-  -- anticonnected.
-  obtain ⟨y, hyY, hyz, hyA1, hY0⟩ := exists_hub_vertex_adj_z G z A₀ x Y hHyp ih
-  -- Choose a minimal good subset `A ⊆ A₁`.
-  obtain ⟨A, hA, hAmin⟩ := exists_minimal_isGoodSet hframe hws hHyp hyA1
-  -- After exchanging `x 0` and `x 1` if needed, `x 2` and `x 1` have only one neighbour in `A`.
-  obtain ⟨x', P, f, f₁, -, hws', hHyp', ih', hA', hAmin', hcex', hP, hPint, hPlen, hchoice, hfA,
-      hfP, hfadj, hfuniq, hf₁A, hf₁adj, hf₁uniq⟩ :=
-    exists_unique_neighbours_of_minimal_isGoodSet hG hframe hws hHyp ih hyY hyz hY0 hA hAmin hcex
-      (eq_of_connected_subset_with_three_neighbours G hG z A₀ hframe x hws Y hHyp ih y hyY hyz hY0
-        A hA hAmin hcex)
-  -- This gives a hole through `z`, `x 2` and `x 1`, which is impossible.
-  obtain ⟨hff₁, Q, hQ, hQA, hC₁⟩ :=
-    exists_hole_through_third_term hws' hA' hP hPint hPlen hfA hfP hfadj hfuniq hf₁A hf₁adj hf₁uniq
-      (not_adj_third_term_first_two G hG z A₀ hframe x' hws' Y hHyp' ih' y hyY hyz hY0 A hA' hAmin'
-        hcex' P hP hPint hPlen hchoice f hfA hfP hfadj hfuniq).2
-  exact false_of_hole_through_third_term G hG z A₀ hframe x' hws' Y hHyp' ih' y hyY hyz hY0 A hA'
-    hAmin' hcex' P hP hPint hPlen hchoice f hfA hfP hfadj hfuniq f₁ hf₁A hf₁adj hf₁uniq hff₁ Q
-    hQ hQA hC₁
+/-- The height-two theorem for a connected set `A`. -/
+private theorem HeightTwoHypothesis.conclusion [Finite V] {G : SimpleGraph V} {z x₀ x₁ x₂ : V}
+    {Y A : Set V} (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) :
+    HeightTwoConclusion G z x₀ x₁ Y A := by
+  by_contra hcon
+  obtain ⟨⟨Y, A⟩, ⟨h, hcon⟩, hmin⟩ := (Set.toFinite {q : Set V × Set V |
+    HeightTwoHypothesis G z x₀ x₁ x₂ q.1 q.2 ∧
+      ¬ HeightTwoConclusion G z x₀ x₁ q.1 q.2}).exists_minimal ⟨(Y, A), h, hcon⟩
+  have hY : ∀ Y₀ ⊂ Y, HeightTwoHypothesis G z x₀ x₁ x₂ Y₀ A → HeightTwoConclusion G z x₀ x₁ Y₀ A :=
+    fun Y₀ hY₀ h₀ => by_contra fun hcon₀ =>
+      hY₀.not_ge (hmin (y := (Y₀, A)) ⟨h₀, hcon₀⟩ ⟨hY₀.le, le_rfl⟩).1
+  have hA : ∀ F ⊆ A, HeightTwoHypothesis G z x₀ x₁ x₂ Y F → F = A := fun F hF h₀ =>
+    hF.antisymm (hmin (y := (Y, F)) ⟨h₀, fun hc => hcon (hc.mono hF)⟩ ⟨le_rfl, hF⟩).2
+  obtain ⟨y, hyY, hzy, hyA, hYy⟩ := h.exists_hub_vertex hY
+  have h : HeightTwoCounterexample G z x₀ x₁ x₂ Y A y := ⟨h, hcon, hY, hA, hyY, hzy, hyA, hYy⟩
+  obtain ⟨f, p, hfp, hf, hp | hp⟩ := h.exists_unique_neighbours
+  exacts [h.swap.false_of_unique_neighbours hf hp hfp, h.false_of_unique_neighbours hf hp hfp]
 
 /-- Let `G` be in `F₇`, let `(z, A₀)` be a frame, and let `x₀, x₁, x₂` be a wheel system. Let `Y` be
 an anticonnected set avoiding `z, x₀, x₁, x₂` such that `x₀` and `x₁` are `Y`-complete, `x₂` is not,
@@ -95,12 +82,33 @@ theorem exists_wheel_of_heightTwo [Finite V] (G : SimpleGraph V) (hG : InF7 G)
       ∃ C : List V, IsWheel G C Y ∧
         x 0 ∈ C ∧ x 1 ∈ C ∧ z ∈ C ∧
         {v : V | v ∈ C} ⊆ ({x 0, x 1, z} : Set V) ∪ wheelSystemA G z A₀ x 1 := by
-  classical
-  have := Fintype.ofFinite V
-  refine heightTwoConclusion_of_induction_step
-    (fun W _ _ G' z' A₀' x' Y' hG' hframe' hws' hHyp' ih' =>
-      @core W inferInstance G' hG' z' A₀' hframe' x' hws' Y' hHyp' ih')
-    Y.ncard V inferInstance inferInstance G z A₀ x Y hG hframe hws le_rfl
-    ⟨hYsub, hYanti, hx0, hx1, hx2, hnb⟩
+  have h2 := hws.not_vertexComplete 2 one_le_two le_rfl
+  have hA : ∀ a ∈ wheelSystemA G z A₀ x 1, ¬ VertexComplete G a (wheelSystemX x 1) := fun a ha =>
+    wheelSystemA_no_complete ha
+  simp only [show 2 - 1 = 1 from rfl, wheelSystemX_one, vertexComplete_pair, not_and] at h2 hA
+  have h : HeightTwoHypothesis G z (x 0) (x 1) (x 2) Y (wheelSystemA G z A₀ x 1) :=
+    { inF7 := hG
+      adj_x0 := hws.adj 0 (Nat.zero_le 2)
+      adj_x1 := hws.adj 1 one_le_two
+      adj_x2 := hws.adj 2 le_rfl
+      not_adj_x0_x1 := hws.not_adj_zero_one
+      not_adj_x2_x1 := h2
+      connectedSet := connectedSet_wheelSystemA hframe.nonempty
+      not_adj_z := fun a ha => wheelSystemA_no_nbr ha
+      not_adj_x1 := fun a ha h0a h1a => hA a ha h0a.symm h1a.symm
+      exists_adj_x0 := hws.exists_nbr_wheelSystemA hframe (by omega) le_rfl (by omega)
+      exists_adj_x1 := hws.exists_nbr_wheelSystemA hframe (by omega) le_rfl (by omega)
+      exists_adj_x2 := hws.exists_nbr_wheelSystemA hframe le_rfl le_rfl le_rfl
+      z_notMem_hub := fun hz => (hYsub z hz).1 rfl
+      x2_notMem_hub := fun h2 =>
+        have ⟨_, _, _, hne⟩ := hYsub _ h2
+        hne rfl
+      anticonnected := hYanti
+      complete_x0 := hx0
+      complete_x1 := hx1
+      not_complete_x2 := hx2
+      adj_z_of_not_adj := fun w hw h2w => (hnb w hw fun hw2 => h2w hw2.symm).2.symm
+      exists_adj_of_not_adj := fun w hw h2w => (hnb w hw fun hw2 => h2w hw2.symm).1 }
+  exact ⟨h.conclusion.complete_z, h.conclusion.exists_wheel⟩
 
 end PaperLib.PerfectGraph

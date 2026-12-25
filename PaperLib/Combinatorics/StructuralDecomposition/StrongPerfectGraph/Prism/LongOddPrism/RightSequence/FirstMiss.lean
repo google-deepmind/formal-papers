@@ -8,154 +8,131 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.Birth
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.BreakerFree
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.RightSequence.RightSequenceFacts
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.SeparatedBanisters
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.OptimalBanister
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.LongOddPrism.Trajectory.Tail
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Banister
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.DiagonalAntipath.StarEnds
-import Mathlib.Tactic.TypeStar
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.VertexClassification.ExactlyOneCase
 
 /-!
-# The first term that misses the left end
+# The first term of a right-sequence that misses the left end
 
-The first term of a right-sequence that is not adjacent to `a₀` is a right star. A central term
-would form a 2-breaker by itself. A left-diagonal term can be followed through its predecessors
-until a term with the forbidden pattern appears.
+Take a strongly maximal staircase with banister `a₀-R₀-b₀` and a right-sequence `x` with a term that
+misses `a₀`. The first such term `v` is the birth of `a₀`. This file shows that `v` is a right-star.
+Then it shows that some banister that ends in `b₀` has a left end that is born earlier than `a₀`.
+
+The tool is the trajectory for the property of being left-diagonal. The terms that see `a₀` are
+right-diagonal, so this trajectory is a diagonal antipath, and statement 12.5 says that its ends
+are stars.
 
 ## Main results
 
-* `isRightStar_of_first_nonadj_left_end`: the first such term is a right star
+* `LeftDiagonal.exists_isTrajectoryPath`: a trajectory through terms that see `a₀` joins two stars
+* `IsRightSequence.exists_earlier_banister`: some banister ends in `b₀` and has a left end that is
+  born before `a₀`
 
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statement 13.2)
 -/
 
 public section
 
 namespace PaperLib.PerfectGraph
 
-open PaperLib.SimpleGraph (IsBerge)
+variable {V : Type*} {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ v : V} {R₀ x : List V} {i : ℕ}
 
-variable {V : Type*}
+/-- Let `G` be Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker, and
+take a strongly maximal staircase with banister `a₀-R₀-b₀` and a right-sequence `x`. Let `v` be a
+left-diagonal vertex that is not right-diagonal and not a term of `x`. Suppose the terms up to the
+birth `x[i]` of `v` see `a₀`. Take the trajectory of `v` for the property of being left-diagonal.
+Then `v` is a left-star, and the last vertex of the trajectory is a right-star. -/
+theorem LeftDiagonal.exists_isTrajectoryPath [Finite V] (hG : TwoBreakerFree G)
+    (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀) (hx : IsRightSequence G A C B x)
+    (hv : LeftDiagonal G A C B R₀ b₀ v) (hvr : ¬ RightDiagonal G A C B a₀ R₀ v) (hvx : v ∉ x)
+    (hi : IsBirth G x v i) (hxa : ∀ y ∈ x.take (i + 1), G.Adj y a₀) :
+    ∃ (w : List V) (z : V), IsTrajectoryPath G (LeftDiagonal G A C B R₀ b₀) x v w z i ∧
+      IsLeftStar G A C B v ∧ IsRightStar G A C B z := by
+  obtain ⟨w, z, h⟩ := hx.exists_isTrajectoryPath
+    (P := LeftDiagonal G A C B R₀ b₀) (fun y hy a ha => hy.complete a (Or.inl ha)) hvx hi
+  have hw : ∀ y ∈ w, RightDiagonal G A C B a₀ R₀ y := fun y hy =>
+    hK.rightDiagonal (h.complete_right hx hy) (hxa y (h.mem_take y hy))
+  refine ⟨w, z, h, stars_of_diagonal_antipath hG hK ⟨h.isAntipathFrom,
+    fun y hy => ?_, ⟨hv, hvr⟩, hw z h.last_mem, h.not_prop⟩⟩
+  obtain ⟨hyw, hyz⟩ := h.mem_of_mem_interior hy
+  exact ⟨h.prop y hyw hyz, hw y hyw⟩
 
-/-- The first term of a right-sequence not adjacent to `a₀` cannot be left-diagonal. -/
-private theorem not_leftDiagonal_of_first_nonadj [Finite V]
-    {G : SimpleGraph V} (hG : IsBerge G)
-    (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃)
-    (h1br : ¬ ∃ A' C' B' F Q : Set V, IsOneBreaker G A' C' B' F Q)
-    (h2br : ¬ ∃ (A' C' B' : Set V) (a' : V) (R' : List V) (b' : V) (Q : Set V),
-      IsTwoBreaker G A' C' B' a' R' b' Q)
-    {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V}
-    (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (hx : IsRightSequence G A C B x)
-    {i : ℕ} (hi : i < x.length)
-    (hprev : ∀ (j : ℕ) (hj : j < i), G.Adj x[j] a₀)
-    (hbad : ¬ G.Adj x[i] a₀)
-    (hvleft : LeftDiagonal G A C B R₀ b₀ x[i]) : False := by
-  classical
-  have hStair := hK.1.1
-  let v : V := x[i]
-  have hvB : VertexComplete G v B := hx.1.2 v (List.getElem_mem hi)
-  obtain ⟨L, j, hj, hL, hidx, hleftInt, hnleft⟩ :=
-    exists_predecessor_chain hx (LeftDiagonal G A C B R₀ b₀)
-      (fun w hw a ha => hw.2 a (Or.inl ha)) i hi
-  have hz_ne_v : x[j] ≠ v := fun heq => hnleft (by simpa [v, heq] using hvleft)
-  have hjle : j ≤ i := by
-    obtain ⟨k, _, hki, hkz⟩ := hidx x[j] (List.mem_of_mem_getLast? hL.2.2)
-    have hkj : k = j := (List.Nodup.getElem_inj_iff hx.1.1).mp hkz
-    simpa [hkj] using hki
-  have hjlt : j < i := lt_of_le_of_ne hjle (fun h => hz_ne_v (by subst h; rfl))
-  have hza : G.Adj x[j] a₀ := hprev j hjlt
-  have hzB : VertexComplete G x[j] B := hx.1.2 _ (List.getElem_mem hj)
-  have hzright : RightDiagonal G A C B a₀ R₀ x[j] := by
-    refine ⟨bComplete_adj_left_not_mem_staircase hStair hzB hza, ?_⟩
-    intro y hy
-    rcases hy with hyB | hya
-    · exact hzB y hyB
-    · simpa [Set.mem_singleton_iff.mp hya] using hza
-  have hInt : ∀ w ∈ interior L,
-      LeftDiagonal G A C B R₀ b₀ w ∧ RightDiagonal G A C B a₀ R₀ w := by
-    intro w hw
-    obtain ⟨hwL, hw_ne_v, hw_ne_z⟩ := (mem_interior_iff_of_pathFrom hL).mp hw
-    have hwleft := hleftInt w hwL hw_ne_z
-    obtain ⟨k, hk, hki, hkw⟩ := hidx w hwL
-    have hki' : k < i := lt_of_le_of_ne hki (fun h => hw_ne_v (by subst h; exact hkw.symm))
-    have hwa : G.Adj w a₀ := by rw [← hkw]; exact hprev k hki'
-    have hwB : VertexComplete G w B := by rw [← hkw]; exact hx.1.2 _ (List.getElem_mem hk)
-    refine ⟨hwleft, bComplete_adj_left_not_mem_staircase hStair hwB hwa, ?_⟩
-    intro y hy
-    rcases hy with hyB | hya
-    · exact hwB y hyB
-    · simpa [Set.mem_singleton_iff.mp hya] using hwa
-  have hv_not_right : ¬ RightDiagonal G A C B a₀ R₀ v := fun hr =>
-    hbad (by simpa [v] using hr.2 a₀ (Or.inr rfl))
-  obtain ⟨hvLeftStar, -⟩ := stars_of_diagonal_antipath G hG hK4 heven h1br h2br
-    A C B a₀ b₀ R₀ hK L v x[j] hL hInt ⟨hvleft, hv_not_right⟩ ⟨hzright, hnleft⟩
-  obtain ⟨b, hb⟩ := hStair.stepConnected.nonempty.2
-  exact absurd (hvB b hb) (hvLeftStar.anticomplete b (Or.inl hb))
+namespace IsRightSequence
 
-/-- A central major vertex missing `a₀` forms a singleton 2-breaker, contradicting `h2br`. -/
-private theorem not_central_of_nonadj
-    {G : SimpleGraph V}
-    (h2br : ¬ ∃ (A' C' B' : Set V) (a' : V) (R' : List V) (b' : V) (Q : Set V),
-      IsTwoBreaker G A' C' B' a' R' b' Q)
-    {A C B : Set V} {a₀ b₀ v : V} {R₀ : List V}
-    (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (hvout : v ∉ staircaseVertices A C B R₀)
-    (hvmajor : MajorForStaircase G A C B R₀ v)
-    (hvcentral : CentralForStaircase G A C B a₀ R₀ b₀ v)
-    (hbad : ¬ G.Adj v a₀) : False := by
-  have hStair := hK.1.1
-  obtain ⟨r, hr, hvr⟩ := hvmajor.exists_adj_banister
-  apply h2br
-  refine ⟨A, C, B, a₀, R₀, b₀, ({v} : Set V),
-    ⟨hK, ⟨?_, anticonnectedSet_singleton v⟩, ?_, ?_, ?_⟩⟩
-  · intro q hq
-    simpa [Set.mem_singleton_iff.mp hq] using hvout
-  · obtain ⟨a, ha⟩ := hStair.stepConnected.nonempty.1
-    obtain ⟨b, hb⟩ := hStair.stepConnected.nonempty.2
-    refine ⟨⟨a, ha, fun q hq => ?_⟩, ⟨b, hb, fun q hq => ?_⟩⟩
-    · rw [Set.mem_singleton_iff.mp hq]; exact (hvcentral.complete a (Or.inl ha)).symm
-    · rw [Set.mem_singleton_iff.mp hq]; exact (hvcentral.complete b (Or.inr hb)).symm
-  · exact ⟨fun hc => hbad (hc v rfl).symm, fun hc => hvcentral.not_adj_right (hc v rfl).symm⟩
-  · exact ⟨r, hr, fun q hq => by rw [Set.mem_singleton_iff.mp hq]; exact hvr.symm⟩
+/-- The first term `v` of a right-sequence that misses the left end `a₀` of a strongly maximal
+staircase is a right-star. Otherwise `v` is major. It misses `a₀`, so it is left-diagonal, and the
+trajectory of `v` shows that `v` is a left-star. But `v` is complete to `B`. -/
+private theorem isRightStar_of_isBirth [Finite V] (hG : TwoBreakerFree G)
+    (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀) (hx : IsRightSequence G A C B x)
+    (hi : IsBirth G x a₀ i) (hv : x[i]? = some v) : IsRightStar G A C B v := by
+  obtain ⟨hix, rfl⟩ := List.getElem?_eq_some_iff.mp hv
+  have hB := hx.complete _ (List.getElem_mem hix)
+  by_cases hb₀ : x[i] = b₀
+  · exact hb₀ ▸ hK.isBanister.isRightStar
+  refine (isRightStar_or_major_of_vertexComplete hG.toOneBreakerFree hK.toMaximalStaircase
+    (hK.notMem_of_vertexComplete_right hB hb₀) hB).resolve_right fun hmaj => ?_
+  have hnr : ¬ RightDiagonal G A C B a₀ R₀ x[i] := fun h =>
+    hi.not_adj (h.complete a₀ (Or.inr rfl)).symm
+  have hl := (hmaj.diagonal hG hK).resolve_right hnr
+  obtain ⟨j, hj⟩ := exists_isBirth (hx.exists_not_adj i hix fun a ha => hl.complete a (Or.inl ha))
+  obtain ⟨-, -, -, hstar, -⟩ := hl.exists_isTrajectoryPath hG hK (hx.take i) hnr
+    (fun h => hi.not_adj (hi.adj_of_mem_take _ h)) hj
+    fun y hy => (hi.adj_of_mem_take y (List.mem_of_mem_take hy)).symm
+  obtain ⟨b, hb⟩ := hK.stepConnected.right_nonempty
+  exact hstar.anticomplete b (Or.inl hb) (hB b hb)
 
-/-- Suppose `G` is Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker,
-and the staircase is strongly maximal. If `x[i]` is the first term of a right-sequence not adjacent
-to `a₀`, then `x[i]` is a right star. -/
-theorem isRightStar_of_first_nonadj_left_end [Finite V]
-    {G : SimpleGraph V} (hG : IsBerge G)
-    (hK4 : ¬ Appears G (⊤ : SimpleGraph (Fin 4)))
-    (heven : ¬ ∃ (s t : Fin 3 → V) (R₁ R₂ R₃ : List V), IsEvenPrism G s t R₁ R₂ R₃)
-    (h1br : ¬ ∃ A' C' B' F Q : Set V, IsOneBreaker G A' C' B' F Q)
-    (h2br : ¬ ∃ (A' C' B' : Set V) (a' : V) (R' : List V) (b' : V) (Q : Set V),
-      IsTwoBreaker G A' C' B' a' R' b' Q)
-    {A C B : Set V} {a₀ b₀ : V} {R₀ x : List V}
-    (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀)
-    (hx : IsRightSequence G A C B x)
-    (i : ℕ) (hi : i < x.length)
-    (hprev : ∀ (j : ℕ) (hj : j < i), G.Adj x[j] a₀)
-    (hbad : ¬ G.Adj x[i] a₀) :
-    IsRightStar G A C B x[i] := by
-  classical
-  have hStair := hK.1.1
-  let v : V := x[i]
-  have hvB : VertexComplete G v B := hx.1.2 v (List.getElem_mem hi)
-  by_cases hvb : v = b₀
-  · simpa [v, hvb] using hStair.isBanister.isRightStar
-  have hvout : v ∉ staircaseVertices A C B R₀ := bComplete_not_mem_staircase hStair hvB hvb
-  rcases bComplete_rightStar_or_major hG hK4 heven h1br hK.1 hvout hvB with hvstar | hvmajor
-  · exact hvstar
-  rcases major_diagonal_or_central hG hK4 heven h1br hK.1 hvout hvmajor with
-    hvleft | hvright | hvcentral
-  · exact False.elim (not_leftDiagonal_of_first_nonadj hG hK4 heven h1br h2br hK hx hi hprev hbad
-      hvleft)
-  · exact absurd (hvright.2 a₀ (Or.inr rfl)) hbad
-  · exact False.elim (not_central_of_nonadj h2br hK hvout hvmajor hvcentral hbad)
+/-- Let `G` be Berge with no appearance of `K₄`, no even prism, no 1-breaker and no 2-breaker, and
+take a strongly maximal staircase with banister `a₀-R₀-b₀` and a right-sequence `x`. Let `a₀` be
+born at the term `x[i]`. Then some `b₀`-optimal banister has a left end that is born before `x[i]`.
+
+Otherwise `a₀-R₀-b₀` is `b₀`-optimal. By statement 13.1 the vertex `x[i]` sees exactly `b₀` on `R₀`.
+It is a right-star, so it is the right end of a banister whose left end is born earlier. The two
+banisters are separated, and they enlarge the staircase. -/
+theorem exists_earlier_banister [Finite V] (hG : TwoBreakerFree G)
+    (hK : StronglyMaximalStaircase G A C B a₀ R₀ b₀) (hx : IsRightSequence G A C B x)
+    (hi : IsBirth G x a₀ i) :
+    ∃ (r : V) (R : List V) (j : ℕ), BOptimalBanister G A C B x r R b₀ j ∧ j < i := by
+  have hban := hK.isBanister
+  obtain ⟨r, R, j, hopt⟩ := PerfectGraph.exists_optimalBanister
+    ⟨a₀, R₀, hban, x[i]'hi.lt_length, List.getElem_mem hi.lt_length, hi.not_adj⟩
+  refine ⟨r, R, j, hopt, (hopt.le_birth a₀ R₀ i hban hi).lt_of_ne ?_⟩
+  rintro rfl
+  obtain ⟨v, hv⟩ : ∃ v, x[j]? = some v := ⟨_, List.getElem?_eq_getElem hi.lt_length⟩
+  have hstar := hx.isRightStar_of_isBirth hG hK hi hv
+  have hopt₀ : BOptimalBanister G A C B x a₀ R₀ b₀ j := ⟨hban, hi, hopt.le_birth⟩
+  obtain ⟨a, ha⟩ := hK.stepConnected.left_nonempty
+  obtain ⟨hj, rfl⟩ := List.getElem?_eq_some_iff.mp hv
+  have hmem : x[j] ∈ x.take (j + 1) :=
+    mem_take_succ_iff_exists_getElem.mpr ⟨j, hj, le_rfl, rfl⟩
+  have h : IsTrajectoryPath G (VertexComplete G · A) x a₀ [x[j]] x[j] j := {
+    isAntipathFrom := isPathFrom_pair ⟨fun h =>
+      hx.leftStar_notMem hK.stepConnected.right_nonempty hban.isLeftStar
+        (h ▸ List.getElem_mem hj), hi.not_adj⟩
+    mem_take := by simpa using hmem
+    last_mem := List.mem_singleton_self _
+    prop := fun y hy hne => absurd (List.mem_singleton.mp hy) hne
+    not_prop := fun h => hstar.anticomplete a (Or.inl ha) (h a ha) }
+  have hsee : ∀ y ∈ R₀, (G.Adj y x[j] ↔ y = b₀) := by
+    rcases (trajectoryConclusion_of_isTrajectoryPath hG.toOneBreakerFree hK hx hopt₀ h).2 with
+      h' | ⟨-, m, -, h1, hm, -⟩
+    · simpa [VertexComplete] using h'
+    · rw [List.length_singleton] at hm; omega
+  obtain ⟨n, r', Q, j', hn, -, hj', hopt'⟩ := hx.exists_optimalBanister hmem fun y hy =>
+    hstar.anticomplete y (Or.inl hy)
+  exact hK.false_of_separated hG.isBerge hG.not_isEvenPrism hopt'.isBanister (hopt₀.separated
+    ⟨a, ha⟩ hban hopt'.isBanister hopt'.isBirth.of_take (by omega)) hsee
+
+end IsRightSequence
 
 end PaperLib.PerfectGraph

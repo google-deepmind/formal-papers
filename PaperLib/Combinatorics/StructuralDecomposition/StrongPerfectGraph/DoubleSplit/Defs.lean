@@ -10,41 +10,42 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import Mathlib.Combinatorics.Matroid.Basic
-import Mathlib.Tactic.IntervalCases
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Knots, strips and striations
+# Strips and striations
 
-Degenerate appearances of `K₄` can also be described by sets of paths and antipaths. A knot is a
-quadruple of two paths and two antipaths with a fixed pattern of edges between them. A strip is a
-triple of sets `(A, C, B)` in which every vertex lies on a rung, that is, a path from `A` to `B`
-with interior in `C`. An antistrip is a strip of the complement. A striation is a family of at least
-two strips and at least two antistrips that are pairwise disjoint, with odd rungs and antirungs and
-fixed patterns of edges between them. This file defines knots, strips and striations, and what it
-means for a set to be local for them or to resolve them.
+A strip is a triple of sets `(A, C, B)` in which every vertex lies on a rung, that is, a path from
+`A` to `B` with interior in `C`. An antistrip is a strip of the complement. A striation is a family
+of at least two strips and at least two antistrips that are pairwise disjoint, with odd rungs and
+antirungs and fixed patterns of edges between them. This file defines strips and striations, and
+what it means for a set to be local for a striation or to resolve it. It also shows that a finite
+graph with a striation has a maximal one.
 
 ## Main definitions
 
-* `IsKnot`: two paths and two antipaths in the knot pattern
-* `KnotInduces`: the vertex set of a knot
-* `LocalForKnot`: local sets for a knot
-* `ResolvesKnot`: sets that resolve a knot
-* `IsSRung`: rungs of a triple of sets
+* `StripTriple`: triples of sets, with their vertex set and their reverse
+* `IsSRung`: rungs of a triple
 * `IsStrip`: strips
-* `stripVertices`: the vertex set of a triple
-* `reverseStrip`: the reverse of a triple
 * `IsAntistrip`: strips of the complement
 * `ParallelStripAntistrip`: a strip and an antistrip that are parallel
 * `CoParallel`: a strip and an antistrip that are co-parallel
-* `AgreeOn`: two strips that agree on an antistrip
+* `AgreeOn`, `DisagreeOn`: two strips that agree or disagree on an antistrip
 * `IsTwist`: two strips and two antistrips that form a twist
 * `IsStriation`: striations
 * `striationVertices`: the vertex set of a striation
 * `LocalForStriation`: local sets for a striation
 * `ResolvesStriation`: sets that resolve a striation
-* `MaximalStriation`: striations with a largest vertex set
+* `HasStriationOn`: some striation has a given vertex set
+* `MaximalStriation`: striations with a maximal vertex set
+
+## Main results
+
+* `StepConnected.isStrip`: step-connected strips are strips
+* `IsStriation.hasStriationOn`: the strips and antistrips can be numbered
+* `HasStriationOn.exists_maximalStriation`: maximal striations exist
 
 ## References
 
@@ -56,127 +57,95 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
-
-/-! ### Knots -/
-
-/-- The quadruple `(P₁, P₂, Q₁, Q₂)` is a knot. Here `P₁, P₂` are paths with ends `a₁, b₁` and `a₂,
-b₂`, and `Q₁, Q₂` are antipaths with ends `x₁, y₁` and `x₂, y₂`, all of length at least one and
-pairwise disjoint. There are no edges between `P₁` and `P₂`, and `Q₁` is complete to `Q₂`. The only
-edges from `P₁` to `{xⱼ, yⱼ}` are `a₁xⱼ` and `b₁yⱼ`, and the only edges from `P₂` to `{x₁, y₁}` are
-`a₂x₁` and `b₂y₁`, while the only edges from `P₂` to `{x₂, y₂}` are `a₂y₂` and `b₂x₂`. Dually, the
-only nonedges from `Qⱼ` to `{aᵢ, bᵢ}` are `aᵢyⱼ` and `bᵢxⱼ`, except that from `Q₂` to `{a₂, b₂}`
-they are `a₂x₂` and `b₂y₂`. -/
-@[expose] def IsKnot (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V) : Prop :=
-  ∃ a₁ b₁ a₂ b₂ x₁ y₁ x₂ y₂ : V,
-    IsPathFrom G P₁ a₁ b₁ ∧ IsPathFrom G P₂ a₂ b₂ ∧
-    IsAntipathFrom G Q₁ x₁ y₁ ∧ IsAntipathFrom G Q₂ x₂ y₂ ∧
-    (∀ v ∈ P₁, v ∉ P₂) ∧ (∀ v ∈ P₁, v ∉ Q₁) ∧ (∀ v ∈ P₁, v ∉ Q₂) ∧
-    (∀ v ∈ P₂, v ∉ Q₁) ∧ (∀ v ∈ P₂, v ∉ Q₂) ∧ (∀ v ∈ Q₁, v ∉ Q₂) ∧
-    1 ≤ pathLength P₁ ∧ 1 ≤ pathLength P₂ ∧
-    1 ≤ pathLength Q₁ ∧ 1 ≤ pathLength Q₂ ∧
-    G.IsAntiCompleteBetween {v : V | v ∈ P₁} {v : V | v ∈ P₂} ∧
-    G.IsCompleteBetween {v : V | v ∈ Q₁} {v : V | v ∈ Q₂} ∧
-    (∀ u ∈ P₁, ∀ w ∈ ({x₁, y₁} : Set V),
-      (G.Adj u w ↔ ((u = a₁ ∧ w = x₁) ∨ (u = b₁ ∧ w = y₁)))) ∧
-    (∀ u ∈ P₁, ∀ w ∈ ({x₂, y₂} : Set V),
-      (G.Adj u w ↔ ((u = a₁ ∧ w = x₂) ∨ (u = b₁ ∧ w = y₂)))) ∧
-    (∀ u ∈ P₂, ∀ w ∈ ({x₁, y₁} : Set V),
-      (G.Adj u w ↔ ((u = a₂ ∧ w = x₁) ∨ (u = b₂ ∧ w = y₁)))) ∧
-    (∀ u ∈ P₂, ∀ w ∈ ({x₂, y₂} : Set V),
-      (G.Adj u w ↔ ((u = a₂ ∧ w = y₂) ∨ (u = b₂ ∧ w = x₂)))) ∧
-    (∀ u ∈ Q₁, ∀ w ∈ ({a₁, b₁} : Set V),
-      (¬ G.Adj u w ↔ ((w = a₁ ∧ u = y₁) ∨ (w = b₁ ∧ u = x₁)))) ∧
-    (∀ u ∈ Q₂, ∀ w ∈ ({a₁, b₁} : Set V),
-      (¬ G.Adj u w ↔ ((w = a₁ ∧ u = y₂) ∨ (w = b₁ ∧ u = x₂)))) ∧
-    (∀ u ∈ Q₁, ∀ w ∈ ({a₂, b₂} : Set V),
-      (¬ G.Adj u w ↔ ((w = a₂ ∧ u = y₁) ∨ (w = b₂ ∧ u = x₁)))) ∧
-    (∀ u ∈ Q₂, ∀ w ∈ ({a₂, b₂} : Set V),
-      (¬ G.Adj u w ↔ ((w = a₂ ∧ u = x₂) ∨ (w = b₂ ∧ u = y₂))))
-
-/-- The set `K` is the union of the vertex sets of `P₁, P₂, Q₁, Q₂`. The graph plays no role here.
--/
-@[expose] def KnotInduces (P₁ P₂ Q₁ Q₂ : List V) (K : Set V) : Prop :=
-  K = {v : V | v ∈ P₁} ∪ {v : V | v ∈ P₂} ∪ {v : V | v ∈ Q₁} ∪ {v : V | v ∈ Q₂}
-
-/-- The set `X` is local for the knot: it is disjoint from `P₁` or from `P₂`, it contains neither
-the vertex set of `Q₁` nor that of `Q₂`, and its vertices in `P₁ ∪ P₂` are complete to its vertices
-in `Q₁ ∪ Q₂`. -/
-@[expose] def LocalForKnot (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V) (X : Set V) : Prop :=
-  (Disjoint X {v : V | v ∈ P₁} ∨ Disjoint X {v : V | v ∈ P₂}) ∧
-  ¬ ({v : V | v ∈ Q₁} ⊆ X) ∧ ¬ ({v : V | v ∈ Q₂} ⊆ X) ∧
-  G.IsCompleteBetween (X ∩ ({v : V | v ∈ P₁} ∪ {v : V | v ∈ P₂}))
-    (X ∩ ({v : V | v ∈ Q₁} ∪ {v : V | v ∈ Q₂}))
-
-/-- The set `X` resolves the knot: it contains the vertex set of `Q₁` or of `Q₂`, it meets both `P₁`
-and `P₂`, and it contains an end of every edge between `P₁ ∪ P₂` and `Q₁ ∪ Q₂`. -/
-@[expose] def ResolvesKnot (G : SimpleGraph V) (P₁ P₂ Q₁ Q₂ : List V) (X : Set V) : Prop :=
-  ({v : V | v ∈ Q₁} ⊆ X ∨ {v : V | v ∈ Q₂} ⊆ X) ∧
-  (X ∩ {v : V | v ∈ P₁}).Nonempty ∧ (X ∩ {v : V | v ∈ P₂}).Nonempty ∧
-  ∀ u ∈ ({v : V | v ∈ P₁} ∪ {v : V | v ∈ P₂} : Set V),
-    ∀ w ∈ ({v : V | v ∈ Q₁} ∪ {v : V | v ∈ Q₂} : Set V), G.Adj u w → (u ∈ X ∨ w ∈ X)
+variable {V ι κ : Type*} {G : SimpleGraph V}
 
 /-! ### Strips and antistrips -/
 
-/-- For a triple `S = (A, C, B)`, the list `p` is an `S`-rung: a path from a vertex of `A` to a
-vertex of `B` whose only vertex in `A` is the first, whose only vertex in `B` is the last, and whose
-interior lies in `C`. -/
-@[expose] def IsSRung (G : SimpleGraph V) : Set V × Set V × Set V → List V → Prop
-  | (A, C, B), p =>
-      ∃ a b : V, IsPathFrom G p a b ∧ a ∈ A ∧ b ∈ B ∧
-        (∀ v ∈ p.tail, v ∉ A) ∧ (∀ v ∈ p.dropLast, v ∉ B) ∧
-        (∀ v ∈ interior p, v ∈ C)
+/-- A triple `(A, C, B)` of sets of vertices, such as a strip or an antistrip. The sets `A` and `B`
+are its two end sets, and `C` is its middle set. -/
+@[ext] structure StripTriple (V : Type*) where
+  /-- The first end set `A`. -/
+  left : Set V
+  /-- The middle set `C`. -/
+  middle : Set V
+  /-- The last end set `B`. -/
+  right : Set V
+
+/-- The vertex set `A ∪ B ∪ C` of a triple `(A, C, B)`. -/
+@[expose] def StripTriple.vertices (S : StripTriple V) : Set V := S.left ∪ S.right ∪ S.middle
+
+/-- The reverse `(B, C, A)` of a triple `(A, C, B)`. -/
+@[expose] def StripTriple.reverse (S : StripTriple V) : StripTriple V :=
+  ⟨S.right, S.middle, S.left⟩
+
+/-- For a triple `S = (A, C, B)`, the list `p` is an `S`-rung: it is a rung `a-p-b` of `(A, C, B)`
+for some `a ∈ A` and `b ∈ B`. -/
+@[expose] def IsSRung (G : SimpleGraph V) (S : StripTriple V) (p : List V) : Prop :=
+  ∃ a b : V, IsRungOfStrip G S.left S.middle S.right a p b
 
 /-- The triple `(A, C, B)` is a strip: the three sets are pairwise disjoint, `A` and `B` are
 nonempty, and every vertex of `A ∪ B ∪ C` lies on a rung. -/
-@[expose] def IsStrip (G : SimpleGraph V) : Set V × Set V × Set V → Prop
-  | (A, C, B) =>
-      Disjoint A B ∧ Disjoint A C ∧ Disjoint B C ∧
-      A.Nonempty ∧ B.Nonempty ∧
-      ∀ v ∈ A ∪ B ∪ C, ∃ p : List V, IsSRung G (A, C, B) p ∧ v ∈ p
+structure IsStrip (G : SimpleGraph V) (S : StripTriple V) : Prop where
+  /-- The two end sets are disjoint. -/
+  disjoint_left_right : Disjoint S.left S.right
+  /-- The first end set and the middle set are disjoint. -/
+  disjoint_left_middle : Disjoint S.left S.middle
+  /-- The last end set and the middle set are disjoint. -/
+  disjoint_right_middle : Disjoint S.right S.middle
+  /-- The first end set is nonempty. -/
+  left_nonempty : S.left.Nonempty
+  /-- The last end set is nonempty. -/
+  right_nonempty : S.right.Nonempty
+  /-- Every vertex lies on a rung. -/
+  exists_isSRung_mem {v : V} : v ∈ S.vertices → ∃ p : List V, IsSRung G S p ∧ v ∈ p
 
-/-- The vertex set `A ∪ B ∪ C` of a triple `(A, C, B)`. -/
-@[expose] def stripVertices : Set V × Set V × Set V → Set V
-  | (A, C, B) => A ∪ B ∪ C
-
-/-- The reverse `(B, C, A)` of a triple `(A, C, B)`. -/
-@[expose] def reverseStrip : Set V × Set V × Set V → Set V × Set V × Set V
-  | (A, C, B) => (B, C, A)
+/-- A step-connected strip is a strip. -/
+theorem StepConnected.isStrip {A C B : Set V} (h : StepConnected G A C B) :
+    IsStrip G ⟨A, C, B⟩ := by
+  refine ⟨h.disjoint_left_right, h.disjoint_left_middle, h.disjoint_right_middle, h.left_nonempty,
+    h.right_nonempty, fun hv => ?_⟩
+  obtain ⟨a, p, b, hp, hvp⟩ := h.exists_rung _ hv
+  exact ⟨p, ⟨a, b, hp⟩, hvp⟩
 
 /-- The triple `T` is an antistrip: a strip of the complement `Gᶜ`. Its antirungs are its rungs in
 `Gᶜ`. -/
-@[expose] def IsAntistrip (G : SimpleGraph V) (T : Set V × Set V × Set V) : Prop := IsStrip Gᶜ T
+@[expose] def IsAntistrip (G : SimpleGraph V) (T : StripTriple V) : Prop := IsStrip Gᶜ T
 
 /-! ### Parallel, co-parallel, agreement, twists -/
 
-/-- The strip `(A, C, B)` and the antistrip `(X, Z, Y)` are parallel: `A` is complete to `X ∪ Z`,
-`B` is complete to `Y ∪ Z`, `X` is anticomplete to `B ∪ C`, and `Y` is anticomplete to `A ∪ C`. -/
-@[expose] def ParallelStripAntistrip (G : SimpleGraph V) :
-    Set V × Set V × Set V → Set V × Set V × Set V → Prop
-  | (A, C, B), (X, Z, Y) =>
-      (G.IsCompleteBetween A (X ∪ Z) ∧ G.IsCompleteBetween B (Y ∪ Z)) ∧
-      (G.IsAntiCompleteBetween X (B ∪ C) ∧ G.IsAntiCompleteBetween Y (A ∪ C))
+/-- The strip `S = (A, C, B)` and the antistrip `T = (X, Z, Y)` are parallel: `A` is complete to
+`X ∪ Z`, `B` is complete to `Y ∪ Z`, `X` is anticomplete to `B ∪ C`, and `Y` is anticomplete to
+`A ∪ C`. -/
+structure ParallelStripAntistrip (G : SimpleGraph V) (S T : StripTriple V) : Prop where
+  /-- The set `A` is complete to `X ∪ Z`. -/
+  complete_left : G.IsCompleteBetween S.left (T.left ∪ T.middle)
+  /-- The set `B` is complete to `Y ∪ Z`. -/
+  complete_right : G.IsCompleteBetween S.right (T.right ∪ T.middle)
+  /-- The set `X` is anticomplete to `B ∪ C`. -/
+  anticomplete_left : G.IsAntiCompleteBetween T.left (S.right ∪ S.middle)
+  /-- The set `Y` is anticomplete to `A ∪ C`. -/
+  anticomplete_right : G.IsAntiCompleteBetween T.right (S.left ∪ S.middle)
 
 /-- The strip `S` and the antistrip `T` are co-parallel: `S` is parallel to the reverse of `T`. -/
-@[expose] def CoParallel (G : SimpleGraph V) (S T : Set V × Set V × Set V) : Prop :=
-  ParallelStripAntistrip G S (reverseStrip T)
+@[expose] def CoParallel (G : SimpleGraph V) (S T : StripTriple V) : Prop :=
+  ParallelStripAntistrip G S T.reverse
 
 /-- The strips `S₁, S₂` agree on the antistrip `T`: both are parallel to `T`, or both are
 co-parallel to `T`. -/
-@[expose] def AgreeOn (G : SimpleGraph V) (S₁ S₂ T : Set V × Set V × Set V) : Prop :=
+@[expose] def AgreeOn (G : SimpleGraph V) (S₁ S₂ T : StripTriple V) : Prop :=
   (ParallelStripAntistrip G S₁ T ∧ ParallelStripAntistrip G S₂ T) ∨
   (CoParallel G S₁ T ∧ CoParallel G S₂ T)
 
+/-- The strips `S₁, S₂` disagree on the antistrip `T`: one is parallel to `T`, and the other is
+co-parallel to `T`. -/
+@[expose] def DisagreeOn (G : SimpleGraph V) (S₁ S₂ T : StripTriple V) : Prop :=
+  (ParallelStripAntistrip G S₁ T ∧ CoParallel G S₂ T) ∨
+  (CoParallel G S₁ T ∧ ParallelStripAntistrip G S₂ T)
+
 /-- The quadruple `(S₁, S₂, T₁, T₂)` is a twist: the strips `S₁, S₂` agree on one of the antistrips
-`T₁, T₂` and disagree on the other. Two strips disagree on an antistrip if one is parallel and the
-other co-parallel to it. -/
-@[expose] def IsTwist (G : SimpleGraph V) (S₁ S₂ T₁ T₂ : Set V × Set V × Set V) : Prop :=
-  (AgreeOn G S₁ S₂ T₁ ∧
-      ((ParallelStripAntistrip G S₁ T₂ ∧ CoParallel G S₂ T₂) ∨
-        (CoParallel G S₁ T₂ ∧ ParallelStripAntistrip G S₂ T₂))) ∨
-  (AgreeOn G S₁ S₂ T₂ ∧
-      ((ParallelStripAntistrip G S₁ T₁ ∧ CoParallel G S₂ T₁) ∨
-        (CoParallel G S₁ T₁ ∧ ParallelStripAntistrip G S₂ T₁)))
+`T₁, T₂` and disagree on the other. -/
+@[expose] def IsTwist (G : SimpleGraph V) (S₁ S₂ T₁ T₂ : StripTriple V) : Prop :=
+  (AgreeOn G S₁ S₂ T₁ ∧ DisagreeOn G S₁ S₂ T₂) ∨ (AgreeOn G S₁ S₂ T₂ ∧ DisagreeOn G S₁ S₂ T₁)
 
 /-! ### Striations -/
 
@@ -184,226 +153,210 @@ other co-parallel to it. -/
 are pairwise disjoint, and all their rungs and antirungs have odd length. Different strips are
 anticomplete, and different antistrips are complete. Each strip and each antistrip are parallel or
 co-parallel. Every two strips form a twist with some two antistrips, and every two antistrips form a
-twist with some two strips. -/
-@[expose] def IsStriation (G : SimpleGraph V) {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V) : Prop :=
-  (∀ i : Fin m, IsStrip G (S i)) ∧
-  (∀ j : Fin n, IsAntistrip G (T j)) ∧
-  (∀ i i' : Fin m, i ≠ i' → Disjoint (stripVertices (S i)) (stripVertices (S i'))) ∧
-  (∀ j j' : Fin n, j ≠ j' → Disjoint (stripVertices (T j)) (stripVertices (T j'))) ∧
-  (∀ (i : Fin m) (j : Fin n), Disjoint (stripVertices (S i)) (stripVertices (T j))) ∧
-  (∀ (i : Fin m) (p : List V), IsSRung G (S i) p → Odd (pathLength p)) ∧
-  (∀ (j : Fin n) (p : List V), IsSRung Gᶜ (T j) p → Odd (pathLength p)) ∧
-  2 ≤ m ∧ 2 ≤ n ∧
-  (∀ i i' : Fin m, i < i' →
-    G.IsAntiCompleteBetween (stripVertices (S i)) (stripVertices (S i'))) ∧
-  (∀ j j' : Fin n, j < j' →
-    G.IsCompleteBetween (stripVertices (T j)) (stripVertices (T j'))) ∧
-  (∀ (i : Fin m) (j : Fin n),
-    ParallelStripAntistrip G (S i) (T j) ∨ CoParallel G (S i) (T j)) ∧
-  (∀ i i' : Fin m, i < i' →
-    ∃ j j' : Fin n, j ≠ j' ∧ IsTwist G (S i) (S i') (T j) (T j')) ∧
-  (∀ j j' : Fin n, j < j' →
-    ∃ i i' : Fin m, i ≠ i' ∧ IsTwist G (S i) (S i') (T j) (T j'))
+twist with some two strips. The antistrips are disjoint because they are complete to each other. -/
+structure IsStriation (G : SimpleGraph V) (S : ι → StripTriple V) (T : κ → StripTriple V) :
+    Prop where
+  /-- There are at least two strips. -/
+  nontrivial_strips : Nontrivial ι
+  /-- There are at least two antistrips. -/
+  nontrivial_antistrips : Nontrivial κ
+  /-- Each `S i` is a strip. -/
+  isStrip (i : ι) : IsStrip G (S i)
+  /-- Each `T j` is an antistrip. -/
+  isAntistrip (j : κ) : IsAntistrip G (T j)
+  /-- Different strips are disjoint. -/
+  disjoint_strips {i i' : ι} : i ≠ i' → Disjoint (S i).vertices (S i').vertices
+  /-- Every strip is disjoint from every antistrip. -/
+  disjoint_strip_antistrip (i : ι) (j : κ) : Disjoint (S i).vertices (T j).vertices
+  /-- Every rung has odd length. -/
+  odd_of_isSRung (i : ι) {p : List V} : IsSRung G (S i) p → Odd (pathLength p)
+  /-- Every antirung has odd length. -/
+  odd_of_isSRung_compl (j : κ) {p : List V} : IsSRung Gᶜ (T j) p → Odd (pathLength p)
+  /-- There are no edges between different strips. -/
+  anticomplete_strips {i i' : ι} :
+    i ≠ i' → G.IsAntiCompleteBetween (S i).vertices (S i').vertices
+  /-- Different antistrips are complete to each other. -/
+  complete_antistrips {j j' : κ} : j ≠ j' → G.IsCompleteBetween (T j).vertices (T j').vertices
+  /-- Each strip is parallel or co-parallel to each antistrip. -/
+  parallel_or_coParallel (i : ι) (j : κ) :
+    ParallelStripAntistrip G (S i) (T j) ∨ CoParallel G (S i) (T j)
+  /-- Every two strips form a twist with some two antistrips. -/
+  exists_isTwist_of_strips {i i' : ι} :
+    i ≠ i' → ∃ j j' : κ, j ≠ j' ∧ IsTwist G (S i) (S i') (T j) (T j')
+  /-- Every two antistrips form a twist with some two strips. -/
+  exists_isTwist_of_antistrips {j j' : κ} :
+    j ≠ j' → ∃ i i' : ι, i ≠ i' ∧ IsTwist G (S i) (S i') (T j) (T j')
 
 /-- The vertex set of a striation: the union of the vertex sets of all its strips and antistrips. -/
-@[expose] def striationVertices {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V) : Set V :=
-  (⋃ i : Fin m, stripVertices (S i)) ∪ (⋃ j : Fin n, stripVertices (T j))
+@[expose] def striationVertices (S : ι → StripTriple V) (T : κ → StripTriple V) : Set V :=
+  (⋃ i, (S i).vertices) ∪ ⋃ j, (T j).vertices
 
 /-- The set `X` is local for the striation: it meets at most one strip, every antirung has a vertex
 outside `X`, and the vertices of `X` in strips are complete to the vertices of `X` in antistrips. -/
-@[expose] def LocalForStriation (G : SimpleGraph V) {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V)
-    (X : Set V) : Prop :=
-  (∀ i i' : Fin m, (X ∩ stripVertices (S i)).Nonempty →
-      (X ∩ stripVertices (S i')).Nonempty → i = i') ∧
-  (∀ (j : Fin n) (p : List V), IsSRung Gᶜ (T j) p → ∃ v ∈ p, v ∉ X) ∧
-  G.IsCompleteBetween (X ∩ (⋃ i : Fin m, stripVertices (S i)))
-    (X ∩ (⋃ j : Fin n, stripVertices (T j)))
+structure LocalForStriation (G : SimpleGraph V) (S : ι → StripTriple V) (T : κ → StripTriple V)
+    (X : Set V) : Prop where
+  /-- The set meets at most one strip. -/
+  eq_of_nonempty {i i' : ι} :
+    (X ∩ (S i).vertices).Nonempty → (X ∩ (S i').vertices).Nonempty → i = i'
+  /-- Every antirung has a vertex outside the set. -/
+  exists_notMem (j : κ) {p : List V} : IsSRung Gᶜ (T j) p → ∃ v ∈ p, v ∉ X
+  /-- The vertices of the set in strips are complete to its vertices in antistrips. -/
+  isCompleteBetween : G.IsCompleteBetween (X ∩ ⋃ i, (S i).vertices) (X ∩ ⋃ j, (T j).vertices)
 
 /-- The set `X` resolves the striation: at most one antistrip is not contained in `X`, every rung
 meets `X`, and `X` contains an end of every edge between the strips and the antistrips. -/
-@[expose] def ResolvesStriation (G : SimpleGraph V) {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V)
-    (X : Set V) : Prop :=
-  (∀ j j' : Fin n, ¬ (stripVertices (T j) ⊆ X) → ¬ (stripVertices (T j') ⊆ X) → j = j') ∧
-  (∀ (i : Fin m) (p : List V), IsSRung G (S i) p → ∃ v ∈ p, v ∈ X) ∧
-  (∀ u ∈ (⋃ i : Fin m, stripVertices (S i)), ∀ w ∈ (⋃ j : Fin n, stripVertices (T j)),
-    G.Adj u w → (u ∈ X ∨ w ∈ X))
+structure ResolvesStriation (G : SimpleGraph V) (S : ι → StripTriple V) (T : κ → StripTriple V)
+    (X : Set V) : Prop where
+  /-- At most one antistrip is not contained in the set. -/
+  eq_of_not_subset {j j' : κ} : ¬ (T j).vertices ⊆ X → ¬ (T j').vertices ⊆ X → j = j'
+  /-- Every rung meets the set. -/
+  exists_mem (i : ι) {p : List V} : IsSRung G (S i) p → ∃ v ∈ p, v ∈ X
+  /-- The set contains an end of every edge between the strips and the antistrips. -/
+  mem_or_mem {u w : V} : u ∈ ⋃ i, (S i).vertices → w ∈ ⋃ j, (T j).vertices → G.Adj u w →
+    u ∈ X ∨ w ∈ X
+
+/-- Some striation of `G`, with finitely many strips and antistrips, has vertex set `W`. -/
+@[expose] def HasStriationOn (G : SimpleGraph V) (W : Set V) : Prop :=
+  ∃ (m n : ℕ) (S : Fin m → StripTriple V) (T : Fin n → StripTriple V),
+    IsStriation G S T ∧ striationVertices S T = W
 
 /-- The striation is maximal: no striation of `G` has a strictly larger vertex set. -/
-@[expose] def MaximalStriation (G : SimpleGraph V) {m n : ℕ}
-    (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V) : Prop :=
-  IsStriation G S T ∧
-  ¬ ∃ (m' n' : ℕ) (S' : Fin m' → Set V × Set V × Set V)
-      (T' : Fin n' → Set V × Set V × Set V),
-      IsStriation G S' T' ∧ striationVertices S T ⊂ striationVertices S' T'
+structure MaximalStriation (G : SimpleGraph V) (S : ι → StripTriple V) (T : κ → StripTriple V) :
+    Prop extends IsStriation G S T where
+  /-- No striation has a strictly larger vertex set. -/
+  not_ssubset {W : Set V} : HasStriationOn G W → ¬ striationVertices S T ⊂ W
 
-/-! ### The parts of the definition of a striation
+namespace IsTwist
 
-These lemmas name the parts of a striation, so that proofs can write `h.isStrip i` instead of chains
-of projections. -/
+variable {S₁ S₂ T₁ T₂ S₁' S₂' T₁' T₂' : StripTriple V}
 
-section Parts
+/-- Let `(S₁, S₂, T₁, T₂)` be a twist. If `Sᵢ'` is parallel to `Tⱼ'` whenever `Sᵢ` is parallel to
+`Tⱼ`, and the same holds for co-parallel, then `(S₁', S₂', T₁', T₂')` is a twist. -/
+theorem imp (h : IsTwist G S₁ S₂ T₁ T₂)
+    (p₁₁ : ParallelStripAntistrip G S₁ T₁ → ParallelStripAntistrip G S₁' T₁')
+    (p₁₂ : ParallelStripAntistrip G S₁ T₂ → ParallelStripAntistrip G S₁' T₂')
+    (p₂₁ : ParallelStripAntistrip G S₂ T₁ → ParallelStripAntistrip G S₂' T₁')
+    (p₂₂ : ParallelStripAntistrip G S₂ T₂ → ParallelStripAntistrip G S₂' T₂')
+    (c₁₁ : CoParallel G S₁ T₁ → CoParallel G S₁' T₁')
+    (c₁₂ : CoParallel G S₁ T₂ → CoParallel G S₁' T₂')
+    (c₂₁ : CoParallel G S₂ T₁ → CoParallel G S₂' T₁')
+    (c₂₂ : CoParallel G S₂ T₂ → CoParallel G S₂' T₂') :
+    IsTwist G S₁' S₂' T₁' T₂' :=
+  Or.imp
+    (And.imp (Or.imp (And.imp p₁₁ p₂₁) (And.imp c₁₁ c₂₁))
+      (Or.imp (And.imp p₁₂ c₂₂) (And.imp c₁₂ p₂₂)))
+    (And.imp (Or.imp (And.imp p₁₂ p₂₂) (And.imp c₁₂ c₂₂))
+      (Or.imp (And.imp p₁₁ c₂₁) (And.imp c₁₁ p₂₁))) h
 
-variable {G : SimpleGraph V} {m n : ℕ} {S : Fin m → Set V × Set V × Set V}
-  {T : Fin n → Set V × Set V × Set V}
+/-- Exchanging the two strips of a twist gives a twist. -/
+theorem swap_strips (h : IsTwist G S₁ S₂ T₁ T₂) : IsTwist G S₂ S₁ T₁ T₂ :=
+  have hag {T} (h : AgreeOn G S₁ S₂ T) : AgreeOn G S₂ S₁ T := Or.imp And.symm And.symm h
+  have hdis {T} (h : DisagreeOn G S₁ S₂ T) : DisagreeOn G S₂ S₁ T :=
+    (Or.imp And.symm And.symm h).symm
+  Or.imp (And.imp hag hdis) (And.imp hag hdis) h
 
-/-- Each `S i` of a striation is a strip. -/
-theorem IsStriation.isStrip (h : IsStriation G S T) (i : Fin m) : IsStrip G (S i) := h.1 i
+/-- Exchanging the two antistrips of a twist gives a twist. -/
+theorem swap_antistrips (h : IsTwist G S₁ S₂ T₁ T₂) : IsTwist G S₁ S₂ T₂ T₁ := Or.symm h
 
-/-- Each `T j` of a striation is an antistrip. -/
-theorem IsStriation.isAntistrip (h : IsStriation G S T) (j : Fin n) : IsAntistrip G (T j) :=
-  h.2.1 j
+end IsTwist
 
-/-- Distinct strips of a striation are disjoint. -/
-theorem IsStriation.disjoint_strips (h : IsStriation G S T) {i i' : Fin m} (hii' : i ≠ i') :
-    Disjoint (stripVertices (S i)) (stripVertices (S i')) := by
-  obtain ⟨-, -, hdisj, -, -, -, -, -, -, -, -, -, -, -⟩ := h
-  exact hdisj i i' hii'
+section Striation
 
-/-- Distinct antistrips of a striation are disjoint. -/
-theorem IsStriation.disjoint_antistrips (h : IsStriation G S T) {j j' : Fin n} (hjj' : j ≠ j') :
-    Disjoint (stripVertices (T j)) (stripVertices (T j')) := by
-  obtain ⟨-, -, -, hdisj, -, -, -, -, -, -, -, -, -, -⟩ := h
-  exact hdisj j j' hjj'
+variable {S : ι → StripTriple V} {T : κ → StripTriple V}
 
-/-- In a striation, every strip is disjoint from every antistrip. -/
-theorem IsStriation.disjoint_strip_antistrip (h : IsStriation G S T) (i : Fin m) (j : Fin n) :
-    Disjoint (stripVertices (S i)) (stripVertices (T j)) := by
-  obtain ⟨-, -, -, -, hdisj, -, -, -, -, -, -, -, -, -⟩ := h
-  exact hdisj i j
+/-- A striation has a strip other than any given strip. -/
+theorem IsStriation.exists_ne_strip (h : IsStriation G S T) (i : ι) : ∃ i', i ≠ i' :=
+  have := h.nontrivial_strips
+  (exists_ne i).imp fun _ => Ne.symm
 
-/-- Every rung of a strip of a striation has odd length. -/
-theorem IsStriation.odd_of_isSRung (h : IsStriation G S T) (i : Fin m) {p : List V}
-    (hp : IsSRung G (S i) p) : Odd (pathLength p) := by
-  obtain ⟨-, -, -, -, -, hodd, -, -, -, -, -, -, -, -⟩ := h
-  exact hodd i p hp
+/-- A striation has an antistrip other than any given antistrip. -/
+theorem IsStriation.exists_ne_antistrip (h : IsStriation G S T) (j : κ) : ∃ j', j ≠ j' :=
+  have := h.nontrivial_antistrips
+  (exists_ne j).imp fun _ => Ne.symm
 
-/-- Every antirung of an antistrip of a striation has odd length. -/
-theorem IsStriation.odd_of_isSRung_compl (h : IsStriation G S T) (j : Fin n) {p : List V}
-    (hp : IsSRung Gᶜ (T j) p) : Odd (pathLength p) := by
-  obtain ⟨-, -, -, -, -, -, hodd, -, -, -, -, -, -, -⟩ := h
-  exact hodd j p hp
+/-- Different antistrips of a striation are disjoint. -/
+theorem IsStriation.disjoint_antistrips (h : IsStriation G S T) {j j' : κ} (hjj' : j ≠ j') :
+    Disjoint (T j).vertices (T j').vertices :=
+  (h.complete_antistrips hjj').disjoint
 
-/-- A striation has at least two strips. -/
-theorem IsStriation.two_le_m (h : IsStriation G S T) : 2 ≤ m := by
-  obtain ⟨-, -, -, -, -, -, -, hm, -, -, -, -, -, -⟩ := h
-  exact hm
+/-- A striation with finitely many strips and antistrips can be indexed by `Fin m` and `Fin n`. -/
+theorem IsStriation.hasStriationOn [Finite ι] [Finite κ] (h : IsStriation G S T) :
+    HasStriationOn G (striationVertices S T) := by
+  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin κ
+  have := h.nontrivial_strips
+  have := h.nontrivial_antistrips
+  refine ⟨m, n, S ∘ e.symm, T ∘ f.symm, ⟨e.symm.nontrivial, f.symm.nontrivial,
+    fun i => h.isStrip _, fun j => h.isAntistrip _,
+    fun hi => h.disjoint_strips (e.symm.injective.ne hi), fun i j => h.disjoint_strip_antistrip _ _,
+    fun i => h.odd_of_isSRung _, fun j => h.odd_of_isSRung_compl _,
+    fun hi => h.anticomplete_strips (e.symm.injective.ne hi),
+    fun hj => h.complete_antistrips (f.symm.injective.ne hj),
+    fun i j => h.parallel_or_coParallel _ _, fun hi => ?_, fun hj => ?_⟩, ?_⟩
+  · obtain ⟨j, j', hjj', ht⟩ := h.exists_isTwist_of_strips (e.symm.injective.ne hi)
+    exact ⟨f j, f j', f.injective.ne hjj', by simpa using ht⟩
+  · obtain ⟨i, i', hii', ht⟩ := h.exists_isTwist_of_antistrips (f.symm.injective.ne hj)
+    exact ⟨e i, e i', e.injective.ne hii', by simpa using ht⟩
+  · exact congrArg₂ (· ∪ ·) (e.symm.surjective.iUnion_comp fun i => (S i).vertices)
+      (f.symm.surjective.iUnion_comp fun j => (T j).vertices)
 
-/-- A striation has at least two antistrips. -/
-theorem IsStriation.two_le_n (h : IsStriation G S T) : 2 ≤ n := by
-  obtain ⟨-, -, -, -, -, -, -, -, hn, -, -, -, -, -⟩ := h
-  exact hn
+/-- A finite graph with a striation has a maximal striation. -/
+theorem HasStriationOn.exists_maximalStriation [Finite V] {W : Set V} (h : HasStriationOn G W) :
+    ∃ (m n : ℕ) (S : Fin m → StripTriple V) (T : Fin n → StripTriple V),
+      MaximalStriation G S T := by
+  obtain ⟨W, ⟨m, n, S, T, hL, rfl⟩, hmax⟩ :=
+    (Set.toFinite {W | HasStriationOn G W}).exists_maximal ⟨W, h⟩
+  exact ⟨m, n, S, T, hL, fun h hlt => hlt.2 (hmax h hlt.1)⟩
 
-/-- Different strips of a striation are anticomplete. -/
-theorem IsStriation.anticomplete_strips (h : IsStriation G S T) {i i' : Fin m} (hii' : i < i') :
-    G.IsAntiCompleteBetween (stripVertices (S i)) (stripVertices (S i')) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hanti, -, -, -, -⟩ := h
-  exact hanti i i' hii'
+/-- A nonempty set off a maximal striation cannot be added to its vertex set. -/
+theorem MaximalStriation.not_hasStriationOn_union (h : MaximalStriation G S T) {F : Set V}
+    (hF : F ⊆ (striationVertices S T)ᶜ) (hne : F.Nonempty) :
+    ¬ HasStriationOn G (striationVertices S T ∪ F) := by
+  obtain ⟨f, hf⟩ := hne
+  exact fun hL => h.not_ssubset hL
+    ⟨Set.subset_union_left, fun hsub => hF hf (hsub (Or.inr hf))⟩
 
-/-- Different antistrips of a striation are complete. -/
-theorem IsStriation.complete_antistrips (h : IsStriation G S T) {j j' : Fin n} (hjj' : j < j') :
-    G.IsCompleteBetween (stripVertices (T j)) (stripVertices (T j')) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, hcomp, -, -, -⟩ := h
-  exact hcomp j j' hjj'
-
-/-- In a striation, each strip is parallel or co-parallel to each antistrip. -/
-theorem IsStriation.parallel_or_coParallel (h : IsStriation G S T) (i : Fin m) (j : Fin n) :
-    ParallelStripAntistrip G (S i) (T j) ∨ CoParallel G (S i) (T j) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hpar, -, -⟩ := h
-  exact hpar i j
-
-/-- In a striation, every two strips form a twist with some two antistrips. -/
-theorem IsStriation.exists_isTwist_of_strips (h : IsStriation G S T) {i i' : Fin m}
-    (hii' : i < i') : ∃ j j' : Fin n, j ≠ j' ∧ IsTwist G (S i) (S i') (T j) (T j') := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, htwist, -⟩ := h
-  exact htwist i i' hii'
-
-/-- In a striation, every two antistrips form a twist with some two strips. -/
-theorem IsStriation.exists_isTwist_of_antistrips (h : IsStriation G S T) {j j' : Fin n}
-    (hjj' : j < j') : ∃ i i' : Fin m, i ≠ i' ∧ IsTwist G (S i) (S i') (T j) (T j') := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, htwist⟩ := h
-  exact htwist j j' hjj'
-
-/-- A maximal striation is a striation. -/
-theorem MaximalStriation.isStriation (h : MaximalStriation G S T) : IsStriation G S T := h.1
-
-end Parts
 
 /-! ### Examples -/
 
 section Examples
 
-/-- A rung of `({x}, ∅, {y})` with `x ≠ y` has no interior vertex, so it is the edge `xy` and has
+variable {W : Type*} {H : SimpleGraph W} {a b c d : W}
+
+/-- The vertex set of `({a}, ∅, {b})` is `{a, b}`. -/
+private theorem vertices_singleton :
+    (⟨{a}, ∅, {b}⟩ : StripTriple W).vertices = {a, b} := by
+  simp [StripTriple.vertices, Set.pair_comm]
+
+/-- For an edge `ab` of `H`, the triple `({a}, ∅, {b})` is a strip of `H`, with the rung `a-b`. -/
+private theorem isStrip_singleton (hab : H.Adj a b) : IsStrip H ⟨{a}, ∅, {b}⟩ where
+  disjoint_left_right := Set.disjoint_singleton.mpr hab.ne
+  disjoint_left_middle := Set.disjoint_empty _
+  disjoint_right_middle := Set.disjoint_empty _
+  left_nonempty := Set.singleton_nonempty a
+  right_nonempty := Set.singleton_nonempty b
+  exists_isSRung_mem hv :=
+    ⟨[a, b], ⟨a, b, isPathFrom_pair hab, rfl, rfl, fun _ _ h => h, fun _ _ h => h,
+      by simp [interior]⟩, by simpa [vertices_singleton] using hv⟩
+
+/-- A rung of `({a}, ∅, {b})` with `a ≠ b` has no interior vertex, so it is the edge `ab` and has
 odd length. -/
-theorem odd_of_isSRung_singleton {W : Type*} {H : SimpleGraph W} {x y : W} (hxy : x ≠ y)
-    {p : List W} (hp : IsSRung H ({x}, ∅, {y}) p) : Odd (pathLength p) := by
-  obtain ⟨a, b, ⟨-, ha, hb⟩, hax, hby, -, -, hint⟩ := hp
-  rw [Set.mem_singleton_iff] at hax hby
-  subst hax hby
+private theorem odd_of_isSRung_singleton (hab : a ≠ b) {p : List W}
+    (hp : IsSRung H ⟨{a}, ∅, {b}⟩ p) : Odd (pathLength p) := by
+  obtain ⟨_, _, ⟨-, ha, hb⟩, rfl, rfl, -, -, hint⟩ := hp
   match p, ha, hb, hint with
   | [], ha, _, _ => simp at ha
   | [_], ha, hb, _ =>
     simp only [List.head?_cons, List.getLast?_singleton, Option.some.injEq] at ha hb
-    exact absurd (ha.symm.trans hb) hxy
+    exact absurd (ha.symm.trans hb) hab
   | [_, _], _, _, _ => exact ⟨0, rfl⟩
   | _ :: v :: _ :: _, _, _, hint => exact absurd (hint v (by simp [interior])) (Set.notMem_empty v)
 
-/-- For an edge `xy` of `H`, the triple `({x}, ∅, {y})` is a strip of `H`, with the rung `x-y`. -/
-private theorem isStrip_singleton {W : Type*} {H : SimpleGraph W} {x y : W} (hxy : H.Adj x y) :
-    IsStrip H ({x}, ∅, {y}) := by
-  have hrung : IsSRung H ({x}, ∅, {y}) [x, y] := by
-    refine ⟨x, y, ⟨⟨by simp, by simp [hxy.ne], fun i j hi hj => ?_⟩, rfl, rfl⟩, rfl, rfl,
-      by simp [hxy.ne'], by simp [hxy.ne], by simp [interior]⟩
-    simp only [List.length_cons, List.length_nil] at hi hj
-    interval_cases i <;> interval_cases j <;> simp [hxy, hxy.symm]
-  refine ⟨Set.disjoint_singleton.mpr hxy.ne, Set.disjoint_empty _, Set.disjoint_empty _,
-    Set.singleton_nonempty x, Set.singleton_nonempty y, fun v hv => ⟨[x, y], hrung, ?_⟩⟩
-  rcases hv with (rfl | rfl) | hv
-  · simp
-  · simp
-  · exact absurd hv (Set.notMem_empty v)
-
-/-- The vertex sets of `({x}, ∅, {y})` and `({u}, ∅, {w})` are disjoint when `x, y, u, w` are
-distinct. -/
-private theorem disjoint_stripVertices_singleton {W : Type*} {x y u w : W}
-    (h : x ≠ u ∧ x ≠ w ∧ y ≠ u ∧ y ≠ w) :
-    Disjoint (stripVertices (({x} : Set W), (∅ : Set W), ({y} : Set W)))
-      (stripVertices (({u} : Set W), (∅ : Set W), ({w} : Set W))) := by
-  obtain ⟨h1, h2, h3, h4⟩ := h
-  simp [stripVertices, h1.symm, h2.symm, h3.symm, h4.symm]
-
-/-- The vertex set of `({x}, ∅, {y})` is complete to that of `({u}, ∅, {w})` when each of `x, y`
-is adjacent to each of `u, w`. -/
-private theorem isCompleteBetween_stripVertices_singleton {W : Type*} {H : SimpleGraph W}
-    {x y u w : W} (h : H.Adj x u ∧ H.Adj x w ∧ H.Adj y u ∧ H.Adj y w) :
-    H.IsCompleteBetween (stripVertices (({x} : Set W), (∅ : Set W), ({y} : Set W)))
-      (stripVertices (({u} : Set W), (∅ : Set W), ({w} : Set W))) := by
-  obtain ⟨h1, h2, h3, h4⟩ := h
-  rintro a ((rfl | rfl) | ha) b ((rfl | rfl) | hb) <;>
-    first | assumption | exact absurd ha (Set.notMem_empty a) | exact absurd hb (Set.notMem_empty b)
-
-/-- The vertex set of `({x}, ∅, {y})` is anticomplete to that of `({u}, ∅, {w})` when neither of
-`x, y` is adjacent to either of `u, w`. -/
-private theorem isAntiCompleteBetween_stripVertices_singleton {W : Type*} {H : SimpleGraph W}
-    {x y u w : W} (h : ¬ H.Adj x u ∧ ¬ H.Adj x w ∧ ¬ H.Adj y u ∧ ¬ H.Adj y w) :
-    H.IsAntiCompleteBetween (stripVertices (({x} : Set W), (∅ : Set W), ({y} : Set W)))
-      (stripVertices (({u} : Set W), (∅ : Set W), ({w} : Set W))) := by
-  obtain ⟨h1, h2, h3, h4⟩ := h
-  rintro a ((rfl | rfl) | ha) b ((rfl | rfl) | hb) <;>
-    first | assumption | exact absurd ha (Set.notMem_empty a) | exact absurd hb (Set.notMem_empty b)
-
 /-- The strip `({a}, ∅, {b})` and the antistrip `({c}, ∅, {d})` are parallel when `a` sees `c`,
 `b` sees `d`, `c` misses `b` and `d` misses `a`. -/
-private theorem parallel_singleton {W : Type*} {H : SimpleGraph W} {a b c d : W}
-    (h : H.Adj a c ∧ H.Adj b d ∧ ¬ H.Adj c b ∧ ¬ H.Adj d a) :
-    ParallelStripAntistrip H ({a}, ∅, {b}) ({c}, ∅, {d}) := by
-  obtain ⟨h1, h2, h3, h4⟩ := h
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> intro x hx y hy <;>
-    simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_empty_iff_false, or_false] at hx hy <;>
-    subst hx hy <;> assumption
+private theorem parallel_singleton (h : H.Adj a c ∧ H.Adj b d ∧ ¬ H.Adj c b ∧ ¬ H.Adj d a) :
+    ParallelStripAntistrip H ⟨{a}, ∅, {b}⟩ ⟨{c}, ∅, {d}⟩ := by
+  constructor <;> simp [SimpleGraph.IsCompleteBetween, SimpleGraph.IsAntiCompleteBetween, h]
 
 /-- The graph of the striation witness below. Its vertices are `aᵢ = 2i`, `bᵢ = 2i + 1`,
 `cⱼ = 4 + 2j` and `dⱼ = 5 + 2j` for `i, j < 2`. Its edges are `a₀b₀` and `a₁b₁`, all edges
@@ -417,50 +370,109 @@ private instance : DecidableRel striationWitness.Adj := fun x y => by
   unfold striationWitness; infer_instance
 
 /-- The strips `({aᵢ}, ∅, {bᵢ})` of `striationWitness`. -/
-private def witnessStrip (i : Fin 2) : Set (Fin 8) × Set (Fin 8) × Set (Fin 8) :=
-  ({![0, 2] i}, ∅, {![1, 3] i})
+private def witnessStrip (i : Fin 2) : StripTriple (Fin 8) := ⟨{![0, 2] i}, ∅, {![1, 3] i}⟩
 
 /-- The antistrips `({cⱼ}, ∅, {dⱼ})` of `striationWitness`. -/
-private def witnessAntistrip (j : Fin 2) : Set (Fin 8) × Set (Fin 8) × Set (Fin 8) :=
-  ({![4, 6] j}, ∅, {![5, 7] j})
+private def witnessAntistrip (j : Fin 2) : StripTriple (Fin 8) := ⟨{![4, 6] j}, ∅, {![5, 7] j}⟩
 
-/-- The two strips and two antistrips of `striationWitness` form a striation. The first strip is
-parallel to both antistrips, and the second strip is parallel to the first antistrip and
-co-parallel to the second, so the two strips and the two antistrips form a twist. -/
-example : IsStriation striationWitness witnessStrip witnessAntistrip := by
-  have hpar : ∀ i j : Fin 2, i = 0 ∨ j = 0 →
-      ParallelStripAntistrip striationWitness (witnessStrip i) (witnessAntistrip j) := by
-    intro i j h
-    exact parallel_singleton (by revert h; fin_cases i <;> fin_cases j <;> decide)
-  have hcop : CoParallel striationWitness (witnessStrip 1) (witnessAntistrip 1) :=
-    parallel_singleton (by decide)
-  have htwist : IsTwist striationWitness (witnessStrip 0) (witnessStrip 1) (witnessAntistrip 0)
-      (witnessAntistrip 1) :=
-    Or.inl ⟨Or.inl ⟨hpar 0 0 (Or.inl rfl), hpar 1 0 (Or.inr rfl)⟩,
-      Or.inl ⟨hpar 0 1 (Or.inl rfl), hcop⟩⟩
-  refine ⟨fun i => isStrip_singleton (by fin_cases i <;> decide),
-    fun j => isStrip_singleton (by fin_cases j <;> decide),
-    fun i i' h => disjoint_stripVertices_singleton
-      (by revert h; fin_cases i <;> fin_cases i' <;> decide),
-    fun j j' h => disjoint_stripVertices_singleton
-      (by revert h; fin_cases j <;> fin_cases j' <;> decide),
-    fun i j => disjoint_stripVertices_singleton (by fin_cases i <;> fin_cases j <;> decide),
-    fun i p hp => odd_of_isSRung_singleton (by fin_cases i <;> decide) hp,
-    fun j p hp => odd_of_isSRung_singleton (by fin_cases j <;> decide) hp, le_rfl, le_rfl,
-    fun i i' h => isAntiCompleteBetween_stripVertices_singleton
-      (by revert h; fin_cases i <;> fin_cases i' <;> decide),
-    fun j j' h => isCompleteBetween_stripVertices_singleton
-      (by revert h; fin_cases j <;> fin_cases j' <;> decide),
-    fun i j => ?_, fun i i' h => ⟨0, 1, by decide, ?_⟩, fun j j' h => ⟨0, 1, by decide, ?_⟩⟩
-  · by_cases h : i = 0 ∨ j = 0
-    · exact Or.inl (hpar i j h)
-    · obtain ⟨rfl, rfl⟩ : i = 1 ∧ j = 1 := by revert h; fin_cases i <;> fin_cases j <;> decide
-      exact Or.inr hcop
-  · obtain ⟨rfl, rfl⟩ : i = 0 ∧ i' = 1 := by revert h; fin_cases i <;> fin_cases i' <;> decide
-    exact htwist
-  · obtain ⟨rfl, rfl⟩ : j = 0 ∧ j' = 1 := by revert h; fin_cases j <;> fin_cases j' <;> decide
-    exact htwist
+/-- In `striationWitness`, the first strip is parallel to both antistrips. The second strip is
+parallel to the first antistrip and co-parallel to the second. -/
+private theorem witness_parallel :
+    (∀ i j : Fin 2, i = 0 ∨ j = 0 →
+      ParallelStripAntistrip striationWitness (witnessStrip i) (witnessAntistrip j)) ∧
+    CoParallel striationWitness (witnessStrip 1) (witnessAntistrip 1) :=
+  ⟨fun i j h => parallel_singleton (by revert i j; decide), parallel_singleton (by decide)⟩
+
+/-- The two strips of `striationWitness` agree on the first antistrip and disagree on the second. -/
+private theorem witness_isTwist : IsTwist striationWitness (witnessStrip 0) (witnessStrip 1)
+    (witnessAntistrip 0) (witnessAntistrip 1) :=
+  have ⟨hpar, hcop⟩ := witness_parallel
+  Or.inl ⟨Or.inl ⟨hpar 0 0 (by simp), hpar 1 0 (by simp)⟩, Or.inl ⟨hpar 0 1 (by simp), hcop⟩⟩
+
+/-- The two strips and the two antistrips of `striationWitness` form a striation. -/
+private theorem witness_isStriation :
+    IsStriation striationWitness witnessStrip witnessAntistrip where
+  nontrivial_strips := inferInstance
+  nontrivial_antistrips := inferInstance
+  isStrip i := isStrip_singleton (by revert i; decide)
+  isAntistrip j := isStrip_singleton (by revert j; decide)
+  disjoint_strips {i i'} h := by
+    simp only [witnessStrip, vertices_singleton, Set.disjoint_left]
+    revert i i'; decide
+  disjoint_strip_antistrip i j := by
+    simp only [witnessStrip, witnessAntistrip, vertices_singleton, Set.disjoint_left]
+    revert i j; decide
+  odd_of_isSRung i := odd_of_isSRung_singleton (by revert i; decide)
+  odd_of_isSRung_compl j := odd_of_isSRung_singleton (by revert j; decide)
+  anticomplete_strips {i i'} h := by
+    simp only [witnessStrip, vertices_singleton, SimpleGraph.IsAntiCompleteBetween]
+    revert i i'; decide
+  complete_antistrips {j j'} h := by
+    simp only [witnessAntistrip, vertices_singleton, SimpleGraph.IsCompleteBetween]
+    revert j j'; decide
+  parallel_or_coParallel i j := by
+    by_cases h : i = 0 ∨ j = 0
+    · exact Or.inl (witness_parallel.1 i j h)
+    · obtain ⟨rfl, rfl⟩ : i = 1 ∧ j = 1 := by revert i j; decide
+      exact Or.inr witness_parallel.2
+  exists_isTwist_of_strips {i i'} h := by
+    refine ⟨0, 1, by decide, ?_⟩
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : (i = 0 ∧ i' = 1) ∨ (i = 1 ∧ i' = 0) := by revert i i'; decide
+    exacts [witness_isTwist, witness_isTwist.swap_strips]
+  exists_isTwist_of_antistrips {j j'} h := by
+    refine ⟨0, 1, by decide, ?_⟩
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : (j = 0 ∧ j' = 1) ∨ (j = 1 ∧ j' = 0) := by revert j j'; decide
+    exacts [witness_isTwist, witness_isTwist.swap_antistrips]
+
+/-- In `striationWitness`, the two strips agree on the first antistrip. -/
+example : AgreeOn striationWitness (witnessStrip 0) (witnessStrip 1) (witnessAntistrip 0) :=
+  Or.inl ⟨witness_parallel.1 0 0 (by simp), witness_parallel.1 1 0 (by simp)⟩
+
+/-- In `striationWitness`, the two strips disagree on the second antistrip. -/
+example : DisagreeOn striationWitness (witnessStrip 0) (witnessStrip 1) (witnessAntistrip 1) :=
+  Or.inl ⟨witness_parallel.1 0 1 (by simp), witness_parallel.2⟩
+
+/-- The graph `striationWitness` has a striation on the vertices of these strips and antistrips. -/
+example : HasStriationOn striationWitness (striationVertices witnessStrip witnessAntistrip) :=
+  witness_isStriation.hasStriationOn
+
+/-- The witness is a maximal striation, since its strips and antistrips contain all vertices. -/
+example : MaximalStriation striationWitness witnessStrip witnessAntistrip where
+  toIsStriation := witness_isStriation
+  not_ssubset _ h := by
+    have huniv : ∀ v, v ∈ striationVertices witnessStrip witnessAntistrip := by
+      simp only [striationVertices, witnessStrip, witnessAntistrip, vertices_singleton,
+        Set.mem_union, Set.mem_iUnion]
+      decide
+    exact h.2 fun v _ => huniv v
+
+/-- The vertex set of a single strip is local for a striation. -/
+example (h : IsStriation G S T) (k : ι) : LocalForStriation G S T (S k).vertices where
+  eq_of_nonempty {i i'} hi hi' := by
+    have key : ∀ l, ((S k).vertices ∩ (S l).vertices).Nonempty → l = k := fun l hl =>
+      by_contra fun hlk =>
+        Set.not_disjoint_iff_nonempty_inter.mpr hl (h.disjoint_strips (Ne.symm hlk))
+    exact (key i hi).trans (key i' hi').symm
+  exists_notMem j _ := fun ⟨a, _, hp⟩ => ⟨a, hp.isPathFrom.ends_mem.1, fun ha =>
+    Set.disjoint_left.mp (h.disjoint_strip_antistrip k j) ha (Or.inl (Or.inl hp.left_mem))⟩
+  isCompleteBetween _ _ _ hw :=
+    have ⟨j, hj⟩ := Set.mem_iUnion.mp hw.2
+    absurd hj (Set.disjoint_left.mp (h.disjoint_strip_antistrip k j) hw.1)
+
+/-- The complement of a single antistrip resolves a striation. -/
+example (h : IsStriation G S T) (k : κ) : ResolvesStriation G S T (T k).verticesᶜ where
+  eq_of_not_subset {j j'} hj hj' := by
+    have key : ∀ l, ¬ (T l).vertices ⊆ (T k).verticesᶜ → l = k := fun l hl =>
+      by_contra fun hlk => hl (Set.subset_compl_iff_disjoint_right.mpr (h.disjoint_antistrips hlk))
+    exact (key j hj).trans (key j' hj').symm
+  exists_mem i _ := fun ⟨a, _, hp⟩ => ⟨a, hp.isPathFrom.ends_mem.1,
+    Set.disjoint_left.mp (h.disjoint_strip_antistrip i k) (Or.inl (Or.inl hp.left_mem))⟩
+  mem_or_mem hu _ _ :=
+    have ⟨i, hi⟩ := Set.mem_iUnion.mp hu
+    Or.inl (Set.disjoint_left.mp (h.disjoint_strip_antistrip i k) hi)
 
 end Examples
+
+end Striation
 
 end PaperLib.PerfectGraph

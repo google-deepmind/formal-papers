@@ -11,7 +11,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
-import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -25,15 +24,9 @@ line graphs of bipartite graphs, double split graphs and basic graphs.
 ## Main definitions
 
 * `IsLineGraphOfBipartite`: the graph is the line graph of a bipartite graph
+* `IsDoubleSplitPairing`: the pairs of vertices of a double split graph
 * `IsDoubleSplitGraph`: double split graphs
 * `IsBasic`: basic graphs
-
-## Main results
-
-* `exists_eq_of_bijective_sumElim`: every vertex of a double split graph is in one of the four
-  families
-* `ne_of_adj_of_doubleSplit`: a criterion for a map on a double split graph to separate the ends of
-  every edge
 
 ## References
 
@@ -52,114 +45,39 @@ variable {V : Type*}
 @[expose] def IsLineGraphOfBipartite (G : SimpleGraph V) : Prop :=
   ∃ (n : ℕ) (H : SimpleGraph (Fin n)), H.IsBipartite ∧ Nonempty (G ≃g H.lineGraph)
 
-/-- The graph `G` is a double split graph. For some `m, n ≥ 2`, its vertices are exactly `a i, b i`
-for `i < m` and `c j, d j` for `j < n`, all distinct. Each `a i` is adjacent to `b i`, and each `c
-j` is nonadjacent to `d j`. There are no edges between different pairs `{a i, b i}`, and all four
-edges are present between different pairs `{c j, d j}`. Between `{a i, b i}` and `{c j, d j}` there
-are exactly two edges, and they have no common end. -/
+/-- The vertices `a i, b i` for `i < m` and `c j, d j` for `j < n` show that `G` is a double split
+graph. Here `m, n ≥ 2`, and the listed vertices are distinct and are all vertices of `G`. Each `a i`
+is adjacent to `b i`, and each `c j` is nonadjacent to `d j`. There are no edges between different
+pairs `{a i, b i}`, and all four edges are present between different pairs `{c j, d j}`. Between
+`{a i, b i}` and `{c j, d j}` there are exactly two edges, and they have no common end. -/
+structure IsDoubleSplitPairing (G : SimpleGraph V) {m n : ℕ} (a b : Fin m → V) (c d : Fin n → V) :
+    Prop where
+  /-- There are at least two pairs `{a i, b i}`. -/
+  two_le_m : 2 ≤ m
+  /-- There are at least two pairs `{c j, d j}`. -/
+  two_le_n : 2 ≤ n
+  /-- Every vertex is listed exactly once. -/
+  bijective : Function.Bijective (Sum.elim (Sum.elim a b) (Sum.elim c d))
+  /-- The vertices `a i` and `b i` are adjacent. -/
+  adj_a_b (i : Fin m) : G.Adj (a i) (b i)
+  /-- The vertices `c j` and `d j` are not adjacent. -/
+  not_adj_c_d (j : Fin n) : ¬ G.Adj (c j) (d j)
+  /-- There are no edges between different pairs `{a i, b i}`. -/
+  not_adj_of_ne (i i' : Fin m) : i ≠ i' →
+    ¬ G.Adj (a i) (a i') ∧ ¬ G.Adj (a i) (b i') ∧ ¬ G.Adj (b i) (a i') ∧ ¬ G.Adj (b i) (b i')
+  /-- All edges are present between different pairs `{c j, d j}`. -/
+  adj_of_ne (j j' : Fin n) : j ≠ j' →
+    G.Adj (c j) (c j') ∧ G.Adj (c j) (d j') ∧ G.Adj (d j) (c j') ∧ G.Adj (d j) (d j')
+  /-- The edges between `{a i, b i}` and `{c j, d j}` are `a i c j` and `b i d j`, or they are
+  `a i d j` and `b i c j`. -/
+  adj_or_adj (i : Fin m) (j : Fin n) :
+    (G.Adj (a i) (c j) ∧ G.Adj (b i) (d j) ∧ ¬ G.Adj (a i) (d j) ∧ ¬ G.Adj (b i) (c j)) ∨
+    (¬ G.Adj (a i) (c j) ∧ ¬ G.Adj (b i) (d j) ∧ G.Adj (a i) (d j) ∧ G.Adj (b i) (c j))
+
+/-- The graph `G` is a double split graph: its vertices can be listed in pairs as in
+`IsDoubleSplitPairing`. -/
 @[expose] def IsDoubleSplitGraph (G : SimpleGraph V) : Prop :=
-  ∃ (m n : ℕ) (a b : Fin m → V) (c d : Fin n → V),
-    2 ≤ m ∧ 2 ≤ n ∧
-    Function.Bijective (Sum.elim (Sum.elim a b) (Sum.elim c d)) ∧
-    (∀ i : Fin m, G.Adj (a i) (b i)) ∧
-    (∀ j : Fin n, ¬ G.Adj (c j) (d j)) ∧
-    (∀ i i' : Fin m, i ≠ i' →
-      ¬ G.Adj (a i) (a i') ∧ ¬ G.Adj (a i) (b i') ∧
-      ¬ G.Adj (b i) (a i') ∧ ¬ G.Adj (b i) (b i')) ∧
-    (∀ j j' : Fin n, j ≠ j' →
-      G.Adj (c j) (c j') ∧ G.Adj (c j) (d j') ∧
-      G.Adj (d j) (c j') ∧ G.Adj (d j) (d j')) ∧
-    (∀ (i : Fin m) (j : Fin n),
-      (G.Adj (a i) (c j) ∧ G.Adj (b i) (d j) ∧ ¬ G.Adj (a i) (d j) ∧ ¬ G.Adj (b i) (c j)) ∨
-      (¬ G.Adj (a i) (c j) ∧ ¬ G.Adj (b i) (d j) ∧ G.Adj (a i) (d j) ∧ G.Adj (b i) (c j)))
-
-/-- If `Sum.elim (Sum.elim a b) (Sum.elim c d)` is a bijection, then every vertex is one of the
-`a i`, `b i`, `c j` or `d j`. -/
-theorem exists_eq_of_bijective_sumElim {m n : ℕ} {a b : Fin m → V} {c d : Fin n → V}
-    (hbij : Function.Bijective (Sum.elim (Sum.elim a b) (Sum.elim c d))) (w : V) :
-    (∃ i, w = a i) ∨ (∃ i, w = b i) ∨ (∃ j, w = c j) ∨ (∃ j, w = d j) := by
-  obtain ⟨(i | i) | (j | j), rfl⟩ := hbij.2 w
-  · exact Or.inl ⟨i, rfl⟩
-  · exact Or.inr (Or.inl ⟨i, rfl⟩)
-  · exact Or.inr (Or.inr (Or.inl ⟨j, rfl⟩))
-  · exact Or.inr (Or.inr (Or.inr ⟨j, rfl⟩))
-
-/-- If `Sum.elim (Sum.elim a b) (Sum.elim c d)` is a bijection, then a map on the vertices can be
-given separately on the four families `a`, `b`, `c` and `d`. -/
-theorem exists_fun_of_bijective_sumElim {β : Type*} {m n : ℕ} {a b : Fin m → V}
-    {c d : Fin n → V} (hbij : Function.Bijective (Sum.elim (Sum.elim a b) (Sum.elim c d)))
-    (fa fb : Fin m → β) (fc fd : Fin n → β) :
-    ∃ g : V → β, (∀ i, g (a i) = fa i) ∧ (∀ i, g (b i) = fb i) ∧ (∀ j, g (c j) = fc j) ∧
-      (∀ j, g (d j) = fd j) := by
-  let e := Equiv.ofBijective _ hbij
-  have h t : e.symm (Sum.elim (Sum.elim a b) (Sum.elim c d) t) = t := e.symm_apply_apply t
-  refine ⟨Sum.elim (Sum.elim fa fb) (Sum.elim fc fd) ∘ e.symm, fun i => ?_, fun i => ?_,
-    fun j => ?_, fun j => ?_⟩
-  · exact congrArg (Sum.elim (Sum.elim fa fb) (Sum.elim fc fd)) (h (Sum.inl (Sum.inl i)))
-  · exact congrArg (Sum.elim (Sum.elim fa fb) (Sum.elim fc fd)) (h (Sum.inl (Sum.inr i)))
-  · exact congrArg (Sum.elim (Sum.elim fa fb) (Sum.elim fc fd)) (h (Sum.inr (Sum.inl j)))
-  · exact congrArg (Sum.elim (Sum.elim fa fb) (Sum.elim fc fd)) (h (Sum.inr (Sum.inr j)))
-
-/-- Let the vertices of `G` be the distinct `a i, b i, c j, d j`, with no edges between different
-pairs `{a i, b i}` and no edge `c j d j`. A map `col` gives different values to the two ends of
-every edge inside `X` as soon as it does so for the edges `a i b i`, for the edges from some `a i`
-or `b i` to some `c j` or `d j`, and for any two vertices of `{c j, d j}` and `{c j', d j'}` with
-`j ≠ j'`. -/
-theorem ne_of_adj_of_doubleSplit {β : Type*} {G : SimpleGraph V} {m n : ℕ} {a b : Fin m → V}
-    {c d : Fin n → V} (hbij : Function.Bijective (Sum.elim (Sum.elim a b) (Sum.elim c d)))
-    (hcd : ∀ j : Fin n, ¬ G.Adj (c j) (d j))
-    (hleft : ∀ i i' : Fin m, i ≠ i' →
-      ¬ G.Adj (a i) (a i') ∧ ¬ G.Adj (a i) (b i') ∧
-      ¬ G.Adj (b i) (a i') ∧ ¬ G.Adj (b i) (b i'))
-    {X : Set V} {col : V → β}
-    (hpair : ∀ i, a i ∈ X → b i ∈ X → col (a i) ≠ col (b i))
-    (hLR : ∀ x y, x ∈ X → y ∈ X → G.Adj x y → (∃ i, x = a i ∨ x = b i) →
-      (∃ j, y = c j ∨ y = d j) → col x ≠ col y)
-    (hRR : ∀ j j' : Fin n, j ≠ j' → ∀ x y, (x = c j ∨ x = d j) → (y = c j' ∨ y = d j') →
-      col x ≠ col y)
-    {x y : V} (hx : x ∈ X) (hy : y ∈ X) (hxy : G.Adj x y) :
-    col x ≠ col y := by
-  have hRL : (∃ i, y = a i ∨ y = b i) → (∃ j, x = c j ∨ x = d j) → col x ≠ col y :=
-    fun hyL hxR hEq => hLR y x hy hx hxy.symm hyL hxR hEq.symm
-  have hRR' : ∀ j j', (x = c j ∨ x = d j) → (y = c j' ∨ y = d j') → col x ≠ col y := by
-    intro j j' hxj hyj'
-    by_cases h : j = j'
-    · subst h
-      rcases hxj with rfl | rfl <;> rcases hyj' with rfl | rfl
-      · exact (hxy.ne rfl).elim
-      · exact (hcd j hxy).elim
-      · exact (hcd j hxy.symm).elim
-      · exact (hxy.ne rfl).elim
-    · exact hRR j j' h x y hxj hyj'
-  rcases exists_eq_of_bijective_sumElim hbij x with ⟨i, rfl⟩ | ⟨i, rfl⟩ | ⟨j, rfl⟩ | ⟨j, rfl⟩ <;>
-    rcases exists_eq_of_bijective_sumElim hbij y with ⟨i', rfl⟩ | ⟨i', rfl⟩ | ⟨j', rfl⟩ | ⟨j', rfl⟩
-  all_goals try first
-    | exact hLR _ _ hx hy hxy ⟨_, Or.inl rfl⟩ ⟨_, Or.inl rfl⟩
-    | exact hLR _ _ hx hy hxy ⟨_, Or.inl rfl⟩ ⟨_, Or.inr rfl⟩
-    | exact hLR _ _ hx hy hxy ⟨_, Or.inr rfl⟩ ⟨_, Or.inl rfl⟩
-    | exact hLR _ _ hx hy hxy ⟨_, Or.inr rfl⟩ ⟨_, Or.inr rfl⟩
-    | exact hRL ⟨_, Or.inl rfl⟩ ⟨_, Or.inl rfl⟩
-    | exact hRL ⟨_, Or.inl rfl⟩ ⟨_, Or.inr rfl⟩
-    | exact hRL ⟨_, Or.inr rfl⟩ ⟨_, Or.inl rfl⟩
-    | exact hRL ⟨_, Or.inr rfl⟩ ⟨_, Or.inr rfl⟩
-    | exact hRR' _ _ (Or.inl rfl) (Or.inl rfl)
-    | exact hRR' _ _ (Or.inl rfl) (Or.inr rfl)
-    | exact hRR' _ _ (Or.inr rfl) (Or.inl rfl)
-    | exact hRR' _ _ (Or.inr rfl) (Or.inr rfl)
-  -- the remaining cases have both ends among the `a i, b i`
-  all_goals
-    by_cases h : i = i'
-    · subst h
-      first
-        | exact (hxy.ne rfl).elim
-        | exact hpair i hx hy
-        | exact fun hEq => hpair i hy hx hEq.symm
-    · obtain ⟨h₁, h₂, h₃, h₄⟩ := hleft i i' h
-      first
-        | exact (h₁ hxy).elim
-        | exact (h₂ hxy).elim
-        | exact (h₃ hxy).elim
-        | exact (h₄ hxy).elim
+  ∃ (m n : ℕ) (a b : Fin m → V) (c d : Fin n → V), IsDoubleSplitPairing G a b c d
 
 /-- The graph `G` is basic: `G` or its complement is bipartite, or is the line graph of a bipartite
 graph, or is a double split graph. -/

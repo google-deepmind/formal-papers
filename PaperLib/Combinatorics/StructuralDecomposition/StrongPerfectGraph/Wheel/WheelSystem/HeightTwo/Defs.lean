@@ -9,30 +9,33 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.WheelSystem.IndexedSets
-import Mathlib.Tactic.IntervalCases
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.SmallPaths
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Definitions for the height-two theorem
 
-This file sets up the proof of the height-two theorem. It gives basic facts about `A₁`, and defines
-the hypothesis and conclusion of the theorem, the induction hypothesis, and good sets. The proof
-takes a hub `Y` of minimum size for which the theorem fails, a vertex `y ∈ Y`, and a good set for
-`y` of minimum size.
+The height-two theorem is about a wheel system `x₀, x₁, x₂` with frame `(z, A₀)` and a hub `Y`. Its
+proof uses only a few properties of the set `A₁`, so this file states the theorem for every
+connected set `A` with these properties. Then the theorem can be applied to a smaller hub and to a
+smaller set `A` in the same graph. The proof takes sets `Y` and `A` for which the theorem fails,
+such that it does not fail for smaller sets, and a suitable vertex `y` of `Y`. One structure
+collects the properties of these objects. The hypotheses are symmetric in `x₀` and `x₁`.
 
 ## Main definitions
 
-* `HeightTwoHypothesis`: the hypotheses on `Y`
-* `HeightTwoConclusion`: the conclusion for `Y`
-* `HeightTwoInduction`: the induction hypothesis
-* `IsGoodSet`: good sets
+* `HeightTwoHypothesis`: the hypotheses on `Y` and `A`
+* `HeightTwoConclusion`: the conclusion for `Y` and `A`
+* `HeightTwoCounterexample`: the setting of the proof
 
 ## Main results
 
-* `exists_minimal_isGoodSet`: a good set of minimum size
+* `HeightTwoHypothesis.not_adj`: a neighbour of `x₀` and a neighbour of `x₁` in `A` are not adjacent
+* `HeightTwoCounterexample.conclusion`: the theorem holds for smaller subsets of `Y`
+* `HeightTwoCounterexample.swap`: the setting stays the same when `x₀` and `x₁` are swapped
 
 ## References
 
@@ -46,232 +49,258 @@ namespace PaperLib.PerfectGraph
 
 variable {V : Type*}
 
-/-! ### Bookkeeping about `wheelSystemA` -/
+/-! ### Definitions -/
 
-/-- Membership in `Aᵢ` exhibits a member of the defining family. -/
-theorem mem_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {i : ℕ} {v : V} (hv : v ∈ wheelSystemA G z A₀ x i) :
-    ∃ A : Set V, (A₀ ⊆ A ∧ ConnectedSet G A ∧ (∀ w ∈ A, ¬ G.Adj z w) ∧
-      (∀ w ∈ A, ¬ VertexComplete G w (wheelSystemX x i))) ∧ v ∈ A := hv
+/-- The hypotheses of the height-two theorem. The graph `G` is in `F₇`, and `z` is adjacent to `x₀`,
+`x₁` and `x₂`. The vertices `x₀` and `x₁` are not adjacent, and `x₂` is not adjacent to both of
+them. The set `A` is connected, contains neighbours of `x₀`, `x₁` and `x₂`, and contains no
+neighbour of `z` and no common neighbour of `x₀` and `x₁`. The set `Y` is anticonnected and contains
+neither `z` nor `x₂`. The vertices `x₀` and `x₁` are `Y`-complete, and `x₂` is not. Every member of
+`Y` nonadjacent to `x₂` is adjacent to `z` and has a neighbour in `A`. -/
+structure HeightTwoHypothesis (G : SimpleGraph V) (z x₀ x₁ x₂ : V) (Y A : Set V) : Prop where
+  /-- The graph `G` is in `F₇`. -/
+  inF7 : InF7 G
+  /-- The vertex `z` is adjacent to `x₀`. -/
+  adj_x0 : G.Adj z x₀
+  /-- The vertex `z` is adjacent to `x₁`. -/
+  adj_x1 : G.Adj z x₁
+  /-- The vertex `z` is adjacent to `x₂`. -/
+  adj_x2 : G.Adj z x₂
+  /-- The vertices `x₀` and `x₁` are not adjacent. -/
+  not_adj_x0_x1 : ¬ G.Adj x₀ x₁
+  /-- The vertex `x₂` is not adjacent to both `x₀` and `x₁`. -/
+  not_adj_x2_x1 : G.Adj x₂ x₀ → ¬ G.Adj x₂ x₁
+  /-- The set `A` is connected. -/
+  connectedSet : ConnectedSet G A
+  /-- No vertex of `A` is adjacent to `z`. -/
+  not_adj_z : ∀ a ∈ A, ¬ G.Adj z a
+  /-- No vertex of `A` is adjacent to both `x₀` and `x₁`. -/
+  not_adj_x1 : ∀ a ∈ A, G.Adj x₀ a → ¬ G.Adj x₁ a
+  /-- The vertex `x₀` has a neighbour in `A`. -/
+  exists_adj_x0 : ∃ a ∈ A, G.Adj x₀ a
+  /-- The vertex `x₁` has a neighbour in `A`. -/
+  exists_adj_x1 : ∃ a ∈ A, G.Adj x₁ a
+  /-- The vertex `x₂` has a neighbour in `A`. -/
+  exists_adj_x2 : ∃ a ∈ A, G.Adj x₂ a
+  /-- The vertex `z` is not in `Y`. -/
+  z_notMem_hub : z ∉ Y
+  /-- The vertex `x₂` is not in `Y`. -/
+  x2_notMem_hub : x₂ ∉ Y
+  /-- The set `Y` is anticonnected. -/
+  anticonnected : AnticonnectedSet G Y
+  /-- The vertex `x₀` is `Y`-complete. -/
+  complete_x0 : VertexComplete G x₀ Y
+  /-- The vertex `x₁` is `Y`-complete. -/
+  complete_x1 : VertexComplete G x₁ Y
+  /-- The vertex `x₂` is not `Y`-complete. -/
+  not_complete_x2 : ¬ VertexComplete G x₂ Y
+  /-- Every member of `Y` nonadjacent to `x₂` is adjacent to `z`. -/
+  adj_z_of_not_adj : ∀ w ∈ Y, ¬ G.Adj x₂ w → G.Adj z w
+  /-- Every member of `Y` nonadjacent to `x₂` has a neighbour in `A`. -/
+  exists_adj_of_not_adj : ∀ w ∈ Y, ¬ G.Adj x₂ w → ∃ a ∈ A, G.Adj w a
 
-/-- Any member of the defining family of `Aᵢ` is contained in `Aᵢ`. -/
-private theorem subset_wheelSystemA {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {i : ℕ} {A : Set V} (hA : A₀ ⊆ A) (hAc : ConnectedSet G A)
-    (hAz : ∀ w ∈ A, ¬ G.Adj z w)
-    (hAX : ∀ w ∈ A, ¬ VertexComplete G w (wheelSystemX x i)) :
-    A ⊆ wheelSystemA G z A₀ x i :=
-  fun _w hw => ⟨A, ⟨hA, hAc, hAz, hAX⟩, hw⟩
+/-- The conclusions of the height-two theorem. The vertex `z` is `Y`-complete, and there is a wheel
+with hub `Y` whose rim contains `x₀`, `x₁` and `z` and lies in `{x₀, x₁, z} ∪ A`. -/
+structure HeightTwoConclusion (G : SimpleGraph V) (z x₀ x₁ : V) (Y A : Set V) : Prop where
+  /-- The vertex `z` is `Y`-complete. -/
+  complete_z : VertexComplete G z Y
+  /-- There is a wheel with hub `Y` whose rim contains `x₀`, `x₁` and `z` and lies in
+  `{x₀, x₁, z} ∪ A`. -/
+  exists_wheel : ∃ C : List V, IsWheel G C Y ∧ x₀ ∈ C ∧ x₁ ∈ C ∧ z ∈ C ∧
+    {v | v ∈ C} ⊆ ({x₀, x₁, z} : Set V) ∪ A
 
-/-- `A₀ ⊆ A₁`. The set `A₀` belongs to the family that defines `A₁`, because no vertex of `A₀` is
-adjacent to both `x₀` and `x₁`. -/
-theorem subset_wheelSystemA_one {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {t : ℕ} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x t) :
-    A₀ ⊆ wheelSystemA G z A₀ x 1 := by
-  classical
-  refine subset_wheelSystemA Set.Subset.rfl hframe.connectedSet hframe.not_adj ?_
-  intro w hw
-  rw [wheelSystemX_one]
-  exact hws.start.2.2 w hw
+/-- A minimal counterexample to the height-two theorem. The sets `Y` and `A` satisfy the hypotheses
+of the theorem but not its conclusion. The theorem holds for `A` and all proper subsets of `Y`, and
+no proper subset of `A` satisfies the hypotheses together with `Y`. The vertex `y ∈ Y` is adjacent
+to `z` and has a neighbour in `A`, and `Y \ {y}` is anticonnected. The theorem says that a finite
+graph has no such counterexample, so the structure only holds the assumptions of a proof by
+contradiction. -/
+structure HeightTwoCounterexample (G : SimpleGraph V) (z x₀ x₁ x₂ : V) (Y A : Set V) (y : V) :
+    Prop extends HeightTwoHypothesis G z x₀ x₁ x₂ Y A where
+  /-- The conclusion of the theorem fails. -/
+  not_conclusion : ¬ HeightTwoConclusion G z x₀ x₁ Y A
+  /-- The theorem holds for `A` and all proper subsets of `Y`. -/
+  conclusion_of_ssubset : ∀ Y₀ ⊂ Y, HeightTwoHypothesis G z x₀ x₁ x₂ Y₀ A →
+    HeightTwoConclusion G z x₀ x₁ Y₀ A
+  /-- No proper subset of `A` satisfies the hypotheses together with `Y`. -/
+  eq_of_subset : ∀ F ⊆ A, HeightTwoHypothesis G z x₀ x₁ x₂ Y F → F = A
+  /-- The vertex `y` is in `Y`. -/
+  hub_mem : y ∈ Y
+  /-- The vertex `y` is adjacent to `z`. -/
+  hub_adj : G.Adj z y
+  /-- The vertex `y` has a neighbour in `A`. -/
+  exists_adj_hub : ∃ a ∈ A, G.Adj y a
+  /-- The set `Y \ {y}` is anticonnected. It may be empty. -/
+  anticonnected_sdiff : AnticonnectedSet G (Y \ {y})
 
-/-- `A₁` is connected. -/
-private theorem A1_connected {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {t : ℕ} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x t) :
-    ConnectedSet G (wheelSystemA G z A₀ x 1) := by
-  classical
-  obtain ⟨a₀, ha₀⟩ := hframe.nonempty
-  have hsub : A₀ ⊆ wheelSystemA G z A₀ x 1 := subset_wheelSystemA_one hframe hws
-  have key : ∀ u : ↥(wheelSystemA G z A₀ x 1),
-      (G.induce (wheelSystemA G z A₀ x 1)).Reachable u ⟨a₀, hsub ha₀⟩ := by
-    rintro ⟨u, hu⟩
-    obtain ⟨A, ⟨hA0, hAc, hAz, hAX⟩, huA⟩ := mem_wheelSystemA hu
-    have hAsub : A ⊆ wheelSystemA G z A₀ x 1 := subset_wheelSystemA hA0 hAc hAz hAX
-    have ha₀A : a₀ ∈ A := hA0 ha₀
-    exact reachable_induce_mono hAsub huA ha₀A (hAc ⟨u, huA⟩ ⟨a₀, ha₀A⟩)
-  intro u v
-  exact (key u).trans (key v).symm
+variable {G : SimpleGraph V} {z x₀ x₁ x₂ y a b : V} {Y A : Set V}
 
-/-- `x₀` has a neighbour in `A₁` (it has one in `A₀`). -/
-private theorem x0_nb_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {t : ℕ} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x t) :
-    ∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj (x 0) a := by
-  classical
-  obtain ⟨a, ha, hadj⟩ := hws.start.1
-  exact ⟨a, subset_wheelSystemA_one hframe hws ha, hadj⟩
+/-! ### Consequences of the hypotheses -/
 
-/-- `x₁` has a neighbour in `A₁`. -/
-private theorem x1_nb_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {t : ℕ} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x t) :
-    ∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj (x 1) a := by
-  classical
-  obtain ⟨a, ha, hadj⟩ := hws.start.2.1
-  exact ⟨a, subset_wheelSystemA_one hframe hws ha, hadj⟩
+namespace HeightTwoHypothesis
 
-/-- `x₂` has a neighbour in `A₁`, by the connected-set condition of a wheel system at `i = 2`. -/
-private theorem x2_nb_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (hws : IsWheelSystem G z A₀ x 2) :
-    ∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj (x 2) a := by
-  classical
-  obtain ⟨B, hB0, hBc, ⟨b, hbB, hadj⟩, hBz, hBX⟩ := hws.exists_connectedSet 2 (by omega) (by omega)
-  refine ⟨b, subset_wheelSystemA hB0 hBc hBz ?_ hbB, hadj⟩
-  simpa using hBX
+/-- The set `Y` is nonempty, since `x₂` is not complete to it. -/
+theorem nonempty (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : Y.Nonempty :=
+  nonempty_of_not_vertexComplete h.not_complete_x2
 
-/-- `x₀` and `x₁` are nonadjacent: condition 3 of a wheel system at `i = 1` says
-that `x₁` is not `X₀ = {x₀}`-complete. -/
-theorem x0_not_adj_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {t : ℕ} (hws : IsWheelSystem G z A₀ x t) : ¬ G.Adj (x 0) (x 1) := by
-  intro hadj
-  refine hws.not_vertexComplete 1 (by omega) hws.one_le ?_
-  intro w hw
-  obtain ⟨j, hj, rfl⟩ := hw
-  interval_cases j
-  exact hadj.symm
+/-- The vertices `x₀` and `x₁` are different, since they have no common neighbour in `A`. -/
+theorem ne_x0_x1 (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₀ ≠ x₁ := by
+  rintro rfl
+  obtain ⟨a, ha, h0a⟩ := h.exists_adj_x0
+  exact h.not_adj_x1 a ha h0a h0a
 
-/-! ### Good sets and induction setup -/
+/-- The vertices `x₀` and `x₂` are different, since only the first is `Y`-complete. -/
+theorem ne_x0_x2 (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₀ ≠ x₂ := fun he =>
+  h.not_complete_x2 (he ▸ h.complete_x0)
 
-/-- The set `A` is good for `y`: `A ⊆ A₁` is connected, contains neighbours of `x₀`, `x₁`, `x₂` and
-`y`, and contains a neighbour of every member of `Y` that is not adjacent to `x₂`. -/
-@[expose] def IsGoodSet (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (Y : Set V)
-    (y : V) (A : Set V) : Prop :=
-  A ⊆ wheelSystemA G z A₀ x 1 ∧ ConnectedSet G A ∧
-    (∃ a ∈ A, G.Adj (x 0) a) ∧ (∃ a ∈ A, G.Adj (x 1) a) ∧ (∃ a ∈ A, G.Adj (x 2) a) ∧
-    (∀ w ∈ Y, ¬ G.Adj w (x 2) → ∃ a ∈ A, G.Adj w a) ∧
-    (∃ a ∈ A, G.Adj y a)
+/-- The vertices `x₁` and `x₂` are different, since only the first is `Y`-complete. -/
+theorem ne_x1_x2 (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₁ ≠ x₂ := fun he =>
+  h.not_complete_x2 (he ▸ h.complete_x1)
 
-/-- The hypotheses of the height-two theorem on `Y`: it avoids `z, x₀, x₁, x₂`, it is anticonnected,
-`x₀` and `x₁` are `Y`-complete, `x₂` is not, and every member of `Y` nonadjacent to `x₂` has a
-neighbour in `A₁` and is adjacent to `z`. -/
-@[expose] def HeightTwoHypothesis (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (Y : Set V)
-    : Prop :=
-  (∀ y ∈ Y, y ≠ z ∧ y ≠ x 0 ∧ y ≠ x 1 ∧ y ≠ x 2) ∧
-  AnticonnectedSet G Y ∧
-  VertexComplete G (x 0) Y ∧ VertexComplete G (x 1) Y ∧ ¬ VertexComplete G (x 2) Y ∧
-  (∀ y ∈ Y, ¬ G.Adj y (x 2) →
-    (∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj y a) ∧ G.Adj y z)
+/-- The vertex `x₀` is not in `Y`, since it is `Y`-complete. -/
+theorem x0_notMem_hub (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₀ ∉ Y := fun h0 =>
+  G.irrefl (h.complete_x0 x₀ h0)
 
-/-- Under the height-two hypothesis, `x₀` is complete to `Y`. -/
-theorem HeightTwoHypothesis.complete_x0 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {Y : Set V} (h : HeightTwoHypothesis G z A₀ x Y) : VertexComplete G (x 0) Y := by
-  obtain ⟨-, -, h0, -⟩ := h
-  exact h0
+/-- The vertex `x₁` is not in `Y`, since it is `Y`-complete. -/
+theorem x1_notMem_hub (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₁ ∉ Y := fun h1 =>
+  G.irrefl (h.complete_x1 x₁ h1)
 
-/-- Under the height-two hypothesis, `x₁` is complete to `Y`. -/
-theorem HeightTwoHypothesis.complete_x1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {Y : Set V} (h : HeightTwoHypothesis G z A₀ x Y) : VertexComplete G (x 1) Y := by
-  obtain ⟨-, -, -, h1, -⟩ := h
-  exact h1
+/-- The vertex `z` is not in `A`, since it is adjacent to both `x₀` and `x₁`. -/
+theorem z_notMem (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : z ∉ A := fun hz =>
+  h.not_adj_x1 z hz h.adj_x0.symm h.adj_x1.symm
 
-/-- The conclusion of the height-two theorem for `Y`: `z` is `Y`-complete, and there is a wheel with
-hub `Y` whose rim contains `x₀`, `x₁` and `z` and lies in `{x₀, x₁, z} ∪ A₁`. -/
-@[expose] def HeightTwoConclusion (G : SimpleGraph V) (z : V) (A₀ : Set V) (x : ℕ → V) (Y : Set V)
-    : Prop :=
-  VertexComplete G z Y ∧
-    ∃ C : List V, IsWheel G C Y ∧
-      x 0 ∈ C ∧ x 1 ∈ C ∧ z ∈ C ∧
-      {v : V | v ∈ C} ⊆ ({x 0, x 1, z} : Set V) ∪ wheelSystemA G z A₀ x 1
+/-- The vertex `x₀` is not in `A`, since it is adjacent to `z`. -/
+theorem x0_notMem (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₀ ∉ A := fun h0 =>
+  h.not_adj_z x₀ h0 h.adj_x0
 
-/-- The height-two theorem for hubs with fewer than `n` vertices, in every induced subgraph of `G`.
-The proof applies the theorem inside an induced subgraph, so the induction must range over all of
-them. -/
-@[expose] def HeightTwoInduction (G : SimpleGraph V) (n : ℕ) : Prop :=
-  ∀ (S : Set V) (z' : ↥S) (A' : Set ↥S) (x' : ℕ → ↥S) (Y' : Set ↥S),
-    InF7 (G.induce S) → IsFrame (G.induce S) z' A' →
-    IsWheelSystem (G.induce S) z' A' x' 2 → Y'.ncard < n →
-    HeightTwoHypothesis (G.induce S) z' A' x' Y' → HeightTwoConclusion (G.induce S) z' A' x' Y'
+/-- The vertex `x₁` is not in `A`, since it is adjacent to `z`. -/
+theorem x1_notMem (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₁ ∉ A := fun h1 =>
+  h.not_adj_z x₁ h1 h.adj_x1
 
-/-- `A₁` itself is a good set for `y` whenever `y` has a neighbour in `A₁`. -/
-private theorem goodA_A1 {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y : Set V}
-    {y : V} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x 2)
-    (hHyp : HeightTwoHypothesis G z A₀ x Y) (hy : ∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj y a) :
-    IsGoodSet G z A₀ x Y y (wheelSystemA G z A₀ x 1) := by
-  classical
-  obtain ⟨_, _, _, _, _, hnb⟩ := hHyp
-  exact ⟨Set.Subset.rfl, A1_connected hframe hws, x0_nb_A1 hframe hws, x1_nb_A1 hframe hws,
-    x2_nb_A1 hws, fun w hw hnw => (hnb w hw hnw).1, hy⟩
+/-- The vertex `x₂` is not in `A`, since it is adjacent to `z`. -/
+theorem x2_notMem (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : x₂ ∉ A := fun h2 =>
+  h.not_adj_z x₂ h2 h.adj_x2
 
-/-- A set that satisfies the hypotheses of the height-two theorem is nonempty, since `x₂` is not
-complete to it. -/
-theorem nonempty_of_heightTwoHypothesis {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V} {Y :
-    Set V}
-    (hHyp : HeightTwoHypothesis G z A₀ x Y) : Y.Nonempty := by
-  obtain ⟨_, _, _, _, hx2, _⟩ := hHyp
-  by_contra h
-  rw [Set.not_nonempty_iff_eq_empty] at h
-  exact hx2 (by rw [h]; intro w hw; exact absurd hw (Set.notMem_empty w))
+/-- No vertex of `A` is in `Y`, since every vertex of `Y` is adjacent to both `x₀` and `x₁`. -/
+theorem notMem_hub (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) (ha : a ∈ A) : a ∉ Y := fun haY =>
+  h.not_adj_x1 a ha (h.complete_x0 a haY) (h.complete_x1 a haY)
 
-/-- A good set is nonempty, since it contains a neighbour of `x₀`. -/
-theorem nonempty_of_isGoodSet {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {Y : Set V} {y : V} {A : Set V} (hA : IsGoodSet G z A₀ x Y y A) : A.Nonempty := by
-  obtain ⟨_, _, ⟨a, ha, -⟩, _⟩ := hA
-  exact ⟨a, ha⟩
+/-- The set `{x₀, x₁}` is anticonnected. -/
+theorem anticonnectedSet_pair (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) :
+    AnticonnectedSet G {x₀, x₁} :=
+  PerfectGraph.anticonnectedSet_pair h.not_adj_x0_x1
 
-/-- Some vertex of `Y` is nonadjacent to `x₂`. -/
-theorem exists_nonneighbour_x2 {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {Y : Set V} (hHyp : HeightTwoHypothesis G z A₀ x Y) :
-    ∃ y ∈ Y, ¬ G.Adj y (x 2) := by
-  obtain ⟨_, _, _, _, h, _⟩ := hHyp
-  simp only [VertexComplete, not_forall] at h
-  obtain ⟨y, hy⟩ := h
-  obtain ⟨hyY, hyadj⟩ := by simpa using hy
-  exact ⟨y, hyY, fun hcon => hyadj hcon.symm⟩
+/-- The vertex `z` is `{x₀, x₁}`-complete. -/
+theorem complete_pair_z (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) :
+    VertexComplete G z {x₀, x₁} :=
+  vertexComplete_pair.mpr ⟨h.adj_x0, h.adj_x1⟩
 
-/-- If `(C, W)` is a wheel whose rim lies in `{x₀, x₁, z} ∪ A₁`, then some vertex of `A₁` is
-`W`-complete. The wheel has two disjoint `W`-complete rim edges, so four `W`-complete rim vertices,
-and only three of them can lie in `{x₀, x₁, z}`. -/
-theorem exists_complete_mem_wheelSystemA_one {G : SimpleGraph V} {z : V} {A₀ : Set V}
-    {x : ℕ → V} {W : Set V} {C : List V} (hW : IsWheel G C W)
-    (hCsub : {v : V | v ∈ C} ⊆ ({x 0, x 1, z} : Set V) ∪ wheelSystemA G z A₀ x 1) :
-    ∃ a ∈ wheelSystemA G z A₀ x 1, VertexComplete G a W := by
-  obtain ⟨-, -, -, -, -, a, b, c, d, ha, hb, hc, hd, hab, hcd, hac, had, hbc, hbd⟩ := hW
-  by_contra hcon
-  push Not at hcon
-  have step : ∀ w : V, w ∈ C → VertexComplete G w W → w = x 0 ∨ w = x 1 ∨ w = z := by
-    intro w hw hwW
-    rcases hCsub hw with h | h
-    · simpa using h
-    · exact absurd hwW (hcon w h)
-  have ha' := step a ha hab.2.1
-  have hb' := step b hb hab.2.2
-  have hc' := step c hc hcd.2.1
-  have hd' := step d hd hcd.2.2
-  have hab' : a ≠ b := hab.1.ne
-  have hcd' : c ≠ d := hcd.1.ne
-  rcases ha' with ha' | ha' | ha' <;> rcases hb' with hb' | hb' | hb' <;>
-    rcases hc' with hc' | hc' | hc' <;> rcases hd' with hd' | hd' | hd' <;> simp_all
+/-- Every member of `Y` is `{x₀, x₁}`-complete. -/
+theorem complete_pair_of_mem (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) (ha : a ∈ Y) :
+    VertexComplete G a {x₀, x₁} :=
+  vertexComplete_pair.mpr ⟨(h.complete_x0 a ha).symm, (h.complete_x1 a ha).symm⟩
 
-/-- Let `Y` satisfy the hypotheses of the height-two theorem. If `y` has a neighbour in `A₁`, then
-there is a good set for `y` of minimum size. -/
-theorem exists_minimal_isGoodSet [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    {Y : Set V} {y : V} (hframe : IsFrame G z A₀) (hws : IsWheelSystem G z A₀ x 2)
-    (hHyp : HeightTwoHypothesis G z A₀ x Y) (hy : ∃ a ∈ wheelSystemA G z A₀ x 1, G.Adj y a) :
-    ∃ A : Set V, IsGoodSet G z A₀ x Y y A ∧
-      ∀ B : Set V, IsGoodSet G z A₀ x Y y B → A.ncard ≤ B.ncard := by
-  classical
-  obtain ⟨A, hA, hAmin⟩ :
-      ∃ A ∈ {B : Set V | IsGoodSet G z A₀ x Y y B},
-        ∀ B ∈ {B : Set V | IsGoodSet G z A₀ x Y y B}, A.ncard ≤ B.ncard :=
-    Set.exists_min_image _ Set.ncard (Set.toFinite _)
-      ⟨wheelSystemA G z A₀ x 1, goodA_A1 hframe hws hHyp hy⟩
-  exact ⟨A, hA, hAmin⟩
+/-- No vertex of `A` is `{x₀, x₁}`-complete. -/
+theorem not_complete_pair (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) (ha : a ∈ A) :
+    ¬ VertexComplete G a {x₀, x₁} := fun hc =>
+  h.not_adj_x1 a ha (vertexComplete_pair.mp hc).1.symm (vertexComplete_pair.mp hc).2.symm
 
-private theorem aux [Finite V] {G : SimpleGraph V} {z : V} {A₀ : Set V} {x : ℕ → V}
-    (step : ∀ Y : Set V, HeightTwoHypothesis G z A₀ x Y →
-      (∀ Y' : Set V, Y'.ncard < Y.ncard → HeightTwoHypothesis G z A₀ x Y' → HeightTwoConclusion G z
-          A₀ x Y') →
-      HeightTwoConclusion G z A₀ x Y) :
-    ∀ Y : Set V, HeightTwoHypothesis G z A₀ x Y → HeightTwoConclusion G z A₀ x Y := by
-  classical
-  have main : ∀ n : ℕ, ∀ Y : Set V, Y.ncard ≤ n →
-      HeightTwoHypothesis G z A₀ x Y → HeightTwoConclusion G z A₀ x Y := by
-    intro n
-    induction n with
-    | zero =>
-        intro Y hcard hHyp
-        exfalso
-        have hYe : Y = ∅ := (Set.ncard_eq_zero (Set.toFinite Y)).mp (Nat.le_zero.mp hcard)
-        exact absurd hYe (Set.ne_empty_iff_nonempty.mpr (nonempty_of_heightTwoHypothesis hHyp))
-    | succ n ihn =>
-        intro Y hcard hHyp
-        exact step Y hHyp (fun Y' hlt hHyp' => ihn Y' (by omega) hHyp')
-  exact fun Y hHyp => main Y.ncard Y le_rfl hHyp
+/-- The vertex `x₂` is not `{x₀, x₁}`-complete. -/
+theorem not_complete_pair_x2 (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) :
+    ¬ VertexComplete G x₂ {x₀, x₁} := fun hc =>
+  h.not_adj_x2_x1 (vertexComplete_pair.mp hc).1 (vertexComplete_pair.mp hc).2
+
+/-- If `a, b ∈ A`, `a` is adjacent to `x₀` and `b` is adjacent to `x₁`, then `a` and `b` are not
+adjacent. Otherwise `z-x₀-a-b-x₁-z` is a hole of length five. -/
+theorem not_adj (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) (ha : a ∈ A) (hb : b ∈ A)
+    (h0a : G.Adj x₀ a) (h1b : G.Adj x₁ b) : ¬ G.Adj a b := fun hab =>
+  false_of_induced_five_cycle h.inF7.isBerge h.adj_x0 h0a hab h1b.symm h.adj_x1.symm
+    (h.not_adj_z a ha) (h.not_adj_z b hb) (fun h0b => h.not_adj_x1 b hb h0b h1b) h.not_adj_x0_x1
+    fun ha1 => h.not_adj_x1 a ha h0a ha1.symm
+
+/-- If `x₂` is `Y \ {y}`-complete, then it is not adjacent to `y`. -/
+theorem not_adj_of_complete_sdiff (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A)
+    (h2 : VertexComplete G x₂ (Y \ {y})) : ¬ G.Adj x₂ y := fun hadj =>
+  h.not_complete_x2 (h2.of_diff_singleton hadj)
+
+/-- The hypotheses hold for every anticonnected subset of `Y` to which `x₂` is not complete. -/
+theorem of_subset_hub (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) {Y₀ : Set V} (hsub : Y₀ ⊆ Y)
+    (hY₀ : AnticonnectedSet G Y₀) (h2 : ¬ VertexComplete G x₂ Y₀) :
+    HeightTwoHypothesis G z x₀ x₁ x₂ Y₀ A :=
+  { h with
+    z_notMem_hub := fun hz => h.z_notMem_hub (hsub hz)
+    x2_notMem_hub := fun h2 => h.x2_notMem_hub (hsub h2)
+    anticonnected := hY₀
+    complete_x0 := h.complete_x0.mono hsub
+    complete_x1 := h.complete_x1.mono hsub
+    not_complete_x2 := h2
+    adj_z_of_not_adj := fun w hw => h.adj_z_of_not_adj w (hsub hw)
+    exists_adj_of_not_adj := fun w hw => h.exists_adj_of_not_adj w (hsub hw) }
+
+/-- The hypotheses stay the same when `x₀` and `x₁` are swapped. -/
+theorem swap (h : HeightTwoHypothesis G z x₀ x₁ x₂ Y A) : HeightTwoHypothesis G z x₁ x₀ x₂ Y A :=
+  { h with
+    adj_x0 := h.adj_x1
+    adj_x1 := h.adj_x0
+    not_adj_x0_x1 := fun h10 => h.not_adj_x0_x1 h10.symm
+    not_adj_x2_x1 := fun h21 h20 => h.not_adj_x2_x1 h20 h21
+    not_adj_x1 := fun a ha h1a h0a => h.not_adj_x1 a ha h0a h1a
+    exists_adj_x0 := h.exists_adj_x1
+    exists_adj_x1 := h.exists_adj_x0
+    complete_x0 := h.complete_x1
+    complete_x1 := h.complete_x0 }
+
+end HeightTwoHypothesis
+
+/-- The conclusion stays the same when `x₀` and `x₁` are swapped. -/
+theorem HeightTwoConclusion.swap (h : HeightTwoConclusion G z x₀ x₁ Y A) :
+    HeightTwoConclusion G z x₁ x₀ Y A := by
+  obtain ⟨hz, C, hC, h0, h1, hzC, hsub⟩ := h
+  exact ⟨hz, C, hC, h1, h0, hzC, by rwa [Set.insert_comm]⟩
+
+/-- If the conclusion holds for `F ⊆ A`, then it holds for `A`. -/
+theorem HeightTwoConclusion.mono {F : Set V} (h : HeightTwoConclusion G z x₀ x₁ Y F) (hF : F ⊆ A) :
+    HeightTwoConclusion G z x₀ x₁ Y A := by
+  obtain ⟨hz, C, hC, h0, h1, hzC, hsub⟩ := h
+  exact ⟨hz, C, hC, h0, h1, hzC, hsub.trans (Set.union_subset_union_right _ hF)⟩
+
+/-! ### The setting of the proof -/
+
+namespace HeightTwoCounterexample
+
+/-- The theorem holds for `A` and every anticonnected proper subset of `Y` to which `x₂` is not
+complete. -/
+theorem conclusion (h : HeightTwoCounterexample G z x₀ x₁ x₂ Y A y) {Y₀ : Set V} (hsub : Y₀ ⊂ Y)
+    (hY₀ : AnticonnectedSet G Y₀) (h2 : ¬ VertexComplete G x₂ Y₀) :
+    HeightTwoConclusion G z x₀ x₁ Y₀ A :=
+  h.conclusion_of_ssubset Y₀ hsub (h.of_subset_hub hsub.le hY₀ h2)
+
+/-- The setting stays the same when `x₀` and `x₁` are swapped. -/
+theorem swap (h : HeightTwoCounterexample G z x₀ x₁ x₂ Y A y) :
+    HeightTwoCounterexample G z x₁ x₀ x₂ Y A y :=
+  { h.toHeightTwoHypothesis.swap, h with
+    not_conclusion := fun hc => h.not_conclusion hc.swap
+    conclusion_of_ssubset := fun Y₀ hY₀ hH => (h.conclusion_of_ssubset Y₀ hY₀ hH.swap).swap
+    eq_of_subset := fun F hF hH => h.eq_of_subset F hF hH.swap }
+
+/-- If `z` is not `Y`-complete, then it is not `Y \ {y}`-complete, since it is adjacent to `y`. -/
+theorem not_complete_sdiff_z (h : HeightTwoCounterexample G z x₀ x₁ x₂ Y A y)
+    (hz : ¬ VertexComplete G z Y) : ¬ VertexComplete G z (Y \ {y}) := fun hz0 =>
+  hz (hz0.of_diff_singleton h.hub_adj)
+
+/-- The vertex `x₂` is `Y \ {y}`-complete or `z` is `Y`-complete. This is the theorem for the
+smaller hub `Y \ {y}`. -/
+theorem complete_or_complete (h : HeightTwoCounterexample G z x₀ x₁ x₂ Y A y) :
+    VertexComplete G x₂ (Y \ {y}) ∨ VertexComplete G z Y :=
+  or_iff_not_imp_left.mpr fun h2 => (h.conclusion (Set.sdiff_singleton_ssubset.mpr h.hub_mem)
+    h.anticonnected_sdiff h2).complete_z.of_diff_singleton h.hub_adj
+
+/-- If `x₂` is adjacent to `y`, then `z` is `Y`-complete, because `x₂` is not
+`Y \ {y}`-complete. -/
+theorem complete_z_of_adj (h : HeightTwoCounterexample G z x₀ x₁ x₂ Y A y) (h2y : G.Adj x₂ y) :
+    VertexComplete G z Y :=
+  h.complete_or_complete.resolve_left fun h2 => h.not_adj_of_complete_sdiff h2 h2y
+
+end HeightTwoCounterexample
 
 end PaperLib.PerfectGraph

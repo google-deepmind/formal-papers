@@ -9,26 +9,39 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Lists
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathEndExtension
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathThroughConnectedSet
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Symmetry
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Facts about strips and paths
+# Facts about strips
 
-This file collects small facts used for step-connected strips: connected sets and anticomponents,
-rungs, indices along paths, and a banister through a connected set.
+This file collects small facts used for step-connected strips. They concern rungs, steps with a
+given property at their ends, vertices with neighbours in the end classes, and connected sets
+outside the strip that link a left-star to a right-star.
+
+## Main definitions
+
+* `IsStarLink`: a connected set outside the strip that links a left-star to a right-star
 
 ## Main results
 
-* `exists_nonneighbour_in_B`: every vertex of `A` misses part of `B`
-* `exists_banister_through_connected_set`: a banister through `F`
+* `IsRungOfStrip.mem_strip`, `IsRungOfStrip.ends_ne`: basic facts about rungs
+* `IsStep.not_adj_left_right`: the ends on opposite sides of the two rungs are not adjacent
+* `StepConnected.exists_step_first`, `StepConnected.exists_step_ne_left`,
+  `StepConnected.exists_step_ne_right`: every vertex lies on the first rung of a step
+* `StepConnected.exists_step_left`, `StepConnected.exists_step_right`: a step that separates the
+  vertices of `A`, or of `B`, with a property from those without it
+* `StepConnected.connectedSet_union_right_middle`: the set `B ∪ C` is connected
+* `StepConnected.notMem_of_vertexComplete_right`: a vertex complete to `B` lies outside the strip
+* `StepConnected.exists_not_adj_right`: every vertex of `A` misses part of `B`
+* `IsStarLink.exists_isBanister`: a banister through the linking set
 
 ## References
 
@@ -40,289 +53,290 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
+variable {V : Type*} {G : SimpleGraph V} {A C B : Set V}
 
-/-! ### Connectivity bookkeeping -/
+/-! ### Rungs -/
 
-/-- A connected set has an edge leaving any nonempty proper subset. -/
-theorem exists_cross_edge {G : SimpleGraph V} {T S : Set V}
-    (hT : ConnectedSet G T) (hST : S ⊆ T) {s t : V} (hs : s ∈ S) (ht : t ∈ T) (hts : t ∉ S) :
-    ∃ x, x ∈ T ∧ x ∉ S ∧ ∃ y ∈ S, G.Adj x y := by
-  classical
-  obtain ⟨p⟩ := hT ⟨s, hST hs⟩ ⟨t, ht⟩
-  obtain ⟨d, -, hd1, hd2⟩ :=
-    p.exists_boundary_dart {u : ↥T | (u : V) ∈ S} hs hts
-  exact ⟨(d.snd : V), d.snd.property, hd2, (d.fst : V), hd1, d.adj.symm⟩
+/-- The first end of a rung lies on it. -/
+theorem IsRungOfStrip.first_mem {a b : V} {p : List V} (h : IsRungOfStrip G A C B a p b) : a ∈ p :=
+  h.isPathFrom.ends_mem.1
 
-/-- An anticonnected subset of `N` is contained in an anticomponent of `N`. -/
-theorem exists_anticomponent_superset [Finite V] {G : SimpleGraph V} {N Q : Set V}
-    (hQN : Q ⊆ N) (hQ : AnticonnectedSet G Q) {q : V} (hq : q ∈ Q) :
-    ∃ N₁ : Set V, IsComponent Gᶜ N N₁ ∧ Q ⊆ N₁ ∧ q ∈ N₁ := by
-  obtain ⟨N₁, hN₁, hqN₁⟩ := exists_isComponent_mem Gᶜ N (hQN hq)
-  have hconn : ConnectedSet Gᶜ (Q ∪ N₁) :=
-    connectedSet_union hQ hN₁.2.1 (Or.inl ⟨q, hq, hqN₁⟩)
-  have heq : Q ∪ N₁ = N₁ :=
-    hN₁.2.2 (Q ∪ N₁) Set.subset_union_right (Set.union_subset hQN hN₁.1) hconn
-  exact ⟨N₁, hN₁, fun x hx => heq ▸ Or.inl hx, hqN₁⟩
+/-- The last end of a rung lies on it. -/
+theorem IsRungOfStrip.last_mem {a b : V} {p : List V} (h : IsRungOfStrip G A C B a p b) : b ∈ p :=
+  h.isPathFrom.ends_mem.2
+
+/-- The two ends of a rung are distinct when `A` and `B` are disjoint. -/
+theorem IsRungOfStrip.ends_ne {a b : V} {p : List V} (h : IsRungOfStrip G A C B a p b)
+    (hAB : Disjoint A B) : a ≠ b :=
+  hAB.ne_of_mem h.left_mem h.right_mem
 
 /-- Every vertex of a rung lies in `A ∪ B ∪ C`. -/
-theorem IsRungOfStrip.mem_strip {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
-    (h : IsRungOfStrip G A C B a p b) : ∀ w ∈ p, w ∈ A ∪ B ∪ C := by
+theorem IsRungOfStrip.mem_strip {a b : V} {p : List V} (h : IsRungOfStrip G A C B a p b) :
+    ∀ w ∈ p, w ∈ A ∪ B ∪ C := by
   intro w hw
-  by_cases hwa : w = a
-  · exact Or.inl (Or.inl (by rw [hwa]; exact h.left_mem))
-  by_cases hwb : w = b
-  · exact Or.inl (Or.inr (by rw [hwb]; exact h.right_mem))
-  · exact Or.inr (h.interior_mem w
-      ((mem_interior_iff_of_pathFrom h.isPathFrom).mpr ⟨hw, hwa, hwb⟩))
+  rcases h.isPathFrom.mem_ends_or_mem_of_interior_subset h.interior_mem hw with rfl | rfl | hC
+  exacts [Or.inl (Or.inl h.left_mem), Or.inl (Or.inr h.right_mem), Or.inr hC]
+
+/-- If the middle class is empty, then the two ends of a rung are adjacent. -/
+private theorem IsRungOfStrip.adj_of_empty_middle {a b : V} {R : List V}
+    (hAB : Disjoint A B) (h : IsRungOfStrip G A (∅ : Set V) B a R b) : G.Adj a b := by
+  by_contra hn
+  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _
+    (interior_ne_nil (h.isPathFrom.three_le_length_of_not_adj (h.ends_ne hAB) hn))
+  exact h.interior_mem x hx
+
+/-- Every vertex of a rung `a-P-b` other than `a` lies in `B ∪ C`. -/
+theorem IsRungOfStrip.mem_right_or_middle {a b : V} {P : List V} (h : IsRungOfStrip G A C B a P b)
+    {w : V} (hw : w ∈ P) (hwa : w ≠ a) : w ∈ B ∪ C := by
+  rcases h.isPathFrom.mem_ends_or_mem_of_interior_subset h.interior_mem hw with hwa' | rfl | hC
+  exacts [absurd hwa' hwa, Or.inl h.right_mem, Or.inr hC]
+
+/-- In a step-connected strip, every vertex of `A` has a neighbour in `B ∪ C`, namely its neighbour
+on a rung. -/
+theorem StepConnected.exists_adj_right_or_middle (h : StepConnected G A C B) (a : V) (ha : a ∈ A) :
+    ∃ x ∈ B ∪ C, G.Adj a x := by
+  obtain ⟨a', P, b, hr, haP⟩ := h.exists_rung a (Or.inl (Or.inl ha))
+  obtain rfl := hr.eq_left a haP ha
+  obtain ⟨x, hx, hax⟩ := hr.isPathFrom.isPathList.exists_adj_mem
+    (hr.isPathFrom.two_le_length_of_ends_ne (hr.ends_ne h.disjoint_left_right)) haP
+  exact ⟨x, hr.mem_right_or_middle hx hax.ne', hax⟩
+
+/-- In a step-connected strip with empty middle class, every vertex of `A` has a neighbour in `B`,
+namely the other end of its rung. -/
+theorem StepConnected.exists_adj_right_of_empty_middle (hS : StepConnected G A (∅ : Set V) B)
+    {a : V} (ha : a ∈ A) : ∃ b ∈ B, G.Adj a b := by
+  obtain ⟨c, R, b, hR, haR⟩ := hS.exists_rung a (Or.inl (Or.inl ha))
+  exact ⟨b, hR.right_mem, hR.eq_left a haR ha ▸ hR.adj_of_empty_middle hS.disjoint_left_right⟩
+
+/-! ### A left-star and a rung -/
+
+/-- A left-star sees only the first vertex of a rung. -/
+private theorem IsLeftStar.adj_rung_iff {s a b w : V} {R : List V} (hs : IsLeftStar G A C B s)
+    (hR : IsRungOfStrip G A C B a R b) (hw : w ∈ R) : G.Adj s w ↔ w = a := by
+  refine ⟨fun h => ?_, fun h => h ▸ hs.complete a hR.left_mem⟩
+  by_contra hwa
+  exact hs.anticomplete w (hR.mem_right_or_middle hw hwa) h
+
+/-- A left-star put before a rung gives a path. -/
+theorem IsLeftStar.isPathFrom_cons_rung {s a b : V} {R : List V} (hs : IsLeftStar G A C B s)
+    (hR : IsRungOfStrip G A C B a R b) : IsPathFrom G (s :: R) s b :=
+  hR.isPathFrom.cons_of_seesOnly ⟨fun h => hs.notMem (hR.mem_strip s h),
+    fun _ hw => hs.adj_rung_iff hR hw⟩
+
+/-! ### Steps -/
+
+/-- The left end of the first rung of a step is not adjacent to the right end of the second rung. -/
+theorem IsStep.not_adj_left_right {a₁ b₁ a₂ b₂ : V} {R₁ R₂ : List V}
+    (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) (hAB : Disjoint A B) : ¬ G.Adj a₁ b₂ := by
+  rw [h.adj_iff a₁ h.rung₁.first_mem b₂ h.rung₂.last_mem]
+  exact fun h' => h'.elim (fun h' => h.rung₂.ends_ne hAB h'.2.symm)
+    (fun h' => h.rung₁.ends_ne hAB h'.1)
+
+/-- Every vertex of a step-connected strip lies on the first rung of some step. -/
+theorem StepConnected.exists_step_first (hS : StepConnected G A C B) {v : V}
+    (hv : v ∈ A ∪ B ∪ C) :
+    ∃ (a₁ : V) (R₁ : List V) (b₁ : V) (a₂ : V) (R₂ : List V) (b₂ : V),
+      IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧ v ∈ R₁ := by
+  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hv₁ | hv₂⟩ := hS.exists_step v hv
+  · exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hv₁⟩
+  · exact ⟨a₂, R₂, b₂, a₁, R₁, b₁, hs.symm, hv₂⟩
+
+/-- Every vertex of `A ∪ C` lies on the first rung of a step, and it is not the right end of this
+rung. -/
+theorem StepConnected.exists_step_ne_right (hS : StepConnected G A C B) {v : V} (hv : v ∈ A ∪ C) :
+    ∃ (a₁ : V) (R₁ : List V) (b₁ : V) (a₂ : V) (R₂ : List V) (b₂ : V),
+      IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧ v ∈ R₁ ∧ v ≠ b₁ := by
+  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hvR⟩ := hS.exists_step_first (hv.imp_left Or.inl)
+  exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hvR, hv.elim
+    (hS.disjoint_left_right.ne_of_mem · hs.rung₁.right_mem)
+    (hS.disjoint_right_middle.symm.ne_of_mem · hs.rung₁.right_mem)⟩
+
+/-- Every vertex of `B ∪ C` lies on the first rung of a step, and it is not the left end of this
+rung. -/
+theorem StepConnected.exists_step_ne_left (hS : StepConnected G A C B) {v : V} (hv : v ∈ B ∪ C) :
+    ∃ (a₁ : V) (R₁ : List V) (b₁ : V) (a₂ : V) (R₂ : List V) (b₂ : V),
+      IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧ v ∈ R₁ ∧ v ≠ a₁ := by
+  obtain ⟨b₁, R₁, a₁, b₂, R₂, a₂, hs, hvR, hne⟩ := hS.swap.exists_step_ne_right hv
+  exact ⟨a₁, R₁.reverse, b₁, a₂, R₂.reverse, b₂, hs.swap, List.mem_reverse.mpr hvR, hne⟩
+
+/-- If a property holds for some vertex of `A` and fails for another, then some step has the
+property at the left end of its first rung and not at the left end of its second rung. -/
+theorem StepConnected.exists_step_left (hS : StepConnected G A C B) {p : V → Prop}
+    (hp : ∃ a ∈ A, p a) (hn : ∃ a ∈ A, ¬ p a) :
+    ∃ (a₁ : V) (R₁ : List V) (b₁ a₂ : V) (R₂ : List V) (b₂ : V),
+      IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧ p a₁ ∧ ¬ p a₂ := by
+  have hAB := Set.disjoint_left.mp hS.disjoint_left_right
+  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, h₁, h₂⟩ :=
+    hS.exists_step_of_partition {a | a ∈ A ∧ p a} {a | a ∈ A ∧ ¬ p a}
+      (Or.inl (by ext z; simp only [Set.mem_union, Set.mem_ofPred_eq]; tauto))
+      (Set.disjoint_left.mpr fun _ hz hz' => hz'.2 hz.2) hp hn
+  exact ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, (h₁.resolve_right fun h => hAB h.1 hs.rung₁.right_mem).2,
+    (h₂.resolve_right fun h => hAB h.1 hs.rung₂.right_mem).2⟩
+
+/-- If a property holds for some vertex of `B` and fails for another, then some step has the
+property at the right end of its first rung and not at the right end of its second rung. -/
+theorem StepConnected.exists_step_right (hS : StepConnected G A C B) {p : V → Prop}
+    (hp : ∃ b ∈ B, p b) (hn : ∃ b ∈ B, ¬ p b) :
+    ∃ (a₁ : V) (R₁ : List V) (b₁ a₂ : V) (R₂ : List V) (b₂ : V),
+      IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂ ∧ p b₁ ∧ ¬ p b₂ := by
+  obtain ⟨b₁, R₁, a₁, b₂, R₂, a₂, hs, h⟩ := hS.swap.exists_step_left hp hn
+  exact ⟨a₁, R₁.reverse, b₁, a₂, R₂.reverse, b₂, hs.swap, h⟩
+
+/-- Every `B`-complete vertex lies outside a step-connected strip. On the first rung `a₁-R₁-b₁` of
+a step it could only be `b₁`, because it sees the right end of the second rung. -/
+theorem StepConnected.notMem_of_vertexComplete_right (hS : StepConnected G A C B) {v : V}
+    (hv : VertexComplete G v B) : v ∉ A ∪ B ∪ C := by
+  intro hmem
+  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hvR⟩ := hS.exists_step_first hmem
+  rcases (hs.adj_iff v hvR b₂ hs.rung₂.last_mem).mp (hv b₂ hs.rung₂.right_mem) with h | ⟨rfl, -⟩
+  · exact hs.rung₂.ends_ne hS.disjoint_left_right h.2.symm
+  · exact G.irrefl (hv v hs.rung₁.right_mem)
 
 /-- In a step-connected strip, every vertex of `A` has a nonneighbour in `B`. It is the left end of
-a rung of some step, and the right end of the other rung of that step is not adjacent to it. -/
-theorem exists_nonneighbour_in_B {G : SimpleGraph V} {A C B : Set V}
-    (hS : StepConnected G A C B) {a : V} (ha : a ∈ A) : ∃ b ∈ B, ¬ G.Adj a b := by
-  obtain ⟨⟨hdAB, -, -⟩, -, -, hinstep, -⟩ := hS
-  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hstep, hmem⟩ := hinstep a (Or.inl (Or.inl ha))
-  obtain ⟨hr₁, hr₂, -, hcross⟩ := hstep
-  have hne : ∀ x ∈ A, ∀ y ∈ B, x ≠ y := by
-    intro x hx y hy hxy
-    exact Set.disjoint_left.mp hdAB hx (hxy ▸ hy)
-  rcases hmem with hmem | hmem
-  · -- `a` is a vertex of `R₁` lying in `A`, hence `a = a₁`
-    refine ⟨b₂, hr₂.right_mem, ?_⟩
-    intro hadj
-    rcases (hcross a hmem b₂ (isPathFrom_ends_mem hr₂.isPathFrom).2).mp hadj
-        with ⟨-, h2⟩ | ⟨h1, -⟩
-    · exact hne a₂ hr₂.left_mem b₂ hr₂.right_mem h2.symm
-    · exact hne a ha b₁ hr₁.right_mem h1
-  · refine ⟨b₁, hr₁.right_mem, ?_⟩
-    intro hadj
-    rcases (hcross b₁ (isPathFrom_ends_mem hr₁.isPathFrom).2 a hmem).mp hadj.symm with
-      ⟨h1, -⟩ | ⟨-, h2⟩
-    · exact hne a₁ hr₁.left_mem b₁ hr₁.right_mem h1.symm
-    · exact hne a ha b₂ hr₂.right_mem h2
-
-/-- Interior membership, indexed. -/
-theorem mem_interior_iff_index {G : SimpleGraph V} {p : List V} {u w : V}
-    (hp : IsPathFrom G p u w) {x : V} :
-    x ∈ interior p ↔ ∃ (k : ℕ) (hk : k < p.length), 1 ≤ k ∧ k + 2 ≤ p.length ∧
-      (p[k]'hk) = x := by
-  have hpos : 0 < p.length := path_length_pos hp.1
-  have h0 : p[0]'hpos = u := getElem_zero_of_head? hp.2.1 hpos
-  have hl : p[p.length - 1]'(by omega) = w := getElem_last_of_getLast? hp.2.2 hpos
-  constructor
-  · intro hx
-    rw [mem_interior_iff_of_pathFrom hp] at hx
-    obtain ⟨hxm, hxu, hxw⟩ := hx
-    obtain ⟨k, hk, hkx⟩ := List.getElem_of_mem hxm
-    refine ⟨k, hk, ?_, ?_, hkx⟩
-    · by_contra hc
-      refine hxu ?_
-      rw [← hkx, ← h0]
-      exact getElem_eq_of_index_eq p (by omega) hk hpos
-    · by_contra hc
-      refine hxw ?_
-      rw [← hkx, ← hl]
-      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
-  · rintro ⟨k, hk, h1, h2, rfl⟩
-    exact getElem_mem_interior hp.1 hk h1 h2
-
-/-- In an induced path `u-P-w` with at least three vertices, `u` is adjacent to exactly one interior
-vertex, the first one, and `w` to exactly one, the last one. -/
-theorem adj_interior_ends_of_isPathFrom {G : SimpleGraph V} {p : List V} {u w a b : V}
-    (hp : IsPathFrom G p u w) (h3 : 3 ≤ p.length)
-    (hint : IsPathFrom G (interior p) a b) :
-    G.Adj u a ∧ G.Adj w b ∧ (∀ z ∈ interior p, G.Adj u z → z = a) ∧
-      (∀ z ∈ interior p, G.Adj w z → z = b) := by
-  have hpos : 0 < p.length := by omega
-  have hstd := isPathFrom_interior hp.1 h3
-  have ha : a = p[1]'(by omega) := Option.some_injective _ (hint.2.1.symm.trans hstd.2.1)
-  have hb : b = p[p.length - 2]'(by omega) :=
-    Option.some_injective _ (hint.2.2.symm.trans hstd.2.2)
-  have h0 : p[0]'hpos = u := getElem_zero_of_head? hp.2.1 hpos
-  have hl : p[p.length - 1]'(by omega) = w := getElem_last_of_getLast? hp.2.2 hpos
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [ha, ← h0]
-    exact path_adj_succ hp.1 (by omega)
-  · have hadj := path_adj_succ hp.1 (i := p.length - 2) (by omega)
-    have he : p[p.length - 2 + 1]'(by omega) = p[p.length - 1]'(by omega) :=
-      getElem_eq_of_index_eq p (by omega) _ _
-    rw [hb, ← hl, ← he]
-    exact hadj.symm
-  · intro z hz hadj
-    rw [mem_interior_iff_index hp] at hz
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
-    rw [← h0] at hadj
-    rcases (hp.1.adj_iff hpos hk).mp hadj with h | h
-    · rw [ha]
-      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
-    · exact absurd h (by omega)
-  · intro z hz hadj
-    rw [mem_interior_iff_index hp] at hz
-    obtain ⟨k, hk, hk1, hk2, rfl⟩ := hz
-    rw [← hl] at hadj
-    rcases (hp.1.adj_iff (by omega) hk).mp hadj with h | h
-    · exact absurd h (by omega)
-    · rw [hb]
-      exact getElem_eq_of_index_eq p (by omega) hk (by omega)
-
-/-- Let `P` be a path whose ends lie outside the strip and differ from `z`, and whose interior lies
-in a set `F` outside the strip not containing `z`. Then no vertex of `P` lies in `A ∪ B ∪ C` or
-equals `z`. -/
-theorem path_not_mem_strip_union_singleton {G : SimpleGraph V} {A C B F : Set V} {x y z : V} {P :
-    List V}
-    (hFout : ∀ w ∈ F, w ∉ A ∪ B ∪ C) (hP : IsPathFrom G P x y)
-    (hPint : ∀ w ∈ interior P, w ∈ F)
-    (hxS : x ∉ A ∪ B ∪ C) (hyS : y ∉ A ∪ B ∪ C)
-    (hxz : x ≠ z) (hyz : y ≠ z) (hzF : z ∉ F) :
-    ∀ w ∈ P, w ∉ (A ∪ B ∪ C) ∪ ({z} : Set V) := by
-  intro w hw hcon
-  by_cases hwx : w = x
-  · rcases hcon with hc | hc
-    · exact hxS (hwx ▸ hc)
-    · exact hxz (hwx ▸ (Set.mem_singleton_iff.mp hc))
-  by_cases hwy : w = y
-  · rcases hcon with hc | hc
-    · exact hyS (hwy ▸ hc)
-    · exact hyz (hwy ▸ (Set.mem_singleton_iff.mp hc))
-  · have hwF : w ∈ F :=
-      hPint w ((mem_interior_iff_of_pathFrom hP).mpr ⟨hw, hwx, hwy⟩)
-    rcases hcon with hc | hc
-    · exact hFout w hwF hc
-    · exact hzF ((Set.mem_singleton_iff.mp hc) ▸ hwF)
-
-/-- The tail of a rung `a`-`P`-`b` lies in `B ∪ C` and is connected. -/
-theorem rung_tail {G : SimpleGraph V} {A C B : Set V} {a b : V} {P : List V}
-    (hAB : Disjoint A B)
-    (hr : IsRungOfStrip G A C B a P b) :
-    (∀ w ∈ P.tail, w ∈ B ∪ C) ∧ ConnectedSet G {v : V | v ∈ P.tail} ∧
-      b ∈ P.tail ∧ (∀ w ∈ P, w ≠ a → w ∈ P.tail) := by
-  obtain ⟨hP, haA, hbB, _, _, hCint⟩ := hr
-  have ⟨⟨hne, hnd, _⟩, hhead, hlast⟩ := hP
-  have hanot : a ∉ P.tail := head_notMem_tail_of_nodup hnd hhead
-  have hmemP : ∀ w, w ∈ P.tail → w ∈ P := fun w hw => (List.tail_sublist P).subset hw
-  have hsplit : ∀ w ∈ P, w ≠ a → w ∈ P.tail := by
-    intro w hw hwa
-    have hcons : P.head hne :: P.tail = P := List.cons_head_tail hne
-    have hh : P.head hne = a := by
-      have := List.head?_eq_some_head hne
-      rw [hhead] at this
-      exact (Option.some_injective _ this).symm
-    rw [← hcons, hh] at hw
-    rcases List.mem_cons.mp hw with h | h
-    · exact absurd h hwa
-    · exact h
-  have hbtail : b ∈ P.tail := by
-    refine hsplit b (List.mem_of_mem_getLast? hlast) ?_
-    intro hba
-    exact (Set.disjoint_left.mp hAB haA) (hba ▸ hbB)
-  have hsub : ∀ w ∈ P.tail, w ∈ B ∪ C := by
-    intro w hw
-    by_cases hwb : w = b
-    · exact Or.inl (hwb ▸ hbB)
-    · refine Or.inr (hCint w ?_)
-      refine (mem_interior_iff_of_pathFrom hP).mpr ⟨hmemP w hw, ?_, hwb⟩
-      intro h; exact hanot (h ▸ hw)
-  refine ⟨hsub, ?_, hbtail, hsplit⟩
-  have htail : IsPathList G P.tail := by
-    have hlen : 1 < P.length := by
-      have hpos : 0 < P.tail.length := List.length_pos_of_mem hbtail
-      rw [List.length_tail] at hpos
-      omega
-    have hd := isPathList_drop hP.1 (k := 1) hlen
-    simpa only [List.drop_one] using hd
-  exact connectedSet_setOf_mem_of_isPathList htail
+the first rung of some step, and the right end of the other rung is not adjacent to it. -/
+theorem StepConnected.exists_not_adj_right (hS : StepConnected G A C B) {a : V} (ha : a ∈ A) :
+    ∃ b ∈ B, ¬ G.Adj a b := by
+  obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, haR⟩ := hS.exists_step_first (Or.inl (Or.inl ha))
+  exact ⟨b₂, hs.rung₂.right_mem,
+    hs.rung₁.eq_left a haR ha ▸ hs.not_adj_left_right hS.disjoint_left_right⟩
 
 /-- In a step-connected strip, `B ∪ C` is connected. Every vertex of `C` lies on a rung whose tail
-reaches `B`, and `B` is connected inside `B ∪ C` by the second step-connectedness condition. -/
-theorem StepConnected.connectedSet_union_right_middle {G : SimpleGraph V} {A C B : Set V}
-    (h : StepConnected G A C B) :
+reaches `B`, and `B` is connected inside `B ∪ C`, because otherwise some step would join two parts
+of it by an edge. -/
+theorem StepConnected.connectedSet_union_right_middle (h : StepConnected G A C B) :
     ConnectedSet G (B ∪ C) := by
-  obtain ⟨⟨hAB, hAC, hBC⟩, ⟨hAne, hBne⟩, hrung, hstep, hpart⟩ := h
-  obtain ⟨b0, hb0⟩ := hBne
-  have hb0S : b0 ∈ B ∪ C := Or.inl hb0
-  -- (a) every vertex of `B` reaches `b0` inside `B ∪ C`
-  have hBreach : ∀ (b : V) (hb : b ∈ B),
-      (G.induce (B ∪ C)).Reachable ⟨b, Or.inl hb⟩ ⟨b0, hb0S⟩ := by
+  obtain ⟨b₀, hb₀⟩ := h.right_nonempty
+  have hB : ∀ b ∈ B, ReachableIn G (B ∪ C) b b₀ := by
     by_contra hcon
     push Not at hcon
-    obtain ⟨b1, hb1B, hb1n⟩ := hcon
-    set X : Set V := {x : V | x ∈ B ∧ ∀ hx : x ∈ B ∪ C,
-      (G.induce (B ∪ C)).Reachable ⟨x, hx⟩ ⟨b0, hb0S⟩} with hXdef
-    have hXB : X ⊆ B := fun x hx => hx.1
-    have hb0X : b0 ∈ X := ⟨hb0, fun _ => SimpleGraph.Reachable.refl _⟩
-    have hb1Y : b1 ∈ B \ X := ⟨hb1B, fun hc => hb1n (hc.2 (Or.inl hb1B))⟩
-    obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, h1, h2⟩ :=
-      hpart X (B \ X) (Or.inr (Set.union_sdiff_cancel hXB))
-        (Set.disjoint_left.mpr fun x hx hx' => hx'.2 hx) ⟨b0, hb0X⟩ ⟨b1, hb1Y⟩
-    obtain ⟨hr1, hr2, -, hadjst⟩ := hs
-    have ha₁A : a₁ ∈ A := hr1.left_mem
-    have hb₁B : b₁ ∈ B := hr1.right_mem
-    have ha₂A : a₂ ∈ A := hr2.left_mem
-    have hb₂B : b₂ ∈ B := hr2.right_mem
-    have hb₁X : b₁ ∈ X := by
-      rcases h1 with hh | hh
-      · exact absurd (hXB hh) (Set.disjoint_left.mp hAB ha₁A)
-      · exact hh
-    have hb₂Y : b₂ ∈ B \ X := by
-      rcases h2 with hh | hh
-      · exact absurd hh.1 (Set.disjoint_left.mp hAB ha₂A)
-      · exact hh
-    have hb₁mem : b₁ ∈ R₁ := List.mem_of_mem_getLast? hr1.isPathFrom.2.2
-    have hb₂mem : b₂ ∈ R₂ := List.mem_of_mem_getLast? hr2.isPathFrom.2.2
-    have hedge : G.Adj b₁ b₂ := (hadjst b₁ hb₁mem b₂ hb₂mem).mpr (Or.inr ⟨rfl, rfl⟩)
-    refine hb₂Y.2 ⟨hb₂B, fun hx => ?_⟩
-    have hstep' : (G.induce (B ∪ C)).Adj ⟨b₂, hx⟩ ⟨b₁, Or.inl hb₁B⟩ := hedge.symm
-    exact hstep'.reachable.trans (hb₁X.2 (Or.inl hb₁B))
-  -- (b) every vertex of `B ∪ C` reaches `b0`
-  have key : ∀ (x : V) (hx : x ∈ B ∪ C),
-      (G.induce (B ∪ C)).Reachable ⟨x, hx⟩ ⟨b0, hb0S⟩ := by
-    intro x hx
-    rcases hx with hxB | hxC
-    · exact hBreach x hxB
-    · obtain ⟨a', P, b', hr, hmem⟩ := hrung x (Or.inr hxC)
-      obtain ⟨hsub, hconn, hbtail, hsplit⟩ := rung_tail hAB hr
-      have hxa : x ≠ a' := by
-        intro hh
-        exact (Set.disjoint_left.mp hAC hr.left_mem) (hh ▸ hxC)
-      have hxtail : x ∈ P.tail := hsplit x hmem hxa
-      have hreach : (G.induce {v : V | v ∈ P.tail}).Reachable ⟨x, hxtail⟩ ⟨b', hbtail⟩ :=
-        hconn ⟨x, hxtail⟩ ⟨b', hbtail⟩
-      have hmono := reachable_induce_mono (G := G) (S := {v : V | v ∈ P.tail}) (X := B ∪ C)
-        (fun w hw => hsub w hw) hxtail hbtail hreach
-      exact hmono.trans (hBreach b' hr.right_mem)
-  rintro ⟨u, hu⟩ ⟨v, hv⟩
-  exact (key u hu).trans (key v hv).symm
+    obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, h₁, h₂⟩ :=
+      h.exists_step_right (p := fun b => ReachableIn G (B ∪ C) b b₀)
+        ⟨b₀, hb₀, .refl (Or.inl hb₀)⟩ hcon
+    have hadj := (hs.adj_iff b₁ hs.rung₁.last_mem b₂ hs.rung₂.last_mem).mpr (Or.inr ⟨rfl, rfl⟩)
+    exact h₂ ((ReachableIn.of_adj (Or.inl hs.rung₂.right_mem) (Or.inl hs.rung₁.right_mem)
+      hadj.symm).trans h₁)
+  refine connectedSet_of_reachableIn (b := b₀) ?_
+  rintro x (hxB | hxC)
+  · exact hB x hxB
+  · obtain ⟨a, P, b, hr, hx⟩ := h.exists_rung x (Or.inr hxC)
+    exact (hr.isPathFrom.connectedSet_sdiff_first.reachableIn
+      (fun w hw => hr.mem_right_or_middle hw.1 hw.2)
+      ⟨hx, h.disjoint_left_middle.symm.ne_of_mem hxC hr.left_mem⟩
+      ⟨hr.last_mem, (hr.ends_ne h.disjoint_left_right).symm⟩).trans (hB b hr.right_mem)
+
+/-! ### Connected sets that link two stars -/
+
+variable {F : Set V}
 
 /-- If `F` has no neighbour in the strip, then a vertex with a neighbour in the strip is not in `F`.
 -/
-theorem not_mem_of_adj_strip {G : SimpleGraph V} {A C B F : Set V}
-    (hFanti : G.IsAntiCompleteBetween F (A ∪ B ∪ C)) {x y : V} (hy : y ∈ A ∪ B ∪ C)
-    (hadj : G.Adj x y) : x ∉ F := fun hx => hFanti hx hy hadj
+theorem notMem_of_adj_strip (hF : G.IsAntiCompleteBetween F (A ∪ B ∪ C)) {x y : V}
+    (hy : y ∈ A ∪ B ∪ C) (hadj : G.Adj x y) : x ∉ F := fun hx => hF hx hy hadj
 
-/-- Let `F` be a connected set outside the strip and anticomplete to it. If a left star `a₀` and a
-right star `b₀` each have a neighbour in `F`, and `A` and `B` are nonempty, then there is a banister
-from `a₀` to `b₀` with interior in `F`. -/
-theorem exists_banister_through_connected_set {G : SimpleGraph V} {A C B F : Set V} {a₀ b₀ : V}
-    (hFout : ∀ v ∈ F, v ∉ A ∪ B ∪ C)
-    (hFanti : G.IsAntiCompleteBetween F (A ∪ B ∪ C)) (hFconn : ConnectedSet G F)
-    (hLS : IsLeftStar G A C B a₀) (hRS : IsRightStar G A C B b₀)
-    (hAne : A.Nonempty) (hBne : B.Nonempty)
-    (ha₀F : ∃ f ∈ F, G.Adj a₀ f) (hb₀F : ∃ f ∈ F, G.Adj b₀ f) :
-    ∃ R₀ : List V, IsBanister G A C B a₀ R₀ b₀ ∧ (∀ w ∈ interior R₀, w ∈ F) := by
-  obtain ⟨x, hx⟩ := hAne
-  obtain ⟨y, hy⟩ := hBne
-  have ha₀ : a₀ ∉ F := not_mem_of_adj_strip hFanti (Or.inl (Or.inl hx)) (hLS.complete x hx)
-  have hb₀ : b₀ ∉ F := not_mem_of_adj_strip hFanti (Or.inl (Or.inr hy)) (hRS.complete y hy)
-  obtain ⟨p, hp, hint⟩ :=
-    exists_path_interior_in hFconn ha₀F hb₀F
-  refine ⟨p, ⟨hp, ?_, hLS, hRS, ?_⟩, hint⟩
-  · intro w hw
-    by_cases hwa : w = a₀
-    · exact hwa ▸ hLS.notMem
-    by_cases hwb : w = b₀
-    · exact hwb ▸ hRS.notMem
-    · exact hFout w
-        (hint w ((mem_interior_iff_of_pathFrom hp).mpr ⟨hw, hwa, hwb⟩))
-  · intro w hw z hz
-    exact hFanti (hint w hw) hz
+/-- The set `F` links the left-star `u` to the right-star `w` of the step-connected strip
+`(A, C, B)`: it is connected, it lies outside the strip and is anticomplete to it, and both `u` and
+`w` have a neighbour in `F`. -/
+structure IsStarLink (G : SimpleGraph V) (A C B F : Set V) (u w : V) : Prop where
+  /-- The strip is step-connected. -/
+  stepConnected : StepConnected G A C B
+  /-- The set `F` lies outside the strip. -/
+  notMem : ∀ x ∈ F, x ∉ A ∪ B ∪ C
+  /-- The set `F` is connected. -/
+  connectedSet : ConnectedSet G F
+  /-- The set `F` is anticomplete to the strip. -/
+  anticomplete : G.IsAntiCompleteBetween F (A ∪ B ∪ C)
+  /-- The vertex `u` is a left-star. -/
+  isLeftStar : IsLeftStar G A C B u
+  /-- The vertex `u` has a neighbour in `F`. -/
+  exists_adj_left : ∃ f ∈ F, G.Adj u f
+  /-- The vertex `w` is a right-star. -/
+  isRightStar : IsRightStar G A C B w
+  /-- The vertex `w` has a neighbour in `F`. -/
+  exists_adj_right : ∃ f ∈ F, G.Adj w f
+
+namespace IsStarLink
+
+variable {u w : V}
+
+/-- Exchanging the two ends of the strip exchanges the two stars. -/
+theorem swap (h : IsStarLink G A C B F u w) : IsStarLink G B C A F w u where
+  stepConnected := h.stepConnected.swap
+  notMem x hx := Set.union_comm A B ▸ h.notMem x hx
+  connectedSet := h.connectedSet
+  anticomplete := Set.union_comm A B ▸ h.anticomplete
+  isLeftStar := isRightStar_swap.mp h.isRightStar
+  exists_adj_left := h.exists_adj_right
+  isRightStar := isLeftStar_swap.mp h.isLeftStar
+  exists_adj_right := h.exists_adj_left
+
+/-- A vertex with a neighbour in `F` is outside the strip, since `F` is anticomplete to it. -/
+theorem notMem_strip_of_adj (h : IsStarLink G A C B F u w) {v : V} (hv : ∃ f ∈ F, G.Adj v f) :
+    v ∉ A ∪ B ∪ C := fun hvS =>
+  let ⟨_, hf, hvf⟩ := hv; h.anticomplete hf hvS hvf.symm
+
+/-- The left-star `u` is not in `F`, because it sees the strip. -/
+theorem left_notMem (h : IsStarLink G A C B F u w) : u ∉ F := by
+  obtain ⟨a, ha⟩ := h.stepConnected.left_nonempty
+  exact notMem_of_adj_strip h.anticomplete (Or.inl (Or.inl ha)) (h.isLeftStar.complete a ha)
+
+/-- The two stars are distinct, because `u` sees `A` and `w` does not. -/
+theorem ne (h : IsStarLink G A C B F u w) : u ≠ w := by
+  rintro rfl
+  obtain ⟨a, ha⟩ := h.stepConnected.left_nonempty
+  exact h.isRightStar.anticomplete a (Or.inl ha) (h.isLeftStar.complete a ha)
+
+/-- Let `x ≠ u` be a vertex outside the strip with a neighbour in `F`. Then there is a path from `x`
+to `w` that avoids the strip and `u` and whose interior is anticomplete to the strip. -/
+theorem exists_path_right (h : IsStarLink G A C B F u w) {x : V} (hx : x ∉ A ∪ B ∪ C)
+    (hxF : ∃ f ∈ F, G.Adj x f) (hxu : x ≠ u) :
+    ∃ P : List V, IsPathFrom G P x w ∧ (∀ y ∈ P, y ∉ (A ∪ B ∪ C) ∪ {u}) ∧
+      G.IsAntiCompleteBetween {y | y ∈ interior P} (A ∪ B ∪ C) := by
+  obtain ⟨P, hP, hPF⟩ := h.connectedSet.exists_path_interior_in hxF h.exists_adj_right
+  refine ⟨P, hP, ?_, fun y hy z hz => h.anticomplete (hPF y hy) hz⟩
+  intro y hy
+  rcases hP.mem_ends_or_mem_of_interior_subset hPF hy with rfl | rfl | hyF
+  · exact fun hc => hc.elim hx hxu
+  · exact fun hc => hc.elim h.isRightStar.notMem h.ne.symm
+  · exact fun hc => hc.elim (h.notMem y hyF) fun hc => h.left_notMem (hc ▸ hyF)
+
+/-- There is a banister from `u` to `w` with interior in `F`. -/
+theorem exists_isBanister (h : IsStarLink G A C B F u w) :
+    ∃ R₀ : List V, IsBanister G A C B u R₀ w ∧ ∀ y ∈ interior R₀, y ∈ F := by
+  obtain ⟨P, hP, hPF⟩ := h.connectedSet.exists_path_interior_in h.exists_adj_left h.exists_adj_right
+  refine ⟨P, ⟨hP, fun y hy => ?_, h.isLeftStar, h.isRightStar,
+    fun y hy z hz => h.anticomplete (hPF y hy) hz⟩, hPF⟩
+  rcases hP.mem_ends_or_mem_of_interior_subset hPF hy with rfl | rfl | hyF
+  exacts [h.isLeftStar.notMem, h.isRightStar.notMem, h.notMem y hyF]
+
+end IsStarLink
+
+/-- The interior of a banister of length at least three links the two ends of the banister. -/
+theorem IsBanister.isStarLink {a₀ b₀ : V} {R₀ : List V} (h : IsBanister G A C B a₀ R₀ b₀)
+    (hS : StepConnected G A C B) (hlen : 3 ≤ pathLength R₀) :
+    IsStarLink G A C B {z | z ∈ interior R₀} a₀ b₀ := by
+  have h3 : 3 ≤ R₀.length := by rw [pathLength] at hlen; omega
+  exact {
+    stepConnected := hS
+    notMem := fun z hz => h.notMem z (interior_subset hz)
+    connectedSet :=
+      (h.isPathFrom.isPathList.isPathFrom_interior h3).isPathList.connectedSet_setOf_mem
+    anticomplete := h.interior_anticomplete
+    isLeftStar := h.isLeftStar
+    exists_adj_left := h.isPathFrom.exists_interior_adj_head h3
+    isRightStar := h.isRightStar
+    exists_adj_right := h.isPathFrom.exists_interior_adj_last h3 }
+
+/-! ### Examples -/
+
+/-- The strip is the square `0-2-3-1-0`, with `A = {0, 1}`, `B = {2, 3}` and `C = ∅`, and the vertex
+`5` of the path `4-5-6` links the left-star `4` to the right-star `6`. -/
+example : IsStarLink (SimpleGraph.fromRel fun x y : Fin 7 => (x, y) ∈
+    [(0, 2), (1, 3), (0, 1), (2, 3), (4, 0), (4, 1), (4, 5), (5, 6), (6, 2), (6, 3)])
+    {0, 1} ∅ {2, 3} {5} 4 6 := by
+  refine ⟨stepConnected_square (by rw [Set.disjoint_left]; decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide), by decide, connectedSet_singleton _ 5, ?_,
+    ⟨by decide, ?_, ?_⟩, by decide, ⟨by decide, ?_, ?_⟩, by decide⟩
+  · unfold SimpleGraph.IsAntiCompleteBetween; decide
+  all_goals first | (unfold VertexComplete; decide) | (unfold VertexAnticomplete; decide)
+
 end PaperLib.PerfectGraph

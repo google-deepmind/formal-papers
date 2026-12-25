@@ -9,25 +9,24 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Hole
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.InducedMap
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Isolating the vertices outside a set
 
-Some proofs restrict to a set `W` of vertices and build a new graph on top. Taking an induced
-subgraph changes the vertex type, which makes transfers awkward. This file instead keeps the vertex
-type and removes every edge with an end outside `W`. It shows that holes, antiholes, paths and
-anticonnected sets inside `W` are the same in the new graph and in `G`, and that an isolated vertex
-lies on no antihole.
-
-## Main definitions
-
-* `restrictTo`: the graph with the vertices outside `W` isolated
+An induced subgraph on a set `W` has a new vertex type. This file keeps the vertex type instead and
+removes every edge with an end outside `W`. The result is `(G.induce W).spanningCoe`. The file shows
+that holes, antiholes, paths and anticonnected sets inside `W` are the same in this graph and in
+`G`, and that an isolated vertex lies on no hole and no antihole. So this graph is Berge if `G` is.
 
 ## Main results
 
-* `isHoleList_of_restrict`: holes
-* `anticonnectedSet_restrictTo`: anticonnected sets
+* `isBerge_spanningCoe_induce`: the restriction of a Berge graph is Berge
+* `isPathFrom_iff_of_subset`, `isAntipathFrom_iff_of_subset`: paths and antipaths
+* `anticonnectedSet_spanningCoe_induce`: anticonnected sets
 
 ## References
 
@@ -43,184 +42,117 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
-/-! ## The construction -/
-
-/-- The graph `G` with every vertex outside `W` made isolated. On `W` it agrees with `G`. -/
-@[expose] def restrictTo (G : SimpleGraph V) (W : Set V) : SimpleGraph V where
-  Adj x y := G.Adj x y ∧ x ∈ W ∧ y ∈ W
-  symm := by
-    refine ⟨?_⟩
-    rintro x y ⟨h, hx, hy⟩
-    exact ⟨h.symm, hy, hx⟩
-  loopless := by
-    constructor
-    rintro x ⟨h, -, -⟩
-    exact G.irrefl h
-
 variable {G : SimpleGraph V} {W X : Set V} {x y : V} {c q : List V}
 
-/-- Two vertices are adjacent in `restrictTo G W` exactly when they are adjacent in `G` and both
-lie in `W`. -/
-@[simp]
-theorem restrictTo_adj : (restrictTo G W).Adj x y ↔ (G.Adj x y ∧ x ∈ W ∧ y ∈ W) := Iff.rfl
+/-- Two vertices are adjacent in `(G.induce W).spanningCoe` exactly when they are adjacent in `G`
+and both lie in `W`. -/
+theorem spanningCoe_induce_adj :
+    (G.induce W).spanningCoe.Adj x y ↔ G.Adj x y ∧ x ∈ W ∧ y ∈ W := by
+  rw [SimpleGraph.map_adj]
+  exact ⟨fun ⟨⟨_, ha⟩, ⟨_, hb⟩, h, hx, hy⟩ => hx ▸ hy ▸ ⟨h, ha, hb⟩,
+    fun ⟨h, hx, hy⟩ => ⟨⟨x, hx⟩, ⟨y, hy⟩, h, rfl, rfl⟩⟩
 
 /-- Inside `W`, the restriction has exactly the edges of `G`. -/
-private theorem adj_of_mem (hx : x ∈ W) (hy : y ∈ W) : (restrictTo G W).Adj x y ↔ G.Adj x y :=
-  ⟨fun h => h.1, fun h => ⟨h, hx, hy⟩⟩
+private theorem adj_of_mem (hx : x ∈ W) (hy : y ∈ W) :
+    (G.induce W).spanningCoe.Adj x y ↔ G.Adj x y := by
+  simp [hx, hy]
 
 /-- Inside `W`, the complement of the restriction has exactly the non-edges of `G`. -/
 private theorem compl_adj_of_mem (hx : x ∈ W) (hy : y ∈ W) :
-    (restrictTo G W)ᶜ.Adj x y ↔ Gᶜ.Adj x y := by
-  constructor
-  · rintro ⟨hne, h⟩
-    exact ⟨hne, fun hg => h ⟨hg, hx, hy⟩⟩
-  · rintro ⟨hne, h⟩
-    exact ⟨hne, fun hg => h hg.1⟩
+    (G.induce W).spanningCoeᶜ.Adj x y ↔ Gᶜ.Adj x y := by
+  rw [SimpleGraph.compl_adj, SimpleGraph.compl_adj, adj_of_mem hx hy]
 
 /-- A vertex outside `W` is isolated. -/
-private theorem not_adj_of_notMem (hx : x ∉ W) : ¬ (restrictTo G W).Adj x y := fun h => hx h.2.1
+private theorem not_adj_of_notMem (hx : x ∉ W) : ¬ (G.induce W).spanningCoe.Adj x y :=
+  fun h => hx (spanningCoe_induce_adj.mp h).2.1
 
-/-- A vertex outside `W` is adjacent, in the complement, to every other vertex. -/
-private theorem compl_adj_of_notMem (hx : x ∉ W) (hne : x ≠ y) : (restrictTo G W)ᶜ.Adj x y :=
-  ⟨hne, not_adj_of_notMem hx⟩
+/-! ### Every hole, and every antihole, stays inside `W` -/
 
-/-! ## Every hole, and every antihole, stays inside `W` -/
-
-/-- On a cycle of length `≥ 4` there is always an index `j` that is neither `i` nor either of
-its two cyclic neighbours. So a vertex of a hole with a third neighbour in the hole gives a
-contradiction. -/
-private theorem far_index {len i : ℕ} (h4 : 4 ≤ len) (hi : i < len) :
-    ∃ j, j < len ∧ j ≠ i ∧ ¬ (j = (i + 1) % len ∨ i = (j + 1) % len) := by
-  rcases lt_or_ge (i + 2) len with h | h
-  · refine ⟨i + 2, by omega, by omega, ?_⟩
-    rw [Nat.mod_eq_of_lt (show i + 1 < len by omega)]
-    rcases lt_or_ge (i + 3) len with h3 | h3
-    · rw [Nat.mod_eq_of_lt (show i + 2 + 1 < len by omega)]; omega
-    · rw [show i + 2 + 1 = len by omega, Nat.mod_self]; omega
-  · rcases (by omega : i = len - 2 ∨ i = len - 1) with rfl | rfl
-    · refine ⟨0, by omega, by omega, ?_⟩
-      rw [show len - 2 + 1 = len - 1 by omega, Nat.mod_eq_of_lt (show len - 1 < len by omega),
-        Nat.mod_eq_of_lt (show (0 : ℕ) + 1 < len by omega)]
-      omega
-    · refine ⟨1, by omega, by omega, ?_⟩
-      rw [show len - 1 + 1 = len by omega, Nat.mod_self,
-        Nat.mod_eq_of_lt (show (1 : ℕ) + 1 < len by omega)]
-      omega
+/-- A vertex with no neighbours is not on any hole. -/
+theorem IsHoleList.notMem_of_isolated {U : Type*} {K : SimpleGraph U} {l : List U}
+    (hl : IsHoleList K l) {z : U} (hz : ∀ u, ¬ K.Adj z u) : z ∉ l := by
+  intro hzl
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hzl
+  exact hz _ ((hl.adj_iff hi (Nat.mod_lt (i + 1) (by omega))).mpr (Or.inl rfl))
 
 /-- A vertex with no neighbours is not on any hole of the complement, since in the complement it is
 adjacent to every other vertex. -/
-theorem notMem_compl_hole_of_isolated {U : Type*} {K : SimpleGraph U} {l : List U}
+theorem IsHoleList.notMem_of_isolated_compl {U : Type*} {K : SimpleGraph U} {l : List U}
     (hl : IsHoleList Kᶜ l) {z : U} (hz : ∀ u, ¬ K.Adj z u) : z ∉ l := by
-  obtain ⟨h4, hnd, hadj⟩ := hl
   intro hzl
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hzl
-  obtain ⟨j, hj, hji, hnot⟩ := far_index h4 hi
-  have hne : ((l)[i]'hi) ≠ ((l)[j]'hj) := fun h => hji (hnd.getElem_inj_iff.mp h).symm
-  exact hnot ((hadj i j hi hj).mp ⟨hne, fun h => hz _ h⟩)
+  have h4 := hl.four_le_length
+  -- the vertex two steps further, or two steps back, is not adjacent to `l[i]` on the hole
+  obtain ⟨j, hj, hij⟩ : ∃ j, ∃ _ : j < l.length, j = i + 2 ∨ i = j + 2 := by
+    by_cases h : i + 2 < l.length
+    exacts [⟨i + 2, h, Or.inl rfl⟩, ⟨i - 2, by omega, by omega⟩]
+  have := (hl.adj_getElem_iff hi hj).mp ⟨mt hl.nodup.getElem_inj_iff.mp (by omega), hz _⟩
+  omega
 
-/-- **A hole of `restrictTo G W` lives inside `W`**: a vertex outside `W` is isolated, so it
-cannot have the two neighbours a hole vertex has. -/
-private theorem mem_of_mem_hole (hc : IsHoleList (restrictTo G W) c) : ∀ z ∈ c, z ∈ W := by
-  obtain ⟨h4, hnd, hadj⟩ := hc
-  intro z hz
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hz
-  have hpos : 0 < c.length := by omega
-  have hj : (i + 1) % c.length < c.length := Nat.mod_lt _ hpos
-  exact ((hadj i ((i + 1) % c.length) hi hj).mpr (Or.inl rfl)).2.1
+/-- A hole of `(G.induce W).spanningCoe` has all its vertices in `W`, since a vertex outside `W` has
+no neighbours in this graph. -/
+private theorem mem_of_mem_hole (hc : IsHoleList (G.induce W).spanningCoe c) : ∀ z ∈ c, z ∈ W :=
+  fun _ hz => by_contra fun hzW =>
+    hc.notMem_of_isolated (fun _ => not_adj_of_notMem hzW) hz
 
-/-- **An antihole of `restrictTo G W` lives inside `W`**: a vertex outside `W` is adjacent in
-the complement to *every* other vertex, so it cannot sit on a hole of length `≥ 4`. -/
-private theorem mem_of_mem_compl_hole (hc : IsHoleList (restrictTo G W)ᶜ c) : ∀ z ∈ c, z ∈ W := by
-  obtain ⟨h4, hnd, hadj⟩ := hc
-  intro z hz
-  by_contra hzW
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hz
-  obtain ⟨j, hj, hji, hnot⟩ := far_index h4 hi
-  -- `((c)[i]'hi)`, not `c[i]'hi`: a bare `c[` is a single lexer atom (Mathlib cycle notation).
-  have hne : ((c)[i]'hi) ≠ ((c)[j]'hj) := fun h => hji (hnd.getElem_inj_iff.mp h).symm
-  exact hnot ((hadj i j hi hj).mp (compl_adj_of_notMem hzW hne))
+/-- An antihole of `(G.induce W).spanningCoe` has all its vertices in `W`, since a vertex outside
+`W` is adjacent to every other vertex in the complement. -/
+private theorem mem_of_mem_compl_hole (hc : IsHoleList (G.induce W).spanningCoeᶜ c) :
+    ∀ z ∈ c, z ∈ W := fun _ hz => by_contra fun hzW =>
+  hc.notMem_of_isolated_compl (fun _ => not_adj_of_notMem hzW) hz
 
-/-! ## Transfer of holes, antiholes, paths and Berge-ness -/
+/-! ### Transfer of holes, antiholes, paths and Berge-ness -/
 
 /-- A hole of the restriction is a hole of `G`. -/
-theorem isHoleList_of_restrict (hc : IsHoleList (restrictTo G W) c) : IsHoleList G c := by
+private theorem isHoleList_of_restrict (hc : IsHoleList (G.induce W).spanningCoe c) :
+    IsHoleList G c :=
   have hmem := mem_of_mem_hole hc
-  obtain ⟨h4, hnd, hadj⟩ := hc
-  refine ⟨h4, hnd, fun i j hi hj => ?_⟩
-  rw [← adj_of_mem (G := G) (W := W) (hmem _ (List.getElem_mem hi)) (hmem _ (List.getElem_mem hj))]
-  exact hadj i j hi hj
+  (isHoleList_congr fun x hx y hy => adj_of_mem (hmem x hx) (hmem y hy)).mp hc
 
 /-- An antihole of the restriction is an antihole of `G`. -/
-theorem isHoleList_compl_of_restrict (hc : IsHoleList (restrictTo G W)ᶜ c) :
-    IsHoleList Gᶜ c := by
+private theorem isHoleList_compl_of_restrict (hc : IsHoleList (G.induce W).spanningCoeᶜ c) :
+    IsHoleList Gᶜ c :=
   have hmem := mem_of_mem_compl_hole hc
-  obtain ⟨h4, hnd, hadj⟩ := hc
-  refine ⟨h4, hnd, fun i j hi hj => ?_⟩
-  rw [← compl_adj_of_mem (G := G) (W := W) (hmem _ (List.getElem_mem hi))
-    (hmem _ (List.getElem_mem hj))]
-  exact hadj i j hi hj
+  (isHoleList_congr fun x hx y hy => compl_adj_of_mem (hmem x hx) (hmem y hy)).mp hc
 
-/-- **The restriction of a Berge graph is Berge.** -/
-private theorem berge_restrictTo (hG : IsBerge G) : IsBerge (restrictTo G W) :=
+/-- The restriction of a Berge graph is Berge. -/
+theorem isBerge_spanningCoe_induce (hG : IsBerge G) : IsBerge (G.induce W).spanningCoe :=
   .of_forall_isHoleList (fun _ hc => hG.even_of_isHoleList (isHoleList_of_restrict hc))
-    (fun _ hc => hG.even_of_isHoleList_compl (isHoleList_compl_of_restrict hc))
+    fun _ hc => hG.even_of_isHoleList_compl (isHoleList_compl_of_restrict hc)
+
+/-- A path of the restriction with at least two vertices lies inside `W`. -/
+theorem IsPathList.mem_of_restrict (hq : IsPathList (G.induce W).spanningCoe q)
+    (hlen : 2 ≤ q.length) : ∀ z ∈ q, z ∈ W := by
+  intro z hz
+  obtain ⟨w, -, hw⟩ := hq.exists_adj_mem hlen hz
+  exact (spanningCoe_induce_adj.mp hw).2.1
 
 /-- A list inside `W` is a path of the restriction exactly when it is a path of `G`. -/
-theorem isPathList_iff_of_subset (h : ∀ z ∈ q, z ∈ W) :
-    IsPathList (restrictTo G W) q ↔ IsPathList G q := by
-  constructor
-  · rintro ⟨hne, hnd, hadj⟩
-    refine ⟨hne, hnd, fun i j hi hj => ?_⟩
-    rw [← adj_of_mem (G := G) (W := W) (h _ (List.getElem_mem hi)) (h _ (List.getElem_mem hj))]
-    exact hadj i j hi hj
-  · rintro ⟨hne, hnd, hadj⟩
-    refine ⟨hne, hnd, fun i j hi hj => ?_⟩
-    rw [adj_of_mem (G := G) (W := W) (h _ (List.getElem_mem hi)) (h _ (List.getElem_mem hj))]
-    exact hadj i j hi hj
+private theorem isPathList_iff_of_subset (h : ∀ z ∈ q, z ∈ W) :
+    IsPathList (G.induce W).spanningCoe q ↔ IsPathList G q :=
+  isPathList_congr fun x hx y hy => adj_of_mem (h x hx) (h y hy)
 
-/-- Naming the ends is unaffected. -/
+/-- A list inside `W` is a path from `u` to `v` in the restriction exactly when it is one in `G`. -/
 theorem isPathFrom_iff_of_subset (h : ∀ z ∈ q, z ∈ W) {u v : V} :
-    IsPathFrom (restrictTo G W) q u v ↔ IsPathFrom G q u v := by
-  unfold IsPathFrom
-  rw [isPathList_iff_of_subset h]
+    IsPathFrom (G.induce W).spanningCoe q u v ↔ IsPathFrom G q u v := by
+  rw [isPathFrom_iff, isPathFrom_iff, isPathList_iff_of_subset h]
 
-/-- The same for *anti*paths: inside `W` the two complements agree. -/
+/-- A list inside `W` is an antipath of the restriction exactly when it is one of `G`. -/
 private theorem isPathList_compl_iff_of_subset (h : ∀ z ∈ q, z ∈ W) :
-    IsPathList (restrictTo G W)ᶜ q ↔ IsPathList Gᶜ q := by
-  constructor
-  · rintro ⟨hne, hnd, hadj⟩
-    refine ⟨hne, hnd, fun i j hi hj => ?_⟩
-    rw [← compl_adj_of_mem (G := G) (W := W) (h _ (List.getElem_mem hi))
-      (h _ (List.getElem_mem hj))]
-    exact hadj i j hi hj
-  · rintro ⟨hne, hnd, hadj⟩
-    refine ⟨hne, hnd, fun i j hi hj => ?_⟩
-    rw [compl_adj_of_mem (G := G) (W := W) (h _ (List.getElem_mem hi))
-      (h _ (List.getElem_mem hj))]
-    exact hadj i j hi hj
+    IsPathList (G.induce W).spanningCoeᶜ q ↔ IsPathList Gᶜ q :=
+  isPathList_congr fun x hx y hy => compl_adj_of_mem (h x hx) (h y hy)
 
-/-- Naming the ends of an antipath is unaffected. -/
+/-- A list inside `W` is an antipath from `u` to `v` in the restriction exactly when it is one in
+`G`. -/
 theorem isAntipathFrom_iff_of_subset (h : ∀ z ∈ q, z ∈ W) {u v : V} :
-    IsAntipathFrom (restrictTo G W) q u v ↔ IsAntipathFrom G q u v := by
-  unfold IsAntipathFrom IsPathFrom
-  rw [isPathList_compl_iff_of_subset h]
+    IsAntipathFrom (G.induce W).spanningCoe q u v ↔ IsAntipathFrom G q u v := by
+  rw [IsAntipathFrom, IsAntipathFrom, isPathFrom_iff, isPathFrom_iff,
+    isPathList_compl_iff_of_subset h]
 
-/-- For `X ⊆ W`, the set `X` is anticonnected in `restrictTo G W` exactly when it is anticonnected
-in `G`. -/
-theorem anticonnectedSet_restrictTo (hXW : X ⊆ W) :
-    AnticonnectedSet (restrictTo G W) X ↔ AnticonnectedSet G X := by
-  have hEq : ((restrictTo G W)ᶜ).induce X = (Gᶜ).induce X := by
-    ext a b
-    exact compl_adj_of_mem (G := G) (W := W) (hXW a.property) (hXW b.property)
-  simp only [AnticonnectedSet, ConnectedSet, hEq]
-
-/-- `X`-completeness transfers for vertices of `W`. -/
-private theorem vertexComplete_restrictTo (hXW : X ⊆ W) (hx : x ∈ W) :
-    VertexComplete (restrictTo G W) x X ↔ VertexComplete G x X := by
-  constructor
-  · intro h z hz
-    exact (h z hz).1
-  · intro h z hz
-    exact ⟨h z hz, hx, hXW hz⟩
+/-- For `X ⊆ W`, the set `X` is anticonnected in `(G.induce W).spanningCoe` exactly when it is
+anticonnected in `G`. -/
+theorem anticonnectedSet_spanningCoe_induce (hXW : X ⊆ W) :
+    AnticonnectedSet (G.induce W).spanningCoe X ↔ AnticonnectedSet G X :=
+  connectedSet_congr fun _ hx _ hy => compl_adj_of_mem (hXW hx) (hXW hy)
 
 end PaperLib.PerfectGraph

@@ -9,12 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.BergeStructure
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.NoBalancedSkewPartition
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.NoProperHomogeneousPair
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.NoProperTwoJoin
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.Perfect
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.IsoInvariance
 import Mathlib.Tactic.TypeStar
 
@@ -35,12 +35,12 @@ complement of a perfect graph is perfect.
 The proof is adapted from the formalization by Arshia Soltani Moakhar, Iman Gholami, Max Springer,
 Mahdi JafariRaviz and MohammadTaghi Hajiaghayi at
 https://github.com/mahdi-jfri/StrongPerfectGraphTheorem (Apache-2.0). Odd holes and Berge graphs
-are defined in `StrongPerfectGraph/Berge.lean`, which this file imports publicly, so files that
-import this module see them as before. The supporting files are grouped by topic in the
-subdirectories of `StrongPerfectGraph/`: `Basic` (paths, holes and antiholes),
-`Perfect` (perfection of the basic classes and of replication), `Decomposition` (the decomposition
-theorem and the minimum imperfect graph), `SkewPartition`, `RousselRubio`, `Subdivision`,
-`LineGraph`, `DoubleSplit`, `Prism`, `DoubleDiamond` and `Wheel`.
+are defined in `StrongPerfectGraph/Berge.lean`. The supporting files are grouped by topic in the
+subdirectories of `StrongPerfectGraph/`: `Basic` (paths, holes and antiholes), `Perfect` (perfection
+of the basic classes, weighted colourings and minimum imperfect graphs), `Decomposition` (the
+decomposition theorem, and the decompositions that a minimum imperfect graph does not have),
+`SkewPartition`, `RousselRubio`, `Subdivision`, `LineGraph`, `DoubleSplit`, `Prism`, `DoubleDiamond`
+and `Wheel`.
 
 ## Main results
 
@@ -51,7 +51,7 @@ theorem and the minimum imperfect graph), `SkewPartition`, `RousselRubio`, `Subd
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statement 1.2)
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statements 1.1 and 1.2)
 * L. Lovász, *Normal hypergraphs and the perfect graph conjecture*, Discrete Math. 2 (1972) 253–267,
   doi:10.1016/0012-365X(72)90006-4
 -/
@@ -67,13 +67,13 @@ contradicts the decomposition theorem `isBasic_or_decomposition_of_isBerge`. -/
 private theorem no_minimumImperfect {W : Type*} [Finite W]
     (G : SimpleGraph W) (hG : MinimumImperfect G) : False := by
   classical
-  have hGc : MinimumImperfect Gᶜ := minimumImperfect_compl hG
-  rcases isBasic_or_decomposition_of_isBerge G (minimumImperfect_berge hG) with h | (h | h) | h | h
-  · exact minimumImperfect_not_perfect hG (isPerfect_of_isBasic G h)
-  · exact not_admitsProper2Join_of_minimumImperfect G hG h
-  · exact not_admitsProper2Join_of_minimumImperfect Gᶜ hGc h
-  · exact not_admitsProperHomogeneousPair_of_minimumImperfect G hG h
-  · exact not_admitsBalancedSkewPartition_of_minimumImperfect G hG h
+  have hGc : MinimumImperfect Gᶜ := hG.compl
+  rcases isBasic_or_decomposition_of_isBerge G hG.isBerge with h | (h | h) | h | h
+  · exact hG.not_isPerfect h.isPerfect
+  · exact hG.not_admitsProper2Join h
+  · exact hGc.not_admitsProper2Join h
+  · exact hG.not_admitsProperHomogeneousPair h
+  · exact hG.not_admitsBalancedSkewPartition h
 
 end PaperLib.PerfectGraph
 
@@ -91,25 +91,26 @@ theorem IsBerge.isPerfect_of_finite {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : IsBerge G) : G.IsPerfect := by
   by_contra hnP
   -- A Berge graph that is not perfect has a minimum imperfect Berge graph on `Fin n₀` below it.
-  obtain ⟨n₀, H₀, hH₀⟩ := PaperLib.PerfectGraph.exists_minimumImperfect G hG hnP
-  exact PaperLib.PerfectGraph.no_minimumImperfect H₀ hH₀
+  obtain ⟨n₀, H₀, hH₀⟩ := PerfectGraph.exists_minimumImperfect G hG hnP
+  exact PerfectGraph.no_minimumImperfect H₀ hH₀
 
 /-- **Strong Perfect Graph Theorem (arbitrary vertex type)**: every Berge simple graph on an
 arbitrary (possibly infinite) vertex type `V` is Berge-perfect. -/
 theorem IsBerge.isPerfect {V : Type*} {G : SimpleGraph V} (hG : IsBerge G) : G.IsPerfect := by
   intro S hS
   have : Finite S := hS.to_subtype
-  have huniv := (hG.induce S).isPerfect_of_finite (Set.toFinite Set.univ)
-  rwa [chromaticNumber_congr (induceUnivIso _), cliqueNum_congr (induceUnivIso _)] at huniv
+  exact PerfectGraph.chromaticNumber_eq_cliqueNum_of_isPerfect _ (hG.induce S).isPerfect_of_finite
 
 /-- **Strong Perfect Graph Theorem (biconditional)**: a simple graph `G` on an arbitrary vertex
 type `V` is Berge-perfect if and only if it is a Berge graph (contains neither an odd hole nor an
-odd antihole). -/
+odd antihole). For finite graphs this is statement 1.2 of Chudnovsky, Robertson, Seymour and Thomas
+(2006). -/
 theorem isPerfect_iff_isBerge {V : Type*} {G : SimpleGraph V} : G.IsPerfect ↔ IsBerge G :=
   ⟨IsPerfect.isBerge, IsBerge.isPerfect⟩
 
 /-- **Lovász's Weak Perfect Graph Theorem (forward direction)**: the complement `Gᶜ` of any
-Berge-perfect simple graph `G` on an arbitrary vertex type `V` is Berge-perfect. -/
+Berge-perfect simple graph `G` on an arbitrary vertex type `V` is Berge-perfect. For finite graphs
+this is statement 1.1 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
 theorem IsPerfect.compl {V : Type*} {G : SimpleGraph V} (hG : G.IsPerfect) : Gᶜ.IsPerfect :=
   (IsPerfect.isBerge hG).compl.isPerfect
 
@@ -120,9 +121,8 @@ theorem isPerfect_compl_iff {V : Type*} {G : SimpleGraph V} : Gᶜ.IsPerfect ↔
 
 /-- Every finite Berge simple graph has chromatic number equal to its clique number. -/
 theorem IsBerge.chromaticNumber_eq_cliqueNum {V : Type*} [Finite V] {G : SimpleGraph V}
-    (hG : IsBerge G) : G.chromaticNumber = G.cliqueNum := by
-  have huniv := hG.isPerfect_of_finite (Set.toFinite Set.univ)
-  rwa [chromaticNumber_congr (induceUnivIso _), cliqueNum_congr (induceUnivIso _)] at huniv
+    (hG : IsBerge G) : G.chromaticNumber = G.cliqueNum :=
+  PerfectGraph.chromaticNumber_eq_cliqueNum_of_isPerfect _ hG.isPerfect_of_finite
 
 /-- Every finite Berge simple graph is colorable with `G.cliqueNum` colors. -/
 theorem IsBerge.colorable_cliqueNum {V : Type*} [Finite V] {G : SimpleGraph V} (hG : IsBerge G) :

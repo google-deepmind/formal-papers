@@ -9,22 +9,25 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Axioms
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Choosing an edge and end sets of a strip system
 
-This file makes two finite choices used in the proof that there are no major vertices. First, pick
-an edge of `J` whose strip is not inside a set `X`, if one exists. Second, at a vertex `u` of `J`,
-the saturation of `X` allows at most one incident set `N_{ue}` that is not inside `X`. Removing it
-from `N u` leaves a nonempty set inside `X`.
+This file makes the choices used in the proof of the main theorem on strip systems. First, pick an
+edge of `J` whose strip is not inside a set `X`, if one exists. Second, if `X` saturates the strip
+system, then at every vertex `u` of `J` at most one set `N_{ue}` is not inside `X`. The vertices of
+`N u` outside its strip form a nonempty subset of `X`. Third, for two vertices of `J` there is a
+vertex of the strip system in neither of their sets `N`.
 
 ## Main results
 
 * `exists_selected_edge`: the edge
-* `exists_exceptional_end`: the exceptional end set
+* `IsJStripSystem.exists_exceptional_end`: the exceptional strip at a vertex of `J`
+* `nonempty_N_diff_strip`: some vertex of `N u` is outside a given strip at `u`
+* `exists_mem_strip_off_ends`: a vertex outside two of the sets `N`
 
 ## References
 
@@ -39,99 +42,54 @@ namespace PaperLib.PerfectGraph
 variable {V U : Type*}
   {G : SimpleGraph V} {J : SimpleGraph U} {S : U → U → Set V} {N : U → Set V}
 
-/-- Choose an edge whose strip is not contained in `X`, if such an edge exists. -/
-theorem exists_selected_edge [Finite U] (hJ : IsKConnected J 3) (X : Set V) :
-    ∃ b₁ b₂ : U, J.Adj b₁ b₂ ∧
-      (S b₁ b₂ ⊆ X → stripSystemVertices J S ⊆ X) := by
-  have := Fintype.ofFinite U
-  classical
-  have hcard : 3 < Fintype.card U := hJ.lt_card.trans_eq Nat.card_eq_fintype_card
-  obtain ⟨u⟩ : Nonempty U := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card U)
-  obtain ⟨v, huv⟩ :=
-    exists_adj_of_three_connected J hJ u
-  by_cases hbad : ∃ a b : U, J.Adj a b ∧ ¬ S a b ⊆ X
-  · obtain ⟨a, b, hab, hnsub⟩ := hbad
-    exact ⟨a, b, hab, fun hsub => (hnsub hsub).elim⟩
-  · refine ⟨u, v, huv, fun _ x hx => ?_⟩
-    rw [mem_stripSystemVertices_iff] at hx
-    obtain ⟨a, b, hab, hxS⟩ := hx
-    by_contra hxX
-    exact (not_exists.mp (not_exists.mp hbad a) b) ⟨hab, fun h => hxX (h hxS)⟩
+/-- If `J` is 3-connected, then some edge of `J` has a strip that is not inside `X`, unless `X`
+contains all strips. -/
+theorem exists_selected_edge [Finite U] (hJ : J.IsVertexConnected 3) (X : Set V) :
+    ∃ b₁ b₂ : U, J.Adj b₁ b₂ ∧ (S b₁ b₂ ⊆ X → stripSystemVertices J S ⊆ X) := by
+  by_cases h : ∃ a b, J.Adj a b ∧ ¬ S a b ⊆ X
+  · obtain ⟨a, b, hab, h⟩ := h
+    exact ⟨a, b, hab, fun h' => absurd h' h⟩
+  · push Not at h
+    obtain ⟨u⟩ := hJ.nonempty
+    obtain ⟨v, huv⟩ := hJ.exists_adj u
+    exact ⟨u, v, huv, fun _ => Set.iUnion_subset fun a => Set.iUnion₂_subset (h a)⟩
 
-/-- At a fixed vertex `u`, remove the unique bad `N_{ue}` if it exists.  What remains is
-contained in the saturating set.  If no incident `N_{uw}` is bad, the prescribed fallback
-neighbour is removed. -/
-theorem exists_exceptional_end
-    (hSN : IsJStripSystem G J S N) (X : Set V)
-    (hsat : SaturatesStripSystem J S N X) {u fallback : U}
-    (huf : J.Adj u fallback) :
-    ∃ e : U, J.Adj u e ∧
-      N u \ stripSystemNuv S N u e ⊆ X ∧
-      ((∀ w : U, J.Adj u w → stripSystemNuv S N u w ⊆ X) → e = fallback) := by
-  classical
-  by_cases hbad : ∃ e : U, J.Adj u e ∧ ¬ stripSystemNuv S N u e ⊆ X
-  · obtain ⟨e, hue, heBad⟩ := hbad
-    refine ⟨e, hue, ?_, fun hall => (heBad (hall e hue)).elim⟩
-    rintro z ⟨hzN, hzNot⟩
-    obtain ⟨w, huw, hzNuw⟩ :=
-      mem_Nuv_of_mem_N hSN hzN
-    have hwe : w ≠ e := by
-      intro h
-      exact hzNot (h ▸ hzNuw)
+/-- Let `X` saturate the strip system, and let `uv` be an edge of `J`. Then `X` contains all
+vertices of `N u` outside the strip of some edge `ue`. The vertex `e` can be chosen to be `v` if `X`
+contains all sets `N_{uw}`. -/
+theorem IsJStripSystem.exists_exceptional_end (hSN : IsJStripSystem G J S N) {X : Set V}
+    (hsat : SaturatesStripSystem J S N X) {u v : U} (huv : J.Adj u v) :
+    ∃ e, J.Adj u e ∧ N u \ S u e ⊆ X ∧
+      ((∀ w, J.Adj u w → stripSystemNuv S N u w ⊆ X) → e = v) := by
+  by_cases hbad : ∃ e, J.Adj u e ∧ ¬ stripSystemNuv S N u e ⊆ X
+  · obtain ⟨e, hue, he⟩ := hbad
+    refine ⟨e, hue, fun z ⟨hzN, hze⟩ => ?_, fun hall => absurd (hall e hue) he⟩
+    obtain ⟨w, huw, hz⟩ := hSN.mem_Nuv_of_mem_N hzN
     by_contra hzX
-    have hwBad : ¬ stripSystemNuv S N u w ⊆ X := fun hsub => hzX (hsub hzNuw)
-    exact hwe (hsat u ⟨huw, hwBad⟩ ⟨hue, heBad⟩)
-  · refine ⟨fallback, huf, ?_, fun _ => rfl⟩
-    rintro z ⟨hzN, -⟩
-    obtain ⟨w, huw, hzNuw⟩ :=
-      mem_Nuv_of_mem_N hSN hzN
-    by_contra hzX
-    exact (not_exists.mp hbad w) ⟨huw, fun h => hzX (h hzNuw)⟩
+    exact hze (hsat u ⟨huw, fun h => hzX (h hz)⟩ ⟨hue, he⟩ ▸ hz.2)
+  · push Not at hbad
+    refine ⟨v, huv, fun z hz => ?_, fun _ => rfl⟩
+    obtain ⟨w, huw, hzw⟩ := hSN.mem_Nuv_of_mem_N hz.1
+    exact hbad w huw hzw
 
-/-- The retained end set is nonempty because a 3-connected vertex has another incident edge. -/
-theorem end_set_nonempty [Finite U]
-    (hJ : IsKConnected J 3) (hSN : IsJStripSystem G J S N)
-    {u e : U} (hue : J.Adj u e) :
-    (N u \ stripSystemNuv S N u e).Nonempty := by
-  have hdeg : 3 ≤ (J.neighborSet u).ncard :=
-    three_le_degree_of_three_connected J hJ u
-  obtain ⟨w, huw, hwe⟩ := Set.exists_ne_of_one_lt_ncard (s := J.neighborSet u) (by omega) e
-  obtain ⟨z, hz⟩ := stripSystemNuv_nonempty hSN huw
-  refine ⟨z, hz.1, ?_⟩
-  intro hze
-  exact hwe (eq_of_mem_stripSystemNuv hSN huw hue hz hze)
+/-- Some vertex of `N u` is not in the strip of the edge `ue`, since `u` has another neighbour. -/
+theorem nonempty_N_diff_strip [Finite U] (hJ : J.IsVertexConnected 3) (hSN : IsJStripSystem G J S N)
+    {u e : U} (hue : J.Adj u e) : (N u \ S u e).Nonempty := by
+  obtain ⟨w, huw, hwe, -⟩ := hJ.exists_adj_ne_ne u e e
+  obtain ⟨z, hz⟩ := hSN.stripSystemNuv_nonempty huw
+  exact ⟨z, hz.1, fun hze => hwe (hSN.eq_of_mem_stripSystemNuv huw hue hz ⟨hz.1, hze⟩)⟩
 
-/-- Deleting the two ends of an edge from a 3-connected graph leaves an edge. -/
-theorem exists_edge_avoiding_edge [Finite U]
-    (hJ : IsKConnected J 3) {b₁ b₂ : U} :
-    ∃ c d : U, J.Adj c d ∧ c ≠ b₁ ∧ c ≠ b₂ ∧ d ≠ b₁ ∧ d ≠ b₂ := by
-  have := Fintype.ofFinite U
-  have hcard2 : ({b₁, b₂} : Set U).ncard ≤ 2 := by
-    have h := Set.ncard_insert_le b₁ ({b₂} : Set U)
-    rw [Set.ncard_singleton] at h
-    omega
-  have hconn := hJ.connected_induce_compl ({b₁, b₂} : Set U) (by omega)
-  have hcompl : 1 < (({b₁, b₂} : Set U)ᶜ).ncard := by
-    have hsum := Set.ncard_add_ncard_compl ({b₁, b₂} : Set U)
-    rw [Nat.card_eq_fintype_card] at hsum
-    have hcard : 3 < Fintype.card U := hJ.lt_card.trans_eq Nat.card_eq_fintype_card
-    omega
-  obtain ⟨a, ha⟩ : (({b₁, b₂} : Set U)ᶜ).Nonempty := by
-    rw [← Set.ncard_pos (Set.toFinite _)]
-    omega
-  obtain ⟨b, hb, hba⟩ := Set.exists_ne_of_one_lt_ncard hcompl a
-  have hne : (⟨a, ha⟩ : ↑(({b₁, b₂} : Set U)ᶜ)) ≠ ⟨b, hb⟩ := fun h =>
-    hba (congrArg (fun z : ↑(({b₁, b₂} : Set U)ᶜ) => (z : U)) h).symm
-  obtain ⟨z, haz⟩ := exists_adj_of_reachable
-    (hconn.preconnected ⟨a, ha⟩ ⟨b, hb⟩) hne
-  refine ⟨a, (z : U), haz, ?_, ?_, ?_, ?_⟩
-  · intro h
-    exact ha (by simp [h])
-  · intro h
-    exact ha (by simp [h])
-  · intro h
-    exact z.property (by simp [h])
-  · intro h
-    exact z.property (by simp [h])
+/-- For any two vertices `b₁` and `b₂` of `J`, some strip of an edge that avoids both has a vertex.
+This vertex lies neither in `N b₁` nor in `N b₂`. -/
+theorem exists_mem_strip_off_ends [Finite U] (hJ : J.IsVertexConnected 3)
+    (hSN : IsJStripSystem G J S N) (b₁ b₂ : U) :
+    ∃ (c d : U) (x : V), J.Adj c d ∧ s(c, d) ≠ s(b₁, b₂) ∧ x ∈ S c d ∧ x ∉ N b₁ ∧ x ∉ N b₂ := by
+  obtain ⟨c, hbc, hc, -⟩ := hJ.exists_adj_ne_ne b₁ b₂ b₂
+  obtain ⟨d, hcd, hd₁, hd₂⟩ := hJ.exists_adj_ne_ne c b₁ b₂
+  obtain ⟨x, hx⟩ := hSN.strip_nonempty hcd
+  exact ⟨c, d, x, hcd,
+    fun h => (Sym2.mem_iff.mp (h ▸ Sym2.mem_mk_left c d)).elim hbc.ne' hc, hx,
+    hSN.notMem_N_of_mem_strip hcd hbc.ne hd₁.symm hx,
+    hSN.notMem_N_of_mem_strip hcd hc.symm hd₂.symm hx⟩
 
 end PaperLib.PerfectGraph

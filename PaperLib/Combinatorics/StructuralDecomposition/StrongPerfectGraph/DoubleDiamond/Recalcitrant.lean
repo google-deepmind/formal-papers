@@ -24,7 +24,7 @@ lies in `F₆`.
 
 ## Main results
 
-* `inF6_of_recalcitrant`: recalcitrant graphs lie in `F₆`
+* `Recalcitrant.inF6`: recalcitrant graphs lie in `F₆`
 
 ## References
 
@@ -40,17 +40,12 @@ variable {V : Type*}
 
 /-- Every recalcitrant graph is in `F₆`. This is the last part of statement 14.3 of Chudnovsky,
 Robertson, Seymour and Thomas (2006). -/
-theorem inF6_of_recalcitrant [Finite V] (G : SimpleGraph V)
+theorem Recalcitrant.inF6 [Finite V] {G : SimpleGraph V}
     (hG : Recalcitrant G) : InF6 G := by
-  classical
-  have hF5 : InF5 G := recalcitrant_inF5 G hG
-  obtain ⟨-, -, ⟨h2G, h2Gc⟩, -, hno⟩ := hG
-  refine ⟨hF5, ?_⟩
-  -- The remaining conjunct of `F₆`: `G` contains no double diamond.
-  intro hdd
+  have hF5 := hG.inF5
+  refine ⟨hF5, fun hdd => ?_⟩
   rcases proper2Join_or_balancedSkewPartition_of_doubleDiamond G hF5 hdd with (h | h) | h
-  · exact h2G h
-  · exact h2Gc h
-  · exact hno h
+  exacts [hG.not_admitsProper2Join h, hG.not_admitsProper2Join_compl h,
+    hG.not_admitsBalancedSkewPartition h]
 
 end PaperLib.PerfectGraph

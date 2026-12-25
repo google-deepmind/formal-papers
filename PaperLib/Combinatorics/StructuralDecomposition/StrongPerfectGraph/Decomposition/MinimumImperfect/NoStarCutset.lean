@@ -9,31 +9,28 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.AnticompleteSplit
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.MinimumImperfect.SplitOverComponents
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.CliqueNumber
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.NotColourable
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.MinimumImperfect.SmallerPerfect
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.StarSeparation
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.TransversalColouring
-import Mathlib.Tactic.TypeStar
 
 /-!
 # Minimum imperfect graphs have no star cutset
 
 Chvátal showed that a minimum imperfect graph admits no star cutset. Suppose `(A, B)` is a star
-cutset with centre `v` in `B`. Split `A` into two nonempty parts `X` and `Y` with no edges between
-them. The subgraphs induced on `X ∪ B` and on `Y ∪ B` are smaller Berge graphs, so they are perfect.
-This gives a stable set through `v` that meets every maximum clique. Removing it leaves a smaller
-perfect graph, so the whole graph can be coloured with as many colours as its clique number. A
-minimum imperfect graph has no such colouring.
+cutset with centre `v` in `B`. For a component `P` of `A`, the subgraph induced on `B ∪ P` is a
+smaller Berge graph, so it is perfect. We colour it with `ω(G)` colours and split `P` into the
+vertices with the colour of `v` and the other vertices. No other vertex of `B` has the colour of
+`v`. Putting these splits together over all components of `A` gives a stable set that contains `v`,
+and a rest with clique number less than `ω(G)`. A minimum imperfect graph has no such stable set.
 
 ## Main results
 
-* `not_admitsStarCutset_of_minimumImperfect`: no star cutset
+* `MinimumImperfect.not_admitsStarCutset`: no star cutset
 
 ## References
 
-* M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
 * V. Chvátal, *Star-cutsets and perfect graphs*, J. Combin. Theory Ser. B 39 (1985) 189–199,
   doi:10.1016/0095-8956(85)90049-8
 -/
@@ -46,53 +43,35 @@ variable {V : Type*}
 
 /-- A minimum imperfect graph admits no star cutset. This is a result of Chvátal. The cutset may be
 a single vertex, so in particular the graph has no cut vertex. -/
-theorem not_admitsStarCutset_of_minimumImperfect [Finite V]
-    (G : SimpleGraph V) (hG : MinimumImperfect G) :
-    ¬ AdmitsStarCutset G := by
-  classical
-  rintro ⟨A, B, hAB, hABdisj, hAconn, v, hvB, hvcomplete⟩
-  obtain ⟨X, Y, hXne, hYne, hXYdisj, hXYA, hXYanti⟩ :=
-    exists_anticomplete_split_of_not_connectedSet G A hAconn
-  have hXB : X ∪ B ≠ Set.univ := by
-    obtain ⟨y, hyY⟩ := hYne
-    have hyX : y ∉ X := fun h => Set.disjoint_left.mp hXYdisj h hyY
-    have hyA : y ∈ A := by rw [← hXYA]; exact Or.inr hyY
-    have hyB : y ∉ B := fun h => Set.disjoint_left.mp hABdisj hyA h
-    intro hEq
-    have hmem : y ∈ X ∪ B := by rw [hEq]; trivial
-    rcases (Set.mem_union y X B).mp hmem with h | h
-    · exact hyX h
-    · exact hyB h
-  have hYB : Y ∪ B ≠ Set.univ := by
-    obtain ⟨x, hxX⟩ := hXne
-    have hxY : x ∉ Y := fun h => Set.disjoint_left.mp hXYdisj hxX h
-    have hxA : x ∈ A := by rw [← hXYA]; exact Or.inl hxX
-    have hxB : x ∉ B := fun h => Set.disjoint_left.mp hABdisj hxA h
-    intro hEq
-    have hmem : x ∈ Y ∪ B := by rw [hEq]; trivial
-    rcases (Set.mem_union x Y B).mp hmem with h | h
-    · exact hxY h
-    · exact hxB h
-  have hperfX :=
-    isPerfect_induce_of_ne_univ
-        hG hXB
-  have hperfY :=
-    isPerfect_induce_of_ne_univ
-        hG hYB
-  have hcover : (X ∪ Y) ∪ B = Set.univ := by rw [hXYA]; exact hAB
-  obtain ⟨S, hvS, hSind, hShit⟩ :=
-    exists_indepSet_meets_maxCliques_of_star_separation
-      G X Y B v hvB hcover hXYdisj hXYanti hvcomplete hperfX hperfY
-  have hScompl : (Sᶜ : Set V) ≠ Set.univ := by
-    intro hEq
-    have hmem : v ∈ (Sᶜ : Set V) := by rw [hEq]; trivial
-    exact hmem hvS
-  have hperfR :=
-    isPerfect_induce_of_ne_univ
-        hG hScompl
-  have hcolor : G.Colorable G.cliqueNum :=
-    colorable_cliqueNum_of_transversal
-      G S hSind hperfR hShit
-  exact not_colorable_cliqueNum hG hcolor
+theorem MinimumImperfect.not_admitsStarCutset [Finite V] {G : SimpleGraph V}
+    (hG : MinimumImperfect G) : ¬ AdmitsStarCutset G := by
+  rintro ⟨A, B, hcompl, hA, v, hv, hvB⟩
+  -- a graph without edges has a colouring with one colour, so `G` has an edge
+  have hω : 1 < G.cliqueNum := by
+    by_contra hle
+    have : Nonempty V := ⟨v⟩
+    have hpos := G.cliqueNum_ne_zero_of_finite
+    refine hG.not_colorable_cliqueNum (SimpleGraph.Colorable.mono (Nat.one_le_iff_ne_zero.mpr hpos)
+      ⟨SimpleGraph.Coloring.mk (fun _ => (0 : Fin 1)) fun hadj => ?_⟩)
+    exact absurd hadj.two_le_cliqueNum (by omega)
+  refine hG.false_of_split_components hcompl (nonempty_of_not_connected hA)
+    (Set.singleton_subset_iff.mpr hv) (Set.singleton_nonempty v) hω fun P hP => ?_
+  have hproper : B ∪ P ≠ Set.univ := fun h => hA <| by
+    have hAP : A ⊆ P := fun x hx =>
+      (h ▸ Set.mem_univ x : x ∈ B ∪ P).resolve_left (Set.disjoint_left.mp hcompl.disjoint hx)
+    exact hAP.antisymm hP.subset ▸ hP.connectedSet
+  obtain ⟨c⟩ := (colorable_cliqueNum_of_isPerfect _ (hG.isPerfect_induce_of_ne_univ hproper)).mono
+    (G.cliqueNum_induce_le _)
+  let a := c ⟨v, Or.inl hv⟩
+  refine ⟨{x ∈ P | ∀ hx : x ∈ B ∪ P, c ⟨x, hx⟩ = a}, Set.sep_subset _ _, ?_, ?_⟩
+  · refine le_trans (cliqueNum_le_ncard_of_colouring c (T := {a}) ?_) (Set.ncard_singleton a).le
+    rintro x (rfl | hx)
+    exacts [⟨Or.inl hv, rfl⟩, ⟨Or.inr hx.1, hx.2 _⟩]
+  · have hcard := (Set.ncard_add_ncard_compl {a}).trans (Nat.card_fin _)
+    rw [Set.ncard_singleton] at hcard
+    refine le_trans (cliqueNum_le_ncard_of_colouring c (T := {a}ᶜ) ?_) (by omega)
+    rintro x (hx | hx)
+    · exact ⟨Or.inl hx.1, (c.valid (v := ⟨v, _⟩) (w := ⟨x, _⟩) (hvB x hx.1 hx.2)).symm⟩
+    · exact ⟨Or.inr hx.1, fun h => hx.2 ⟨hx.1, fun _ => h⟩⟩
 
 end PaperLib.PerfectGraph

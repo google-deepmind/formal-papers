@@ -8,23 +8,35 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.Segment
-import Mathlib.Algebra.Order.Ring.Star
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.RousselRubio.CompleteEdgeParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.DisjointCompleteEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalChoice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.OptimalWheel.TriplePath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Wheel.RimNeighbours
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Positions of the two triples
+# A rim with four complete edges
 
-This file compares the two triples `x₀-z-x₁` and `c₁-c₂-c₃` of consecutive rim vertices, which start
-at positions `k` and `k + d` with `2 ≤ d` and `d + 2 ≤ n`. Their middle vertices differ, at most one
-end can be shared, and no other overlap occurs.
+Suppose `G` has a wheel. Take an optimal wheel `(C, Y)` such that `C` has as few `Y`-complete edges
+as possible for its hub. This file shows that `C` has exactly four `Y`-complete edges, and that they
+are the edges at two rim vertices `z` and `c`.
+
+The proof starts with a path over three consecutive `Y`-complete rim vertices `p, c, r`. It gives a
+second hole, in which the path replaces `c`, and this hole has two `Y`-complete edges less than `C`.
+So it is not the rim of a wheel with hub `Y`, and any two of its `Y`-complete edges have a common
+end. The number of `Y`-complete edges of `C` is even, so there are exactly two edges besides `pc`
+and `cr`, and `z` is their common end.
+
+## Main definitions
+
+* `IsTwoTriples`: the `Y`-complete rim edges are the edges at `z` and `c`
 
 ## Main results
 
-* `middle_ne_of_two_triples`: the middles differ
-* `not_both_ends_overlap`: the ends do not both coincide
-* `outer_ne_of_two_triples`: no other overlap
+* `exists_optimalWheel_isTwoTriples`: the optimal wheel
 
 ## References
 
@@ -36,98 +48,91 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} {G : SimpleGraph V} {C : List V}
+variable {V : Type*} {G : SimpleGraph V} {C : List V} {Y : Set V} {z c : V}
 
-/-- The middle vertices `z` and `c₂` are distinct, because their positions `k + 1` and `k + d + 1`
-lie in the same turn of the rim. -/
-theorem middle_ne_of_two_triples (hC : IsHoleList G C) {x₀ z x₁ c₁ c₂ c₃ : V} {k d : ℕ}
-    (hd2 : 2 ≤ d) (hdn : d + 2 ≤ C.length)
-    (hpre1 : [x₀, z, x₁] <+: C.rotate k)
-    (hpre2 : [c₁, c₂, c₃] <+: C.rotate (k + d)) : z ≠ c₂ := by
-  have hn : 0 < C.length := by have := hC.1; omega
-  have hz : C[(k + 1) % C.length]? = some z := by
-    simpa using prefix_pos hn hpre1 (s := 1) (by simp)
-  have hc : C[(k + (d + 1)) % C.length]? = some c₂ := by
-    simpa only [Nat.add_assoc] using
-      (show C[(k + d + 1) % C.length]? = some c₂ from
-        prefix_pos hn hpre2 (s := 1) (by simp))
-  intro he
-  have hm := pos_unique hC (hz.trans (congrArg some he)) hc
-  have heq : 1 % C.length = (d + 1) % C.length := Nat.ModEq.add_left_cancel' k hm
-  rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at heq
-  omega
+/-- The distinct nonadjacent rim vertices `z` and `c` and their rim neighbours are `Y`-complete, and
+every `Y`-complete rim edge has `z` or `c` as an end. -/
+structure IsTwoTriples (G : SimpleGraph V) (C : List V) (Y : Set V) (z c : V) : Prop where
+  /-- The vertex `z` is on the rim. -/
+  left_mem : z ∈ C
+  /-- The vertex `c` is on the rim. -/
+  right_mem : c ∈ C
+  /-- The vertices `z` and `c` are distinct. -/
+  ne : z ≠ c
+  /-- The vertices `z` and `c` are not adjacent. -/
+  not_adj : ¬ G.Adj z c
+  /-- The vertex `z` is `Y`-complete. -/
+  vertexComplete_left : VertexComplete G z Y
+  /-- The vertex `c` is `Y`-complete. -/
+  vertexComplete_right : VertexComplete G c Y
+  /-- The rim neighbours of `z` and `c` are `Y`-complete. -/
+  vertexComplete_of_adj : ∀ v ∈ C, G.Adj z v ∨ G.Adj c v → VertexComplete G v Y
+  /-- Every `Y`-complete rim edge has `z` or `c` as an end. -/
+  eq_of_edgeComplete : ∀ a ∈ C, ∀ b ∈ C, EdgeComplete G Y a b → a = z ∨ a = c ∨ b = z ∨ b = c
 
-/-- On a rim with at least six vertices, `x₀ = c₃` and `x₁ = c₁` cannot both hold. -/
-theorem not_both_ends_overlap (hC : IsHoleList G C) (hn6 : 6 ≤ C.length)
-    {x₀ z x₁ c₁ c₂ c₃ : V} {k d : ℕ}
-    (hdn : d + 2 ≤ C.length)
-    (hpre1 : [x₀, z, x₁] <+: C.rotate k)
-    (hpre2 : [c₁, c₂, c₃] <+: C.rotate (k + d)) : ¬ (x₀ = c₃ ∧ x₁ = c₁) := by
-  have hn : 0 < C.length := by omega
-  have h0 : C[(k + 0) % C.length]? = some x₀ := by
-    simpa using prefix_pos hn hpre1 (s := 0) (by simp)
-  have h1 : C[(k + 2) % C.length]? = some x₁ := by
-    simpa using prefix_pos hn hpre1 (s := 2) (by simp)
-  have hc1 : C[(k + d) % C.length]? = some c₁ := by
-    simpa using prefix_pos hn hpre2 (s := 0) (by simp)
-  have hc3 : C[(k + (d + 2)) % C.length]? = some c₃ := by
-    simpa only [Nat.add_assoc] using
-      (show C[(k + d + 2) % C.length]? = some c₃ from
-        prefix_pos hn hpre2 (s := 2) (by simp))
-  rintro ⟨he0, he1⟩
-  have hm1 := pos_unique hC (h1.trans (congrArg some he1)) hc1
-  have hd : 2 % C.length = d % C.length := Nat.ModEq.add_left_cancel' k hm1
-  rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hd
-  have hm0 := pos_unique hC (h0.trans (congrArg some he0)) hc3
-  have he : 0 % C.length = (d + 2) % C.length := Nat.ModEq.add_left_cancel' k hm0
-  rw [Nat.zero_mod, Nat.mod_eq_of_lt (by omega)] at he
-  omega
+/-- Let `G` be in `F₈` with no balanced skew partition. If `G` has a wheel, then it has an optimal
+wheel `(C, Y)` whose `Y`-complete rim edges are the edges at two nonadjacent rim vertices. -/
+theorem exists_optimalWheel_isTwoTriples [Finite V] (hG : InF8 G)
+    (hbsp : ¬ AdmitsBalancedSkewPartition G) (hex : ∃ C Y, IsWheel G C Y) :
+    ∃ C Y, OptimalWheel G C Y ∧ ∃ z c, IsTwoTriples G C Y z c := by
+  obtain ⟨C, Y, hw, hmax, hmin⟩ := exists_max_hub_min_completeEdges G hex
+  have hopt : OptimalWheel G C Y := ⟨hw, hmax⟩
+  obtain ⟨p, c, r, P, h⟩ := exists_triple_path_of_optimalWheel hG hbsp hopt
+  have hC := hw.isHoleList
+  -- The hole `C'` in which `P` replaces `c` is not the rim of a wheel with hub `Y`.
+  obtain ⟨C', hC', h6, hmem, hlt⟩ :=
+    h.exists_hole hC hw.six_le_length (fun _ hv => hv.1) fun _ hv => hv.2.2
+  have hnw : ¬ IsWheel G C' Y := fun hw' =>
+    (Set.ncard_lt_ncard hlt finite_listCompleteEdges).not_ge (hmin C' hw')
+  have hC'Y : ∀ v ∈ C', VertexComplete G v Y → v ∈ C ∧ v ≠ c := fun v hv hvY =>
+    ((hmem v).mp hv).resolve_right fun hv => (h.interior_mem v hv).2.2 hvY
+  have hCC' : ∀ v ∈ C, v ≠ c → v ∈ C' := fun v hv hvc => (hmem v).mpr (Or.inl ⟨hv, hvc⟩)
+  -- Some `Y`-complete edge of `C'` avoids `c`. The number of these edges is even, so there are two.
+  have hpos : 0 < (listCompleteEdges G Y C').ncard := by
+    obtain ⟨a, ha, b, hb, hac, hbc, hab⟩ := hw.exists_edgeComplete_ne c
+    exact (Set.ncard_pos finite_listCompleteEdges).mpr
+      ⟨_, a, hCC' a ha hac, b, hCC' b hb hbc, rfl, hab⟩
+  obtain ⟨m, hm⟩ := even_completeEdges_of_not_adj hG.isBerge hw.anticonnected hC'
+    ⟨hCC' p h.left_mem h.adj_left.ne', h.vertexComplete_left⟩
+    ⟨hCC' r h.right_mem h.adj_right.ne', h.vertexComplete_right⟩ h.ne (h.not_adj hC)
+  -- So these edges have a common end `z`.
+  obtain ⟨z, hz, x₀, hx₀, x₁, hx₁, hx, h₀, h₁, hall⟩ := (hC'.isWheel_or_exists_common_end h6
+    hw.nonempty hw.anticonnected (fun v hv => ((hmem v).mp hv).elim (fun hv => hw.notMem v hv.1)
+      fun hv => (h.interior_mem v hv).2.1) (by omega)).resolve_left hnw
+  replace hz := hC'Y z hz h₀.2.1
+  replace hx₀ := hC'Y x₀ hx₀ h₀.2.2
+  replace hx₁ := hC'Y x₁ hx₁ h₁.2.2
+  have hz' := hC.isRimNeighbours_of_adj hz.1 hx₀.1 hx₁.1 hx h₀.1 h₁.1
+  refine ⟨C, Y, hopt, z, c, hz.1, h.mem, hz.2, fun hzc => ?_, h₀.2.1, h.vertexComplete_middle, ?_,
+    fun u hu v hv huv => ?_⟩
+  · exact (hz'.eq_or_eq c h.mem hzc).elim hx₀.2.symm hx₁.2.symm
+  · rintro v hv (hzv | hcv)
+    · rcases hz'.eq_or_eq v hv hzv with rfl | rfl
+      exacts [h₀.2.2, h₁.2.2]
+    · rcases h.eq_or_eq v hv hcv with rfl | rfl
+      exacts [h.vertexComplete_left, h.vertexComplete_right]
+  · by_contra! hne
+    obtain ⟨huz, huc, hvz, hvc⟩ := hne
+    exact (hall u (hCC' u hu huc) v (hCC' v hv hvc) huv).elim huz hvz
 
-/-- Different offsets in one turn give different vertices of a hole. -/
-private theorem offset_ne (hC : IsHoleList G C) {k a b : ℕ} {v w : V}
-    (hv : C[(k + a) % C.length]? = some v)
-    (hw : C[(k + b) % C.length]? = some w)
-    (hne : a % C.length ≠ b % C.length) : v ≠ w := by
-  intro he
-  exact hne (Nat.ModEq.add_left_cancel' k
-    (pos_unique hC (hv.trans (congrArg some he)) hw))
+/-- The graph used in the witness below: the hole `0, 1, …, 7` together with the vertex `8`, which
+is adjacent to all vertices of the hole except `2` and `6`. -/
+private def twoTriplesWitnessGraph : SimpleGraph (Fin 9) :=
+  SimpleGraph.fromRel fun a b =>
+    (a.val < 8 ∧ b.val < 8 ∧ b.val = (a.val + 1) % 8) ∨ (a = 8 ∧ b ≠ 2 ∧ b ≠ 6)
 
-/-- Apart from the two allowed end coincidences, the triples do not share a vertex: `x₀ ≠ c₁`, `x₀ ≠
-c₂`, `x₁ ≠ c₂` and `x₁ ≠ c₃`. -/
-theorem outer_ne_of_two_triples (hC : IsHoleList G C) (hn6 : 6 ≤ C.length)
-    {x₀ z x₁ c₁ c₂ c₃ : V} {k d : ℕ}
-    (hd2 : 2 ≤ d) (hdn : d + 2 ≤ C.length)
-    (hpre1 : [x₀, z, x₁] <+: C.rotate k)
-    (hpre2 : [c₁, c₂, c₃] <+: C.rotate (k + d)) :
-    x₀ ≠ c₁ ∧ x₀ ≠ c₂ ∧ x₁ ≠ c₂ ∧ x₁ ≠ c₃ := by
-  have hn : 0 < C.length := by omega
-  have h0 : C[(k + 0) % C.length]? = some x₀ := by
-    simpa using prefix_pos hn hpre1 (s := 0) (by simp)
-  have h1 : C[(k + 2) % C.length]? = some x₁ := by
-    simpa using prefix_pos hn hpre1 (s := 2) (by simp)
-  have hc1 : C[(k + d) % C.length]? = some c₁ := by
-    simpa using prefix_pos hn hpre2 (s := 0) (by simp)
-  have hc2 : C[(k + (d + 1)) % C.length]? = some c₂ := by
-    simpa only [Nat.add_assoc] using
-      (show C[(k + d + 1) % C.length]? = some c₂ from
-        prefix_pos hn hpre2 (s := 1) (by simp))
-  have hc3 : C[(k + (d + 2)) % C.length]? = some c₃ := by
-    simpa only [Nat.add_assoc] using
-      (show C[(k + d + 2) % C.length]? = some c₃ from
-        prefix_pos hn hpre2 (s := 2) (by simp))
-  refine ⟨offset_ne hC h0 hc1 ?_, offset_ne hC h0 hc2 ?_,
-    offset_ne hC h1 hc2 ?_, offset_ne hC h1 hc3 ?_⟩
-  · rw [Nat.zero_mod, Nat.mod_eq_of_lt (by omega)]
-    omega
-  · rw [Nat.zero_mod, Nat.mod_eq_of_lt (by omega)]
-    omega
-  · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    omega
-  · rw [Nat.mod_eq_of_lt (by omega)]
-    rcases lt_or_eq_of_le hdn with hlt | heq
-    · rw [Nat.mod_eq_of_lt hlt]
-      omega
-    · rw [heq, Nat.mod_self]
-      omega
+private instance : DecidableRel twoTriplesWitnessGraph.Adj := fun a b => by
+  unfold twoTriplesWitnessGraph; infer_instance
+
+/-- In the witness graph, the `{8}`-complete rim edges are the edges at `0` and at `4`. -/
+example : IsTwoTriples twoTriplesWitnessGraph [0, 1, 2, 3, 4, 5, 6, 7] {8} 0 4 where
+  left_mem := by decide
+  right_mem := by decide
+  ne := by decide
+  not_adj := by decide
+  vertexComplete_left := vertexComplete_singleton.mpr (by decide)
+  vertexComplete_right := vertexComplete_singleton.mpr (by decide)
+  vertexComplete_of_adj := by simp only [vertexComplete_singleton]; decide
+  eq_of_edgeComplete := by simp only [EdgeComplete, vertexComplete_singleton]; decide
 
 end PaperLib.PerfectGraph

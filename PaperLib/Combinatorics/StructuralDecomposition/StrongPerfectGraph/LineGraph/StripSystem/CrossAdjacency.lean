@@ -26,7 +26,8 @@ This is what makes a choice of rungs a line graph.
 
 ## Main results
 
-* `adj_iff_of_ne_edges`: adjacency between strips
+* `IsJStripSystem.adj_iff_exists_mem_N_of_ne_edges`: adjacency between the strips of two edges
+* `isJStripSystem_of_adj_iff`: conversely, such an adjacency gives a strip system
 
 ## References
 
@@ -41,69 +42,75 @@ namespace PaperLib.PerfectGraph
 variable {V U : Type*} {G : SimpleGraph V} {J : SimpleGraph U}
   {S : U → U → Set V} {N : U → Set V}
 
-/-- **Axiom 6, both halves at once.**  For two edges `wb`, `wd` of `J` sharing the end `w`, a
-vertex of `S_{wb}` and a vertex of `S_{wd}` are adjacent in `G` exactly when both lie in
-`N_w`. -/
-private theorem adj_iff_of_shared (h : IsJStripSystem G J S N) {w b d : U} {x y : V}
-    (hwb : J.Adj w b) (hwd : J.Adj w d) (hbd : b ≠ d)
-    (hx : x ∈ S w b) (hy : y ∈ S w d) :
-    G.Adj x y ↔ (x ∈ N w ∧ y ∈ N w) := by
-  constructor
-  · intro hadj
-    exact mem_N_of_adj h hwb hwd hbd hx hy hadj
-  · rintro ⟨hxn, hyn⟩
-    exact stripSystemNuv_complete h hwb hwd hbd ⟨hxn, hx⟩ ⟨hyn, hy⟩
-
 /-- If two distinct edges `ab` and `cd` of `J` share an endpoint `w`, then vertices of `S_{ab}`
 and `S_{cd}` are adjacent in `G` exactly when both lie in `N_w`. -/
 private theorem adj_iff_of_common_end (h : IsJStripSystem G J S N) {a b c d w : U} {x y : V}
     (hab : J.Adj a b) (hcd : J.Adj c d) (hne : s(a, b) ≠ s(c, d))
     (hx : x ∈ S a b) (hy : y ∈ S c d) (hw1 : w = a ∨ w = b) (hw2 : w = c ∨ w = d) :
     G.Adj x y ↔ x ∈ N w ∧ y ∈ N w := by
-  have ⟨b', hwb', hxb', heq1⟩ : ∃ b', J.Adj w b' ∧ x ∈ S w b' ∧ s(w, b') = s(a, b) := by
-    rcases hw1 with rfl | rfl
-    · exact ⟨b, hab, hx, rfl⟩
-    · exact ⟨a, hab.symm, (IsJStripSystem.symm h _ _ hab).symm ▸ hx, Sym2.eq_swap⟩
-  have ⟨d', hwd', hyd', heq2⟩ : ∃ d', J.Adj w d' ∧ y ∈ S w d' ∧ s(w, d') = s(c, d) := by
-    rcases hw2 with rfl | rfl
-    · exact ⟨d, hcd, hy, rfl⟩
-    · exact ⟨c, hcd.symm, (IsJStripSystem.symm h _ _ hcd).symm ▸ hy, Sym2.eq_swap⟩
+  have key : ∀ {a b : U} {x : V}, J.Adj a b → x ∈ S a b → w = a ∨ w = b →
+      ∃ b', J.Adj w b' ∧ x ∈ S w b' ∧ s(w, b') = s(a, b) := by
+    rintro a b x hab hx (rfl | rfl)
+    exacts [⟨b, hab, hx, rfl⟩, ⟨a, hab.symm, (h.symm _ _ hab).subset hx, Sym2.eq_swap⟩]
+  obtain ⟨b', hwb', hxb', heq1⟩ := key hab hx hw1
+  obtain ⟨d', hwd', hyd', heq2⟩ := key hcd hy hw2
   have hbd' : b' ≠ d' := fun hh => hne (by rw [← heq1, ← heq2, hh])
-  exact adj_iff_of_shared h hwb' hwd' hbd' hxb' hyd'
+  exact h.adj_iff_mem_N hwb' hwd' hbd' hxb' hyd'
 
-/-- If `ab` and `cd` are distinct edges of `J`, `x ∈ S_{ab}` and `y ∈ S_{cd}`, then `x` and `y` are
-adjacent exactly when the two edges have a common end `w` with `x, y ∈ N_w`. -/
-theorem adj_iff_of_ne_edges (h : IsJStripSystem G J S N) {a b c d : U} {x y : V}
-    (hab : J.Adj a b) (hcd : J.Adj c d) (hne : s(a, b) ≠ s(c, d))
-    (hx : x ∈ S a b) (hy : y ∈ S c d) :
-    G.Adj x y ↔ ∃ w : U, (w = a ∨ w = b) ∧ (w = c ∨ w = d) ∧ x ∈ N w ∧ y ∈ N w := by
-  constructor
-  · intro hadj
-    by_cases hac : a = c
-    · obtain ⟨h1, h2⟩ := (adj_iff_of_common_end h hab hcd hne hx hy
-        (Or.inl rfl) (Or.inl hac)).mp hadj
-      exact ⟨a, Or.inl rfl, Or.inl hac, h1, h2⟩
-    · by_cases had : a = d
-      · obtain ⟨h1, h2⟩ := (adj_iff_of_common_end h hab hcd hne hx hy
-          (Or.inl rfl) (Or.inr had)).mp hadj
-        exact ⟨a, Or.inl rfl, Or.inr had, h1, h2⟩
-      · by_cases hbc : b = c
-        · obtain ⟨h1, h2⟩ := (adj_iff_of_common_end h hab hcd hne hx hy
-            (Or.inr rfl) (Or.inl hbc)).mp hadj
-          exact ⟨b, Or.inr rfl, Or.inl hbc, h1, h2⟩
-        · by_cases hbd : b = d
-          · obtain ⟨h1, h2⟩ := (adj_iff_of_common_end h hab hcd hne hx hy
-              (Or.inr rfl) (Or.inr hbd)).mp hadj
-            exact ⟨b, Or.inr rfl, Or.inr hbd, h1, h2⟩
-          · exfalso
-            have h1 : a ≠ b := hab.ne
-            have h2 : c ≠ d := hcd.ne
-            have hnd : [a, b, c, d].Nodup := by
-              simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
-                or_false, not_or]
-              tauto
-            exact not_adj_of_disjoint_edges h hab hcd hnd hx hy hadj
-  · rintro ⟨w, hw1, hw2, hxn, hyn⟩
-    exact (adj_iff_of_common_end h hab hcd hne hx hy hw1 hw2).mpr ⟨hxn, hyn⟩
+/-- In a `J`-strip system, vertices in the strips of two different edges are adjacent exactly when
+some set `N_w` contains both of them. -/
+theorem IsJStripSystem.adj_iff_exists_mem_N_of_ne_edges (h : IsJStripSystem G J S N) {a b c d : U}
+    {x y : V} (hab : J.Adj a b) (hcd : J.Adj c d) (hne : s(a, b) ≠ s(c, d))
+    (hx : x ∈ S a b) (hy : y ∈ S c d) : G.Adj x y ↔ ∃ w : U, x ∈ N w ∧ y ∈ N w := by
+  refine ⟨fun hadj => ?_, fun ⟨w, hxw, hyw⟩ =>
+    (adj_iff_of_common_end h hab hcd hne hx hy (h.eq_or_eq_of_mem_strip_of_mem_N hab hx hxw)
+      (h.eq_or_eq_of_mem_strip_of_mem_N hcd hy hyw)).mpr ⟨hxw, hyw⟩⟩
+  by_cases hw : ∃ w, (w = a ∨ w = b) ∧ (w = c ∨ w = d)
+  · obtain ⟨w, hw₁, hw₂⟩ := hw
+    exact ⟨w, (adj_iff_of_common_end h hab hcd hne hx hy hw₁ hw₂).mp hadj⟩
+  · push Not at hw
+    have ha := hw a (Or.inl rfl)
+    have hb := hw b (Or.inr rfl)
+    exact absurd hadj (h.not_adj_of_disjoint_edges hab hcd
+      (by simp [hab.ne, ha.1, ha.2, hb.1, hb.2, hcd.ne]) hx hy)
+
+/-- Let `S u v = S v u` for every edge `uv` of `J`, let the sets `S u v` of different edges be
+disjoint, let each `N u` lie in the union of the sets `S u v`, and let every vertex of `S u v` lie
+on a `uv`-rung. Suppose that vertices in the sets of two different edges are adjacent exactly when
+some `N c` contains both of them. Finally suppose that there are rungs as in the last condition on
+strip systems. Then `(S, N)` is a `J`-strip system. So the condition on adjacency replaces the two
+conditions on edges with and without a common end. -/
+theorem isJStripSystem_of_adj_iff (hsymm : ∀ u v, J.Adj u v → S u v = S v u)
+    (hdisj : ∀ u v w x, J.Adj u v → J.Adj w x → ∀ z ∈ S u v, z ∈ S w x → s(u, v) = s(w, x))
+    (hN : ∀ u, ∀ x ∈ N u, ∃ v, J.Adj u v ∧ x ∈ S u v)
+    (hrung : ∀ u v, J.Adj u v → ∀ x ∈ S u v, ∃ R : List V, IsUVRung G J S N u v R ∧ x ∈ R)
+    (hadj : ∀ u v w x, J.Adj u v → J.Adj w x → s(u, v) ≠ s(w, x) → ∀ a ∈ S u v, ∀ b ∈ S w x,
+      (G.Adj a b ↔ ∃ c, a ∈ N c ∧ b ∈ N c))
+    (hspecial : ∃ R : U → U → List V, (∀ u v, J.Adj u v → IsUVRung G J S N u v (R u v)) ∧
+      ∀ c : List U, 3 ≤ c.length → c.Nodup → (∀ p ∈ c.zip (c.rotate 1), J.Adj p.1 p.2) →
+        ((c.zip (c.rotate 1)).map fun p => pathLength (R p.1 p.2)).sum ≡ c.length [MOD 2]) :
+    IsJStripSystem G J S N := by
+  -- if a vertex of `S u v` lies in `N c`, then `c` is `u` or `v`
+  have hend : ∀ {u v c a}, J.Adj u v → a ∈ S u v → a ∈ N c → c = u ∨ c = v := by
+    intro u v c a huv ha hac
+    obtain ⟨d, hcd, had⟩ := hN c a hac
+    exact Sym2.mem_iff.mp (hdisj c d u v hcd huv a had ha ▸ Sym2.mem_mk_left c d)
+  refine ⟨hsymm, fun u v w x huv hwx hne => Set.disjoint_left.mpr fun z hz hz' =>
+    hne (hdisj u v w x huv hwx z hz hz'), fun u x hx => ?_, hrung,
+    fun u v w x huv hwx hnd a ha b hb hab => ?_, fun u v w huv huw hvw => ?_, hspecial⟩
+  · obtain ⟨v, huv, hxv⟩ := hN u x hx
+    exact Set.mem_iUnion₂.mpr ⟨v, huv, hxv⟩
+  · have hne : s(u, v) ≠ s(w, x) := fun h => by
+      rcases Sym2.eq_iff.mp h with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp at hnd
+    obtain ⟨c, hac, hbc⟩ := (hadj u v w x huv hwx hne a ha b hb).mp hab
+    rcases hend huv ha hac with rfl | rfl <;> rcases hend hwx hb hbc with rfl | rfl <;>
+      simp at hnd
+  · have hne : s(u, v) ≠ s(u, w) := fun h => hvw (Sym2.congr_right.mp h)
+    refine ⟨fun a ha b hb => (hadj u v u w huv huw hne a ha.2 b hb.2).mpr ⟨u, ha.1, hb.1⟩,
+      fun a ha b hb hab => ?_⟩
+    obtain ⟨c, hac, hbc⟩ := (hadj u v u w huv huw hne a ha b hb).mp hab
+    rcases hend huv ha hac with rfl | rfl
+    · exact ⟨hac, hbc⟩
+    · exact ((hend huw hb hbc).elim huv.ne' hvw).elim
 
 end PaperLib.PerfectGraph

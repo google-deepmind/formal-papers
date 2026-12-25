@@ -8,14 +8,15 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.CycleThroughBranch
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Connectivity.AvoidingTrack
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchCriterion
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Branches
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackExpansion
-import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -23,12 +24,11 @@ import Mathlib.Tactic.TypeStar
 
 A cycle of `H` through a branch is the branch together with a second track that joins the same two
 ends and meets the branch only there. This file finds such a second track that avoids a given
-branch-vertex, when `H` is a subdivision of a 3-connected graph. It is used to choose a cycle in the
-result on nonlocal attachment paths.
+branch-vertex, when `H` is cyclically 3-connected.
 
 ## Main results
 
-* `exists_return_track`: the second track
+* `CyclicallyThreeConnected.exists_return_track`: the second track
 
 ## References
 
@@ -40,140 +40,51 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {U W : Type*}
-variable {J : SimpleGraph U} {H : SimpleGraph W} {ι : U → W} {T : U → U → List W}
+/-- Let `J` be 3-connected, let `b₁b₂` be an edge, and let `u` be another vertex. Then some track
+from `b₁` to `b₂` avoids `u` and does not use the edge `b₁b₂`. -/
+private theorem exists_avoiding_track {U : Type*} [Finite U] {J : SimpleGraph U}
+    (hJ : J.IsVertexConnected 3) {b₁ b₂ u : U} (hb : J.Adj b₁ b₂) (hu₁ : u ≠ b₁) (hu₂ : u ≠ b₂) :
+    ∃ t : List U, IsTrackFrom J t b₁ b₂ ∧ u ∉ t ∧ s(b₁, b₂) ∉ trackEdges t ∧ 3 ≤ t.length := by
+  obtain ⟨a, hba, hab₂, hau⟩ := hJ.exists_adj_ne_ne b₁ b₂ u
+  obtain ⟨R, hR, hRS⟩ := ConnectedSet.exists_isTrackFrom
+    (hJ.connected_induce_compl_pair b₁ u).preconnected (not_or.mpr ⟨hba.ne', hau⟩)
+    (not_or.mpr ⟨hb.ne', hu₂.symm⟩)
+  have ht : IsTrackFrom J (b₁ :: R) b₁ b₂ := hR.cons hba fun h => hRS b₁ h (Or.inl rfl)
+  have h3 : 3 ≤ (b₁ :: R).length := Nat.succ_le_succ (hR.two_le_length_iff.mpr hab₂)
+  exact ⟨b₁ :: R, ht, fun h => (List.mem_cons.mp h).elim hu₁ fun h => hRS u h (Or.inr rfl),
+    ht.ends_edge_notMem h3, h3⟩
 
-/-- Every skeleton vertex of a list survives into its expansion. -/
-theorem mem_expandTracks_of_mem (hS : SubdivWitness J H ι T) :
-    ∀ p : List U, List.IsChain J.Adj p → ∀ x ∈ p, ι x ∈ expandTracks ι T p := by
-  intro p
-  induction p with
-  | nil => intro _ x hx; simp at hx
-  | cons z t ih =>
-    cases t with
-    | nil =>
-      intro _ x hx
-      rw [List.mem_singleton.mp hx, expandTracks_singleton]
-      exact List.mem_singleton_self _
-    | cons y rest =>
-      intro hch x hx
-      rw [expandTracks_cons_cons]
-      rcases List.mem_cons.mp hx with rfl | hx'
-      · have h2 := two_le_track_length hS hch.rel
-        have hmem : (T x y).dropLast[0]'(by rw [List.length_dropLast]; omega) = ι x := by
-          rw [List.getElem_dropLast]
-          exact track_head (hS.track x y hch.rel) (by omega)
-        exact List.mem_append_left _ (hmem ▸ List.getElem_mem _)
-      · exact List.mem_append_right _ (ih hch.tail x hx')
+variable {W : Type*} {H : SimpleGraph W}
 
-/-- Expanding the one-edge track `[a, b]` gives the track `T a b`. -/
-private theorem expandTracks_pair (hS : SubdivWitness J H ι T) {a b : U} (hab : J.Adj a b) :
-    expandTracks ι T [a, b] = T a b := by
-  rw [expandTracks_cons_cons, expandTracks_singleton]
-  exact List.dropLast_append_getLast? (ι b) (hS.track_getLast? hab)
-
-/-- A track `D` from `x` to `y` with at least three vertices, whose only vertices on `q` are among
-its ends, shares no edge with `q`. -/
-private theorem not_mem_trackEdges_of_meet_ends {D q : List W} {x y : W}
-    (hD : IsTrackFrom H D x y) (hD3 : 3 ≤ D.length)
-    (hmeet : ∀ z ∈ D, z ∈ q → z = x ∨ z = y) :
-    ∀ e ∈ trackEdges D, e ∉ trackEdges q := by
-  have hD0 : D[0] = x := track_head hD (by omega)
-  have hDlast : D[D.length - 1] = y := track_getLast hD (by omega)
-  obtain ⟨⟨-, hDnd, hDadj⟩, -, -⟩ := hD
-  rintro e ⟨i, hi, rfl⟩ heq
-  obtain ⟨hxq, hyq⟩ := mem_of_mem_trackEdges heq
-  have hne : D[i] ≠ D[i + 1] := (hDadj i hi).ne
-  rcases hmeet _ (List.getElem_mem _) hxq with hx | hx
-  · have hi0 : i = 0 := hDnd.getElem_inj_iff.mp (hx.trans hD0.symm)
-    rcases hmeet _ (List.getElem_mem _) hyq with hy | hy
-    · exact hne (hx.trans hy.symm)
-    · have hil : i + 1 = D.length - 1 := hDnd.getElem_inj_iff.mp (hy.trans hDlast.symm)
-      omega
-  · have hil : i = D.length - 1 := hDnd.getElem_inj_iff.mp (hx.trans hDlast.symm)
-    omega
-
-/-- The second vertex of a track `t` of `J` from `a` to `b` with at least three vertices is a
-branch-vertex of `H` on the expansion of `t`, other than `ι a` and `ι b`. -/
-private theorem exists_branchVertex_mem_expandTracks (hS : SubdivWitness J H ι T)
-    (hrange : Set.range ι ⊆ branchVertices H) {t : List U} {a b : U}
-    (ht : IsTrackFrom J t a b) (ht3 : 3 ≤ t.length) :
-    ∃ z ∈ expandTracks ι T t, z ∈ branchVertices H ∧ z ≠ ι a ∧ z ≠ ι b := by
-  have ht0 : t[0] = a := track_head ht (by omega)
-  have htl : t[t.length - 1] = b := track_getLast ht (by omega)
-  obtain ⟨⟨-, htnd, htadj⟩, -, -⟩ := ht
-  have hch : List.IsChain J.Adj t := List.isChain_iff_getElem.mpr htadj
-  refine ⟨ι t[1], mem_expandTracks_of_mem hS t hch _ (List.getElem_mem _), hrange ⟨t[1], rfl⟩,
-    fun hh => ?_, fun hh => ?_⟩
-  · have := htnd.getElem_inj_iff.mp ((hS.inj hh).trans ht0.symm)
-    omega
-  · have := htnd.getElem_inj_iff.mp ((hS.inj hh).trans htl.symm)
-    omega
-
-/-- Let `H` be a subdivision of a 3-connected graph, let `q` be a branch with ends `v₁` and `v₂`,
-and let `c` be a branch-vertex not on `q`. Then there is a track from `v₁` to `v₂` that avoids `c`,
-meets `q` only at `v₁` and `v₂`, uses no edge of `q`, and contains a further branch-vertex. Together
-with `q` it forms a cycle of `H`. -/
-theorem exists_return_track [Finite U] [Finite W] (hJ : IsKConnected J 3) (hsub : IsSubdivision J H)
-    {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) {v₁ v₂ : W}
-    (hqe : IsTrackFrom H q v₁ v₂) (hbv₁ : v₁ ∈ branchVertices H)
-    (hbv₂ : v₂ ∈ branchVertices H) {c : W} (hc : c ∈ branchVertices H) (hcq : c ∉ q) :
-    ∃ D : List W, IsTrackFrom H D v₁ v₂ ∧ c ∉ D ∧
-      (∀ z ∈ D, z ∈ q → z = v₁ ∨ z = v₂) ∧
-      (∀ e ∈ trackEdges D, e ∉ trackEdges q) ∧
-      (∃ z ∈ D, z ∈ branchVertices H ∧ z ≠ v₁ ∧ z ≠ v₂) := by
-  classical
-  obtain ⟨ι, T, hι, htrack, hlen, hrev, hdisjint, hnew, hcover, hedges⟩ := hsub
-  have hS : SubdivWitness J H ι T := ⟨hι, htrack, hlen, hrev, hdisjint, hnew⟩
-  have hdeg := three_le_degree_of_three_connected J hJ
-  obtain ⟨a₀, b₀, hab₀, hqE₀, hends⟩ :=
-    exists_trackEdges_eq_and_ends hι htrack hlen hrev hdisjint hnew
-      hcover hedges hdeg hq hq2 hqe hbv₁ hbv₂
-  -- Orient the skeleton edge of the branch from `v₁` to `v₂`.
-  obtain ⟨a, b, hab, hqE, rfl, rfl⟩ :
-      ∃ a b : U, J.Adj a b ∧ trackEdges q = trackEdges (T a b) ∧ v₁ = ι a ∧ v₂ = ι b := by
-    rcases hends with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact ⟨a₀, b₀, hab₀, hqE₀, h1, h2⟩
-    · refine ⟨b₀, a₀, hab₀.symm, ?_, h1, h2⟩
-      rw [hqE₀, hrev a₀ b₀ hab₀, trackEdges_reverse]
-  have hqT : q = T a b := eq_of_trackEdges_subset hqe (htrack a b hab) (by rw [hqE])
-  -- The branch-vertex `c` is an old vertex `ι u`, with `u` neither `a` nor `b`.
-  obtain ⟨u, rfl⟩ := branchVertices_subset_range htrack hrev hdisjint hcover hedges hc
-  have hmemT : ∀ x y : U, J.Adj x y → ι x ∈ T x y := fun x y hxy =>
-    track_head (hS.track x y hxy) (by have := two_le_track_length hS hxy; omega) ▸
-      List.getElem_mem _
+/-- Let `H` be a cyclically 3-connected graph, let `q` be a branch with ends `v₁` and `v₂`,
+and let `c` be a branch-vertex not on `q`. Then there is a track from `v₁` to `v₂` with at least
+three vertices that avoids `c` and meets `q` only at `v₁` and `v₂`. Together with `q` it forms a
+cycle of `H`. -/
+theorem CyclicallyThreeConnected.exists_return_track (hc3 : CyclicallyThreeConnected H) {q : List W}
+    (hq : IsBranch H q) {v₁ v₂ : W} (hqe : IsTrackFrom H q v₁ v₂) {c : W}
+    (hc : c ∈ branchVertices H) (hcq : c ∉ q) : ∃ D : List W, IsTrackFrom H D v₁ v₂ ∧ 3 ≤ D.length ∧
+      c ∉ D ∧ ∀ z ∈ D, z ∈ q → z = v₁ ∨ z = v₂ := by
+  have hq2 := hc3.two_le_length_of_isBranch hq
+  obtain ⟨n, J, hJ, ι, T, hT⟩ := hc3
+  have hS : SubdivWitness J H ι T := hT.toSubdivWitness
+  obtain ⟨a, b, hab, rfl, rfl, rfl⟩ :=
+    hT.exists_eq_track_of_isBranch hJ.three_le_ncard_neighborSet hq hq2 hqe
+  -- the branch-vertex `c` is an old vertex `ι u`, with `u` neither `a` nor `b`
+  obtain ⟨u, rfl⟩ := hT.branchVertices_subset_range hc
   have hua : u ≠ a := by
     rintro rfl
-    exact hcq (hqT ▸ hmemT u b hab)
+    exact hcq (List.mem_of_mem_head? hqe.head?_eq)
   have hub : u ≠ b := by
     rintro rfl
-    have := hmemT u a hab.symm
-    rw [hrev a u hab, List.mem_reverse] at this
-    exact hcq (hqT ▸ this)
+    exact hcq (List.mem_of_mem_getLast? hqe.getLast?_eq)
   obtain ⟨t, ht, hut, hedge, ht3⟩ := exists_avoiding_track hJ hab hua hub
-  have hch : List.IsChain J.Adj t := by
-    obtain ⟨⟨-, -, htadj⟩, -⟩ := ht
-    exact List.isChain_iff_getElem.mpr htadj
-  have hDfrom : IsTrackFrom H (expandTracks ι T t) (ι a) (ι b) := expandTracks_isTrackFrom hS ht
-  -- The return track meets the branch only at its two ends.
-  have hmeetq : ∀ z ∈ expandTracks ι T t, z ∈ q → z = ι a ∨ z = ι b := by
-    have hab2 : IsTrackFrom J [a, b] a b := by
-      refine ⟨⟨List.cons_ne_nil _ _, by simp [hab.ne], fun i hi => ?_⟩, rfl, rfl⟩
-      obtain rfl : i = 0 := by
-        rw [List.length_cons, List.length_singleton] at hi
-        omega
-      exact hab
-    have hmeet := expandTracks_meet_only_ends hS ht hab2
-      (fun z _ hz2 => by simpa using hz2) (Or.inl hedge)
-    intro z hz hzq
-    exact hmeet z hz (by rw [expandTracks_pair hS hab, ← hqT]; exact hzq)
-  refine ⟨expandTracks ι T t, hDfrom, fun hmem => ?_, hmeetq,
-    not_mem_trackEdges_of_meet_ends hDfrom
-      (le_trans ht3 (length_le_expandTracks hS t hch)) hmeetq,
-    exists_branchVertex_mem_expandTracks hS
-      (range_subset_branchVertices hι htrack hlen hdisjint hnew hdeg) ht ht3⟩
-  rcases mem_expandTracks hS t hch _ hmem with ⟨x, hx, hxe⟩ | ⟨x, y, -, -, hxy, hint⟩
-  · exact hut (hι hxe ▸ hx)
-  · exact hnew x y hxy _ hint ⟨u, rfl⟩
+  have hch : List.IsChain J.Adj t := ht.isTrackList.isChain
+  refine ⟨expandTracks ι T t, hS.isTrackFrom_expandTracks ht,
+    ht3.trans (hS.length_le_expandTracks hch), fun hmem => ?_, fun z hz hzq => ?_⟩
+  · rcases hS.mem_expandTracks hch hmem with ⟨x, hx, hxe⟩ | ⟨x, y, -, hxy, hint⟩
+    · exact hut (hT.inj hxe ▸ hx)
+    · exact hT.new x y hxy _ hint ⟨u, rfl⟩
+  · exact hS.expandTracks_meet_only_ends ht (isTrackFrom_pair hab)
+      (fun z _ hz2 => by simpa using hz2) (Or.inl hedge) z hz (by rwa [hS.expandTracks_pair hab])
 
 end PaperLib.PerfectGraph

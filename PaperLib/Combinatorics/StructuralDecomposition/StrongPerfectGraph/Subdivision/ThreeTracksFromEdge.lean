@@ -9,19 +9,29 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Menger.TwoConnectedTracks
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CleanTrack
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackGlue
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackSlice
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TwoDisjointTracks
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Preservation
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Three tracks between adjacent vertices
+# Tracks that close an edge to a cycle
 
-This file shows that in a 3-connected graph, two adjacent vertices are joined by three internally
-disjoint tracks whose first edges are the edge itself and two other prescribed edges. It is used to
-find prisms in appearances of line graphs.
+This file shows that in a 3-connected graph, two adjacent vertices `u` and `v` are joined by a
+further track with a prescribed first edge and a prescribed last edge. They are also joined by two
+further tracks with prescribed first edges, so that `uv` and the two tracks meet only at their ends.
+So any two edges at a vertex `u` are the first edges of two of three tracks from `u` to a neighbour
+`v` of `u`, where the edge `uv` is one of the three tracks.
 
 ## Main results
 
-* `exists_three_tracks_of_adj`: three tracks between adjacent vertices with prescribed first edges
+* `exists_two_tracks_beside_edge`: the two tracks
+* `exists_track_of_first_and_last_edge`: a track with given first and last edges
+* `exists_three_tracks_of_two_edges`: three tracks through two given edges at a vertex
 
 ## References
 
@@ -33,246 +43,127 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+/-- Let `u` and `v` be vertices of a 3-connected graph `J`, and let `x` and `y` be distinct
+neighbours of `u` other than `v`. Then there are two tracks from `u` to `v` whose second vertices
+are `x` and `y` and that meet only at `u` and `v`. The graph without `u` is 2-connected, so it has
+tracks from `v` to `x` and to `y` that meet only at `v`. -/
+theorem exists_two_tracks_beside_edge {U : Type*} [Finite U] {J : SimpleGraph U}
+    (hJ : J.IsVertexConnected 3) {u v x y : U} (huv : u ≠ v) (hx : J.Adj u x) (hy : J.Adj u y)
+    (hxv : x ≠ v) (hyv : y ≠ v) (hxy : x ≠ y) :
+    ∃ P Q : List U, IsTrackFrom J (u :: P) u v ∧ IsTrackFrom J (u :: Q) u v ∧
+      P.head? = some x ∧ Q.head? = some y ∧ ∀ z ∈ P, z ∈ Q → z = v := by
+  have h2 : (J.induce {u}ᶜ).IsVertexConnected 2 := by
+    refine SimpleGraph.IsVertexConnected.induce_compl (Set.finite_singleton u) ?_
+    rw [Set.encard_singleton]
+    exact hJ
+  have hne : ∀ {a b : U} (ha : a ∈ ({u}ᶜ : Set U)) (hb : b ∈ ({u}ᶜ : Set U)), a ≠ b →
+      (⟨a, ha⟩ : ({u}ᶜ : Set U)) ≠ ⟨b, hb⟩ := fun _ _ h h' => h (congrArg Subtype.val h')
+  obtain ⟨P, Q, hP, hQ, hPQ⟩ := exists_two_tracks_to_pair h2 (hne hx.ne' hy.ne' hxy)
+    (hne huv.symm hx.ne' hxv.symm) (hne huv.symm hy.ne' hyv.symm)
+  have lift : ∀ {R : List ({u}ᶜ : Set U)} {w : ({u}ᶜ : Set U)}, J.Adj u w →
+      IsTrackFrom (J.induce {u}ᶜ) R ⟨v, huv.symm⟩ w →
+      IsTrackFrom J (u :: (R.map Subtype.val).reverse) u v ∧
+        (R.map Subtype.val).reverse.head? = some w.val := by
+    intro R w hw hR
+    have h := IsTrackFrom.reverse (hR.map Subtype.val_injective fun _ _ h => h)
+    refine ⟨h.cons hw fun hu => ?_, h.head?_eq⟩
+    obtain ⟨z, -, hz⟩ := List.mem_map.mp (List.mem_reverse.mp hu)
+    exact z.property hz
+  refine ⟨_, _, (lift hx hP).1, (lift hy hQ).1, (lift hx hP).2, (lift hy hQ).2, fun z hzP hzQ => ?_⟩
+  obtain ⟨z₁, h₁, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp hzP)
+  obtain ⟨z₂, h₂, h⟩ := List.mem_map.mp (List.mem_reverse.mp hzQ)
+  exact congrArg Subtype.val (hPQ z₁ h₁ (Subtype.ext h ▸ h₂))
 
-/-- Restrict the incident edges of `c` in `J` to the two edges `cx` and `cy`. -/
-private def restrictIncident {U : Type*} (J : SimpleGraph U) (c x y : U) : SimpleGraph U where
-  Adj a b := J.Adj a b ∧ (a = c → b = x ∨ b = y) ∧ (b = c → a = x ∨ a = y)
-  symm := by
-    refine ⟨?_⟩
-    rintro a b ⟨hJ, ha, hb⟩
-    exact ⟨hJ.symm, hb, ha⟩
-  loopless := ⟨fun a h => J.irrefl h.1⟩
+/-- Let `uv`, `ux` and `vy` be edges of a 3-connected graph `J`, where `x ≠ v` and `y ≠ u`. Then
+`ux` and `vy` are edges of a track from `u` to `v` that does not use the edge `uv`. The graph
+without `u` and `v` is connected, so it has a track from `x` to `y`. -/
+theorem exists_track_of_first_and_last_edge {U : Type*} [Finite U] {J : SimpleGraph U}
+    (hJ : J.IsVertexConnected 3) {u v x y : U} (huv : J.Adj u v) (hx : J.Adj u x) (hy : J.Adj v y)
+    (hxv : x ≠ v) (hyu : y ≠ u) :
+    ∃ q, IsTrackFrom J q u v ∧ s(u, x) ∈ trackEdges q ∧ s(v, y) ∈ trackEdges q ∧
+      s(u, v) ∉ trackEdges q := by
+  obtain ⟨D, hD, hDuv⟩ := ConnectedSet.exists_isTrackFrom
+    (hJ.connected_induce_compl_pair u v).preconnected
+    (show x ∈ ({u, v} : Set U)ᶜ from not_or.mpr ⟨hx.ne', hxv⟩)
+    (show y ∈ ({u, v} : Set U)ᶜ from not_or.mpr ⟨hyu, hy.ne'⟩)
+  have hvD : v ∉ D := fun h => hDuv v h (Or.inr rfl)
+  have huD : u ∉ D ++ [v] := fun h => (List.mem_append.mp h).elim (fun h => hDuv u h (Or.inl rfl))
+    fun h => huv.ne (List.mem_singleton.mp h)
+  have hq := (hD.concat hy.symm hvD).cons hx huD
+  have hux : s(u, x) ∈ trackEdges (u :: (D ++ [v])) := mem_trackEdges_cons_of_head?
+    (by rw [List.head?_append, hD.head?_eq]; rfl)
+  refine ⟨_, hq, hux, ?_, fun h => hxv (Sym2.congr_right.mp (hq.edge_eq_of_first_mem h hux
+    (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _))).symm⟩
+  rw [← trackEdges_reverse, show (u :: (D ++ [v])).reverse = v :: (D.reverse ++ [u]) by simp]
+  refine mem_trackEdges_cons_of_head? ?_
+  rw [List.head?_append, List.head?_reverse, hD.getLast?_eq]
+  rfl
 
-/-- Adjacency in `restrictIncident J c x y`. -/
-private theorem restrictIncident_adj {U : Type*} (J : SimpleGraph U) (c x y a b : U) :
-    (restrictIncident J c x y).Adj a b ↔
-      J.Adj a b ∧ (a = c → b = x ∨ b = y) ∧ (b = c → a = x ∨ a = y) :=
-  Iff.rfl
-
-/-- Restricting incident edges at `c` produces a subgraph of `J`. -/
-private theorem restrictIncident_le {U : Type*} (J : SimpleGraph U) (c x y : U) :
-    restrictIncident J c x y ≤ J := fun _ _ hab => hab.1
-
-/-- On any vertex set not containing `c`, `restrictIncident J c x y` agrees with `J`. -/
-private theorem restrictIncident_induce_eq {U : Type*} (J : SimpleGraph U) (c x y : U)
-    (A : Set U) (hc : c ∉ A) : (restrictIncident J c x y).induce A = J.induce A := by
-  ext a b
-  simp only [restrictIncident, SimpleGraph.induce_adj]
-  constructor
-  · intro h
-    exact h.1
-  · intro h
-    refine ⟨h, ?_, ?_⟩
-    · intro hac
-      exact (hc (hac ▸ a.property)).elim
-    · intro hbc
-      exact (hc (hbc ▸ b.property)).elim
-
-/-- Attaching a vertex adjacent to a connected induced subgraph preserves connectedness. -/
-private theorem connected_induce_insert {U : Type*} (G : SimpleGraph U) (A : Set U) (c : U)
-    (hA : (G.induce A).Connected) (x : U) (hxA : x ∈ A) (hcx : G.Adj c x) :
-    (G.induce (insert c A)).Connected := by
-  classical
-  have hincl : ∀ a : U, a ∈ A → a ∈ insert c A :=
-    fun a ha => Set.mem_insert_of_mem _ ha
-  have hcmem : c ∈ insert c A := Set.mem_insert _ _
-  let φ : (G.induce A) →g (G.induce (insert c A)) :=
-    ⟨fun z => ⟨z.val, hincl z.val z.property⟩, fun {_ _} h => h⟩
-  have key : ∀ a : ↥(insert c A), (G.induce (insert c A)).Reachable ⟨c, hcmem⟩ a := by
-    rintro ⟨a, ha⟩
-    rcases Set.mem_insert_iff.mp ha with rfl | ha'
-    · exact SimpleGraph.Reachable.refl _
-    · have hstep : (G.induce (insert c A)).Adj ⟨c, hcmem⟩ ⟨x, hincl x hxA⟩ := hcx
-      have hr : (G.induce A).Reachable ⟨x, hxA⟩ ⟨a, ha'⟩ := hA.preconnected _ _
-      exact hstep.reachable.trans (hr.map φ)
-  rw [SimpleGraph.connected_iff_exists_forall_reachable]
-  exact ⟨⟨c, hcmem⟩, key⟩
-
-/-- Restricting a 3-connected graph to two incident edges at `c` remains 2-connected. -/
-private theorem isKConnected_two_restrictIncident {U : Type*} [Finite U] {J : SimpleGraph U}
-    (hJ : IsKConnected J 3) {c x y : U} (hx : J.Adj c x) (hy : J.Adj c y) (hxy : x ≠ y) :
-    IsKConnected (restrictIncident J c x y) 2 := by
-  classical
-  refine isKConnected_iff_of_finite.mpr ⟨by have hcard := hJ.lt_card; omega, ?_⟩
-  intro S hS
-  by_cases hcS : c ∈ S
-  · rw [restrictIncident_induce_eq J c x y Sᶜ (fun hcSc => hcSc hcS)]
-    exact hJ.connected_induce_compl S (by omega)
-  · set T : Set U := insert c S with hTdef
-    have hTcard : T.ncard < 3 := by
-      have hle := Set.ncard_insert_le c S
-      rw [hTdef]
-      omega
-    have hTconn : ((restrictIncident J c x y).induce Tᶜ).Connected := by
-      rw [restrictIncident_induce_eq J c x y Tᶜ (fun hcT => hcT (Set.mem_insert c S))]
-      exact hJ.connected_induce_compl T hTcard
-    have hxyS : x ∉ S ∨ y ∉ S := by
-      by_contra hboth
-      push Not at hboth
-      have hsub : ({x, y} : Set U) ⊆ S := by
-        intro z hz
-        rcases hz with hz | hz
-        · exact hz ▸ hboth.1
-        · rw [Set.mem_singleton_iff] at hz
-          exact hz ▸ hboth.2
-      have hle := Set.ncard_le_ncard hsub S.toFinite
-      rw [Set.ncard_pair hxy] at hle
-      omega
-    obtain ⟨z, hzT, hcz⟩ :
-        ∃ z : U, z ∈ Tᶜ ∧ (restrictIncident J c x y).Adj c z := by
-      rcases hxyS with hxS | hyS
-      · refine ⟨x, ?_, ?_⟩
-        · intro hxT
-          rcases Set.mem_insert_iff.mp hxT with hxc | hxS'
-          · exact hx.ne' hxc
-          · exact hxS hxS'
-        · apply (restrictIncident_adj J c x y c x).mpr
-          refine ⟨hx, fun _ => Or.inl rfl, fun hxc => (hx.ne' hxc).elim⟩
-      · refine ⟨y, ?_, ?_⟩
-        · intro hyT
-          rcases Set.mem_insert_iff.mp hyT with hyc | hyS'
-          · exact hy.ne' hyc
-          · exact hyS hyS'
-        · apply (restrictIncident_adj J c x y c y).mpr
-          refine ⟨hy, fun _ => Or.inr rfl, fun hyc => (hy.ne' hyc).elim⟩
-    have hScompl : (Sᶜ : Set U) = insert c Tᶜ := by
-      ext v
-      constructor
-      · intro hv
-        by_cases hvc : v = c
-        · exact Set.mem_insert_iff.mpr (Or.inl hvc)
-        · refine Set.mem_insert_iff.mpr (Or.inr ?_)
-          intro hvT
-          rcases Set.mem_insert_iff.mp hvT with hvc' | hvS
-          · exact hvc hvc'
-          · exact hv hvS
-      · intro hv
-        rcases Set.mem_insert_iff.mp hv with rfl | hvT
-        · exact hcS
-        · intro hvS
-          exact hvT (Set.mem_insert_of_mem c hvS)
-    rw [hScompl]
-    exact connected_induce_insert _ _ _ hTconn z hzT hcz
-
-/-- A track between distinct vertices starts with its first vertex followed by an adjacent one. -/
-private theorem exists_second_vertex_of_track {U : Type*} {G : SimpleGraph U} {c₁ c₂ : U}
-    (hne : c₁ ≠ c₂) {R : List U} (hR : IsTrackFrom G R c₁ c₂) :
-    ∃ (w : U) (rest : List U), R = c₁ :: w :: rest ∧ G.Adj c₁ w := by
-  obtain ⟨hRlist, hRhead, hRlast⟩ := hR
-  match R, hRhead with
-  | a :: t, hRhead =>
-    have hac : a = c₁ := by
-      rw [List.head?_cons, Option.some_inj] at hRhead
-      exact hRhead
-    subst a
-    match t with
-    | [] =>
-      rw [List.getLast?_singleton, Option.some_inj] at hRlast
-      exact absurd hRlast hne
-    | b :: t' =>
-      refine ⟨b, t', rfl, ?_⟩
-      simpa using hRlist.2.2 0 (by simp)
-
-/-- Let `c₁, c₂` be adjacent vertices of a 3-connected graph `J`, and let `e, f` be distinct edges
-at `c₁` other than `c₁c₂`. Then there are three tracks of `J` from `c₁` to `c₂`, pairwise disjoint
-except for their ends, whose first edges are `c₁c₂`, `e` and `f`. -/
-theorem exists_three_tracks_of_adj {U : Type*} [Finite U] (J : SimpleGraph U) (hJ :
-    IsKConnected J 3)
-    (c₁ c₂ : U) (hc : J.Adj c₁ c₂) (e f : Sym2 U)
-    (he : e ∈ J.edgeSet) (hf : f ∈ J.edgeSet)
-    (hec₁ : c₁ ∈ e) (hfc₁ : c₁ ∈ f)
-    (hec : e ≠ s(c₁, c₂)) (hfc : f ≠ s(c₁, c₂)) (hef : e ≠ f) :
-    ∃ Q₁ Q₂ Q₃ : List U,
-      IsTrackFrom J Q₁ c₁ c₂ ∧ IsTrackFrom J Q₂ c₁ c₂ ∧ IsTrackFrom J Q₃ c₁ c₂ ∧
-      (∀ v ∈ Q₁, v ∈ Q₂ → v = c₁ ∨ v = c₂) ∧
-      (∀ v ∈ Q₁, v ∈ Q₃ → v = c₁ ∨ v = c₂) ∧
-      (∀ v ∈ Q₂, v ∈ Q₃ → v = c₁ ∨ v = c₂) ∧
-      (∃ (w : U) (rest : List U), Q₁ = c₁ :: w :: rest ∧ s(c₁, w) = s(c₁, c₂)) ∧
-      (∃ (w : U) (rest : List U), Q₂ = c₁ :: w :: rest ∧ s(c₁, w) = e) ∧
-      (∃ (w : U) (rest : List U), Q₃ = c₁ :: w :: rest ∧ s(c₁, w) = f) := by
-  classical
-  obtain ⟨x, hxe⟩ := Sym2.mem_iff_exists.mp hec₁
-  obtain ⟨y, hyf⟩ := Sym2.mem_iff_exists.mp hfc₁
-  have hax : J.Adj c₁ x := by
-    have hxeJ : s(c₁, x) ∈ J.edgeSet := hxe ▸ he
-    exact hxeJ
-  have hay : J.Adj c₁ y := by
-    have hyfJ : s(c₁, y) ∈ J.edgeSet := hyf ▸ hf
-    exact hyfJ
-  have hxc₂ : x ≠ c₂ := by
-    rintro rfl
-    exact hec hxe
-  have hyc₂ : y ≠ c₂ := by
-    rintro rfl
-    exact hfc hyf
-  have hxy : x ≠ y := by
-    rintro rfl
-    exact hef (hxe.trans hyf.symm)
-  set J' : SimpleGraph U := restrictIncident J c₁ x y with hJ'def
-  have hJ'2 : IsKConnected J' 2 := isKConnected_two_restrictIncident hJ hax hay hxy
-  obtain ⟨P, Q, _hPQ, hP, hQ, hdisj⟩ :=
-    exists_two_internally_disjoint_tracks J' c₁ c₂ hc.ne hJ'2
-  obtain ⟨p2, prest, hPeq, hPadj⟩ := exists_second_vertex_of_track hc.ne hP
-  obtain ⟨q2, qrest, hQeq, hQadj⟩ := exists_second_vertex_of_track hc.ne hQ
-  have hp2xy : p2 = x ∨ p2 = y :=
-    ((restrictIncident_adj J c₁ x y c₁ p2).mp (by simpa [hJ'def] using hPadj)).2.1 rfl
-  have hq2xy : q2 = x ∨ q2 = y :=
-    ((restrictIncident_adj J c₁ x y c₁ q2).mp (by simpa [hJ'def] using hQadj)).2.1 rfl
-  have hp2c₁ : p2 ≠ c₁ := (hPadj.ne).symm
-  have hp2c₂ : p2 ≠ c₂ := by
-    rcases hp2xy with rfl | rfl
-    · exact hxc₂
-    · exact hyc₂
-  have hp2mem : p2 ∈ P := by
-    rw [hPeq]
-    simp
-  have hq2mem : q2 ∈ Q := by
-    rw [hQeq]
-    simp
-  have hp2q2 : p2 ≠ q2 := by
-    intro hpq
-    rcases hdisj p2 hp2mem (hpq ▸ hq2mem) with hcase₁ | hcase₂
-    · exact hp2c₁ hcase₁
-    · exact hp2c₂ hcase₂
-  have hJ'leJ : J' ≤ J := by
-    simpa only [hJ'def] using restrictIncident_le J c₁ x y
-  have lift : ∀ R : List U, IsTrackFrom J' R c₁ c₂ → IsTrackFrom J R c₁ c₂ := by
-    intro R hR
-    rcases hR with ⟨⟨hRne, hRnodup, hRadj⟩, hRhead, hRlast⟩
-    refine ⟨⟨hRne, hRnodup, ?_⟩, hRhead, hRlast⟩
-    intro i hi
-    exact hJ'leJ (hRadj i hi)
-  have hPJ : IsTrackFrom J P c₁ c₂ := lift P hP
-  have hQJ : IsTrackFrom J Q c₁ c₂ := lift Q hQ
-  have hedge : IsTrackFrom J [c₁, c₂] c₁ c₂ := by
-    refine ⟨⟨by simp, by simp [hc.ne], ?_⟩, rfl, rfl⟩
-    intro i hi
-    have hi0 : i = 0 := by
-      simp only [List.length_cons, List.length_nil] at hi
-      omega
-    subst i
-    simpa using hc
-  have htriv : ∀ (R : List U), ∀ v ∈ [c₁, c₂], v ∈ R → v = c₁ ∨ v = c₂ := by
-    intro R v hv _
-    simpa using hv
-  rcases hp2xy with hpx | hpy
-  · have hqy : q2 = y := by
-      rcases hq2xy with hqx | hqy
-      · exact absurd (hpx.trans hqx.symm) hp2q2
-      · exact hqy
-    refine ⟨[c₁, c₂], P, Q, hedge, hPJ, hQJ, htriv P, htriv Q, hdisj,
-      ⟨c₂, [], rfl, rfl⟩, ⟨p2, prest, hPeq, ?_⟩, ⟨q2, qrest, hQeq, ?_⟩⟩
-    · rw [hpx, hxe]
-    · rw [hqy, hyf]
-  · have hqx : q2 = x := by
-      rcases hq2xy with hqx | hqy
-      · exact hqx
-      · exact absurd (hpy.trans hqy.symm) hp2q2
-    refine ⟨[c₁, c₂], Q, P, hedge, hQJ, hPJ, htriv Q, htriv P,
-      (fun v hvQ hvP => hdisj v hvP hvQ),
-      ⟨c₂, [], rfl, rfl⟩, ⟨q2, qrest, hQeq, ?_⟩, ⟨p2, prest, hPeq, ?_⟩⟩
-    · rw [hqx, hxe]
-    · rw [hpy, hyf]
+/-- Let `ux`, `uy` and `uv` be edges of a 3-connected graph `J`, where `x ≠ y`. One of `x` and `y`
+may be `v`. Then there are three tracks from `u` to `v` that have pairwise no common edge and meet
+only at their ends, such that `ux` is an edge of the first track, `uy` is an edge of the second
+track, and one of the three tracks is the edge `uv`. -/
+theorem exists_three_tracks_of_two_edges {U : Type*} [Finite U] {J : SimpleGraph U}
+    (hJ : J.IsVertexConnected 3) {u v x y : U} (huv : J.Adj u v) (hx : J.Adj u x) (hy : J.Adj u y)
+    (hxy : x ≠ y) :
+    ∃ p : Fin 3 → List U, (∀ i, IsTrackFrom J (p i) u v) ∧
+      (∀ i j, i ≠ j → Disjoint (trackEdges (p i)) (trackEdges (p j))) ∧
+      (∀ i j, i ≠ j → ∀ z ∈ p i, z ∈ p j → z = u ∨ z = v) ∧ s(u, x) ∈ trackEdges (p 0) ∧
+      s(u, y) ∈ trackEdges (p 1) ∧ ∃ i, p i = [u, v] := by
+  -- if `x` and `y` are not `v`, then the edge `uv` is the third track
+  have key : ∀ {x y}, J.Adj u x → J.Adj u y → x ≠ v → y ≠ v → x ≠ y →
+      ∃ p : Fin 3 → List U, (∀ i, IsTrackFrom J (p i) u v) ∧
+        (∀ i j, i ≠ j → Disjoint (trackEdges (p i)) (trackEdges (p j))) ∧
+        (∀ i j, i ≠ j → ∀ z ∈ p i, z ∈ p j → z = u ∨ z = v) ∧ s(u, x) ∈ trackEdges (p 0) ∧
+        s(u, y) ∈ trackEdges (p 1) ∧ p 2 = [u, v] := by
+    intro x y hx hy hxv hyv hxy
+    obtain ⟨P, Q, hP, hQ, hPx, hQy, hPQ⟩ :=
+      exists_two_tracks_beside_edge hJ huv.ne hx hy hxv hyv hxy
+    have hoff : ∀ {R : List U} {w : U}, IsTrackFrom J (u :: R) u v → R.head? = some w → w ≠ v →
+        s(u, v) ∉ trackEdges (u :: R) := fun hR hw hne h =>
+      hne (Sym2.congr_right.mp (hR.edge_eq_of_first_mem h (mem_trackEdges_cons_of_head? hw)
+        (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _))).symm
+    have hPQ' : ∀ z ∈ u :: P, z ∈ u :: Q → z = u ∨ z = v := fun z hz hz' =>
+      (List.mem_cons.mp hz).elim Or.inl fun h =>
+        (List.mem_cons.mp hz').elim Or.inl fun h' => Or.inr (hPQ z h h')
+    have huv' : ∀ {R : List U}, ∀ z ∈ R, z ∈ [u, v] → z = u ∨ z = v := fun z _ hz =>
+      List.mem_pair.mp hz
+    have h01 := disjoint_trackEdges_of_common_ends hP.nodup (hoff hP hPx hxv) hPQ'
+    have h02 := disjoint_trackEdges_of_common_ends hP.nodup (hoff hP hPx hxv) (huv' (R := u :: P))
+    have h12 := disjoint_trackEdges_of_common_ends hQ.nodup (hoff hQ hQy hyv) (huv' (R := u :: Q))
+    refine ⟨![u :: P, u :: Q, [u, v]], ?_, ?_, ?_, mem_trackEdges_cons_of_head? hPx,
+      mem_trackEdges_cons_of_head? hQy, rfl⟩
+    · intro i
+      fin_cases i
+      exacts [hP, hQ, isTrackFrom_pair huv]
+    · intro i j hij
+      fin_cases i <;> fin_cases j
+      exacts [absurd rfl hij, h01, h02, h01.symm, absurd rfl hij, h12, h02.symm, h12.symm,
+        absurd rfl hij]
+    · intro i j hij z hz hz'
+      fin_cases i <;> fin_cases j
+      exacts [absurd rfl hij, hPQ' z hz hz', huv' z hz hz', hPQ' z hz' hz, absurd rfl hij,
+        huv' z hz hz', huv' z hz' hz, huv' z hz' hz, absurd rfl hij]
+  -- otherwise we take a third neighbour of `u` and change the order of the tracks
+  by_cases hxv : x = v
+  · subst hxv
+    obtain ⟨w, hw, hwx, hwy⟩ := hJ.exists_adj_ne_ne u x y
+    obtain ⟨p, hp, hedges, hmeet, hpy, -, h2⟩ := key hy hw hxy.symm hwx hwy.symm
+    have hσ : Function.Injective ![(2 : Fin 3), 0, 1] := by decide
+    refine ⟨p ∘ ![2, 0, 1], fun i => hp _, fun i j hij => hedges _ _ (hσ.ne hij),
+      fun i j hij => hmeet _ _ (hσ.ne hij),
+      show s(u, x) ∈ trackEdges (p 2) from ?_, hpy, 0, h2⟩
+    rw [h2, trackEdges_pair, Set.mem_singleton_iff]
+  by_cases hyv : y = v
+  · subst hyv
+    obtain ⟨w, hw, hwx, hwy⟩ := hJ.exists_adj_ne_ne u x y
+    obtain ⟨p, hp, hedges, hmeet, hpx, -, h2⟩ := key hx hw hxy hwy hwx.symm
+    have hσ : Function.Injective ![(0 : Fin 3), 2, 1] := by decide
+    refine ⟨p ∘ ![0, 2, 1], fun i => hp _, fun i j hij => hedges _ _ (hσ.ne hij),
+      fun i j hij => hmeet _ _ (hσ.ne hij), hpx,
+      show s(u, y) ∈ trackEdges (p 2) from ?_, 1, h2⟩
+    rw [h2, trackEdges_pair, Set.mem_singleton_iff]
+  obtain ⟨p, hp, hedges, hmeet, hpx, hpy, h2⟩ := key hx hy hxv hyv hxy
+  exact ⟨p, hp, hedges, hmeet, hpx, hpy, 2, h2⟩
 
 end PaperLib.PerfectGraph

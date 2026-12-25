@@ -8,14 +8,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.MinimalNonlocalSet
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.MinimalSetIsPath
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.NonlocalEdgePair
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.PathCaseAnalysis
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.SingleVertexCase
-import Mathlib.Order.CompletePartialOrder
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.SplitAttachmentPath
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.StarBranch.StarBranchOutcome
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoBranchesOutcome
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.SmallAttachment.TwoStars.TwoStarsOutcome
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -24,6 +24,10 @@ import Mathlib.Tactic.TypeStar
 Let `L(H)` be an appearance of a 3-connected graph `J` in a Berge graph `G`, and let `F` be a
 connected set outside it with nonlocal attachments and no major vertex. Then `F` contains an induced
 path whose ends attach to the appearance in one of a few controlled ways.
+
+A minimal connected subset of `F` with nonlocal attachments is a path. If it has two vertices or
+more, then its attachments become local when one end is left out. Each of these two local sets lies
+at a branch-vertex or in a branch, and the four combinations are the cases of the proof.
 
 ## Main results
 
@@ -43,103 +47,47 @@ namespace PaperLib.PerfectGraph
 
 open PaperLib.SimpleGraph (IsBerge)
 
-variable {V : Type*}
+variable {V U W : Type*} {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
 
-/-- Let `G` be Berge, let `J` be 3-connected, and let `L(H)` be an appearance of `J` in `G` with
-cliques `N c` at the vertices of `H`. Let `F` be a connected set outside the appearance whose
-attachments are not local and which has no major vertex. Then there is an induced path `P` in `F`
-with ends `p₁, p₂` such that either `p₁` and `p₂` are complete to the cliques at two vertices not on
-a common branch and `P` has no other edges to the appearance, or there is a branch with rung `R`
-such that the edges from `P` to the appearance take one of four forms near the cliques at the branch
-ends. This is statement 5.8 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
-theorem exists_path_of_nonlocal_attachments [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
-    (m : ℕ) (J : SimpleGraph (Fin m)) (hJ : IsKConnected J 3)
-    (n : ℕ) (H : SimpleGraph (Fin n)) (K : Set V)
-    (hsub : IsBipartiteSubdivision J H)
-    (φ : H.lineGraph ≃g G.induce K)
-    (N : Fin n → Set V)
-    (hN : ∀ c : Fin n, N c =
-      {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-        e ∈ H.incidenceSet c ∧ x = (↑(φ ⟨e, he⟩) : V)})
-    (F : Set V) (hFK : F ⊆ Kᶜ) (hFconn : ConnectedSet G F)
-    (hnotlocal : ¬ LocalForLineGraph H
-      {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-        (↑(φ ⟨e, he⟩) : V) ∈ attachments G F K})
-    (hnomajor : ∀ x ∈ F, ¬ MajorForLineGraph G H K φ x) :
-    ∃ (P : List V) (p₁ p₂ : V), IsPathFrom G P p₁ p₂ ∧ (∀ x ∈ P, x ∈ F) ∧
-      ((∃ c₁ c₂ : Fin n,
-          (¬ ∃ q : List (Fin n), IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-          (∀ x ∈ N c₁, G.Adj p₁ x) ∧ (∀ x ∈ N c₂, G.Adj p₂ x) ∧
-          (∀ x ∈ P, ∀ y ∈ K, G.Adj x y → (x = p₁ ∧ y ∈ N c₁) ∨ (x = p₂ ∧ y ∈ N c₂))) ∨
-       (∃ (b₁ b₂ : Fin n) (q : List (Fin n)) (R : List V) (r₁ r₂ : V),
-          b₁ ∈ branchVertices H ∧ b₂ ∈ branchVertices H ∧
-          IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-          IsPathList G R ∧
-          {x : V | x ∈ R} =
-            {x : V | ∃ (e : Sym2 (Fin n)) (he : e ∈ H.edgeSet),
-              e ∈ trackEdges q ∧ x = (↑(φ ⟨e, he⟩) : V)} ∧
-          N b₁ ∩ {x : V | x ∈ R} = {r₁} ∧ N b₂ ∩ {x : V | x ∈ R} = {r₂} ∧
-          (((∀ x ∈ N b₁ \ {r₁}, G.Adj p₁ x) ∧
-            (∃ x ∈ {y : V | y ∈ R} \ {r₁}, G.Adj p₂ x) ∧
-            (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-              (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ {z : V | z ∈ R} \ {r₁}))) ∨
-           ((∀ x ∈ N b₁ \ {r₁}, G.Adj p₁ x) ∧ (∀ x ∈ N b₂ \ {r₂}, G.Adj p₂ x) ∧
-            (∀ x ∈ P, ∀ y ∈ K, G.Adj x y →
-              (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N b₂ \ {r₂}) ∨
-              (x = p₁ ∧ y = r₁) ∨ (x = p₂ ∧ y = r₂)) ∧
-            (Even (pathLength P) ↔ Even (pathLength R))) ∨
-           (p₁ = p₂ ∧ (∀ x ∈ (N b₁ ∪ N b₂) \ {r₁, r₂}, G.Adj p₁ x) ∧
-            (∀ y ∈ K, G.Adj p₁ y → y ∈ N b₁ ∪ N b₂ ∪ {z : V | z ∈ R}) ∧
-            Even (pathLength R)) ∨
-           (r₁ = r₂ ∧ (∀ x ∈ N b₁ \ {r₁}, G.Adj p₁ x) ∧ (∀ x ∈ N b₂ \ {r₂}, G.Adj p₂ x) ∧
-            (∀ x ∈ P, ∀ y ∈ K, y ≠ r₁ → G.Adj x y →
-              (x = p₁ ∧ y ∈ N b₁ \ {r₁}) ∨ (x = p₂ ∧ y ∈ N b₂ \ {r₂})) ∧
-            Even (pathLength P))))) := by
-  classical
-  obtain ⟨F₀, hF₀F, hF₀ne, hF₀conn, hF₀notlocal, hF₀min⟩ :=
-    exists_minimal_nonlocal_connected_subset
-      G m J hJ n H K hsub.1 φ F hFconn hnotlocal
-  have hF₀K : F₀ ⊆ Kᶜ := hF₀F.trans hFK
-  have hF₀major : ∀ x ∈ F₀, ¬ MajorForLineGraph G H K φ x :=
-    fun x hx => hnomajor x (hF₀F hx)
-  by_cases hsingleton : ∃ y : V, F₀ = {y}
-  · obtain ⟨y, rfl⟩ := hsingleton
-    have hyK : y ∉ K := hF₀K (by simp)
-    obtain ⟨P, p₁, p₂, hP, hPy, hout⟩ :=
-      connectedSetAttachmentOutcome_of_singleton
-        G hG m J hJ n H K hsub φ N hN y hyK hF₀notlocal
-          (hF₀major y (by simp))
-    exact ⟨P, p₁, p₂, hP, fun x hx => hF₀F (hPy x hx), hout⟩
-  · have hF₀card : 2 ≤ F₀.ncard := by
-      have hpos : 0 < F₀.ncard := (Set.ncard_pos (Set.toFinite F₀)).mpr hF₀ne
-      by_contra hnot
-      have hone : F₀.ncard = 1 := by omega
-      obtain ⟨y, hy⟩ := Set.ncard_eq_one.mp hone
-      exact hsingleton ⟨y, hy⟩
-    set X : Set (Sym2 (Fin n)) :=
-      {e : Sym2 (Fin n) | ∃ he : e ∈ H.edgeSet,
-        (↑(φ ⟨e, he⟩) : V) ∈ attachments G F₀ K} with hX
-    have hXE : X ⊆ H.edgeSet := by
-      rw [hX]
-      rintro e ⟨he, -⟩
-      exact he
-    obtain ⟨x₁, hx₁X, x₂, hx₂X, hpair⟩ :=
-      exists_pair_not_local_of_not_local
-        H ⟨m, J, hJ, hsub.1⟩ hsub.2 X hXE hF₀notlocal
-    rw [hX] at hx₁X hx₂X
-    obtain ⟨hx₁, hx₁att⟩ := hx₁X
-    obtain ⟨hx₂, hx₂att⟩ := hx₂X
-    obtain ⟨P, p₁, p₂, hP, hPF₀, -, hlocal₁, hlocal₂⟩ :=
-      exists_path_of_minimal_nonlocal
-        G m J hJ n H K hsub φ F₀ hF₀conn hF₀min
-          x₁ x₂ hx₁ hx₂ hx₁att hx₂att hpair
-    have hout :=
-      pathAttachmentOutcome_of_local_ends
-        G hG m J hJ n H K hsub φ N hN F₀ hF₀K hF₀notlocal
-          P p₁ p₂ hP hPF₀ hlocal₁ hlocal₂ hF₀card
-    rcases hout with hout | hout
-    · exact ⟨P, p₁, p₂, hP, fun x hx => hF₀F (by rw [← hPF₀]; exact hx), hout⟩
-    · refine ⟨P.reverse, p₂, p₁, isPathFrom_reverse hP,
-        fun x hx => hF₀F (by rw [← hPF₀]; exact List.mem_reverse.mp hx), hout⟩
+/-- Let `P` be a path outside the appearance whose attachments are not local. If the attachments of
+`P` without `p₂` and of `P` without `p₁` are local, then `PathAttachmentOutcome` holds for `P` or
+for `P` reversed. Each of the two local sets lies at a branch-vertex or in a branch. -/
+private theorem pathAttachmentOutcome_of_local_ends [Finite U] [Finite W]
+    {φ : H.lineGraph ≃g G.induce K} {P : List V} {p₁ p₂ : V}
+    (h : IsNonlocalAttachmentPath J φ P p₁ p₂)
+    (hlocal₁ : LocalForLineGraph H (edgePreimage φ (attachments G ({x | x ∈ P} \ {p₂}) K)))
+    (hlocal₂ : LocalForLineGraph H (edgePreimage φ (attachments G ({x | x ∈ P} \ {p₁}) K))) :
+    PathAttachmentOutcome φ P p₁ p₂ ∨ PathAttachmentOutcome φ P.reverse p₂ p₁ := by
+  rcases hlocal₁ with ⟨c₁, hc₁, hX₁⟩ | ⟨q₁, hq₁, hX₁⟩ <;>
+    rcases hlocal₂ with ⟨c₂, hc₂, hX₂⟩ | ⟨q₂, hq₂, hX₂⟩ <;>
+    have hs := SplitAttachmentPath.of_edges h hX₁ hX₂
+  · exact StarStarContext.pathAttachmentOutcome_or_reverse ⟨hs, hc₁, hc₂⟩
+  · exact Or.inl (StarBranchContext.pathAttachmentOutcome ⟨hs, hc₁, hq₂⟩)
+  · exact Or.inr (StarBranchContext.pathAttachmentOutcome ⟨hs.reverse, hc₂, hq₁⟩)
+  · exact hs.pathAttachmentOutcome_of_both_in_branches hq₁ hq₂
+
+/-- Let `G` be Berge, let `J` be 3-connected, and let `L(H)` be an appearance of `J` in `G`. Let `F`
+be a connected set outside the appearance whose attachments are not local and which has no major
+vertex. Then `NonlocalPathOutcome` holds for `F`. This is statement 5.8 of Chudnovsky, Robertson,
+Seymour and Thomas (2006). -/
+theorem exists_path_of_nonlocal_attachments [Finite V] [Finite U] [Finite W] (hG : IsBerge G)
+    (hJ : J.IsVertexConnected 3) (hsub : IsBipartiteSubdivision J H)
+    (φ : H.lineGraph ≃g G.induce K) {F : Set V} (hFK : F ⊆ Kᶜ) (hF : ConnectedSet G F)
+    (hnotlocal : ¬ LocalForLineGraph H (edgePreimage φ (attachments G F K)))
+    (hnomajor : ∀ x ∈ F, ¬ MajorForLineGraph G H K φ x) : NonlocalPathOutcome φ F := by
+  obtain ⟨P, p₁, p₂, hP, hPF, hPnotlocal, hlocal₁, hlocal₂⟩ :=
+    exists_path_of_minimal_nonlocal hJ hsub φ hF hnotlocal
+  have hp₁ := List.mem_of_mem_head? hP.head?_eq
+  by_cases hne : p₁ = p₂
+  · -- the path has one vertex, since its two ends agree
+    subst hne
+    obtain rfl := hP.eq_singleton_of_self
+    refine ⟨[p₁], p₁, p₁, hP, hPF, pathAttachmentOutcome_singleton hG hJ hsub (hFK (hPF _ hp₁)) ?_
+      (hnomajor p₁ (hPF _ hp₁))⟩
+    simpa only [List.mem_singleton, Set.ofPred_eq_eq_singleton] using hPnotlocal
+  · rcases pathAttachmentOutcome_of_local_ends
+      ⟨hG, hJ, hsub, fun x hx => hFK (hPF x hx), hPnotlocal, hP, hne⟩ hlocal₁ hlocal₂ with h | h
+    · exact ⟨P, p₁, p₂, hP, hPF, h⟩
+    · exact ⟨P.reverse, p₂, p₁, hP.reverse, fun x hx => hPF x (List.mem_reverse.mp hx), h⟩
 
 end PaperLib.PerfectGraph

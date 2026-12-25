@@ -9,8 +9,8 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Prism.Staircase.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -24,9 +24,12 @@ justifies arguments by symmetry.
 
 ## Main results
 
-* `stepConnected_swap`, `isBanister_swap`, `isStaircase_swap`: the basic notions
-* `maximalStaircase_swap`, `stronglyMaximalStaircase_swap`: maximality
+* `IsRungOfStrip.swap`, `IsStep.swap`, `StepConnected.swap`: rungs, steps and step-connected strips
+* `isLeftStar_swap`, `isRightStar_swap`, `IsBanister.swap`: stars and banisters
+* `IsStaircase.swap`, `maximalStaircase_swap`, `stronglyMaximalStaircase_swap`: staircases and
+  maximality
 * `majorForStaircase_swap`: major vertices
+* `leftDiagonal_swap`, `rightDiagonal_swap`: diagonal vertices
 
 ## References
 
@@ -41,79 +44,55 @@ namespace PaperLib.PerfectGraph
 variable {V : Type*}
 
 /-- A rung read backwards is a rung of the reversed strip. -/
-theorem isRungOfStrip_swap {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
-    (h : IsRungOfStrip G A C B a p b) : IsRungOfStrip G B C A b p.reverse a := by
-  obtain ⟨hp, ha, hb, hA, hB, hC⟩ := h
-  refine ⟨isPathFrom_reverse hp, hb, ha, ?_, ?_, ?_⟩
-  · intro w hw hwB
-    exact hB w (List.mem_reverse.mp hw) hwB
-  · intro w hw hwA
-    exact hA w (List.mem_reverse.mp hw) hwA
-  · intro w hw
-    exact hC w (mem_interior_reverse.mp hw)
+theorem IsRungOfStrip.swap {G : SimpleGraph V} {A C B : Set V} {a b : V} {p : List V}
+    (h : IsRungOfStrip G A C B a p b) : IsRungOfStrip G B C A b p.reverse a :=
+  ⟨h.isPathFrom.reverse, h.right_mem, h.left_mem,
+    fun w hw => h.eq_right w (List.mem_reverse.mp hw),
+    fun w hw => h.eq_left w (List.mem_reverse.mp hw),
+    fun w hw => h.interior_mem w (mem_interior_reverse.mp hw)⟩
 
 /-- A step read backwards is a step of the reversed strip. -/
-theorem isStep_swap {G : SimpleGraph V} {A C B : Set V} {a₁ b₁ a₂ b₂ : V}
+theorem IsStep.swap {G : SimpleGraph V} {A C B : Set V} {a₁ b₁ a₂ b₂ : V}
     {R₁ R₂ : List V} (h : IsStep G A C B a₁ R₁ b₁ a₂ R₂ b₂) :
     IsStep G B C A b₁ R₁.reverse a₁ b₂ R₂.reverse a₂ := by
-  obtain ⟨hr1, hr2, hdisj, hadj⟩ := h
-  refine ⟨isRungOfStrip_swap hr1, isRungOfStrip_swap hr2, ?_, ?_⟩
-  · intro v hv
-    simp only [List.mem_reverse] at hv ⊢
-    exact hdisj v hv
-  · intro u hu v hv
-    simp only [List.mem_reverse] at hu hv
-    exact (hadj u hu v hv).trans or_comm
+  refine ⟨h.rung₁.swap, h.rung₂.swap, ?_, h.adj_iff.reverse⟩
+  simpa only [List.mem_reverse] using h.disjoint
 
 /-- A step-connected strip stays step-connected when its two ends are exchanged. -/
-theorem stepConnected_swap {G : SimpleGraph V} {A C B : Set V}
+theorem StepConnected.swap {G : SimpleGraph V} {A C B : Set V}
     (h : StepConnected G A C B) : StepConnected G B C A := by
-  obtain ⟨⟨hAB, hAC, hBC⟩, ⟨hAne, hBne⟩, hrung, hstep, hpart⟩ := h
-  refine ⟨⟨hAB.symm, hBC, hAC⟩, ⟨hBne, hAne⟩, ?_, ?_, ?_⟩
+  refine ⟨⟨h.disjoint_left_right.symm, h.disjoint_right_middle, h.disjoint_left_middle⟩,
+    h.right_nonempty, h.left_nonempty, ?_, ?_, ?_⟩
   · intro v hv
-    rw [union3_comm B A C] at hv
-    obtain ⟨a, p, b, hr, hvp⟩ := hrung v hv
-    exact ⟨b, p.reverse, a, isRungOfStrip_swap hr, List.mem_reverse.mpr hvp⟩
+    obtain ⟨a, p, b, hr, hvp⟩ := h.exists_rung v (Set.union_comm B A ▸ hv)
+    exact ⟨b, p.reverse, a, hr.swap, List.mem_reverse.mpr hvp⟩
   · intro v hv
-    rw [union3_comm B A C] at hv
-    obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hv'⟩ := hstep v hv
-    exact ⟨b₁, R₁.reverse, a₁, b₂, R₂.reverse, a₂, isStep_swap hs,
+    obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, hv'⟩ := h.exists_step v (Set.union_comm B A ▸ hv)
+    exact ⟨b₁, R₁.reverse, a₁, b₂, R₂.reverse, a₂, hs.swap,
       hv'.imp List.mem_reverse.mpr List.mem_reverse.mpr⟩
   · intro X Y hXY hd hX hY
-    obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, h1, h2⟩ := hpart X Y hXY.symm hd hX hY
-    exact ⟨b₁, R₁.reverse, a₁, b₂, R₂.reverse, a₂, isStep_swap hs, h1.symm, h2.symm⟩
+    obtain ⟨a₁, R₁, b₁, a₂, R₂, b₂, hs, h1, h2⟩ :=
+      h.exists_step_of_partition X Y hXY.symm hd hX hY
+    exact ⟨b₁, R₁.reverse, a₁, b₂, R₂.reverse, a₂, hs.swap, h1.symm, h2.symm⟩
 
 /-- Left-stars of `(A, C, B)` are exactly the right-stars of `(B, C, A)`. -/
 theorem isLeftStar_swap {G : SimpleGraph V} {A C B : Set V} {v : V} :
-    IsLeftStar G A C B v ↔ IsRightStar G B C A v := by
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨by rwa [union3_comm B A C], h2, h3⟩
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨by rwa [union3_comm B A C] at h1, h2, h3⟩
+    IsLeftStar G A C B v ↔ IsRightStar G B C A v :=
+  ⟨fun h => ⟨Set.union_comm A B ▸ h.notMem, h.complete, h.anticomplete⟩,
+    fun h => ⟨Set.union_comm B A ▸ h.notMem, h.complete, h.anticomplete⟩⟩
 
 /-- Right-stars of `(A, C, B)` are exactly the left-stars of `(B, C, A)`. -/
 theorem isRightStar_swap {G : SimpleGraph V} {A C B : Set V} {v : V} :
-    IsRightStar G A C B v ↔ IsLeftStar G B C A v := by
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨by rwa [union3_comm B A C], h2, h3⟩
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨by rwa [union3_comm B A C] at h1, h2, h3⟩
+    IsRightStar G A C B v ↔ IsLeftStar G B C A v :=
+  isLeftStar_swap.symm
 
 /-- A banister read backwards is a banister of the reversed strip. -/
-theorem isBanister_swap {G : SimpleGraph V} {A C B : Set V} {a b : V} {R : List V}
+theorem IsBanister.swap {G : SimpleGraph V} {A C B : Set V} {a b : V} {R : List V}
     (h : IsBanister G A C B a R b) : IsBanister G B C A b R.reverse a := by
-  obtain ⟨hp, hnot, hls, hrs, hanti⟩ := h
-  refine ⟨isPathFrom_reverse hp, ?_, isRightStar_swap.mp hrs,
-    isLeftStar_swap.mp hls, ?_⟩
-  · intro v hv
-    rw [List.mem_reverse] at hv
-    rw [union3_comm B A C]
-    exact hnot v hv
-  · intro x hx
-    rw [union3_comm B A C]
-    exact hanti (by simpa using mem_interior_reverse.mp hx)
+  refine ⟨h.isPathFrom.reverse, ?_, isRightStar_swap.mp h.isRightStar,
+    isLeftStar_swap.mp h.isLeftStar, ?_⟩ <;> rw [Set.union_comm B A]
+  · exact fun v hv => h.notMem v (List.mem_reverse.mp hv)
+  · exact fun x hx => h.interior_anticomplete (mem_interior_reverse.mp hx)
 
 /-- Exchanging the two ends of the strip and reversing the banister does not change the vertex set
 of the staircase. -/
@@ -124,66 +103,56 @@ theorem staircaseVertices_swap_ends (A C B : Set V) (R₀ : List V) :
   tauto
 
 /-- A staircase read backwards is a staircase. -/
-private theorem staircase_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
-    (h : IsStaircase G A C B a₀ R₀ b₀) : IsStaircase G B C A b₀ R₀.reverse a₀ := by
-  obtain ⟨hsc, hban, hlen⟩ := h
-  exact ⟨stepConnected_swap hsc, isBanister_swap hban, by
-    rwa [pathLength_reverse]⟩
-
-/-- A strip with a banister is a staircase exactly when it is one read backwards. -/
-theorem isStaircase_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V} :
-    IsStaircase G A C B a₀ R₀ b₀ ↔ IsStaircase G B C A b₀ R₀.reverse a₀ := by
-  refine ⟨staircase_swap, fun h => ?_⟩
-  have := staircase_swap h
-  rwa [List.reverse_reverse] at this
+theorem IsStaircase.swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
+    (h : IsStaircase G A C B a₀ R₀ b₀) : IsStaircase G B C A b₀ R₀.reverse a₀ :=
+  ⟨h.stepConnected.swap, h.isBanister.swap, (pathLength_reverse R₀).symm ▸ h.three_le_length⟩
 
 /-- Maximality is invariant under the left–right exchange. -/
 private theorem maximal_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V}
     (h : MaximalStaircase G A C B a₀ R₀ b₀) :
-    MaximalStaircase G B C A b₀ R₀.reverse a₀ := by
-  obtain ⟨hst, hmax⟩ := h
-  refine ⟨staircase_swap hst, ?_⟩
-  rintro ⟨A', C', B', a₀', R₀', b₀', hst', hA, hB, hC, hlt⟩
-  refine hmax ⟨B', C', A', b₀', R₀'.reverse, a₀', staircase_swap hst', hB, hA, hC, ?_⟩
-  rw [union3_comm A B C, union3_comm B' A' C']
-  exact hlt
+    MaximalStaircase G B C A b₀ R₀.reverse a₀ where
+  toIsStaircase := h.toIsStaircase.swap
+  not_ssubset {A' _ B' _ _ _} hK hA hB hC := by
+    rw [Set.union_comm B A, Set.union_comm A' B']
+    exact h.not_ssubset hK.swap hB hA hC
 
 /-- A staircase is maximal exactly when the staircase read backwards is maximal. -/
 theorem maximalStaircase_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V} {R₀ : List V} :
-    MaximalStaircase G A C B a₀ R₀ b₀ ↔ MaximalStaircase G B C A b₀ R₀.reverse a₀ := by
-  refine ⟨maximal_swap, fun h => ?_⟩
-  have := maximal_swap h
-  rwa [List.reverse_reverse] at this
+    MaximalStaircase G A C B a₀ R₀ b₀ ↔ MaximalStaircase G B C A b₀ R₀.reverse a₀ :=
+  ⟨maximal_swap, fun h => List.reverse_reverse R₀ ▸ maximal_swap h⟩
 
 /-- Strong maximality is invariant under the left–right exchange. -/
 private theorem stronglyMaximal_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} (h : StronglyMaximalStaircase G A C B a₀ R₀ b₀) :
-    StronglyMaximalStaircase G B C A b₀ R₀.reverse a₀ := by
-  obtain ⟨hmax, hstrong⟩ := h
-  refine ⟨maximal_swap hmax, ?_⟩
-  rcases hstrong with hC | hno
-  · exact Or.inl hC
-  · refine Or.inr ?_
-    rintro ⟨A', C', B', a₀', R', b₀', hst', hlt⟩
-    exact hno ⟨A', C', B', a₀', R', b₀', hst', by rwa [union3_comm A B C]⟩
+    StronglyMaximalStaircase G B C A b₀ R₀.reverse a₀ :=
+  ⟨maximal_swap h.toMaximalStaircase, Set.union_comm A B ▸ h.nonempty_or_not_ssubset⟩
 
 /-- A staircase is strongly maximal exactly when the staircase read backwards is strongly maximal.
 -/
 theorem stronglyMaximalStaircase_swap {G : SimpleGraph V} {A C B : Set V} {a₀ b₀ : V}
     {R₀ : List V} :
     StronglyMaximalStaircase G A C B a₀ R₀ b₀ ↔
-      StronglyMaximalStaircase G B C A b₀ R₀.reverse a₀ := by
-  refine ⟨stronglyMaximal_swap, fun h => ?_⟩
-  have := stronglyMaximal_swap h
-  rwa [List.reverse_reverse] at this
+      StronglyMaximalStaircase G B C A b₀ R₀.reverse a₀ :=
+  ⟨stronglyMaximal_swap, fun h => List.reverse_reverse R₀ ▸ stronglyMaximal_swap h⟩
 
 /-- Being major is invariant under the left–right exchange. -/
 theorem majorForStaircase_swap {G : SimpleGraph V} {A C B : Set V} {R₀ : List V} {v : V} :
     MajorForStaircase G A C B R₀ v ↔ MajorForStaircase G B C A R₀.reverse v := by
-  constructor
-  · rintro ⟨h0, hA, hB, z, hz, hvz⟩
-    exact ⟨by rwa [staircaseVertices_swap_ends], hB, hA, z, List.mem_reverse.2 hz, hvz⟩
-  · rintro ⟨h0, hB, hA, z, hz, hvz⟩
-    exact ⟨by rwa [staircaseVertices_swap_ends] at h0, hA, hB, z, List.mem_reverse.1 hz, hvz⟩
+  constructor <;> rintro ⟨h, hA, hB, z, hz, hvz⟩
+  · exact ⟨by rwa [staircaseVertices_swap_ends], hB, hA, z, List.mem_reverse.mpr hz, hvz⟩
+  · exact ⟨by rwa [staircaseVertices_swap_ends] at h, hB, hA, z, List.mem_reverse.mp hz, hvz⟩
+
+/-- A vertex is left-diagonal for a staircase if and only if it is right-diagonal for the staircase
+with the two ends exchanged. -/
+theorem leftDiagonal_swap {G : SimpleGraph V} {A C B : Set V} {b₀ v : V} {R₀ : List V} :
+    LeftDiagonal G A C B R₀ b₀ v ↔ RightDiagonal G B C A b₀ R₀.reverse v := by
+  constructor <;> rintro ⟨h, hv⟩ <;> refine ⟨?_, hv⟩ <;>
+    simpa only [staircaseVertices_swap_ends] using h
+
+/-- A vertex is right-diagonal for a staircase if and only if it is left-diagonal for the staircase
+with the two ends exchanged. -/
+theorem rightDiagonal_swap {G : SimpleGraph V} {A C B : Set V} {a₀ v : V} {R₀ : List V} :
+    RightDiagonal G A C B a₀ R₀ v ↔ LeftDiagonal G B C A R₀.reverse a₀ v := by
+  rw [leftDiagonal_swap, List.reverse_reverse]
 
 end PaperLib.PerfectGraph

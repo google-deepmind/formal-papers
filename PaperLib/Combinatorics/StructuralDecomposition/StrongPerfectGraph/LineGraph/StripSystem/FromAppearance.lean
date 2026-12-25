@@ -9,22 +9,26 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.TrackRungs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.StripSystem.OfRungs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.TrackRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackParity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.WitnessTracks
 import Mathlib.Tactic.TypeStar
 
 /-!
 # The natural strip system of an appearance
 
-An appearance `L(H)` of `J` turns into a `J`-strip system: the strip for an edge `uv` of `J` is the
-set of edges on the track from `u` to `v`, and the set for a vertex `u` is the set of edges at `u`.
-This file builds this strip system and shows that its rungs, one for each track, form `L(H)`. It
-also shows that a nondegenerate appearance gives a nondegenerate strip system.
+An appearance `L(H)` of `J` turns into a `J`-strip system. The strip for an edge `uv` of `J` is the
+set of edges on the track from `u` to `v`, and the set for a vertex `u` is the set of edges at `u`,
+both read in `G`. The edges of one track, in order, form a rung of its strip, since only the first
+edge lies at the first end of the track and only the last edge at the last end. Two different tracks
+meet only in a common end, and this gives the edges between the strips. This file builds this strip
+system and shows that its rungs, one for each track, form `L(H)`.
 
 ## Main results
 
-* `exists_stripSystem_of_appearance`: the natural strip system
+* `IsAppearance.exists_stripSystem`: the natural strip system
 
 ## References
 
@@ -36,257 +40,94 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- Completeness and endpoint characterization at a shared end `u` for the natural strip system
-of a subdivision appearance. -/
-private theorem tracks_shared_end_complete_and_adj {V U W : Type*}
-    {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
-    {iota : U → W} {T : U → U → List W} (hiota : Function.Injective iota)
-    (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (iota u) (iota v))
-    (hlen : ∀ (u v : U), J.Adj u v → 1 ≤ pathLength (T u v))
-    (hdisj : ∀ (u v u' v' : U), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ interior (T u v), w ∉ T u' v')
-    {phi : H.lineGraph ≃g SimpleGraph.induce K G} {S : U → U → Set V} {N : U → Set V}
-    (hdef_N : N = fun u => {x | ∃ e : H.edgeSet, iota u ∈ e.val ∧ x = (phi e : V)})
-    (hmemS : ∀ (u v : U), J.Adj u v → ∀ (x : V), x ∈ S u v ↔ ∃ (e : ↑H.edgeSet),
-      ↑e ∈ trackEdges (T u v) ∧ x = ↑(phi e))
-    {u v w : U} (huv : J.Adj u v) (huw : J.Adj u w) (hvw : v ≠ w) :
-    G.IsCompleteBetween (N u ∩ S u v) (N u ∩ S u w) ∧
-      ∀ a ∈ S u v, ∀ b ∈ S u w, G.Adj a b → a ∈ N u ∧ b ∈ N u := by
-  subst hdef_N
-  have hedgeNe : s(u, v) ≠ s(u, w) := fun heq =>
-    (Sym2.eq_iff.mp heq).elim (fun ⟨_, hvw'⟩ => hvw hvw') (fun ⟨_, hvu⟩ => huv.ne hvu.symm)
-  constructor
-  · intro a ha b hb
-    obtain ⟨e, heuv, hae⟩ := (hmemS u v huv a).mp ha.2
-    obtain ⟨f, heuw, hbf⟩ := (hmemS u w huw b).mp hb.2
-    have heu : iota u ∈ e.val := by
-      obtain ⟨d, hdu, had⟩ := ha.1
-      have hde : d = e := phi.injective (Subtype.ext (had.symm.trans hae))
-      simpa [hde] using hdu
-    have hfu : iota u ∈ f.val := by
-      obtain ⟨d, hdu, hbd⟩ := hb.1
-      have hdf : d = f := phi.injective (Subtype.ext (hbd.symm.trans hbf))
-      simpa [hdf] using hdu
-    have hef : e ≠ f := fun heq => hedgeNe (trackEdges_disjoint
-      hiota htrack hlen hdisj u v u w huv huw e.val heuv (by simpa [heq] using heuw))
-    have hline : H.lineGraph.Adj e f :=
-      SimpleGraph.lineGraph_adj_iff_exists.mpr ⟨hef, iota u, heu, hfu⟩
-    have hind : (G.induce K).Adj (phi e) (phi f) := phi.map_rel_iff.mpr hline
-    simpa only [SimpleGraph.induce_adj, ← hae, ← hbf] using hind
-  · intro a ha b hb hab
-    obtain ⟨e, heuv, hae⟩ := (hmemS u v huv a).mp ha
-    obtain ⟨f, heuw, hbf⟩ := (hmemS u w huw b).mp hb
-    have habInd : (G.induce K).Adj (phi e) (phi f) := by
-      simpa only [SimpleGraph.induce_adj, hae, hbf] using hab
-    have hline : H.lineGraph.Adj e f := phi.map_rel_iff.mp habInd
-    obtain ⟨-, z, hze, hzf⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp hline
-    have hzuv : z ∈ T u v := ends_mem_of_mem_trackEdges heuv hze
-    have hzuw : z ∈ T u w := ends_mem_of_mem_trackEdges heuw hzf
-    have hzu : z = iota u := by
-      rcases common_vertex_of_distinct_tracks hiota htrack hdisj huv huw hedgeNe hzuv hzuw with
-        ⟨-, hz⟩ | ⟨huw', -⟩ | ⟨hvu, -⟩ | ⟨hvw', -⟩
-      · exact hz
-      · exact False.elim (huw.ne huw')
-      · exact False.elim (huv.ne hvu.symm)
-      · exact False.elim (hvw hvw')
-    exact ⟨⟨e, hzu ▸ hze, hae⟩, ⟨f, hzu ▸ hzf, hbf⟩⟩
+variable {V U W : Type*} {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V}
+  {ι : U → W} {T : U → U → List W}
 
-open Classical in
-/-- The strips and end sets read off from the tracks of the subdivision form a `J`-strip system. -/
-private theorem isJStripSystem_of_tracks {V U W : Type*}
-    {G : SimpleGraph V} {J : SimpleGraph U} {H : SimpleGraph W} {K : Set V} (hbip : H.IsBipartite)
-    {iota : U → W} {T : U → U → List W} (hiota : Function.Injective iota)
-    (htrack : ∀ (u v : U), J.Adj u v → IsTrackFrom H (T u v) (iota u) (iota v))
-    (hlen : ∀ (u v : U), J.Adj u v → 1 ≤ pathLength (T u v))
-    (hrev : ∀ (u v : U), J.Adj u v → T v u = (T u v).reverse)
-    (hdisj : ∀ (u v u' v' : U), J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-      ∀ w ∈ interior (T u v), w ∉ T u' v')
-    (hnew : ∀ (u v : U), J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range iota)
-    (hedges : H.edgeSet = ⋃ (u : U), ⋃ (v : U), ⋃ (_ : J.Adj u v), trackEdges (T u v))
-    {phi : H.lineGraph ≃g SimpleGraph.induce K G} (R : U → U → List V)
-    (hdef_R : R = fun u v => if huv :
-      J.Adj u v then trackRung phi (T u v) (htrack u v huv).1 else []) (S : U → U → Set V)
-    (hdef_S : S = fun u v => {x | x ∈ R u v}) {N : U → Set V}
-    (hdef_N : N = fun u => {x | ∃ e : H.edgeSet, iota u ∈ e.val ∧ x = (phi e : V)})
-    (hmem : ∀ (u v : U), J.Adj u v → ∀ (x : V), x ∈ R u v ↔ ∃ (e : ↑H.edgeSet),
-      ↑e ∈ trackEdges (T u v) ∧ x = ↑(phi e)) :
-    IsJStripSystem G J S N := by
-  subst hdef_R
-  set R : U → U → List V :=
-    fun u v => if huv : J.Adj u v then trackRung phi (T u v) (htrack u v huv).1 else [] with hdef_R
-  subst hdef_S
-  set S : U → U → Set V := fun u v => {x | x ∈ R u v} with hdef_S
-  subst hdef_N
-  set N : U → Set V := fun u => {x | ∃ e : H.edgeSet, iota u ∈ e.val ∧ x = (phi e : V)} with hdef_N
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro u v huv
-    ext z
-    -- `S` is `R` by definition: the `show` terms let `rw` see the membership in `R`
-    rw [show z ∈ S u v ↔ z ∈ R u v by rfl,
-      -- the same unfolding for the reversed pair
-      show z ∈ S v u ↔ z ∈ R v u by rfl,
-      hmem u v huv z, hmem v u huv.symm z, hrev u v huv, trackEdges_reverse]
-  · intro u v p q huv hpq hne
-    refine Set.disjoint_left.mpr fun z hzuv hzpq => ?_
-    obtain ⟨e, heuv, hze⟩ := (hmem u v huv z).mp hzuv
-    obtain ⟨f, hefpq, hzf⟩ := (hmem p q hpq z).mp hzpq
-    have hef : e = f := phi.injective (Subtype.ext (hze.symm.trans hzf))
-    exact hne (trackEdges_disjoint
-      hiota htrack hlen hdisj u v p q huv hpq e.val heuv (by simpa [hef] using hefpq))
-  · intro u z hzN
-    obtain ⟨e, hue, rfl⟩ := hzN
-    have heAll : e.val ∈ ⋃ (p : U) (q : U) (_ : J.Adj p q), trackEdges (T p q) := by
-      simpa only [← hedges] using e.property
-    simp only [Set.mem_iUnion] at heAll
-    obtain ⟨p, q, hpq, hepq⟩ := heAll
-    have huiT : iota u ∈ T p q := ends_mem_of_mem_trackEdges hepq hue
-    rcases range_mem_track_iff_end hiota htrack hnew hpq huiT with hup | huq
-    · subst p; simp only [Set.mem_iUnion]
-      exact ⟨q, hpq, (hmem u q hpq (phi e : V)).mpr ⟨e, hepq, rfl⟩⟩
-    · subst q
-      have heqp : e.val ∈ trackEdges (T u p) := by
-        rw [hrev p u hpq, trackEdges_reverse]; exact hepq
-      simp only [Set.mem_iUnion]
-      exact ⟨p, hpq.symm, (hmem u p hpq.symm (phi e : V)).mpr ⟨e, heqp, rfl⟩⟩
-  · intro u v huv z hz
-    refine ⟨R u v, ?_, hz⟩
-    simpa [R, huv] using
-      (trackRung_isUVRung phi iota T htrack hlen S N huv
-        (fun x => by simp [S, R, huv]) (fun _ _ => Iff.rfl))
-  · intro u v p q huv hpq hnodup a ha b hb hab
-    obtain ⟨e, heuv, hae⟩ := (hmem u v huv a).mp ha
-    obtain ⟨f, hefpq, hbf⟩ := (hmem p q hpq b).mp hb
-    have habInd : (G.induce K).Adj (phi e) (phi f) := by
-      simpa only [SimpleGraph.induce_adj, hae, hbf] using hab
-    obtain ⟨-, z, hze, hzf⟩ := SimpleGraph.lineGraph_adj_iff_exists.mp (phi.map_rel_iff.mp habInd)
-    have hzuv : z ∈ T u v := ends_mem_of_mem_trackEdges heuv hze
-    have hzpq : z ∈ T p q := ends_mem_of_mem_trackEdges hefpq hzf
-    have hne : s(u, v) ≠ s(p, q) := fun heq => by
-      rcases Sym2.eq_iff.mp heq with ⟨hup, hvq⟩ | ⟨huq, hvp⟩ <;> subst_vars <;> simp at hnodup
-    rcases common_vertex_of_distinct_tracks hiota htrack hdisj huv hpq hne hzuv hzpq with
-      ⟨hup, -⟩ | ⟨huq, -⟩ | ⟨hvp, -⟩ | ⟨hvq, -⟩ <;> subst_vars <;> simp at hnodup
-  · intro u v w huv huw hvw
-    exact tracks_shared_end_complete_and_adj hiota htrack hlen hdisj rfl hmem huv huw hvw
-  · refine ⟨R, fun u v huv => ?_, fun c hc3 hcnd hadj => ?_⟩
-    · simpa [R, huv] using
-        (trackRung_isUVRung phi iota T htrack hlen S N huv
-          (fun x => by simp [S, R, huv]) (fun _ _ => Iff.rfl))
-    · have hpar := sum_pathLength_pred_modEq hbip htrack hlen c hadj
-      have hmaps :
-          (c.zip (c.rotate 1)).map (fun p => pathLength (R p.1 p.2)) =
-            (c.zip (c.rotate 1)).map (fun p => pathLength (T p.1 p.2) - 1) :=
-        List.map_congr_left fun p hp => by simp [R, hadj p hp, trackRung_pathLength]
-      rw [hmaps]; exact hpar
-
-/-- If `L(H)` is an appearance of the 3-connected graph `J` with vertex set `K`, then there are a
-`J`-strip system `(S, N)` with vertex set `K` and rungs `R` forming `L(H)`, such that each strip is
-covered by its rung and the rungs come from the tracks of `H`. If the appearance is nondegenerate,
-so is the strip system. -/
-theorem exists_stripSystem_of_appearance
-    {V U W : Type*} [Finite V] [Finite U] [Finite W]
-    (G : SimpleGraph V) (J : SimpleGraph U) (H : SimpleGraph W) (K : Set V)
-    (hAppearance : IsAppearance G J H K) :
+/-- If `L(H)` is an appearance of `J` in `G`, then there are a `J`-strip system `(S, N)` and a
+choice of rungs `R` that forms `L(H)`, such that each strip consists of the vertices of its rung
+and the rungs together have the vertices of the appearance. -/
+theorem IsAppearance.exists_stripSystem (happ : IsAppearance G J H K) :
     ∃ (S : U → U → Set V) (N : U → Set V) (R : U → U → List V),
-      IsJStripSystem G J S N ∧
-      stripSystemVertices J S = K ∧
-      FormsLineGraph G J S N R H ∧
-      (∀ u v : U, J.Adj u v → ∀ x ∈ S u v, x ∈ R u v) ∧
-      (∃ (φ : H.lineGraph ≃g G.induce K) (ι : U → W) (T : U → U → List W),
-        Function.Injective ι ∧
-        (∀ u v : U, J.Adj u v → IsTrackFrom H (T u v) (ι u) (ι v)) ∧
-        (∀ u v : U, J.Adj u v → 1 ≤ pathLength (T u v)) ∧
-        (∀ u v : U, J.Adj u v → T v u = (T u v).reverse) ∧
-        (∀ u v u' v' : U, J.Adj u v → J.Adj u' v' → s(u, v) ≠ s(u', v') →
-          ∀ w ∈ interior (T u v), w ∉ T u' v') ∧
-        (∀ u v : U, J.Adj u v → ∀ w ∈ interior (T u v), w ∉ Set.range ι) ∧
-        (∀ w : W, (∃ u : U, w = ι u) ∨
-          ∃ u v : U, J.Adj u v ∧ w ∈ interior (T u v)) ∧
-        H.edgeSet = ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v) ∧
-        (∀ u v : U, J.Adj u v → ∀ x : V,
-          x ∈ R u v ↔ ∃ e : H.edgeSet, e.val ∈ trackEdges (T u v) ∧ x = (φ e : V))) ∧
-      (NondegenerateAppearance J H → NondegenerateStripSystem G J S N) := by
-  have := Fintype.ofFinite U
-  have := Fintype.ofFinite V
-  have := Fintype.ofFinite W
+      IsJStripSystem G J S N ∧ FormsLineGraph G J S N R H ∧
+      (∀ u v : U, J.Adj u v → ∀ x ∈ S u v, x ∈ R u v) ∧ rungUnion J R = K := by
   classical
-  rcases hAppearance with ⟨⟨⟨iota, T, hiota, htrack, hlen, hrev, hdisj,
-      hnew, hcover, hedges⟩, hbip⟩, ⟨phi⟩⟩
+  obtain ⟨⟨⟨ι, T, hS⟩, hbip⟩, ⟨φ⟩⟩ := id happ
+  obtain ⟨col⟩ := exists_boolColoring_of_isBipartite hbip
+  have hW := hS.toSubdivWitness
+  -- `N u` is the star of `ι u`, and `R u v` is the path of `G` given by the edges of the track `T u
+  -- v`
+  let N : U → Set V := fun u => vertexStar φ (ι u)
   let R : U → U → List V := fun u v =>
-    if huv : J.Adj u v then trackRung phi (T u v) (htrack u v huv).1 else []
-  let S : U → U → Set V := fun u v => {x | x ∈ R u v}
-  let N : U → Set V := fun u =>
-    {x | ∃ e : H.edgeSet, iota u ∈ e.val ∧ x = (phi e : V)}
-  have hmem : ∀ u v (huv : J.Adj u v) (x : V),
-      x ∈ R u v ↔ ∃ e : H.edgeSet, e.val ∈ trackEdges (T u v) ∧ x = (phi e : V) := by
-    intro u v huv x
-    simp only [R, huv, dite_true]
-    constructor
-    · intro hx
-      obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
-      simp only [trackEdgeVerts, List.mem_ofFn] at he
-      obtain ⟨j, hj⟩ := he
-      refine ⟨e, ⟨j.val, by have := j.isLt; omega, ?_⟩, rfl⟩
-      exact congrArg Subtype.val hj.symm
-    · rintro ⟨e, ⟨i, hi, hie⟩, rfl⟩
-      apply List.mem_map.mpr
-      have hidx : i < (trackEdgeVerts H (T u v) (htrack u v huv).1).length := by
-        simp only [trackEdgeVerts_length, pathLength]
-        omega
-      let f : H.edgeSet := (trackEdgeVerts H (T u v) (htrack u v huv).1)[i]'hidx
-      have hfe : f = e := by
-        apply Subtype.ext
-        simpa [f, trackEdgeVerts] using hie.symm
-      exact ⟨f, List.getElem_mem _, by rw [hfe]⟩
-  have hSK : stripSystemVertices J S = K := by
+    if huv : J.Adj u v then trackRung φ (T u v) (hS.track u v huv).isTrackList else []
+  have hRT : ∀ (u v : U) (huv : J.Adj u v),
+      R u v = trackRung φ (T u v) (hS.track u v huv).isTrackList := fun u v huv => dite_eq_left huv
+  -- membership in `R u v` in terms of the edges of `H`
+  have hmem : ∀ u v : U, J.Adj u v → ∀ x : V, x ∈ R u v ↔ x ∈ edgeImage φ (trackEdges (T u v)) :=
+    fun u v huv x => by rw [hRT u v huv]; exact mem_trackRung_iff φ _
+  have hedge : ∀ {u v e} (he : e ∈ H.edgeSet), J.Adj u v →
+      ((φ ⟨e, he⟩ : V) ∈ R u v ↔ e ∈ trackEdges (T u v)) := fun he huv =>
+    (hmem _ _ huv _).trans (apply_mem_edgeImage_iff he)
+  have hrev : ∀ {u v e}, J.Adj u v → e ∈ trackEdges (T u v) → e ∈ trackEdges (T v u) :=
+    fun huv he => by rwa [hS.rev _ _ huv, trackEdges_reverse]
+  -- each `R u v` is a rung
+  have hrung : ∀ u v : U, J.Adj u v →
+      IsUVRung G J (fun u v => {x | x ∈ R u v}) N u v (R u v) := fun u v huv => by
+    have h2 := hW.two_le_track_length huv
+    refine ⟨huv, fun _ hx => hx, firstRungVertex φ (T u v) (hS.track u v huv).isTrackList h2,
+      lastRungVertex φ (T u v) (hS.track u v huv).isTrackList h2, ?_, ?_, ?_⟩ <;>
+      rw [hRT u v huv]
+    · exact trackRung_isPathFrom_ends φ (hS.track u v huv) h2
+    · exact fun x hx => mem_star_iff_eq_firstRungVertex (hS.track u v huv) h2 hx
+    · exact fun x hx => mem_star_iff_eq_lastRungVertex (hS.track u v huv) h2 hx
+  -- these rungs and stars satisfy the conditions of a strip system
+  have hsys : IsJStripSystem G J (fun u v => {x | x ∈ R u v}) N := by
+    refine isJStripSystem_of_rungs hrung (fun u v huv x hx => ?_)
+      (fun u v p q huv hpq x hx hx' => ?_) (fun u x hx => ?_)
+      (fun u v p q huv hpq hne a ha b hb => ?_) (fun u => col (ι u)) fun u v huv => ?_
+    · obtain ⟨e, he, heT, rfl⟩ := (hmem u v huv x).mp hx
+      exact (hedge he huv.symm).mpr (hrev huv heT)
+    · obtain ⟨e, he, heT, rfl⟩ := (hmem u v huv x).mp hx
+      exact hW.trackEdges_disjoint u v p q huv hpq e heT ((hedge he hpq).mp hx')
+    · -- every vertex of `N u` lies on a rung at `u`
+      obtain ⟨e, he, hue, rfl⟩ := hx
+      obtain ⟨p, q, hpq, heT⟩ := hS.mem_edgeSet_iff.mp he
+      rcases (hS.track p q hpq).eq_or_eq_or_mem_interior (ends_mem_of_mem_trackEdges heT hue.2)
+        with h | h | h
+      · obtain rfl := hS.inj h
+        exact ⟨q, hpq, (hedge he hpq).mpr heT⟩
+      · obtain rfl := hS.inj h
+        exact ⟨p, hpq.symm, (hedge he hpq.symm).mpr (hrev hpq heT)⟩
+      · exact absurd ⟨u, rfl⟩ (hS.new p q hpq _ h)
+    · -- an edge of `G` between two rungs joins two edges of `H` at a common end of the tracks
+      obtain ⟨e, he, heT, rfl⟩ := (hmem u v huv a).mp ha
+      obtain ⟨f, hf, hfT, rfl⟩ := (hmem p q hpq b).mp hb
+      rw [adj_iff_edges_meet φ]
+      constructor
+      · rintro ⟨-, z, hze, hzf⟩
+        obtain ⟨r, rfl, -, -⟩ := hW.eq_end_of_mem_two_tracks huv hpq hne
+          (ends_mem_of_mem_trackEdges heT hze) (ends_mem_of_mem_trackEdges hfT hzf)
+        exact ⟨r, ⟨e, he, ⟨he, hze⟩, rfl⟩, ⟨f, hf, ⟨hf, hzf⟩, rfl⟩⟩
+      · rintro ⟨r, hr, hr'⟩
+        refine ⟨fun h => hne (hW.trackEdges_disjoint u v p q huv hpq e heT ?_), ι r,
+          ((apply_mem_edgeImage_iff he).mp hr).2, ((apply_mem_edgeImage_iff hf).mp hr').2⟩
+        obtain rfl : e = f := h
+        exact hfT
+    · -- the lengths of the rungs have the parity given by the colours of the ends
+      have hlen := hW.two_le_track_length huv
+      have hpar := (hS.track u v huv).even_pathLength_iff col
+      rw [hRT u v huv, trackRung_pathLength, ← hpar, Nat.odd_sub (by rw [pathLength]; omega)]
+      simp
+  -- every vertex of the appearance lies on a rung
+  have hRK : rungUnion J R = K := by
     ext x
+    rw [mem_rungUnion]
     constructor
+    · rintro ⟨u, v, huv, hx⟩
+      exact edgeImage_subset ((hmem u v huv x).mp hx)
     · intro hx
-      simp only [stripSystemVertices, Set.mem_iUnion] at hx
-      obtain ⟨u, v, huv, hx⟩ := hx
-      exact trackRung_subset_K phi (T u v) (htrack u v huv).1 x (by simpa [S, R, huv] using hx)
-    · intro hx
-      let e : H.edgeSet := phi.symm ⟨x, hx⟩
-      have he : e.val ∈ H.edgeSet := e.property
-      have he' : e.val ∈ ⋃ (u : U) (v : U) (_ : J.Adj u v), trackEdges (T u v) := by
-        simpa only [← hedges] using he
-      simp only [Set.mem_iUnion] at he'
-      obtain ⟨u, v, huv, heT⟩ := he'
-      simp only [stripSystemVertices, Set.mem_iUnion]
-      refine ⟨u, v, huv, ?_⟩
-      have hphi : (phi e : V) = x := congrArg Subtype.val (phi.apply_symm_apply ⟨x, hx⟩)
-      exact (show x ∈ S u v from (hmem u v huv x).2 ⟨e, heT, hphi.symm⟩)
-  have hRrung : ∀ u v : U, J.Adj u v → IsUVRung G J S N u v (R u v) := fun u v huv => by
-    simpa [R, huv] using
-      (trackRung_isUVRung phi iota T htrack hlen S N huv
-        (fun x => by simp [S, R, huv]) (fun _ _ => Iff.rfl))
-  refine ⟨S, N, R, ?_, hSK, ?_, ?_, ?_, ?_⟩
-  · exact isJStripSystem_of_tracks hbip hiota htrack hlen hrev hdisj hnew hedges R rfl S rfl rfl
-      hmem
-  · refine ⟨hRrung, ?_⟩
-    have hUnion : (⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}) = K := hSK
-    rw [hUnion]
-    exact ⟨⟨⟨iota, T, hiota, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩, hbip⟩, ⟨phi⟩⟩
-  · intro u v huv x hx
-    exact hx
-  · exact ⟨phi, iota, T, hiota, htrack, hlen, hrev, hdisj, hnew, hcover, hedges, hmem⟩
-  · intro hnondeg
-    let Hfin : SimpleGraph (Fin (Fintype.card W)) := H.overFin rfl
-    let psi : H ≃g Hfin := H.overFinIso rfl
-    have hsub : IsSubdivision J H :=
-      ⟨iota, T, hiota, htrack, hlen, hrev, hdisj, hnew, hcover, hedges⟩
-    have happFin : IsAppearance G J Hfin K :=
-      ⟨⟨isSubdivision_of_iso psi hsub,
-        SimpleGraph.Colorable.of_hom psi.symm.toHom hbip⟩,
-        ⟨psi.lineGraph.symm.trans phi⟩⟩
-    have hnondegFin : NondegenerateAppearance J Hfin := by
-      intro hdegFin
-      apply hnondeg
-      rcases hdegFin with ⟨hK4, hdegK4⟩ | ⟨hnotK4, hK33, ⟨hiso⟩⟩
-      · exact Or.inl ⟨hK4, degenerateK4Appearance_of_iso psi.symm hdegK4⟩
-      · exact Or.inr ⟨hnotK4, hK33, ⟨psi.trans hiso⟩⟩
-    refine ⟨Fintype.card W, Hfin, R, ⟨hRrung, ?_⟩, hnondegFin⟩
-    have hUnion : (⋃ (u : U) (v : U) (_ : J.Adj u v), {x : V | x ∈ R u v}) = K := hSK
-    rw [hUnion]
-    exact happFin
+      obtain ⟨e, he, rfl⟩ := exists_edge φ hx
+      obtain ⟨u, v, huv, heT⟩ := hS.mem_edgeSet_iff.mp he
+      exact ⟨u, v, huv, (hedge he huv).mpr heT⟩
+  exact ⟨_, N, R, hsys, ⟨hrung, hRK ▸ happ⟩, fun _ _ _ _ hx => hx, hRK⟩
 
 end PaperLib.PerfectGraph

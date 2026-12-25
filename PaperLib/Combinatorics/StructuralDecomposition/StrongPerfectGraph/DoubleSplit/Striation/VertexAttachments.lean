@@ -9,10 +9,12 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Overshadowed
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.Vertex.LocalCase
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.ConnectedSet.LocalOfMinimal
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.MissedRung
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -21,10 +23,9 @@ import Mathlib.Tactic.TypeStar
 Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
 overshadowed appearance of `K₄` in either, and let `L` be a maximal striation. This file states that
 for a vertex `f` off `L`, the set of neighbours of `f` in `V(L)` is local for `L` or resolves `L`.
-If no antirung lies inside the set, it is local, by three steps. It meets each rung or misses a
-vertex of each antirung, it meets at most one strip, and its part in the strips is complete to its
-part in the antistrips. Otherwise, by the first step, no rung avoids the set, and the same steps in
-the complement show that the set resolves `L`.
+If `f` sees no whole antirung, then the set is local, by the result on connected sets for `{f}`. If
+`f` sees a whole antirung, then it has a neighbour on every rung. So the first case applies in the
+complement, and the set resolves `L`.
 
 ## Main results
 
@@ -44,57 +45,46 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*}
 
+/-- Let `(S, T)` be a striation satisfying `MaximalStriationHypotheses`, and let `f` be a vertex off
+it. If every antirung has a vertex that is not adjacent to `f`, then the set of neighbours of `f` in
+the striation is local. -/
+private theorem localForStriation_neighborSet [Finite V] {G : SimpleGraph V} {m n : ℕ}
+    {S : Fin m → StripTriple V} {T : Fin n → StripTriple V}
+    (hs : MaximalStriationHypotheses G S T) {f : V} (hf : f ∉ striationVertices S T)
+    (hanti : ∀ j Q, IsSRung Gᶜ (T j) Q → ∃ v ∈ Q, ¬ G.Adj f v) :
+    LocalForStriation G S T (G.neighborSet f ∩ striationVertices S T) := by
+  rw [← attachments_singleton]
+  refine hs.localForStriation_of_connected (Set.singleton_subset_iff.mpr hf)
+    (connectedSet_singleton G f) ?_
+  rintro _ rfl j Q hQ hcov
+  obtain ⟨v, hv, hfv⟩ := hanti j Q hQ
+  exact (hfv (hcov v hv)).elim
+
 /-- Let `G` be Berge with no appearance of a `K₄`-enlargement in `G` or its complement and no
-overshadowed appearance of `K₄` in either. Let `(S, T)` be a maximal striation, let `f` be a vertex
-off it, and let `X` be the set of neighbours of `f` in the striation. Then `X` is local for the
-striation or `X` resolves it. This is statement 9.4 of Chudnovsky, Robertson, Seymour and Thomas
-(2006). -/
-theorem local_or_resolves_of_maximalStriation [Finite V] (G : SimpleGraph V) (hG : IsBerge G)
-    (hnoenl : ¬ ∃ (m : ℕ) (J' : SimpleGraph (Fin m)),
-      IsJEnlargement (⊤ : SimpleGraph (Fin 4)) J' ∧ (Appears G J' ∨ Appears Gᶜ J'))
-    (hnoover : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V)
-      (φ : H.lineGraph ≃g G.induce K'),
-      IsAppearance G (⊤ : SimpleGraph (Fin 4)) H K' ∧ IsOvershadowedAppearance G H K' φ)
-    (hnoovercompl : ¬ ∃ (n : ℕ) (H : SimpleGraph (Fin n)) (K' : Set V)
-      (φ : H.lineGraph ≃g Gᶜ.induce K'),
-      IsAppearance Gᶜ (⊤ : SimpleGraph (Fin 4)) H K' ∧ IsOvershadowedAppearance Gᶜ H K' φ)
-    (m n : ℕ) (S : Fin m → Set V × Set V × Set V) (T : Fin n → Set V × Set V × Set V)
-    (hL : MaximalStriation G S T)
-    (f : V) (hf : f ∉ striationVertices S T)
-    (X : Set V) (hX : X = G.neighborSet f ∩ striationVertices S T) :
-    LocalForStriation G S T X ∨ ResolvesStriation G S T X := by
-  classical
-  subst hX
-  have hsetup : MaximalStriationVertexHypotheses G S T f :=
-      ⟨hG, hnoenl, hnoover, hnoovercompl, hL, hf⟩
-  by_cases hanti : ∀ (j : Fin n) (Q : List V), IsSRung Gᶜ (T j) Q →
-      ∃ v ∈ Q, v ∉ G.neighborSet f ∩ striationVertices S T
-  · exact Or.inl (localForStriation_of_antirungs hsetup hanti)
-  · -- Some antirung is contained in `X`, so `X` meets every rung; apply the local case in `Gᶜ`.
+overshadowed appearance of `K₄` in either. Let `(S, T)` be a maximal striation, and let `f` be a
+vertex off it. Then the set of neighbours of `f` in the striation is local for the striation or
+resolves it. This is statement 9.4 of Chudnovsky, Robertson, Seymour and Thomas (2006). -/
+theorem local_or_resolves_of_maximalStriation [Finite V] {G : SimpleGraph V} {m n : ℕ}
+    {S : Fin m → StripTriple V} {T : Fin n → StripTriple V} (h : MaximalStriationHypotheses G S T)
+    {f : V} (hf : f ∉ striationVertices S T) :
+    LocalForStriation G S T (G.neighborSet f ∩ striationVertices S T) ∨
+      ResolvesStriation G S T (G.neighborSet f ∩ striationVertices S T) := by
+  have hL := h.toIsStriation
+  by_cases hanti : ∀ j Q, IsSRung Gᶜ (T j) Q → ∃ v ∈ Q, ¬ G.Adj f v
+  · exact Or.inl (localForStriation_neighborSet h hf hanti)
+  · -- some antirung is seen by `f`, so `f` has a neighbour on every rung
     right
     push Not at hanti
-    obtain ⟨j₀, Q₀, hQ₀, hsub⟩ := hanti
-    have hmeet : ∀ (i : Fin m) (P : List V), IsSRung G (S i) P →
-        ∃ v ∈ P, v ∈ G.neighborSet f ∩ striationVertices S T := by
-      intro i P hP
-      rcases meets_rung_or_misses_antirung hsetup i j₀ P Q₀ hP hQ₀ with h | ⟨v, hv, hvn⟩
-      · exact h
-      · exact absurd (hsub v hv) hvn
-    have hsc : MaximalStriationVertexHypotheses Gᶜ T S f :=
-        MaximalStriationVertexHypotheses.compl hsetup
-    have hXsub : G.neighborSet f ∩ striationVertices S T ⊆ striationVertices S T :=
-      Set.inter_subset_right
-    have hkey : LocalForStriation Gᶜ T S (Gᶜ.neighborSet f ∩ striationVertices T S) := by
-      refine localForStriation_of_antirungs hsc ?_
-      intro i P hP
-      have hP' : IsSRung G (S i) P := by rwa [compl_compl] at hP
-      obtain ⟨v, hv, hvX⟩ := hmeet i P hP'
-      refine ⟨v, hv, ?_⟩
-      rw [striationVertices_swap S T,
-        compl_neighborSet_inter hf]
-      exact fun hc => hc.2 hvX
-    rw [striationVertices_swap S T,
-      compl_neighborSet_inter hf] at hkey
-    exact (resolves_iff_local_compl hL.1).mpr hkey
+    obtain ⟨j, Q, hQ, hcov⟩ := hanti
+    have hf' : f ∉ striationVertices T S := by rwa [striationVertices_swap S T]
+    have hkey := localForStriation_neighborSet h.compl hf' fun i P hP => by
+      rw [compl_compl] at hP
+      have hfP : f ∉ P := fun h => hf (hP.mem_striationVertices_left h)
+      by_contra! hnone
+      obtain ⟨v, hv, hfv⟩ := exists_not_adj_of_not_adj_rung h.isBerge hL hP hQ hfP
+        fun v hv => (hnone v hv).2
+      exact hfv (hcov v hv)
+    rw [striationVertices_swap S T, compl_neighborSet_inter hf] at hkey
+    exact hL.resolves_iff_local_compl.mpr hkey
 
 end PaperLib.PerfectGraph

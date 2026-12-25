@@ -8,24 +8,24 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.K4OrK33Reduction
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Realize
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.MinDegreeThree
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.WitnessSubgraph
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A `K₄` subdivision in a cyclically 3-connected graph
 
 This file shows that every cyclically 3-connected graph has a subgraph that is a subdivision of
-`K₄`. Dirac's theorem is applied to the 3-connected graph that `H` subdivides, and the result is
-lifted back to `H`.
+`K₄`. Dirac's theorem gives a subdivision of `K₄` in the 3-connected graph `J` that `H` subdivides.
+So `K₄` is a topological minor of `J`, and `J` is a topological minor of `H`. This relation is
+transitive, so `K₄` is a topological minor of `H`.
 
 ## Main results
 
-* `hasK4SubdivisionSubgraph_of_cyclicallyThreeConnected`: a cyclically 3-connected graph has a `K₄`
-  subdivision
+* `CyclicallyThreeConnected.exists_k4_subdivision_subgraph`: a cyclically 3-connected graph has a
+  `K₄` subdivision
 
 ## References
 
@@ -39,26 +39,21 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-/-- A cyclically 3-connected graph has a subgraph that is a subdivision of `K₄`. No bipartiteness is
-needed.
+/-- A cyclically 3-connected graph has a subgraph that is a subdivision of `K₄`.
 
 This uses G. A. Dirac, *A property of 4-chromatic graphs and some remarks on critical graphs*, J.
 London Math. Soc. 27 (1952) 85–92. -/
-theorem hasK4SubdivisionSubgraph_of_cyclicallyThreeConnected {W : Type*} (H : SimpleGraph W)
-    (hc3 : CyclicallyThreeConnected H) : HasK4SubdivisionSubgraph H := by
-  obtain ⟨n, J, hJ, hsub⟩ := hc3
-  -- `J` is 3-connected, so it has more than three vertices and `Fin n` is nonempty.
-  have : Nonempty (Fin n) := by
-    have h := hJ.lt_card
-    rw [Nat.card_fin] at h
-    exact ⟨⟨0, by omega⟩⟩
-  -- Apply Dirac's theorem to the 3-connected skeleton `J`.
-  obtain ⟨SJ, hSJ⟩ :=
-    exists_k4_subdivision_subgraph_of_min_degree_three
-      J (fun v => three_le_degree_of_three_connected J hJ v)
-  -- Convert the subdivision in `J` to a `K₄` datum, lift it to `H`, and realize it as a subgraph.
-  exact exists_subgraph_isSubdivision_of_hasK4Datum
-    (hasK4Datum_of_subdivision
-      (hasK4Datum_of_subgraph_subdivision SJ hSJ) hsub)
+theorem CyclicallyThreeConnected.exists_k4_subdivision_subgraph {W : Type*} {H : SimpleGraph W}
+    (hc3 : CyclicallyThreeConnected H) :
+    ∃ S : H.Subgraph, IsSubdivision (⊤ : SimpleGraph (Fin 4)) S.coe := by
+  obtain ⟨n, J, hJ, ι, T, hS⟩ := hc3
+  -- `J` is 3-connected, so it has more than three vertices
+  have := (Nat.card_pos_iff.mp ((Nat.succ_pos 3).trans_le hJ.add_one_le_natCard)).1
+  have hK4 : (⊤ : SimpleGraph (Fin 4)).IsTopologicalMinor J :=
+    isTopologicalMinor_iff_exists_subgraph_isSubdivision.mpr
+      (exists_k4_subdivision_subgraph_of_min_degree_three J
+        fun v => hJ.three_le_ncard_neighborSet v)
+  exact isTopologicalMinor_iff_exists_subgraph_isSubdivision.mp
+    (hK4.trans ⟨ι, hS.isTopologicalMinorModel⟩)
 
 end PaperLib.PerfectGraph

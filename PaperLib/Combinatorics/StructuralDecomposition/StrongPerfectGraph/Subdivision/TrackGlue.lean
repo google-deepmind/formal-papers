@@ -9,18 +9,25 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
 import Mathlib.Tactic.TypeStar
 
 /-!
-# Gluing two tracks at a common end
+# Gluing tracks and adding vertices at their ends
 
 If `P` is a track from `a` to `r` and `Q` a track from `r` to `b`, and they meet only at `r`, then
-`P` followed by `Q` without its first vertex is a track from `a` to `b`. This file proves this.
-Tracks need not be induced, so no condition on edges between `P` and `Q` is needed.
+`P` followed by `Q` without its first vertex is a track from `a` to `b`. Tracks need not be induced,
+so no condition on edges between `P` and `Q` is needed. With a track of one edge as one of the two
+pieces this adds a new vertex at an end of a track. The file also gives the edges of the longer
+track.
 
 ## Main results
 
-* `isTrackFrom_append_tail`: the glued track
+* `IsTrackFrom.append_tail`: two tracks meeting only at a common end form a track
+* `IsTrackFrom.trackEdges_append_tail`: the edges of this track
+* `IsTrackFrom.exists_join`: its length, edges and vertices
+* `IsTrackFrom.concat`, `IsTrackFrom.cons`, `IsTrackFrom.cons_concat`: a new vertex at the last end,
+  at the first end, or at both ends of a track
 
 ## References
 
@@ -32,85 +39,69 @@ public section
 
 namespace PaperLib.PerfectGraph
 
+variable {W : Type*} {H : SimpleGraph W}
+
 /-- If `P` is a track from `a` to `r`, `Q` is a track from `r` to `b`, and `P` and `Q` share only
-`r`, then `P ++ Q.tail` is a track from `a` to `b` whose vertices lie on `P` or on `Q`. -/
-theorem isTrackFrom_append_tail
-    {V : Type*} (H : SimpleGraph V) (P Q : List V) (a r b : V)
-    (hP : IsTrackFrom H P a r)
-    (hQ : IsTrackFrom H Q r b)
-    (hcommon : ∀ z : V, z ∈ P → z ∈ Q → z = r) :
-    let R : List V := P ++ Q.tail
-    IsTrackFrom H R a b ∧ ∀ z ∈ R, z ∈ P ∨ z ∈ Q := by
-  dsimp only
-  obtain ⟨⟨hPne, hPnd, hPadj⟩, hPhead, hPlast⟩ := hP
-  obtain ⟨hQt, hQhead, hQlast⟩ := hQ
-  have hPlen : 0 < P.length := List.length_pos_of_ne_nil hPne
-  -- the last vertex of `P` is the common end `r`
-  have hPlastElem : P[P.length - 1]'(by omega) = r := by
-    have h : P.getLast? = some (P.getLast hPne) := List.getLast?_eq_some_getLast hPne
-    rw [h] at hPlast
-    have hr : P.getLast hPne = r := Option.some_inj.mp hPlast
-    rw [← hr, List.getLast_eq_getElem]
-  -- write `Q = r :: t`
-  obtain ⟨t, rfl⟩ : ∃ t : List V, Q = r :: t := by
-    cases Q with
-    | nil => simp at hQhead
-    | cons c s =>
-      exact ⟨s, by simp only [List.head?_cons, Option.some_inj] at hQhead; rw [hQhead]⟩
-  obtain ⟨-, hQnd, hQadj⟩ := hQt
-  have hrt : r ∉ t := (List.nodup_cons.mp hQnd).1
-  have htnd : t.Nodup := (List.nodup_cons.mp hQnd).2
-  simp only [List.tail_cons]
-  have hglue : IsTrackList H (P ++ t) := by
-    refine ⟨by simp [hPne], ?_, ?_⟩
-    · -- `Nodup`: the two lists meet only in `r`, which is not in `t`
-      refine List.nodup_append.mpr ⟨hPnd, htnd, ?_⟩
-      intro x hxP y hyt hxy
-      have hxt : x ∈ t := by rw [hxy]; exact hyt
-      have hxr : x = r := hcommon x hxP (List.mem_cons_of_mem _ hxt)
-      exact hrt (by rw [← hxr]; exact hxt)
-    · -- adjacency of consecutive entries
-      intro i hi
-      rw [List.length_append] at hi
-      rcases Nat.lt_or_ge (i + 1) P.length with hlt | hge
-      · have h0 : i < P.length := by omega
-        rw [List.getElem_append_left h0, List.getElem_append_left hlt]
-        exact hPadj i hlt
-      rcases Nat.lt_or_ge i P.length with hiP | hiP
-      · have ht0 : 0 < t.length := by omega
-        have hfirst : (P ++ t)[i]'(by rw [List.length_append]; omega) = r := by
-          rw [List.getElem_append_left hiP, ← hPlastElem]
-          congr 1
-          omega
-        have hsecond : (P ++ t)[i + 1]'(by rw [List.length_append]; omega) = t[0]'ht0 := by
-          rw [List.getElem_append_right (by omega)]
-          congr 1
-          omega
-        rw [hfirst, hsecond]
-        have := hQadj 0 (by simpa using ht0)
-        simpa using this
-      · -- both indices inside `t`
-        have h1 : i - P.length < t.length := by omega
-        rw [List.getElem_append_right hiP, List.getElem_append_right (by omega)]
-        have := hQadj (i - P.length + 1) (by simp only [List.length_cons]; omega)
-        simp only [List.getElem_cons_succ] at this
-        have hidx : i + 1 - P.length = (i - P.length) + 1 := by omega
-        simp only [hidx]
-        exact this
-  refine ⟨⟨hglue, ?_, ?_⟩, ?_⟩
-  · -- the first vertex is still `a`
-    simp [List.head?_append, hPhead]
-  · -- the last vertex is `b`
-    have hcons : (r :: t).getLast? = t.getLast?.or (some r) := by
-      rw [← List.singleton_append, List.getLast?_append]
-      simp
-    rw [hcons] at hQlast
-    rw [List.getLast?_append, hPlast]
-    exact hQlast
-  · -- membership
-    intro z hz
-    rcases List.mem_append.mp hz with h | h
-    · exact Or.inl h
-    · exact Or.inr (List.mem_cons_of_mem _ h)
+`r`, then `P ++ Q.tail` is a track from `a` to `b`. -/
+theorem IsTrackFrom.append_tail {P Q : List W} {a r b : W} (hP : IsTrackFrom H P a r)
+    (hQ : IsTrackFrom H Q r b) (hcommon : ∀ z ∈ P, z ∈ Q → z = r) :
+    IsTrackFrom H (P ++ Q.tail) a b := by
+  obtain ⟨t, rfl⟩ := List.head?_eq_some_iff.mp hQ.head?_eq
+  obtain ⟨hrt, hnd⟩ := List.nodup_cons.mp hQ.nodup
+  obtain ⟨hr, hch⟩ := List.isChain_cons.mp hQ.isTrackList.isChain
+  refine ⟨isTrackList_iff_isChain.mpr ⟨by simp [hP.ne_nil], ?_, ?_⟩, ?_, ?_⟩
+  · refine List.nodup_append.mpr ⟨hP.nodup, hnd, ?_⟩
+    rintro x hx _ hy rfl
+    exact hrt (hcommon x hx (List.mem_cons_of_mem r hy) ▸ hy)
+  · refine List.isChain_append.mpr ⟨hP.isTrackList.isChain, hch, fun x hx y hy => ?_⟩
+    rw [Option.mem_def, hP.getLast?_eq] at hx
+    exact Option.some_injective _ hx ▸ hr y hy
+  · rw [List.head?_append, hP.head?_eq, Option.some_or]
+  · rw [List.tail_cons, List.getLast?_append, hP.getLast?_eq, Option.or_some, ← List.getLast?_cons,
+      hQ.getLast?_eq]
+
+/-- If `P` is a track from `a` to `r` and `Q` is a track from `r` to `b`, then the edges of
+`P ++ Q.tail` are the edges of `P` and the edges of `Q`. -/
+theorem IsTrackFrom.trackEdges_append_tail {P Q : List W} {a r b : W} (hP : IsTrackFrom H P a r)
+    (hQ : IsTrackFrom H Q r b) : trackEdges (P ++ Q.tail) = trackEdges P ∪ trackEdges Q := by
+  obtain ⟨l, rfl⟩ := List.getLast?_eq_some_iff.mp hP.getLast?_eq
+  obtain ⟨t, rfl⟩ := List.head?_eq_some_iff.mp hQ.head?_eq
+  rw [List.tail_cons, List.append_assoc, List.singleton_append, trackEdges_append_cons]
+
+/-- A track from `a` to `r` and a track from `r` to `b` that share only `r` form a track from `a` to
+`b`. This gives its length, its edges and its vertices. -/
+theorem IsTrackFrom.exists_join {P Q : List W} {a r b : W} (hP : IsTrackFrom H P a r)
+    (hQ : IsTrackFrom H Q r b) (hcommon : ∀ w ∈ P, w ∈ Q → w = r) :
+    ∃ q : List W, IsTrackFrom H q a b ∧ pathLength q = pathLength P + pathLength Q ∧
+      trackEdges q = trackEdges P ∪ trackEdges Q ∧ ∀ w, w ∈ q ↔ w ∈ P ∨ w ∈ Q := by
+  refine ⟨_, hP.append_tail hQ hcommon, ?_, hP.trackEdges_append_tail hQ, fun w => ?_⟩
+  · have := List.length_pos_of_ne_nil hP.ne_nil
+    simp only [pathLength, List.length_append, List.length_tail]
+    omega
+  · obtain ⟨t, rfl⟩ := List.head?_eq_some_iff.mp hQ.head?_eq
+    have := List.mem_of_getLast? hP.getLast?_eq
+    simp only [List.mem_append, List.tail_cons, List.mem_cons]
+    exact ⟨Or.imp_right Or.inr, Or.rec Or.inl (Or.imp_left fun h => h ▸ this)⟩
+
+/-- Adding a new vertex adjacent to the last vertex of a track gives a longer track. -/
+theorem IsTrackFrom.concat {q : List W} {a b x : W}
+    (hq : IsTrackFrom H q a b) (hadj : H.Adj b x) (hx : x ∉ q) :
+    IsTrackFrom H (q ++ [x]) a x :=
+  hq.append_tail (isTrackFrom_pair hadj) fun z hz hzb =>
+    (by simpa using hzb : z = b ∨ z = x).resolve_right fun h => hx (h ▸ hz)
+
+/-- Adding a new vertex adjacent to the first vertex of a track gives a longer track. -/
+theorem IsTrackFrom.cons {q : List W} {a b x : W}
+    (hq : IsTrackFrom H q a b) (hadj : H.Adj x a) (hx : x ∉ q) :
+    IsTrackFrom H (x :: q) x b := by
+  have h := (isTrackFrom_pair hadj).append_tail hq fun z hz hzq =>
+    (by simpa using hz : z = x ∨ z = a).resolve_left fun h => hx (h ▸ hzq)
+  rwa [List.cons_append, List.singleton_append, List.cons_head?_tail hq.head?_eq] at h
+
+/-- Adding a new vertex at each end of a track gives a longer track. -/
+theorem IsTrackFrom.cons_concat {q : List W} {a b u v : W} (hq : IsTrackFrom H q a b)
+    (hu : H.Adj u a) (hv : H.Adj b v) (hun : u ∉ q) (hvn : v ∉ q) (huv : u ≠ v) :
+    IsTrackFrom H (u :: (q ++ [v])) u v :=
+  (hq.concat hv hvn).cons hu (by simp [hun, huv])
 
 end PaperLib.PerfectGraph

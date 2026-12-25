@@ -8,27 +8,28 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Classes.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Decomposition.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorAttachments.PathConfiguration
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedSets
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.OutsideComponents
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Defs
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Components
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.ConnectedUnion
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.AttachmentSides
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MaximalCube
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.SidePairAB
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.ComponentSides
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.MinorOrMajor
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleDiamond.Cube.Squares
 import Mathlib.Tactic.TypeStar
 
 /-!
 # A proper 2-join from a cube with no major vertex
 
-Let `(A, B, C, D)` be a maximal cube in a graph `G` in `F₅`. Vertices outside the cube are minor or
-major for it. This file shows that if there are no major vertices, and no component of the minor
-vertices has all its attachments in `A ∪ C` or all in `B ∪ D`, then `G` admits a proper 2-join.
+Let `(A, B, C, D)` be a maximal cube in a graph `G` in `F₅` that admits no balanced skew partition,
+and suppose no vertex is major for it. Then all vertices outside the cube are minor, and every
+component of the minor vertices sees both `A` and `B` and nothing in `C ∪ D`, or the other way
+round. Let `X₁` be `A ∪ B` with the components of the first kind, and let `X₂` be the set of all
+other vertices. The edges between `X₁` and `X₂` are those between `A` and `C` and those between `B`
+and `D`. So `X₁` and `X₂` form a proper 2-join.
 
 ## Main results
 
-* `cube_admitsProper2Join_of_no_major`: the proper 2-join
+* `CubeSetup.admitsProper2Join_of_no_major`: the proper 2-join
 
 ## References
 
@@ -40,265 +41,98 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
+variable {V : Type*} {G : SimpleGraph V} {A B C D X S T : Set V}
 
-/-! ### Bookkeeping -/
+/-- Let `S` and `T` be subsets of `X` such that every vertex of `S` has a neighbour in `T` and every
+vertex of `T` has one in `S`. Suppose every other vertex of `X` lies in a connected subset of `X`
+that sees `S`. Then every vertex of `X` reaches both `S` and `T` inside `X`. -/
+private theorem exists_reachableIn (hSX : S ⊆ X) (hTX : T ⊆ X) (hST : ∀ s ∈ S, ∃ t ∈ T, G.Adj s t)
+    (hTS : ∀ t ∈ T, ∃ s ∈ S, G.Adj t s)
+    (hX : ∀ v ∈ X, v ∉ S → v ∉ T → ∃ P ⊆ X, ConnectedSet G P ∧ v ∈ P ∧ ∃ s ∈ S, ∃ x ∈ P, G.Adj s x)
+    (v : V) (hv : v ∈ X) : (∃ s ∈ S, ReachableIn G X v s) ∧ ∃ t ∈ T, ReachableIn G X v t := by
+  have hvS : ∃ s ∈ S, ReachableIn G X v s := by
+    by_cases hvS : v ∈ S
+    · exact ⟨v, hvS, .refl hv⟩
+    by_cases hvT : v ∈ T
+    · obtain ⟨s, hs, hvs⟩ := hTS v hvT
+      exact ⟨s, hs, .of_adj hv (hSX hs) hvs⟩
+    · obtain ⟨P, hPX, hP, hvP, s, hs, x, hx, hsx⟩ := hX v hv hvS hvT
+      exact ⟨s, hs, (hP.reachableIn hPX hvP hx).trans (.of_adj (hPX hx) (hSX hs) hsx.symm)⟩
+  refine ⟨hvS, ?_⟩
+  obtain ⟨s, hs, hvs⟩ := hvS
+  obtain ⟨t, ht, hst⟩ := hST s hs
+  exact ⟨t, ht, hvs.trans (.of_adj (hSX hs) (hTX ht) hst)⟩
 
-/-- A nontrivial set `A` vacuously satisfies the singleton-path condition of a proper 2-join. -/
-private theorem pathCond_of_nontrivial (G : SimpleGraph V) (X A Bb : Set V) (h : A.Nontrivial) :
-    ∀ a b : V, A = {a} → Bb = {b} → ∀ p : List V, IsPathFrom G p a b →
-      {v : V | v ∈ p} = X → Odd (pathLength p) ∧ 3 ≤ pathLength p := by
-  intro a b hA hB p hp hpX
-  exfalso
-  obtain ⟨x, hx, y, hy, hxy⟩ := h
-  rw [hA] at hx hy
-  exact hxy ((hx : x = a).trans (hy : y = a).symm)
-
-/-! ### The general construction -/
-
-/-- Build a proper 2-join when every vertex of each side lies in a connected subset meeting both
-attachment sets of that side. -/
-private theorem admitsProper2Join_of_links {G : SimpleGraph V} {X₁ X₂ A₁ B₁ A₂ B₂ : Set V}
-    (hcover : X₁ ∪ X₂ = Set.univ) (hdisj : Disjoint X₁ X₂)
-    (hA₁X : A₁ ⊆ X₁) (hB₁X : B₁ ⊆ X₁) (hA₂X : A₂ ⊆ X₂) (hB₂X : B₂ ⊆ X₂)
-    (hA₁ne : A₁.Nonempty) (hB₁ne : B₁.Nonempty) (hA₂ne : A₂.Nonempty) (hB₂ne : B₂.Nonempty)
-    (hdA₁B₁ : Disjoint A₁ B₁) (hdA₂B₂ : Disjoint A₂ B₂)
-    (hcross : ∀ u ∈ X₁, ∀ v ∈ X₂, G.Adj u v ↔ ((u ∈ A₁ ∧ v ∈ A₂) ∨ (u ∈ B₁ ∧ v ∈ B₂)))
-    (hlink₁ : ∀ v ∈ X₁, ∃ S : Set V, S ⊆ X₁ ∧ ConnectedSet G S ∧ v ∈ S ∧
-      (S ∩ A₁).Nonempty ∧ (S ∩ B₁).Nonempty)
-    (hlink₂ : ∀ v ∈ X₂, ∃ S : Set V, S ⊆ X₂ ∧ ConnectedSet G S ∧ v ∈ S ∧
-      (S ∩ A₂).Nonempty ∧ (S ∩ B₂).Nonempty)
-    (hpath₁ : ∀ a b : V, A₁ = {a} → B₁ = {b} → ∀ p : List V, IsPathFrom G p a b →
-      {v : V | v ∈ p} = X₁ → Odd (pathLength p) ∧ 3 ≤ pathLength p)
-    (hpath₂ : ∀ a b : V, A₂ = {a} → B₂ = {b} → ∀ p : List V, IsPathFrom G p a b →
-      {v : V | v ∈ p} = X₂ → Odd (pathLength p) ∧ 3 ≤ pathLength p) :
-    AdmitsProper2Join G := by
-  have h3₁ : ∀ Cc : Set V, IsComponent G X₁ Cc → (Cc ∩ A₁).Nonempty ∧ (Cc ∩ B₁).Nonempty := by
-    intro Cc hC
-    constructor
-    · refine inter_nonempty_of_isComponent_of_link hA₁X hA₁ne (fun v hv => ?_) hC
-      obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₁ v hv
-      exact ⟨S, h1, h2, h3, h4⟩
-    · refine inter_nonempty_of_isComponent_of_link hB₁X hB₁ne (fun v hv => ?_) hC
-      obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₁ v hv
-      exact ⟨S, h1, h2, h3, h5⟩
-  have h3₂ : ∀ Cc : Set V, IsComponent G X₂ Cc → (Cc ∩ A₂).Nonempty ∧ (Cc ∩ B₂).Nonempty := by
-    intro Cc hC
-    constructor
-    · refine inter_nonempty_of_isComponent_of_link hA₂X hA₂ne (fun v hv => ?_) hC
-      obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₂ v hv
-      exact ⟨S, h1, h2, h3, h4⟩
-    · refine inter_nonempty_of_isComponent_of_link hB₂X hB₂ne (fun v hv => ?_) hC
-      obtain ⟨S, h1, h2, h3, h4, h5⟩ := hlink₂ v hv
-      exact ⟨S, h1, h2, h3, h5⟩
-  exact ⟨X₁, X₂, hcover, hdisj, A₁, B₁, A₂, B₂, hA₁X, hB₁X, hA₂X, hB₂X,
-    hA₁ne, hB₁ne, hA₂ne, hB₂ne, hdA₁B₁, hdA₂B₂, hcross, h3₁, h3₂, hpath₁, hpath₂⟩
-
-/-! ### Squares as a source of cross edges -/
-
-/-- The `(1,3)` diagonal of a square is a non-edge (`not_adj_of_isSquare` is the `(0,2)` one). -/
-private theorem square_diag {G : SimpleGraph V} {A B : Set V} {a₁ b₁ b₂ a₂ : V}
-    (h : IsSquare G A B a₁ b₁ b₂ a₂) : ¬ G.Adj b₁ a₂ := by
-  obtain ⟨hhole, -, -, -, -⟩ := h
-  simpa using hhole.adj_iff (i := 1) (j := 3) (by simp) (by simp)
-
-/-- Every vertex of `C` has a `G`-neighbour in `D` when `(C, D)` is antisquare-connected. -/
-private theorem exists_adj_right_of_antisquare {G : SimpleGraph V} {C D : Set V}
-    (hdisj : Disjoint C D) (h : AntisquareConnected G C D)
-    {c : V} (hc : c ∈ C) : ∃ d ∈ D, G.Adj c d := by
-  obtain ⟨⟨hCnt, -⟩, h1, -⟩ := h
-  obtain ⟨c', hc', hne⟩ := hCnt.exists_ne c
-  obtain ⟨a₁, b₁, b₂, a₂, hsq, hm1, -⟩ :=
-    h1 {c} (C \ {c}) (Set.union_sdiff_cancel (Set.singleton_subset_iff.mpr hc))
-      (Set.disjoint_left.mpr fun _ hx hy => hy.2 hx) ⟨c, rfl⟩ ⟨c', hc', hne⟩
-  obtain ⟨-, -, -, -, hb₂⟩ := id hsq
-  have hm : a₁ = c := hm1
-  have hnc : ¬ Gᶜ.Adj a₁ b₂ := not_adj_of_isSquare hsq
-  have hane : a₁ ≠ b₂ := fun he => Set.disjoint_left.mp hdisj hc ((hm ▸ he) ▸ hb₂)
-  refine ⟨b₂, hb₂, ?_⟩
-  rw [← hm]
-  by_contra hg
-  exact hnc ⟨hane, hg⟩
-
-/-- Every vertex of `D` has a `G`-neighbour in `C` when `(C, D)` is antisquare-connected. -/
-private theorem exists_adj_left_of_antisquare {G : SimpleGraph V} {C D : Set V}
-    (hdisj : Disjoint C D) (h : AntisquareConnected G C D)
-    {d : V} (hd : d ∈ D) : ∃ c ∈ C, G.Adj d c := by
-  obtain ⟨⟨-, hDnt⟩, -, h2⟩ := h
-  obtain ⟨d', hd', hne⟩ := hDnt.exists_ne d
-  obtain ⟨a₁, b₁, b₂, a₂, hsq, hm1, -⟩ :=
-    h2 {d} (D \ {d}) (Set.union_sdiff_cancel (Set.singleton_subset_iff.mpr hd))
-      (Set.disjoint_left.mpr fun _ hx hy => hy.2 hx) ⟨d, rfl⟩ ⟨d', hd', hne⟩
-  obtain ⟨-, -, ha₂, -, -⟩ := id hsq
-  have hm : b₁ = d := hm1
-  have hnc : ¬ Gᶜ.Adj b₁ a₂ := square_diag hsq
-  have hane : b₁ ≠ a₂ := fun he => Set.disjoint_left.mp hdisj ((hm ▸ he) ▸ ha₂) hd
-  refine ⟨a₂, ha₂, ?_⟩
-  rw [← hm]
-  by_contra hg
-  exact hnc ⟨hane, hg⟩
-
-/-! ### A proper 2-join when no major vertices exist -/
-
-/-- Every vertex of a side `(S ∪ T)` plus its attached components lies in a connected subset meeting
-both `S` and `T`. -/
-private theorem link_of_pair_and_components {G : SimpleGraph V} {S T X F : Set V}
-    (hSX : S ⊆ X) (hTX : T ⊆ X)
-    (hXeq : ∀ v ∈ X, v ∈ S ∪ T ∨ ∃ P : Set V, IsComponent G F P ∧ v ∈ P ∧ P ⊆ X ∧
-      (∃ s ∈ attachments G P (S ∪ T), s ∈ S) ∧ (∃ t ∈ attachments G P (S ∪ T), t ∈ T))
-    (hSadj : ∀ s ∈ S, ∃ t ∈ T, G.Adj s t) (hTadj : ∀ t ∈ T, ∃ s ∈ S, G.Adj t s) :
-    ∀ v ∈ X, ∃ W : Set V, W ⊆ X ∧ ConnectedSet G W ∧ v ∈ W ∧
-      (W ∩ S).Nonempty ∧ (W ∩ T).Nonempty := by
-  intro v hv
-  rcases hXeq v hv with (hvS | hvT) | ⟨P, hP, hvP, hPX, ⟨s, ⟨-, fs, hfsP, hadjs⟩, hsS⟩,
-      ⟨t, ⟨-, ft, hftP, hadjt⟩, htT⟩⟩
-  · obtain ⟨t, htT, hadj⟩ := hSadj v hvS
-    exact ⟨{v} ∪ {t}, Set.union_subset (Set.singleton_subset_iff.mpr (hSX hvS))
-      (Set.singleton_subset_iff.mpr (hTX htT)),
-      connectedSet_union_singleton (connectedSet_singleton G v) ⟨v, rfl, hadj.symm⟩,
-      Or.inl rfl, ⟨v, Or.inl rfl, hvS⟩, ⟨t, Or.inr rfl, htT⟩⟩
-  · obtain ⟨s, hsS, hadj⟩ := hTadj v hvT
-    exact ⟨{v} ∪ {s}, Set.union_subset (Set.singleton_subset_iff.mpr (hTX hvT))
-      (Set.singleton_subset_iff.mpr (hSX hsS)),
-      connectedSet_union_singleton (connectedSet_singleton G v) ⟨v, rfl, hadj.symm⟩,
-      Or.inl rfl, ⟨s, Or.inr rfl, hsS⟩, ⟨v, Or.inl rfl, hvT⟩⟩
-  · exact ⟨(P ∪ {s}) ∪ {t},
-      Set.union_subset (Set.union_subset hPX (Set.singleton_subset_iff.mpr (hSX hsS)))
-        (Set.singleton_subset_iff.mpr (hTX htT)),
-      connectedSet_union_singleton (connectedSet_union_singleton hP.2.1 ⟨fs, hfsP, hadjs⟩)
-        ⟨ft, Or.inl hftP, hadjt⟩,
-      Or.inl (Or.inl hvP), ⟨s, Or.inl (Or.inr rfl), hsS⟩, ⟨t, Or.inr rfl, htT⟩⟩
-
-/-- Crossing edges between the `A ∪ B` side and the `C ∪ D` side of the cube partition are exactly
-the pairs in `A × C` and `B × D`. -/
-private theorem cross_adj_cube_sides {G : SimpleGraph V} {A B C D F : Set V}
-    (hcube : IsCube G A B C D)
-    (h142 : ∀ P, IsComponent G F P → P.Nonempty →
-      attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B ∨ attachments G P (A ∪ B ∪ C ∪ D) ⊆ C ∪ D) :
-    let X₁ : Set V := (A ∪ B) ∪ {v : V | ∃ P : Set V, IsComponent G F P ∧ v ∈ P ∧
-      attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B}
-    let X₂ : Set V := (C ∪ D) ∪ {v : V | ∃ P : Set V, IsComponent G F P ∧ v ∈ P ∧
-      ¬ (attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B)}
-    ∀ u ∈ X₁, ∀ v ∈ X₂, G.Adj u v ↔ ((u ∈ A ∧ v ∈ C) ∨ (u ∈ B ∧ v ∈ D)) := by
-  obtain ⟨⟨⟨-, dAC, dAD, dBC, dBD, -⟩, -⟩, ⟨cAC, cBD, aAD, aBC⟩, -⟩ := hcube
-  intro X₁ X₂ u hu v hv
-  constructor
-  · intro hadj
-    rcases hu with hu | ⟨P, hP, huP, hsubP⟩
-    · rcases hv with hv | ⟨Q, hQ, hvQ, hnsubQ⟩
-      · rcases hu with hu | hu <;> rcases hv with hv | hv
-        exacts [Or.inl ⟨hu, hv⟩, absurd hadj (aAD hu hv),
-          absurd hadj (aBC hu hv), Or.inr ⟨hu, hv⟩]
-      · exfalso
-        have hatt : u ∈ attachments G Q (A ∪ B ∪ C ∪ D) := ⟨Or.inl (Or.inl hu), v, hvQ, hadj⟩
-        rcases h142 Q hQ ⟨v, hvQ⟩ with h | h
-        · exact hnsubQ h
-        · rcases h hatt with h' | h' <;> rcases hu with hu | hu
-          exacts [Set.disjoint_left.mp dAC hu h', Set.disjoint_left.mp dBC hu h',
-            Set.disjoint_left.mp dAD hu h', Set.disjoint_left.mp dBD hu h']
-    · rcases hv with hv | ⟨Q, hQ, hvQ, hnsubQ⟩
-      · exfalso
-        have hvK : v ∈ A ∪ B ∪ C ∪ D := hv.elim (fun h => Or.inl (Or.inr h)) Or.inr
-        rcases hsubP ⟨hvK, u, huP, hadj.symm⟩ with h' | h' <;> rcases hv with hv | hv
-        exacts [Set.disjoint_left.mp dAC h' hv, Set.disjoint_left.mp dAD h' hv,
-          Set.disjoint_left.mp dBC h' hv, Set.disjoint_left.mp dBD h' hv]
-      · exact (anticomplete_of_isComponent G hP hQ (fun he => hnsubQ (he ▸ hsubP))
-          huP hvQ hadj).elim
-  · rintro (⟨hu, hv⟩ | ⟨hu, hv⟩)
-    exacts [cAC hu hv, cBD hu hv]
-
-/-- Let `G` be in `F₅` and `(A, B, C, D)` a maximal cube. Suppose no vertex is major for the cube,
-and no nonempty component of the minor vertices has all its attachments in `A ∪ C` or all in `B ∪
-D`. Then `G` admits a proper 2-join. -/
-theorem cube_admitsProper2Join_of_no_major [Finite V] {G : SimpleGraph V}
-    {A B C D F Y : Set V}
-    (hG : InF5 G) (hcube : MaximalCube G A B C D)
-    (hFdef : F = {v : V | MinorForCube G A B C D v})
-    (hYdef : Y = {v : V | MajorForCube G A B C D v})
-    (hYempty : Y = ∅)
-    (hnot_one_side : ∀ F₁ : Set V, IsComponent G F F₁ → F₁.Nonempty →
-        ¬ (attachments G F₁ (A ∪ B ∪ C ∪ D) ⊆ A ∪ C) ∧
-        ¬ (attachments G F₁ (A ∪ B ∪ C ∪ D) ⊆ B ∪ D)) :
-    AdmitsProper2Join G := by
-  classical
-  obtain ⟨⟨⟨dAB, dAC, dAD, dBC, dBD, dCD⟩, hAne, hBne, hCne, hDne⟩,
-    -, hsqAB, hsqCD⟩ := hcube.1
-  let X₁ : Set V := (A ∪ B) ∪ {v : V | ∃ P : Set V, IsComponent G F P ∧ v ∈ P ∧
-    attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B}
-  let X₂ : Set V := (C ∪ D) ∪ {v : V | ∃ P : Set V, IsComponent G F P ∧ v ∈ P ∧
-    ¬ (attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B)}
-  have hFmin : ∀ v ∈ F, MinorForCube G A B C D v := by
-    intro v hv; rw [hFdef] at hv; exact hv
-  have hFK : ∀ v ∈ F, v ∉ A ∪ B ∪ C ∪ D := fun v hv => (hFmin v hv).1
-  have hAX₁ : A ⊆ X₁ := fun _ hx => Or.inl (Or.inl hx)
-  have hBX₁ : B ⊆ X₁ := fun _ hx => Or.inl (Or.inr hx)
-  have hCX₂ : C ⊆ X₂ := fun _ hx => Or.inl (Or.inl hx)
-  have hDX₂ : D ⊆ X₂ := fun _ hx => Or.inl (Or.inr hx)
-  have hPX₁ : ∀ P, IsComponent G F P → attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B → P ⊆ X₁ :=
-    fun P hP hsub _ hx => Or.inr ⟨P, hP, hx, hsub⟩
-  have hPX₂ : ∀ P, IsComponent G F P → ¬ (attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B) → P ⊆ X₂ :=
-    fun P hP hsub _ hx => Or.inr ⟨P, hP, hx, hsub⟩
-  have h142 : ∀ P, IsComponent G F P → P.Nonempty →
-      (attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B ∨ attachments G P (A ∪ B ∪ C ∪ D) ⊆ C ∪ D) := by
-    intro P hP hPne
-    have h := attachments_two_sides_and_complete_of_minor G hG A B C D hcube P
-      (fun v hv => hFK v (hP.1 hv)) hP.2.1 (fun v hv => hFmin v (hP.1 hv))
-      (attachments G P (A ∪ B ∪ C ∪ D)) rfl
-    rcases h.1 with h1 | h1 | h1 | h1
-    exacts [Or.inl h1, Or.inr h1, absurd h1 (hnot_one_side P hP hPne).1,
-      absurd h1 (hnot_one_side P hP hPne).2]
-  have hcover : X₁ ∪ X₂ = Set.univ := Set.eq_univ_of_forall fun v => by
-    by_cases hvK : v ∈ A ∪ B ∪ C ∪ D
-    · rcases hvK with ((hv | hv) | hv) | hv
-      exacts [Or.inl (hAX₁ hv), Or.inl (hBX₁ hv), Or.inr (hCX₂ hv), Or.inr (hDX₂ hv)]
-    · have hvF : v ∈ F := by
-        rcases minor_or_major G hG hcube hvK with h | h
-        · exact hFdef.symm ▸ h
-        · exact (Set.notMem_empty v (hYempty ▸ (hYdef.symm ▸ h))).elim
-      obtain ⟨P, hP, hvP⟩ := exists_isComponent_mem G F hvF
-      by_cases hsub : attachments G P (A ∪ B ∪ C ∪ D) ⊆ A ∪ B
-      · exact Or.inl (hPX₁ P hP hsub hvP)
-      · exact Or.inr (hPX₂ P hP hsub hvP)
-  have hdisjX : Disjoint X₁ X₂ := Set.disjoint_left.mpr <| by
-    rintro x ((h1 | h1) | ⟨P, hP, hxP, hsub⟩) ((h2 | h2) | ⟨Q, hQ, hxQ, hnsub⟩)
-    · exact Set.disjoint_left.mp dAC h1 h2
-    · exact Set.disjoint_left.mp dAD h1 h2
-    · exact hFK x (hQ.1 hxQ) (Or.inl (Or.inl (Or.inl h1)))
-    · exact Set.disjoint_left.mp dBC h1 h2
-    · exact Set.disjoint_left.mp dBD h1 h2
-    · exact hFK x (hQ.1 hxQ) (Or.inl (Or.inl (Or.inr h1)))
-    · exact hFK x (hP.1 hxP) (Or.inl (Or.inr h2))
-    · exact hFK x (hP.1 hxP) (Or.inr h2)
-    · have hPQ : P = Q := by_contra fun hne =>
-        Set.disjoint_left.mp (disjoint_of_isComponent G hP hQ hne) hxP hxQ
-      exact hnsub (hPQ ▸ hsub)
-  have hlink₁ := link_of_pair_and_components hAX₁ hBX₁ (fun v hv => by
-    rcases hv with h | ⟨P, hP, hvP, hsub⟩
-    · exact Or.inl h
-    · refine Or.inr ⟨P, hP, hvP, hPX₁ P hP hsub, ?_, ?_⟩
-      · by_contra hcon; push Not at hcon
-        exact (hnot_one_side P hP ⟨v, hvP⟩).2 fun w hw =>
-          (hsub hw).elim (fun hA => absurd hA (hcon w ⟨Or.inl hA, hw.2⟩)) Or.inl
-      · by_contra hcon; push Not at hcon
-        exact (hnot_one_side P hP ⟨v, hvP⟩).1 fun w hw =>
-          (hsub hw).elim Or.inl (fun hB => absurd hB (hcon w ⟨Or.inr hB, hw.2⟩)))
-    (fun _ ha => exists_adj_right hsqAB ha) (fun _ hb => exists_adj_left hsqAB hb)
-  have hlink₂ := link_of_pair_and_components hCX₂ hDX₂ (fun v hv => by
-    rcases hv with h | ⟨P, hP, hvP, hnsub⟩
-    · exact Or.inl h
-    · have hsub : attachments G P (A ∪ B ∪ C ∪ D) ⊆ C ∪ D :=
-        (h142 P hP ⟨v, hvP⟩).resolve_left hnsub
-      refine Or.inr ⟨P, hP, hvP, hPX₂ P hP hnsub, ?_, ?_⟩
-      · by_contra hcon; push Not at hcon
-        exact (hnot_one_side P hP ⟨v, hvP⟩).2 fun w hw =>
-          (hsub hw).elim (fun hC => absurd hC (hcon w ⟨Or.inl hC, hw.2⟩)) Or.inr
-      · by_contra hcon; push Not at hcon
-        exact (hnot_one_side P hP ⟨v, hvP⟩).1 fun w hw =>
-          (hsub hw).elim Or.inr (fun hD => absurd hD (hcon w ⟨Or.inr hD, hw.2⟩)))
-    (fun _ hc => exists_adj_right_of_antisquare dCD hsqCD hc)
-    (fun _ hd => exists_adj_left_of_antisquare dCD hsqCD hd)
-  exact admitsProper2Join_of_links hcover hdisjX hAX₁ hBX₁ hCX₂ hDX₂ hAne hBne hCne hDne
-    dAB dCD (cross_adj_cube_sides hcube.1 h142) hlink₁ hlink₂
-    (pathCond_of_nontrivial G X₁ A B hsqAB.1.1) (pathCond_of_nontrivial G X₂ C D hsqCD.1.1)
+/-- Let `(A, B, C, D)` be a maximal cube in a graph `G` in `F₅` that admits no balanced skew
+partition. If no vertex is major for the cube, then `G` admits a proper 2-join. -/
+theorem CubeSetup.admitsProper2Join_of_no_major [Finite V] (h : CubeSetup G A B C D)
+    (hmajor : ∀ v, ¬ MajorForCube G A B C D v) : AdmitsProper2Join G := by
+  have hK := h.toIsCube
+  have hminor : ∀ v ∉ A ∪ B ∪ C ∪ D, MinorForCube G A B C D v := fun v hv =>
+    (minor_or_major h.toInF5 h.toMaximalCube hv).resolve_right (hmajor v)
+  set X₁ := withMinors G A B C D (A ∪ B) with hX₁
+  have hABX₁ : A ∪ B ⊆ X₁ := Set.subset_union_left
+  have hCDX₁ : ∀ v ∈ C ∪ D, v ∉ X₁ := fun v hv hvX₁ => by
+    rcases mem_or_minor_of_mem_withMinors hvX₁ with hv' | hv'
+    · have hAC := Set.disjoint_left.mp hK.disjoint_A_C
+      have hAD := Set.disjoint_left.mp hK.disjoint_A_D
+      have hBC := Set.disjoint_left.mp hK.disjoint_B_C
+      have hBD := Set.disjoint_left.mp hK.disjoint_B_D
+      rcases hv with hv | hv <;> rcases hv' with hv' | hv'
+      exacts [hAC hv' hv, hBC hv' hv, hAD hv' hv, hBD hv' hv]
+    · exact hv'.notMem (hv.elim (fun hv => Or.inl (Or.inr hv)) Or.inr)
+  -- a vertex of `X₁` outside `A ∪ B` lies in a component of the first kind
+  have hcomp₁ : ∀ v ∈ X₁, v ∉ A ∪ B → ∃ P, IsMinorComponent G A B C D P ∧ v ∈ P ∧
+      P ⊆ X₁ ∧ G.IsAntiCompleteBetween (C ∪ D) P ∧ ∃ a ∈ A, ∃ x ∈ P, G.Adj a x := by
+    rintro v (hv | ⟨P, hP, hvP, n, hn, x, hx, hnx⟩) hv'
+    · exact (hv' hv).elim
+    · rcases hP.sides h with ⟨hCD, hA, -⟩ | ⟨hAB, -, -⟩
+      · exact ⟨P, hP, hvP, fun y hy => Or.inr ⟨P, hP, hy, n, hn, x, hx, hnx⟩, hCD, hA⟩
+      · exact (hAB hn hx hnx).elim
+  -- a vertex outside `X₁` and outside `C ∪ D` lies in a component of the second kind
+  have hcomp₂ : ∀ v ∉ X₁, v ∉ C ∪ D → ∃ P, IsMinorComponent G A B C D P ∧ v ∈ P ∧
+      P ⊆ X₁ᶜ ∧ G.IsAntiCompleteBetween (A ∪ B) P ∧ ∃ c ∈ C, ∃ x ∈ P, G.Adj c x := by
+    intro v hv hv'
+    obtain ⟨P, hP, hvP⟩ := MinorForCube.exists_isMinorComponent_mem (hminor v (by
+      rintro ((hvAB | hvC) | hvD)
+      exacts [hv (hABX₁ hvAB), hv' (Or.inl hvC), hv' (Or.inr hvD)]))
+    rcases hP.sides h with ⟨-, ⟨a, ha, haP⟩, -⟩ | ⟨hAB, hC, -⟩
+    · exact (hv (Or.inr ⟨P, hP, hvP, a, Or.inl ha, haP⟩)).elim
+    · refine ⟨P, hP, hvP, fun y hy hyX₁ => ?_, hAB, hC⟩
+      rcases hyX₁ with hyAB | ⟨Q, hQ, hyQ, n, hn, x, hx, hnx⟩
+      · exact (hP.minor hy).notMem (Or.inl (Or.inl hyAB))
+      · exact hAB hn (hP.isComponent.subset_of_connectedSet_of_mem hQ.isComponent.connectedSet
+          hQ.isComponent.subset hyQ hy hx) hnx
+  have hcross : ∀ u ∈ X₁, ∀ v ∈ X₁ᶜ, (G.Adj u v ↔ (u ∈ A ∧ v ∈ C) ∨ (u ∈ B ∧ v ∈ D)) := by
+    refine fun u hu v hv => ⟨fun huv => ?_, ?_⟩
+    · by_cases hvCD : v ∈ C ∪ D
+      · by_cases huAB : u ∈ A ∪ B
+        · rcases huAB with hu | hu <;> rcases hvCD with hv | hv
+          exacts [Or.inl ⟨hu, hv⟩, (hK.anticomplete_A_D hu hv huv).elim,
+            (hK.anticomplete_B_C hu hv huv).elim, Or.inr ⟨hu, hv⟩]
+        · obtain ⟨P, -, huP, -, hCD, -⟩ := hcomp₁ u hu huAB
+          exact (hCD hvCD huP huv.symm).elim
+      · obtain ⟨P, hP, hvP, -⟩ := hcomp₂ v hv hvCD
+        exact (hv (mem_withMinors_of_adj hu (hP.minor hvP) huv)).elim
+    · rintro (⟨hu, hv⟩ | ⟨hu, hv⟩)
+      exacts [hK.complete_A_C hu hv, hK.complete_B_D hu hv]
+  have hA : A ⊆ X₁ := Set.subset_union_left.trans hABX₁
+  have hB : B ⊆ X₁ := Set.subset_union_right.trans hABX₁
+  have hC : C ⊆ X₁ᶜ := fun c hc => hCDX₁ c (Or.inl hc)
+  have hD : D ⊆ X₁ᶜ := fun d hd => hCDX₁ d (Or.inr hd)
+  -- `A` and `C` have more than one vertex, so the conditions on single vertices hold
+  refine ⟨X₁, A, B, X₁ᶜ, C, D, isCompl_compl,
+    .of_reachableIn hA hB hK.nonempty_A hK.nonempty_B hK.disjoint_A_B
+      (exists_reachableIn hA hB (fun a ha => hK.squareConnected.exists_adj ha)
+        (fun b hb => hK.squareConnected.symm.exists_adj hb) fun v hv hvA hvB => ?_)
+      fun a b ha => (hK.squareConnected.nontrivial_left.ne_singleton ha).elim,
+    .of_reachableIn hC hD hK.nonempty_C hK.nonempty_D hK.disjoint_C_D
+      (exists_reachableIn hC hD (fun c hc => hK.antisquareConnected.exists_adj hc)
+        (fun d hd => hK.antisquareConnected.symm.exists_adj hd) fun v hv hvC hvD => ?_)
+      fun a b ha => (hK.antisquareConnected.nontrivial_left.ne_singleton ha).elim, hcross⟩
+  · obtain ⟨P, hP, hvP, hPX, -, hPA⟩ := hcomp₁ v hv fun h => h.elim hvA hvB
+    exact ⟨P, hPX, hP.isComponent.connectedSet, hvP, hPA⟩
+  · obtain ⟨P, hP, hvP, hPX, -, hPC⟩ := hcomp₂ v hv fun h => h.elim hvC hvD
+    exact ⟨P, hPX, hP.isComponent.connectedSet, hvP, hPC⟩
 
 end PaperLib.PerfectGraph

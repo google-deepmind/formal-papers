@@ -7,7 +7,6 @@ MohammadTaghi Hajiaghayi, The PaperLib contributors
 Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheorem (Apache-2.0).
 -/
 module
-
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Adjacency
 import Mathlib.Tactic.TypeStar
@@ -15,9 +14,9 @@ import Mathlib.Tactic.TypeStar
 /-!
 # A spanning `K₃,₃` subgraph
 
-If a bipartite graph has a subgraph isomorphic to `K₃,₃` that contains every vertex, then the graph
-is `K₃,₃`. An extra edge would join two vertices on one side of `K₃,₃`, which have a common
-neighbour on the other side, and this gives a triangle. This file proves this.
+If a bipartite graph has a `K₃,₃` subgraph that contains every vertex, then the graph is `K₃,₃`. A
+further edge would join two vertices on one side of `K₃,₃`. These have a common neighbour on the
+other side, and this gives a triangle.
 
 ## Main results
 
@@ -26,56 +25,30 @@ neighbour on the other side, and this gives a triangle. This file proves this.
 ## References
 
 * M. Chudnovsky, N. Robertson, P. Seymour, R. Thomas, *The strong perfect graph theorem*, Ann. of
-  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51
+  Math. 164 (2006) 51–229, doi:10.4007/annals.2006.164.51 (statement 5.3)
 -/
 
 public section
 
 namespace PaperLib.PerfectGraph
 
-/-- Two vertices of `K₃,₃` that are non-adjacent lie on the same side, and therefore have a
-common neighbour on the other side. -/
-private theorem exists_common_nbr (a b : Fin 3 ⊕ Fin 3)
-    (h : ¬ (completeBipartiteGraph (Fin 3) (Fin 3)).Adj a b) :
-    ∃ z, (completeBipartiteGraph (Fin 3) (Fin 3)).Adj a z ∧
-      (completeBipartiteGraph (Fin 3) (Fin 3)).Adj b z := by
-  cases a with
-  | inl i =>
-      cases b with
-      | inl j =>
-          exact ⟨Sum.inr 0, by simp [_root_.completeBipartiteGraph_adj],
-            by simp [_root_.completeBipartiteGraph_adj]⟩
-      | inr j => exact absurd (by simp [_root_.completeBipartiteGraph_adj]) h
-  | inr i =>
-      cases b with
-      | inl j => exact absurd (by simp [_root_.completeBipartiteGraph_adj]) h
-      | inr j =>
-          exact ⟨Sum.inl 0, by simp [_root_.completeBipartiteGraph_adj],
-            by simp [_root_.completeBipartiteGraph_adj]⟩
-
-/-- If `H` is bipartite and has a subgraph with all vertices of `H` that is isomorphic to `K₃,₃`,
-then `H` is isomorphic to `K₃,₃`. -/
+/-- Let `a 0, a 1, a 2` and `b 0, b 1, b 2` be the sides of a `K₃,₃` subgraph of the bipartite graph
+`H`, and suppose that these are all the vertices of `H`. Then `H` is isomorphic to `K₃,₃`. The map
+from `K₃,₃` to `H` is `a` on one side and `b` on the other. -/
 theorem iso_k33_of_spanning {W : Type*} {H : SimpleGraph W} (hbip : H.IsBipartite)
-    (J : H.Subgraph)
-    (hJ : Nonempty (J.coe ≃g completeBipartiteGraph (Fin 3) (Fin 3)))
-    (hverts : J.verts = Set.univ) :
+    {a b : Fin 3 → W} (ha : Function.Injective a) (hb : Function.Injective b)
+    (hadj : ∀ i j, H.Adj (a i) (b j)) (hcover : ∀ v, v ∈ Set.range a ∪ Set.range b) :
     Nonempty (H ≃g completeBipartiteGraph (Fin 3) (Fin 3)) := by
-  obtain ⟨φ⟩ := hJ
-  -- `H` has no edge beyond those of `J`.
-  have hfull : ∀ x y : ↥J.verts, H.Adj ↑x ↑y → J.coe.Adj x y := by
-    intro x y hxy
-    by_contra hnadj
-    have hφ : ¬ (completeBipartiteGraph (Fin 3) (Fin 3)).Adj (φ x) (φ y) := by
-      rw [φ.map_adj_iff]; exact hnadj
-    obtain ⟨z, hz1, hz2⟩ := exists_common_nbr (φ x) (φ y) hφ
-    have hxz : J.coe.Adj x (φ.symm z) := by rw [← φ.map_adj_iff]; simpa using hz1
-    have hyz : J.coe.Adj y (φ.symm z) := by rw [← φ.map_adj_iff]; simpa using hz2
-    exact no_triangle_of_bipartite hbip hxy (J.adj_sub hyz) (J.adj_sub hxz)
-  -- and it has all of `J`'s vertices, so the inclusion is an isomorphism.
-  have einc : H ≃g J.coe := by
-    refine ⟨⟨fun w => ⟨w, by rw [hverts]; trivial⟩, Subtype.val, fun _ => rfl, fun _ => rfl⟩, ?_⟩
-    intro a b
-    exact ⟨fun h => J.adj_sub h, fun h => hfull _ _ h⟩
-  exact ⟨einc.trans φ⟩
+  have hbij : Function.Bijective (Sum.elim a b) :=
+    ⟨ha.sumElim hb fun i j => (hadj i j).ne, fun v => by
+      rcases hcover v with ⟨i, rfl⟩ | ⟨j, rfl⟩
+      exacts [⟨.inl i, rfl⟩, ⟨.inr j, rfl⟩]⟩
+  refine ⟨(⟨Equiv.ofBijective _ hbij, ?_⟩ : completeBipartiteGraph (Fin 3) (Fin 3) ≃g H).symm⟩
+  rintro (i | i) (j | j) <;> simp only [Equiv.ofBijective_apply, Sum.elim_inl, Sum.elim_inr]
+  · exact iff_of_false (fun h => no_triangle_of_bipartite hbip h (hadj j 0) (hadj i 0)) (by simp)
+  · exact iff_of_true (hadj i j) (by simp)
+  · exact iff_of_true (hadj j i).symm (by simp)
+  · exact iff_of_false (fun h =>
+      no_triangle_of_bipartite hbip h (hadj 0 j).symm (hadj 0 i).symm) (by simp)
 
 end PaperLib.PerfectGraph

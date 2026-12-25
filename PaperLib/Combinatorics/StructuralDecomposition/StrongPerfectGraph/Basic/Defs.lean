@@ -10,6 +10,7 @@ module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.MkIffOfInductiveProp
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -33,6 +34,8 @@ sets and minimum imperfect graphs.
 * `IsAntipathFrom`: an antipath with given ends
 * `IsHoleList`: a list of vertices that forms an induced cycle of length at least four
 * `IsAntiholeList`: a hole of the complement
+* `JoinedAtEnds`: the only edges between two paths join their first and their last vertices
+* `SeesOnly`: a vertex off a list with exactly one neighbour on it
 * `VertexComplete`: a vertex adjacent to every vertex of a set
 * `VertexAnticomplete`: a vertex with no neighbour in a set
 * `EdgeComplete`: an edge whose ends are both complete to a set
@@ -40,7 +43,8 @@ sets and minimum imperfect graphs.
 * `AnticonnectedSet`: sets that are connected in the complement
 * `IsComponent`: maximal connected subsets
 * `IsAnticomponent`: maximal anticonnected subsets
-* `Balanced`: pairs with no odd path or antipath of the wrong kind
+* `IsBalanced`: pairs `(A, B)` with no odd path between nonadjacent vertices of `B` with interior in
+  `A`, and no odd antipath between adjacent vertices of `A` with interior in `B`
 * `MinimumImperfect`: smallest Berge graphs that are not perfect
 
 ## References
@@ -60,10 +64,15 @@ variable {V : Type*}
 /-- The list `p` is a path of `G`: it is nonempty, has no repeated vertex, and two of its entries
 are adjacent in `G` exactly when they are consecutive in the list. So `p` lists the vertices of an
 induced path in order. -/
-@[expose] def IsPathList (G : SimpleGraph V) (p : List V) : Prop :=
-  p ≠ [] ∧ p.Nodup ∧
-    ∀ (i j : ℕ) (hi : i < p.length) (hj : j < p.length),
-      (G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i))
+@[mk_iff]
+structure IsPathList (G : SimpleGraph V) (p : List V) : Prop where
+  /-- A path is a nonempty list. -/
+  ne_nil : p ≠ []
+  /-- A path has no repeated vertex. -/
+  nodup : p.Nodup
+  /-- Two entries of a path are adjacent exactly when they are consecutive. -/
+  adj_iff ⦃i j : ℕ⦄ (hi : i < p.length) (hj : j < p.length) :
+    G.Adj p[i] p[j] ↔ i + 1 = j ∨ j + 1 = i
 
 /-- The length of a path or a track, which is its number of edges: one less than its number of
 vertices. -/
@@ -76,8 +85,14 @@ vertices. -/
 @[expose] def IsAntipathList (G : SimpleGraph V) (p : List V) : Prop := IsPathList Gᶜ p
 
 /-- The list `p` is a path of `G` whose first vertex is `u` and whose last vertex is `v`. -/
-@[expose] def IsPathFrom (G : SimpleGraph V) (p : List V) (u v : V) : Prop :=
-  IsPathList G p ∧ p.head? = some u ∧ p.getLast? = some v
+@[mk_iff]
+structure IsPathFrom (G : SimpleGraph V) (p : List V) (u v : V) : Prop where
+  /-- The list is a path. -/
+  isPathList : IsPathList G p
+  /-- The path starts at `u`. -/
+  head?_eq : p.head? = some u
+  /-- The path ends at `v`. -/
+  getLast?_eq : p.getLast? = some v
 
 /-- The list `p` is an antipath of `G` whose first vertex is `u` and whose last vertex is `v`. -/
 @[expose] def IsAntipathFrom (G : SimpleGraph V) (p : List V) (u v : V) : Prop :=
@@ -86,119 +101,87 @@ vertices. -/
 /-- The list `c` is a hole of `G`: it has at least four entries and no repeated vertex, and two
 entries are adjacent in `G` exactly when they are cyclically consecutive. So `c` lists the vertices
 of an induced cycle of length at least four in cyclic order. -/
-@[expose] def IsHoleList (G : SimpleGraph V) (c : List V) : Prop :=
-  4 ≤ c.length ∧ c.Nodup ∧
-    ∀ (i j : ℕ) (hi : i < c.length) (hj : j < c.length),
-      (G.Adj ((c)[i]'hi) ((c)[j]'hj) ↔ (j = (i + 1) % c.length ∨ i = (j + 1) % c.length))
+@[mk_iff]
+structure IsHoleList (G : SimpleGraph V) (c : List V) : Prop where
+  /-- A hole has at least four vertices. -/
+  four_le_length : 4 ≤ c.length
+  /-- A hole has no repeated vertex. -/
+  nodup : c.Nodup
+  /-- Two entries of a hole are adjacent exactly when they are cyclically consecutive. -/
+  adj_iff ⦃i j : ℕ⦄ (hi : i < c.length) (hj : j < c.length) :
+    G.Adj c[i] c[j] ↔ j = (i + 1) % c.length ∨ i = (j + 1) % c.length
 
 /-- The list `c` is an antihole of `G`, that is, a hole of the complement `Gᶜ`. -/
 @[expose] def IsAntiholeList (G : SimpleGraph V) (c : List V) : Prop := IsHoleList Gᶜ c
 
-/-! ### The parts of the definitions of paths, antipaths and holes -/
+/-! ### Paths with given ends, antipaths and antiholes -/
 
 section Parts
 
 variable {G : SimpleGraph V} {p : List V} {u v : V}
 
-/-- A path is a nonempty list. -/
-theorem IsPathList.ne_nil (h : IsPathList G p) : p ≠ [] := h.1
-
-/-- A path has no repeated vertex. -/
-theorem IsPathList.nodup (h : IsPathList G p) : p.Nodup := h.2.1
-
-/-- Two entries of a path are adjacent exactly when they are consecutive. -/
-theorem IsPathList.adj_iff (h : IsPathList G p) {i j : ℕ} (hi : i < p.length)
-    (hj : j < p.length) : G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-  h.2.2 i j hi hj
-
-/-- A path from `u` to `v` is a path. -/
-theorem IsPathFrom.isPathList (h : IsPathFrom G p u v) : IsPathList G p := h.1
-
-/-- A path from `u` to `v` starts at `u`. -/
-theorem IsPathFrom.head?_eq (h : IsPathFrom G p u v) : p.head? = some u := h.2.1
-
-/-- A path from `u` to `v` ends at `v`. -/
-theorem IsPathFrom.getLast?_eq (h : IsPathFrom G p u v) : p.getLast? = some v := h.2.2
-
 /-- A path from `u` to `v` is a nonempty list. -/
-theorem IsPathFrom.ne_nil (h : IsPathFrom G p u v) : p ≠ [] := h.1.1
+theorem IsPathFrom.ne_nil (h : IsPathFrom G p u v) : p ≠ [] := h.isPathList.ne_nil
 
 /-- A path from `u` to `v` has no repeated vertex. -/
-theorem IsPathFrom.nodup (h : IsPathFrom G p u v) : p.Nodup := h.1.nodup
+theorem IsPathFrom.nodup (h : IsPathFrom G p u v) : p.Nodup := h.isPathList.nodup
 
 /-- Two entries of a path from `u` to `v` are adjacent exactly when they are consecutive. -/
 theorem IsPathFrom.adj_iff (h : IsPathFrom G p u v) {i j : ℕ} (hi : i < p.length)
-    (hj : j < p.length) : G.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-  h.1.adj_iff hi hj
+    (hj : j < p.length) : G.Adj p[i] p[j] ↔ i + 1 = j ∨ j + 1 = i :=
+  h.isPathList.adj_iff hi hj
 
 /-- An antipath of `G` is a path of the complement of `G`. -/
 theorem IsAntipathList.isPathList (h : IsAntipathList G p) : IsPathList Gᶜ p := h
-
-/-- An antipath is a nonempty list. -/
-theorem IsAntipathList.ne_nil (h : IsAntipathList G p) : p ≠ [] := h.1
-
-/-- An antipath has no repeated vertex. -/
-theorem IsAntipathList.nodup (h : IsAntipathList G p) : p.Nodup := h.2.1
-
-/-- Two entries of an antipath of `G` are adjacent in the complement of `G` exactly when they are
-consecutive. -/
-theorem IsAntipathList.adj_iff (h : IsAntipathList G p) {i j : ℕ} (hi : i < p.length)
-    (hj : j < p.length) : Gᶜ.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-  h.2.2 i j hi hj
 
 /-- An antipath of `G` from `u` to `v` is a path of the complement of `G` from `u` to `v`. -/
 theorem IsAntipathFrom.isPathFrom (h : IsAntipathFrom G p u v) : IsPathFrom Gᶜ p u v := h
 
 /-- An antipath from `u` to `v` is an antipath. -/
-theorem IsAntipathFrom.isAntipathList (h : IsAntipathFrom G p u v) : IsAntipathList G p := h.1
-
-/-- An antipath from `u` to `v` starts at `u`. -/
-theorem IsAntipathFrom.head?_eq (h : IsAntipathFrom G p u v) : p.head? = some u := h.2.1
-
-/-- An antipath from `u` to `v` ends at `v`. -/
-theorem IsAntipathFrom.getLast?_eq (h : IsAntipathFrom G p u v) : p.getLast? = some v := h.2.2
-
-/-- An antipath from `u` to `v` is a nonempty list. -/
-theorem IsAntipathFrom.ne_nil (h : IsAntipathFrom G p u v) : p ≠ [] := h.1.1
-
-/-- An antipath from `u` to `v` has no repeated vertex. -/
-theorem IsAntipathFrom.nodup (h : IsAntipathFrom G p u v) : p.Nodup := h.1.nodup
-
-/-- Two entries of an antipath of `G` from `u` to `v` are adjacent in the complement of `G`
-exactly when they are consecutive. -/
-theorem IsAntipathFrom.adj_iff (h : IsAntipathFrom G p u v) {i j : ℕ} (hi : i < p.length)
-    (hj : j < p.length) : Gᶜ.Adj (p[i]'hi) (p[j]'hj) ↔ (i + 1 = j ∨ j + 1 = i) :=
-  h.1.adj_iff hi hj
-
-/-- A hole has at least four vertices. -/
-theorem IsHoleList.four_le_length (h : IsHoleList G p) : 4 ≤ p.length := h.1
-
-/-- A hole has no repeated vertex. -/
-theorem IsHoleList.nodup (h : IsHoleList G p) : p.Nodup := h.2.1
-
-/-- Two entries of a hole are adjacent exactly when they are cyclically consecutive. -/
-theorem IsHoleList.adj_iff (h : IsHoleList G p) {i j : ℕ} (hi : i < p.length)
-    (hj : j < p.length) :
-    G.Adj (p[i]'hi) (p[j]'hj) ↔ (j = (i + 1) % p.length ∨ i = (j + 1) % p.length) :=
-  h.2.2 i j hi hj
+theorem IsAntipathFrom.isAntipathList (h : IsAntipathFrom G p u v) : IsAntipathList G p :=
+  h.isPathList
 
 /-- An antihole of `G` is a hole of the complement of `G`. -/
 theorem IsAntiholeList.isHoleList (h : IsAntiholeList G p) : IsHoleList Gᶜ p := h
 
-/-- An antihole has at least four vertices. -/
-theorem IsAntiholeList.four_le_length (h : IsAntiholeList G p) : 4 ≤ p.length := h.1
-
-/-- An antihole has no repeated vertex. -/
-theorem IsAntiholeList.nodup (h : IsAntiholeList G p) : p.Nodup := h.2.1
-
-/-- Two entries of an antihole of `G` are adjacent in the complement of `G` exactly when they are
-cyclically consecutive. -/
-theorem IsAntiholeList.adj_iff (h : IsAntiholeList G p) {i j : ℕ} (hi : i < p.length)
-    (hj : j < p.length) :
-    Gᶜ.Adj (p[i]'hi) (p[j]'hj) ↔ (j = (i + 1) % p.length ∨ i = (j + 1) % p.length) :=
-  h.2.2 i j hi hj
-
 end Parts
+
+/-! ### Edges to a path -/
+
+/-- The only edges between the lists `p` and `q` are `x x'` and `y y'`. -/
+@[expose] def JoinedAtEnds (G : SimpleGraph V) (p : List V) (x y : V) (q : List V) (x' y' : V) :
+    Prop :=
+  ∀ u ∈ p, ∀ v ∈ q, (G.Adj u v ↔ (u = x ∧ v = x') ∨ (u = y ∧ v = y'))
+
+/-- The vertex `a` is not on the list `f`, and `s` is its only neighbour on it. -/
+structure SeesOnly (G : SimpleGraph V) (f : List V) (s a : V) : Prop where
+  /-- The vertex is not on the list. -/
+  notMem : a ∉ f
+  /-- The only neighbour on the list is `s`. -/
+  adj_iff : ∀ x ∈ f, (G.Adj a x ↔ x = s)
+
+section Edges
+
+variable {G : SimpleGraph V} {f g p q : List V} {s a x y x' y' : V}
+
+/-- The two lists can be exchanged. -/
+theorem JoinedAtEnds.symm (h : JoinedAtEnds G p x y q x' y') : JoinedAtEnds G q x' y' p x y :=
+  fun u hu v hv => by rw [G.adj_comm, h v hv u hu, and_comm, and_comm (a := v = y)]
+
+/-- Both lists can be reversed. -/
+theorem JoinedAtEnds.reverse (h : JoinedAtEnds G p x y q x' y') :
+    JoinedAtEnds G p.reverse y x q.reverse y' x' := fun u hu v hv => by
+  rw [h u (List.mem_reverse.mp hu) v (List.mem_reverse.mp hv), or_comm]
+
+/-- Seeing only `s` depends only on the vertices of the list. -/
+theorem SeesOnly.congr (h : SeesOnly G f s a) (hfg : ∀ x, x ∈ g ↔ x ∈ f) : SeesOnly G g s a :=
+  ⟨fun ha => h.notMem ((hfg a).mp ha), fun x hx => h.adj_iff x ((hfg x).mp hx)⟩
+
+/-- Seeing only `s` does not change when the list is reversed. -/
+theorem SeesOnly.reverse (h : SeesOnly G f s a) : SeesOnly G f.reverse s a :=
+  h.congr fun _ => List.mem_reverse
+
+end Edges
 
 /-- The vertex `v` is `X`-complete: it is adjacent to every vertex of `X`. -/
 @[expose] def VertexComplete (G : SimpleGraph V) (v : V) (X : Set V) : Prop :=
@@ -212,8 +195,67 @@ end Parts
 @[expose] def EdgeComplete (G : SimpleGraph V) (X : Set V) (u v : V) : Prop :=
   G.Adj u v ∧ VertexComplete G u X ∧ VertexComplete G v X
 
+/-- An `X`-complete vertex is complete to every subset of `X`. -/
+theorem VertexComplete.mono {G : SimpleGraph V} {v : V} {X Y : Set V} (h : VertexComplete G v X)
+    (hYX : Y ⊆ X) : VertexComplete G v Y :=
+  fun y hy => h y (hYX hy)
+
+/-- A vertex is complete to `{x}` exactly when it is adjacent to `x`. -/
+theorem vertexComplete_singleton {G : SimpleGraph V} {v x : V} :
+    VertexComplete G v {x} ↔ G.Adj v x :=
+  Set.forall_mem_singleton
+
+/-- Complete to the set `{x, y}` is the same as adjacent to `x` and to `y`. -/
+theorem vertexComplete_pair {G : SimpleGraph V} {v x y : V} :
+    VertexComplete G v {x, y} ↔ G.Adj v x ∧ G.Adj v y := by
+  simp [VertexComplete]
+
+/-- A vertex is complete to `X ∪ Y` exactly when it is complete to `X` and to `Y`. -/
+theorem vertexComplete_union {G : SimpleGraph V} {v : V} {X Y : Set V} :
+    VertexComplete G v (X ∪ Y) ↔ VertexComplete G v X ∧ VertexComplete G v Y :=
+  Set.forall_mem_union
+
+/-- A vertex is complete to `X ∪ {x}` exactly when it is complete to `X` and adjacent to `x`. -/
+theorem vertexComplete_union_singleton {G : SimpleGraph V} {v x : V} {X : Set V} :
+    VertexComplete G v (X ∪ {x}) ↔ VertexComplete G v X ∧ G.Adj v x := by
+  rw [vertexComplete_union, vertexComplete_singleton]
+
+/-- A vertex is not `X`-complete exactly when it has a nonneighbour in `X`. -/
+theorem not_vertexComplete_iff {G : SimpleGraph V} {v : V} {X : Set V} :
+    ¬ VertexComplete G v X ↔ ∃ x ∈ X, ¬ G.Adj v x := by
+  simp only [VertexComplete, not_forall, exists_prop]
+
+/-- Every vertex is complete to the empty set, so `X` is nonempty when some vertex is not
+`X`-complete. -/
+theorem nonempty_of_not_vertexComplete {G : SimpleGraph V} {v : V} {X : Set V}
+    (h : ¬ VertexComplete G v X) : X.Nonempty :=
+  (not_vertexComplete_iff.mp h).imp fun _ hx => hx.1
+
+/-- Being an `X`-complete edge does not depend on the order of the ends. -/
+theorem EdgeComplete.symm {G : SimpleGraph V} {X : Set V} {u v : V} (h : EdgeComplete G X u v) :
+    EdgeComplete G X v u :=
+  ⟨h.1.symm, h.2.2, h.2.1⟩
+
+/-- An `X`-complete edge is complete to every subset of `X`. -/
+theorem EdgeComplete.mono {G : SimpleGraph V} {X Y : Set V} {u v : V} (h : EdgeComplete G X u v)
+    (hYX : Y ⊆ X) : EdgeComplete G Y u v :=
+  ⟨h.1, h.2.1.mono hYX, h.2.2.mono hYX⟩
+
+/-- If every `X`-complete vertex of the list `l` is one of two nonadjacent vertices `a` and `b`,
+then no edge with both ends on `l` is `X`-complete. -/
+theorem no_completeEdge_of_not_adj {G : SimpleGraph V} {X : Set V} {l : List V} {a b : V}
+    (h : ∀ w ∈ l, VertexComplete G w X → w = a ∨ w = b) (hab : ¬ G.Adj a b) :
+    ¬ ∃ u ∈ l, ∃ v ∈ l, EdgeComplete G X u v := by
+  rintro ⟨u, hu, v, hv, hadj, huc, hvc⟩
+  rcases h u hu huc with rfl | rfl <;> rcases h v hv hvc with rfl | rfl
+  · exact G.irrefl hadj
+  · exact hab hadj
+  · exact hab hadj.symm
+  · exact G.irrefl hadj
+
 /-- The set `X` is connected: the subgraph of `G` induced on `X` is preconnected. The empty set
-counts as connected. -/
+counts as connected. This is the difference from `SimpleGraph.IsConnectedSet`, which asks for a
+nonempty set. -/
 @[expose] def ConnectedSet (G : SimpleGraph V) (X : Set V) : Prop := (G.induce X).Preconnected
 
 /-- The set `X` is anticonnected: it is connected in the complement `Gᶜ`. -/
@@ -221,26 +263,42 @@ counts as connected. -/
 
 /-- The set `C` is a component of `A`: a connected subset of `A` that is not contained in any larger
 connected subset of `A`. -/
-@[expose] def IsComponent (G : SimpleGraph V) (A C : Set V) : Prop :=
-  C ⊆ A ∧ ConnectedSet G C ∧ ∀ D : Set V, C ⊆ D → D ⊆ A → ConnectedSet G D → D = C
+structure IsComponent (G : SimpleGraph V) (A C : Set V) : Prop where
+  /-- A component of `A` is a subset of `A`. -/
+  subset : C ⊆ A
+  /-- A component is connected. -/
+  connectedSet : ConnectedSet G C
+  /-- A connected subset of `A` that contains the component is equal to it. -/
+  maximal : ∀ D : Set V, C ⊆ D → D ⊆ A → ConnectedSet G D → D = C
 
 /-- The set `C` is an anticomponent of `A`: a component of `A` in the complement `Gᶜ`. -/
 @[expose] def IsAnticomponent (G : SimpleGraph V) (A C : Set V) : Prop := IsComponent Gᶜ A C
 
 /-- The pair `(A, B)` is balanced: no odd path joins two nonadjacent vertices of `B` with interior
 in `A`, and no odd antipath joins two adjacent vertices of `A` with interior in `B`. -/
-@[expose] def Balanced (G : SimpleGraph V) (A B : Set V) : Prop :=
+@[expose] def IsBalanced (G : SimpleGraph V) (A B : Set V) : Prop :=
   (∀ (u v : V) (p : List V), u ∈ B → v ∈ B → ¬ G.Adj u v → IsPathFrom G p u v →
       (∀ x ∈ interior p, x ∈ A) → ¬ Odd (pathLength p)) ∧
   (∀ (u v : V) (p : List V), u ∈ A → v ∈ A → G.Adj u v → IsAntipathFrom G p u v →
       (∀ x ∈ interior p, x ∈ B) → ¬ Odd (pathLength p))
 
-/-- `G` is minimum imperfect if `G` is a Berge graph that is not perfect, and every Berge
-graph with fewer vertices is perfect. The smaller graphs are taken on `Fin n`; every finite graph
-is isomorphic to one of these. -/
-@[expose] def MinimumImperfect (G : SimpleGraph V) : Prop :=
-  IsBerge G ∧ ¬ G.IsPerfect ∧
-    ∀ (n : ℕ) (H : SimpleGraph (Fin n)), IsBerge H → ¬ H.IsPerfect → Nat.card V ≤ n
+/-- Shrinking both sides of a balanced pair keeps it balanced. -/
+theorem IsBalanced.mono {G : SimpleGraph V} {A B A' B' : Set V} (h : IsBalanced G A B)
+    (hA : A' ⊆ A) (hB : B' ⊆ B) : IsBalanced G A' B' :=
+  ⟨fun u v p hu hv h1 h2 h3 => h.1 u v p (hB hu) (hB hv) h1 h2 fun x hx => hA (h3 x hx),
+    fun u v p hu hv h1 h2 h3 => h.2 u v p (hA hu) (hA hv) h1 h2 fun x hx => hB (h3 x hx)⟩
+
+/-- A finite graph `G` is minimum imperfect if it is a Berge graph that is not perfect, and every
+Berge graph with fewer vertices is perfect. The smaller graphs are taken on `Fin n`, since every
+finite graph is isomorphic to one of these. The definition is meant for finite `V` only, because
+`Nat.card V` is `0` for infinite `V`. -/
+structure MinimumImperfect (G : SimpleGraph V) : Prop where
+  /-- The graph is Berge. -/
+  isBerge : IsBerge G
+  /-- The graph is not perfect. -/
+  not_isPerfect : ¬ G.IsPerfect
+  /-- A Berge graph on `Fin n` that is not perfect has at least as many vertices. -/
+  card_le (n : ℕ) (H : SimpleGraph (Fin n)) (hH : IsBerge H) (hHP : ¬ H.IsPerfect) : Nat.card V ≤ n
 
 /-! ### Examples
 
@@ -272,6 +330,15 @@ example : IsAntiholeList (SimpleGraph.cycleGraph 5) [0, 2, 4, 1, 3] := by
   simp only [List.length_cons, List.length_nil] at hi hj
   interval_cases i <;> interval_cases j <;> decide +revert
 
+/-- In the cycle on four vertices, the only edges between the paths `0-1` and `3-2` are `03` and
+`12`. -/
+example : JoinedAtEnds (SimpleGraph.cycleGraph 4) [0, 1] 0 1 [3, 2] 3 2 := by
+  unfold JoinedAtEnds
+  decide
+
+/-- In the cycle on five vertices, the only neighbour of `4` on the path `0-1-2` is `0`. -/
+example : SeesOnly (SimpleGraph.cycleGraph 5) [0, 1, 2] 0 4 := ⟨by decide, by decide⟩
+
 /-- In the cycle on five vertices, `1` is complete to `{0, 2}` and anticomplete to `{3, 4}`. -/
 example : VertexComplete (SimpleGraph.cycleGraph 5) 1 {0, 2} ∧ VertexAnticomplete
     (SimpleGraph.cycleGraph 5) 1 {3, 4} := by
@@ -284,45 +351,20 @@ example : EdgeComplete (⊤ : SimpleGraph (Fin 3)) {2} 0 1 :=
 
 /-- In the cycle on five vertices, the edge `{0, 1}` is a connected set. -/
 example : ConnectedSet (SimpleGraph.cycleGraph 5) {0, 1} :=
-  (SimpleGraph.induce_pair_connected_of_adj (by decide : (SimpleGraph.cycleGraph 5).Adj 0
-      1)).preconnected
+  (SimpleGraph.induce_pair_connected_of_adj
+    (by decide : (SimpleGraph.cycleGraph 5).Adj 0 1)).preconnected
 
 /-- In the cycle on five vertices, `{0, 2}` is anticonnected, since `0` and `2` are not adjacent. -/
 example : AnticonnectedSet (SimpleGraph.cycleGraph 5) {0, 2} :=
-  (SimpleGraph.induce_pair_connected_of_adj (by decide : (SimpleGraph.cycleGraph 5)ᶜ.Adj 0
-      2)).preconnected
-
-/-- In the cycle on five vertices, `{0, 1}` is a component of `{0, 1, 3}`: the vertex `3` has no
-neighbour in `{0, 1}`. -/
-private theorem isComponent_cycleGraph_five : IsComponent (SimpleGraph.cycleGraph 5) {0, 1, 3} {0,
-    1} := by
-  refine ⟨by intro x hx; rcases hx with rfl | rfl <;> simp,
-    (SimpleGraph.induce_pair_connected_of_adj (by decide : (SimpleGraph.cycleGraph 5).Adj 0
-        1)).preconnected, ?_⟩
-  intro D hCD hDA hD
-  refine (Set.Subset.antisymm ?_ hCD)
-  intro x hx
-  rcases hDA hx with rfl | rfl | rfl
-  · simp
-  · simp
-  exfalso
-  obtain ⟨w⟩ := hD ⟨3, hx⟩ ⟨0, hCD (by simp)⟩
-  obtain ⟨d, -, hd, hd'⟩ := w.exists_boundary_dart {⟨3, hx⟩} rfl (by simp)
-  rw [Set.mem_singleton_iff] at hd hd'
-  have hadj := d.adj
-  have hfst : (d.fst : Fin 5) = 3 := by rw [hd]
-  rw [SimpleGraph.induce_adj, hfst] at hadj
-  rcases hDA d.snd.property with h | h | h
-  · rw [h] at hadj; revert hadj; decide
-  · rw [h] at hadj; revert hadj; decide
-  · exact hd' (Subtype.ext h)
+  (SimpleGraph.induce_pair_connected_of_adj
+    (by decide : (SimpleGraph.cycleGraph 5)ᶜ.Adj 0 2)).preconnected
 
 /-- The complement of the cycle on five vertices is the cycle `0-2-4-1-3`. So `{0, 2}` is an
 anticomponent of `{0, 2, 1}`: in the complement, `1` has no neighbour in `{0, 2}`. -/
 example : IsAnticomponent (SimpleGraph.cycleGraph 5) {0, 2, 1} {0, 2} := by
   refine ⟨by intro x hx; rcases hx with rfl | rfl <;> simp,
-    (SimpleGraph.induce_pair_connected_of_adj (by decide : (SimpleGraph.cycleGraph 5)ᶜ.Adj 0
-        2)).preconnected, ?_⟩
+    (SimpleGraph.induce_pair_connected_of_adj
+      (by decide : (SimpleGraph.cycleGraph 5)ᶜ.Adj 0 2)).preconnected, ?_⟩
   intro D hCD hDA hD
   refine (Set.Subset.antisymm ?_ hCD)
   intro x hx
@@ -344,7 +386,7 @@ example : IsAnticomponent (SimpleGraph.cycleGraph 5) {0, 2, 1} {0, 2} := by
 /-- In the cycle on five vertices, the pair `(∅, {0, 2})` is balanced. The vertices `0` and `2` of
 `{0, 2}` are not adjacent, and a path with empty interior has at most two vertices, so it cannot
 join them by an odd path. -/
-example : Balanced (SimpleGraph.cycleGraph 5) ∅ {0, 2} := by
+example : IsBalanced (SimpleGraph.cycleGraph 5) ∅ {0, 2} := by
   refine ⟨fun u v p hu hv huv hp hint hodd => ?_, fun u v p hu => absurd hu id⟩
   have hlen : p.length ≤ 2 := by
     have h : interior p = [] := List.eq_nil_iff_forall_not_mem.mpr fun x hx => hint x hx
@@ -360,86 +402,6 @@ example : Balanced (SimpleGraph.cycleGraph 5) ∅ {0, 2} := by
   simp only [List.head?_cons, List.getLast?_cons_cons, List.getLast?_singleton,
     Option.some.injEq] at hh hl
   subst hh hl
-  exact huv ((hpl.2.2 0 1 (by simp) (by simp)).mpr (Or.inl rfl))
+  exact huv ((hpl.adj_iff (i := 0) (j := 1) (by simp) (by simp)).mpr (Or.inl rfl))
 
 end PaperLib.PerfectGraph
-
-/-! ### Berge graphs and holes given as lists -/
-
-namespace PaperLib.SimpleGraph
-
-open _root_.SimpleGraph PaperLib.PerfectGraph
-
-variable {V : Type*} {G : SimpleGraph V}
-
-/-- Two vertices of the cycle on `Fin (m + 2)` are adjacent exactly when their positions are
-cyclically consecutive. -/
-private theorem cycleGraph_adj_iff_val (m : ℕ) (a b : Fin (m + 2)) :
-    (cycleGraph (m + 2)).Adj a b ↔
-      (b.val = (a.val + 1) % (m + 2) ∨ a.val = (b.val + 1) % (m + 2)) := by
-  rw [cycleGraph_adj, sub_eq_iff_eq_add', sub_eq_iff_eq_add', Fin.ext_iff, Fin.ext_iff,
-    Fin.val_add, Fin.val_add, Fin.val_one]
-  exact Or.comm
-
-/-- For `n ≥ 4`, `G` has a hole with `n` vertices, given as a list, if and only if the cycle on
-`n` vertices is an induced subgraph of `G`. The list `c` gives the embedding `i ↦ c[i]`, and an
-embedding `f` gives the list `[f 0, …, f (n - 1)]`. -/
-private theorem exists_isHoleList_iff_isIndContained (G : SimpleGraph V) {n : ℕ} (hn : 4 ≤ n) :
-    (∃ c : List V, IsHoleList G c ∧ c.length = n) ↔ (cycleGraph n).IsIndContained G := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  constructor
-  · rintro ⟨c, ⟨-, hnd, hadj⟩, hlen⟩
-    refine ⟨{ toFun := fun i => c.get (i.cast hlen.symm), inj' := ?_, map_rel_iff' := ?_ }⟩
-    · intro i j hij
-      simpa [Fin.ext_iff] using (List.Nodup.get_inj_iff hnd).1 hij
-    · intro i j
-      simp only [Function.Embedding.coeFn_mk, List.get_eq_getElem, Fin.val_cast]
-      rw [hadj i.val j.val (by omega) (by omega), cycleGraph_adj_iff_val, hlen]
-  · rintro ⟨f⟩
-    refine ⟨List.ofFn f, ⟨by simpa using hn, List.nodup_ofFn.2 f.injective, ?_⟩, by simp⟩
-    intro i j hi hj
-    simp only [List.length_ofFn] at hi hj ⊢
-    simp only [List.getElem_ofFn]
-    rw [f.map_adj_iff, cycleGraph_adj_iff_val]
-
-/-- A graph has no odd hole if and only if every hole of it, given as a list, has even length.
-A hole has at least four vertices, so a hole of odd length has at least five. -/
-private theorem not_hasOddHole_iff_forall_isHoleList (G : SimpleGraph V) :
-    ¬ HasOddHole G ↔ ∀ c : List V, IsHoleList G c → Even c.length := by
-  constructor
-  · intro h c hc
-    by_contra heven
-    have hodd : Odd c.length := Nat.not_even_iff_odd.1 heven
-    have h5 : 5 ≤ c.length := by
-      have h4 : 4 ≤ c.length := hc.1
-      obtain ⟨k, hk⟩ := hodd
-      omega
-    exact h ⟨c.length, hodd, h5, (exists_isHoleList_iff_isIndContained G hc.1).1 ⟨c, hc, rfl⟩⟩
-  · rintro h ⟨n, hodd, hn5, hind⟩
-    obtain ⟨c, hc, rfl⟩ := (exists_isHoleList_iff_isIndContained G (by omega)).2 hind
-    exact Nat.not_even_iff_odd.2 hodd (h c hc)
-
-/-- A graph is Berge if and only if every hole of the graph and every hole of its complement,
-given as lists, have even length. -/
-theorem isBerge_iff_forall_isHoleList :
-    IsBerge G ↔ (∀ c : List V, IsHoleList G c → Even c.length) ∧
-      ∀ c : List V, IsHoleList Gᶜ c → Even c.length :=
-  and_congr (not_hasOddHole_iff_forall_isHoleList G) (not_hasOddHole_iff_forall_isHoleList Gᶜ)
-
-/-- Every hole of a Berge graph has even length. -/
-theorem IsBerge.even_of_isHoleList (hG : IsBerge G) {c : List V} (hc : IsHoleList G c) :
-    Even c.length :=
-  (isBerge_iff_forall_isHoleList.mp hG).1 c hc
-
-/-- Every antihole of a Berge graph, that is, every hole of its complement, has even length. -/
-theorem IsBerge.even_of_isHoleList_compl (hG : IsBerge G) {c : List V}
-    (hc : IsHoleList Gᶜ c) : Even c.length :=
-  (isBerge_iff_forall_isHoleList.mp hG).2 c hc
-
-/-- A graph is Berge if every hole of the graph and every hole of its complement have even
-length. -/
-theorem IsBerge.of_forall_isHoleList (h : ∀ c : List V, IsHoleList G c → Even c.length)
-    (hc : ∀ c : List V, IsHoleList Gᶜ c → Even c.length) : IsBerge G :=
-  isBerge_iff_forall_isHoleList.mpr ⟨h, hc⟩
-
-end PaperLib.SimpleGraph

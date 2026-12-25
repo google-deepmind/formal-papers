@@ -8,11 +8,14 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoEvenTrackOutcomes
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.LineGraph.Defs
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchVertices
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Branches
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.BigBranchVertexCount
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.BranchMeetingAllEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.EdgeCover
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.TwoVertexCoverOutcome
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.NoTwoDisjointEdges
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -20,9 +23,15 @@ import Mathlib.Tactic.TypeStar
 
 Let `H` be bipartite and cyclically 3-connected, and let `X` be a set of edges such that no track of
 even length at least four has its two end edges in `X` and no other edge in `X`. Then `X` saturates
-the line graph or has one of five special forms. Moreover, at most two branch-vertices meet two
-edges of `X`, and if two do, then `X` consists of the edges at the ends of an odd branch, outside
-that branch.
+the line graph or has one of five special forms. One of these forms is that `X` is the set of edges
+at two vertices that are not in a common branch. Unless `X` has this form or saturates the line
+graph, at most two branch-vertices meet two edges of `X`. If exactly two do, then outside some odd
+branch `X` is the set of edges at the ends of this branch.
+
+The proof has three cases. If `X` has no two disjoint edges, then by König's theorem all its edges
+have a common end. If `X` has two disjoint edges and a branch meets every edge of `X`, then `X` lies
+in the branch or contains all other edges at one or both ends. If no branch meets every edge of `X`,
+then `X` saturates the line graph or consists of all edges at two vertices.
 
 ## Main results
 
@@ -40,7 +49,24 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+/-- Let `H` be bipartite and cyclically 3-connected. If a set `X` of edges has no two disjoint
+edges, then it lies at one branch-vertex or in one branch. By König's theorem all edges of `X` have
+a common end. -/
+private theorem edgesAtBranchVertex_or_edgesInBranch {W : Type*} [Finite W] {H : SimpleGraph W}
+    (hbip : H.IsBipartite) (hc3 : CyclicallyThreeConnected H) {X : Set (Sym2 W)}
+    (hXE : X ⊆ H.edgeSet)
+    (hX : ∀ e ∈ X, ∀ f ∈ X, ¬ DisjointEdges e f) : EdgesAtBranchVertex H X ∨ EdgesInBranch H X := by
+  obtain ⟨C, hC, hcov⟩ := exists_cover_of_forall_card_le (n := 1) hbip hXE fun M hM hdisj =>
+    Finset.card_le_one.mpr fun e he f hf => by_contra fun hef =>
+      hX e (hM he) f (hM hf) (hdisj he hf hef)
+  rcases X.eq_empty_or_nonempty with rfl | ⟨e, he⟩
+  · obtain ⟨w⟩ := hc3.nonempty
+    obtain ⟨q, hq, -⟩ := hc3.exists_branch_of_vertex w
+    exact Or.inr ⟨q, hq, Set.empty_subset _⟩
+  obtain ⟨c, hc, -⟩ := hcov e he
+  refine hc3.edgesAtBranchVertex_or_edgesInBranch_of_subset_incidenceSet (w := c) fun f hf => ?_
+  obtain ⟨d, hd, hdf⟩ := hcov f hf
+  exact ⟨hXE hf, Finset.card_le_one.mp hC c hc d hd ▸ hdf⟩
 
 /-- Let `H` be bipartite and cyclically 3-connected, and let `X` be a set of edges such that no
 track of even length at least four has its end edges in `X` and no other edge in `X`. Then `X`
@@ -53,49 +79,22 @@ do, the fifth form holds. This is statement 5.7 of Chudnovsky, Robertson, Seymou
 theorem noEvenTrack_outcomes_and_count {W : Type*} [Finite W] (H : SimpleGraph W)
     (hbip : H.IsBipartite) (hc3 : CyclicallyThreeConnected H)
     (X : Set (Sym2 W)) (hXE : X ⊆ H.edgeSet)
-    (hnotrack : ¬ ∃ (q : List W) (_hq : 5 ≤ q.length),
-      IsTrackList H q ∧ Even (pathLength q) ∧
-      s(q[0], q[1]) ∈ X ∧ s(q[q.length - 2], q[q.length - 1]) ∈ X ∧
-      ∀ e ∈ trackEdges q, e ≠ s(q[0], q[1]) →
-        e ≠ s(q[q.length - 2], q[q.length - 1]) → e ∉ X) :
-    (SaturatesLineGraph H X ∨
-     (∃ b ∈ branchVertices H, X ⊆ H.incidenceSet b) ∨
-     (∃ q : List W, IsBranch H q ∧ X ⊆ trackEdges q) ∨
-     (∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-       X \ trackEdges q = H.incidenceSet b₁ \ trackEdges q) ∨
-     (∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-       Odd (pathLength q) ∧
-       X \ trackEdges q = (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q) ∨
-     (∃ c₁ c₂ : W, DifferentBiparity H c₁ c₂ ∧
-       (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-       X = H.incidenceSet c₁ ∪ H.incidenceSet c₂)) ∧
-    ((SaturatesLineGraph H X ∨
-      (∃ c₁ c₂ : W, DifferentBiparity H c₁ c₂ ∧
-        (¬ ∃ q : List W, IsBranch H q ∧ c₁ ∈ q ∧ c₂ ∈ q) ∧
-        X = H.incidenceSet c₁ ∪ H.incidenceSet c₂)) ∨
-     ({b ∈ branchVertices H | (H.incidenceSet b ∩ X).Nontrivial}.ncard ≤ 2 ∧
-      ({b ∈ branchVertices H | (H.incidenceSet b ∩ X).Nontrivial}.ncard = 2 →
-        ∃ (q : List W) (b₁ b₂ : W), IsBranch H q ∧ IsTrackFrom H q b₁ b₂ ∧
-          Odd (pathLength q) ∧
-          X \ trackEdges q =
-            (H.incidenceSet b₁ ∪ H.incidenceSet b₂) \ trackEdges q))) := by
-  classical
-  have hnotrack' : NoEvenTrackBetweenEdges H X := hnotrack
+    (hnotrack : NoEvenTrackBetweenEdges H X) :
+    NoEvenTrackOutcome H X ∧ NoEvenTrackFinalOutcome H X := by
   have hfirst : NoEvenTrackOutcome H X := by
-    by_cases hsat : SaturatesLineGraph H X
-    · exact Or.inl hsat
-    by_cases htwo : TwoDisjointEdges X
-    · by_cases hbranch : SomeBranchMeetsAll H X
-      · exact noEvenTrackOutcome_of_someBranchMeetsAll
-          H hbip hc3 X hXE hnotrack' htwo hbranch
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-          (edgesAtTwoVertices_of_not_saturatesLineGraph
-            H hbip hc3 X hXE hnotrack' htwo hbranch hsat)))))
-    · rcases edgesAtBranchVertex_or_edgesInBranch_of_not_twoDisjointEdges
-        H hbip hc3 X hXE htwo with h2 | h3
-      · exact Or.inr (Or.inl h2)
-      · exact Or.inr (Or.inr (Or.inl h3))
-  exact ⟨hfirst,
-    noEvenTrackFinalOutcome_of_noEvenTrackOutcome H hbip hc3 X hXE hfirst⟩
+    refine or_iff_not_imp_left.mpr fun hsat => ?_
+    by_cases htwo : ∃ e ∈ X, ∃ f ∈ X, DisjointEdges e f
+    · obtain ⟨e, he, f, hf, hef⟩ := htwo
+      by_cases hbranch : ∃ q, IsBranch H q ∧ ∀ e ∈ X, ∃ v ∈ q, v ∈ e
+      · obtain ⟨q, hq, hmeet⟩ := hbranch
+        rcases edgesInBranch_or_of_branch_meets hbip hc3 hXE hnotrack he hf hef hq hmeet with
+          h | h | h
+        exacts [Or.inr (Or.inl h), Or.inr (Or.inr (Or.inl h)), Or.inr (Or.inr (Or.inr (Or.inl h)))]
+      · exact Or.inr (Or.inr (Or.inr (Or.inr
+          (edgesAtTwoVertices_of_not_saturatesLineGraph hbip hc3 hXE hnotrack he hf hef hbranch
+            hsat))))
+    · push Not at htwo
+      exact (edgesAtBranchVertex_or_edgesInBranch hbip hc3 hXE htwo).imp_right Or.inl
+  exact ⟨hfirst, noEvenTrackFinalOutcome_of_noEvenTrackOutcome hbip hc3 hfirst⟩
 
 end PaperLib.PerfectGraph

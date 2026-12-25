@@ -9,12 +9,15 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Sets
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.VertexConnectivity
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.BranchTracks
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Counting
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Datum.Compose
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.NoEvenTrack.WindowConnectivity
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.Branches
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.CyclicallyThreeConnected
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackEdges
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.TrackWalk
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Subdivision.WitnessTracks
 import Mathlib.Tactic.TypeStar
 
 /-!
@@ -27,7 +30,8 @@ and every other subdividing track survives whole.
 
 ## Main results
 
-* `branch_complement_connected`: the vertices off a branch form a connected set
+* `CyclicallyThreeConnected.connectedSet_compl_of_isBranch`: the vertices off a branch form a
+  connected set
 
 ## References
 
@@ -41,195 +45,60 @@ namespace PaperLib.PerfectGraph
 
 variable {W : Type*}
 
-/-- An element at an interior index of a list belongs to `interior`. -/
-private theorem mem_interior_of_index {l : List W} {j : ℕ} (hj : j + 1 < l.length)
-    (h0 : 0 < j) : l[j]'(by omega) ∈ interior l := by
-  refine (mem_interior_iff_exists_getElem_succ l _).mpr ⟨j - 1, by omega, ?_⟩
-  exact getElem_eq_of_index_eq l (by omega) (by omega) (by omega)
-
-/-- Every vertex surviving outside the branch `T a b` reaches the image of a surviving vertex of
-`J`. -/
-private theorem reachableIn_image_of_mem_compl {M : ℕ} {J : SimpleGraph (Fin M)} {H : SimpleGraph W}
-    {ι : Fin M → W} {T : Fin M → Fin M → List W} (hS : IsSubdivisionWith J H ι T)
-    {a b : Fin M} (hab : J.Adj a b) {X : Set W} (hXiff : ∀ z : W, z ∈ X ↔ z ∉ T a b)
-    (hTa : ι a ∈ T a b) (hTb : ι b ∈ T a b)
-    (hbase : ∀ c : Fin M, c ≠ a → c ≠ b → ι c ∈ X)
-    (hinner : ∀ c d : Fin M, J.Adj c d → s(c, d) ≠ s(a, b) →
-      ∀ (j : ℕ) (hj : j + 1 < (T c d).length), 0 < j → (T c d)[j]'(by omega) ∈ X)
-    {z : W} (hz : z ∈ X) :
-    ∃ c : Fin M, c ≠ a ∧ c ≠ b ∧ ReachableIn H X z (ι c) := by
-  rcases hS.cover z with ⟨c, rfl⟩ | ⟨c, d, hcd, hint⟩
-  · have hca : c ≠ a := by rintro rfl; exact (hXiff _).mp hz hTa
-    have hcb : c ≠ b := by rintro rfl; exact (hXiff _).mp hz hTb
-    exact ⟨c, hca, hcb, ReachableIn.refl hz⟩
-  · have hzT : z ∈ T c d := interior_subset hint
-    have hne : s(c, d) ≠ s(a, b) := by
-      intro hc
-      refine (hXiff z).mp hz ?_
-      rcases Sym2.eq_iff.mp hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · rw [h1, h2] at hzT; exact hzT
-      · rw [h1, h2, hS.rev a b hab] at hzT; exact List.mem_reverse.mp hzT
-    obtain ⟨k, hk2, hkz⟩ := (mem_interior_iff_exists_getElem_succ (T c d) z).mp hint
-    obtain ⟨⟨-, -, hadj⟩, -, -⟩ := id (hS.track c d hcd)
-    have hchain : List.IsChain H.Adj (T c d) := List.isChain_iff_getElem.mpr hadj
-    by_cases hcok : c ≠ a ∧ c ≠ b
-    · refine ⟨c, hcok.1, hcok.2, ?_⟩
-      refine reachableIn_of_chain ((T c d).take (k + 2)) (hchain.take _) ?_ ?_ ?_
-      · intro y hy
-        obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hy
-        rw [List.length_take] at hj
-        rw [List.getElem_take]
-        by_cases h0 : j = 0
-        · subst h0
-          rw [track_head (hS.track c d hcd) (by omega)]
-          exact hbase c hcok.1 hcok.2
-        · exact hinner c d hcd hne j (by omega) (by omega)
-      · have hlen : k + 1 < ((T c d).take (k + 2)).length := by rw [List.length_take]; omega
-        have h0 : ((T c d).take (k + 2))[k + 1]'hlen = (T c d)[k + 1]'(by omega) := by
-          rw [List.getElem_take]
-        rw [← hkz, ← h0]; exact List.getElem_mem _
-      · have hlen0 : 0 < ((T c d).take (k + 2)).length := by rw [List.length_take]; omega
-        have h0 : ((T c d).take (k + 2))[0]'hlen0 = (T c d)[0]'(by omega) := by
-          rw [List.getElem_take]
-        rw [← track_head (hS.track c d hcd) (by omega), ← h0]; exact List.getElem_mem _
-    · have hc' : c = a ∨ c = b := by
-        by_contra hcon; push Not at hcon; exact hcok ⟨hcon.1, hcon.2⟩
-      have hda : d ≠ a := by
-        intro hda
-        rcases hc' with h | h
-        · exact hcd.ne (h.trans hda.symm)
-        · exact hne (by rw [h, hda, Sym2.eq_swap])
-      have hdb : d ≠ b := by
-        intro hdb
-        rcases hc' with h | h
-        · exact hne (by rw [h, hdb])
-        · exact hcd.ne (h.trans hdb.symm)
-      refine ⟨d, hda, hdb, ?_⟩
-      refine reachableIn_of_chain ((T c d).drop (k + 1)) (hchain.drop _) ?_ ?_ ?_
-      · intro y hy
-        obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hy
-        rw [List.length_drop] at hj
-        rw [List.getElem_drop]
-        by_cases hlast : (k + 1 + j) + 1 = (T c d).length
-        · have hdl : (T c d)[k + 1 + j]'(by omega) = ι d := by
-            rw [getElem_eq_of_index_eq (T c d) (by omega : k + 1 + j = (T c d).length - 1)
-              (by omega) (by omega)]
-            exact track_getLast (hS.track c d hcd) (by omega)
-          rw [hdl]; exact hbase d hda hdb
-        · exact hinner c d hcd hne (k + 1 + j) (by omega) (by omega)
-      · have hlen0 : 0 < ((T c d).drop (k + 1)).length := by rw [List.length_drop]; omega
-        have h0 : ((T c d).drop (k + 1))[0]'hlen0 = (T c d)[k + 1 + 0]'(by omega) := by
-          rw [List.getElem_drop]
-        have h1 : (T c d)[k + 1 + 0]'(by omega) = (T c d)[k + 1]'(by omega) :=
-          getElem_eq_of_index_eq (T c d) (by omega) (by omega) (by omega)
-        rw [← hkz, ← h1, ← h0]; exact List.getElem_mem _
-      · have hlen : (T c d).length - 1 - (k + 1) < ((T c d).drop (k + 1)).length := by
-          rw [List.length_drop]; omega
-        have h0 : ((T c d).drop (k + 1))[(T c d).length - 1 - (k + 1)]'hlen
-            = (T c d)[k + 1 + ((T c d).length - 1 - (k + 1))]'(by omega) := by
-          rw [List.getElem_drop]
-        have h1 : (T c d)[k + 1 + ((T c d).length - 1 - (k + 1))]'(by omega)
-            = (T c d)[(T c d).length - 1]'(by omega) :=
-          getElem_eq_of_index_eq (T c d) (by omega) (by omega) (by omega)
-        rw [← track_getLast (hS.track c d hcd) (by omega), ← h1, ← h0]; exact List.getElem_mem _
-
-/-- In a cyclically 3-connected graph, the vertices that are not on a given branch with at least two
-vertices form a connected set. -/
-theorem branch_complement_connected [Finite W] {H : SimpleGraph W}
+/-- In a cyclically 3-connected graph, the vertices that are not on a given branch form a connected
+set. -/
+theorem CyclicallyThreeConnected.connectedSet_compl_of_isBranch {H : SimpleGraph W}
     (hc3 : CyclicallyThreeConnected H)
-    {q : List W} (hq : IsBranch H q) (hq2 : 2 ≤ q.length) :
+    {q : List W} (hq : IsBranch H q) :
     ConnectedSet H ({x : W | x ∈ q}ᶜ) := by
-  classical
-  obtain ⟨M, J, hJ, hsub⟩ := hc3
-  obtain ⟨ι, T, hS⟩ := hsub
-  have hdeg := three_le_degree_of_three_connected J hJ
-  obtain ⟨a, b, hab, hEq⟩ := exists_trackEdges_eq_of_isBranch
-    hS.inj hS.track hS.len hS.rev hS.disj hS.new hS.cover hS.edges hdeg hq hq2
-  set X : Set W := {x : W | x ∈ q}ᶜ with hXdef
-  have hTlen : 2 ≤ (T a b).length := by
-    have := hS.len a b hab
-    simp only [pathLength] at this
-    omega
-  have hmemq : ∀ z : W, z ∈ q ↔ z ∈ T a b := by
-    intro z
-    exact ⟨fun h => mem_of_trackEdges_eq hq2 hEq h,
-      fun h => mem_of_trackEdges_eq hTlen hEq.symm h⟩
-  have hXiff : ∀ z : W, z ∈ X ↔ z ∉ T a b := by
-    intro z
-    simp only [hXdef, Set.mem_compl_iff, Set.mem_ofPred_eq]
-    exact not_congr (hmemq z)
-  have hTa : ι a ∈ T a b := List.mem_of_head? (hS.track a b hab).2.1
-  have hTb : ι b ∈ T a b := List.mem_of_getLast? (hS.track a b hab).2.2
-  -- images of vertices other than `a`, `b` survive
-  have hbase : ∀ c : Fin M, c ≠ a → c ≠ b → ι c ∈ X := by
-    intro c hca hcb
-    rw [hXiff]
-    intro hc
-    by_cases hint : ι c ∈ interior (T a b)
-    · exact hS.new a b hab _ hint ⟨c, rfl⟩
-    · rcases mem_ends_of_mem (hS.track a b hab).2.1
-        (hS.track a b hab).2.2 hc hint with h | h
-      · exact hca (hS.inj h)
-      · exact hcb (hS.inj h)
-  -- a whole subdividing track other than the branch, both of whose ends survive, lies in `X`
-  have hinner : ∀ c d : Fin M, J.Adj c d → s(c, d) ≠ s(a, b) →
-      ∀ (j : ℕ) (hj : j + 1 < (T c d).length), 0 < j → (T c d)[j]'(by omega) ∈ X := by
-    intro c d hcd hne j hj h0
-    rw [hXiff]
-    exact hS.disj c d a b hcd hab hne _ (mem_interior_of_index hj h0)
-  have hedge : ∀ c d : Fin M, J.Adj c d → c ≠ a → c ≠ b → d ≠ a → d ≠ b →
-      ReachableIn H X (ι c) (ι d) := by
-    intro c d hcd hca hcb hda hdb
-    have hne : s(c, d) ≠ s(a, b) := by
-      intro hc
-      rcases Sym2.eq_iff.mp hc with ⟨h1, -⟩ | ⟨h1, -⟩
-      · exact hca h1
-      · exact hcb h1
-    obtain ⟨⟨-, -, hadj⟩, hhd, hlt⟩ := id (hS.track c d hcd)
-    refine reachableIn_of_chain (T c d) (List.isChain_iff_getElem.mpr hadj) ?_
-      (List.mem_of_head? hhd) (List.mem_of_getLast? hlt)
-    intro y hy
-    obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hy
-    by_cases h0 : j = 0
-    · subst h0
-      have : (T c d)[0]'hj = ι c := track_head (hS.track c d hcd) hj
-      rw [this]; exact hbase c hca hcb
-    by_cases hlast : j + 1 = (T c d).length
-    · have : (T c d)[j]'hj = ι d := by
-        rw [getElem_eq_of_index_eq (T c d) (by omega : j = (T c d).length - 1) hj (by omega)]
-        exact track_getLast (hS.track c d hcd) (by omega)
-      rw [this]; exact hbase d hda hdb
-    · exact hinner c d hcd hne j (by omega) (by omega)
-  -- any two surviving images are joined inside `X`
-  have hall : ∀ p r : Fin M, p ≠ a → p ≠ b → r ≠ a → r ≠ b → ReachableIn H X (ι p) (ι r) := by
-    intro p r hpa hpb hra hrb
-    have hcard : ({a, b} : Set (Fin M)).ncard < 3 := by
-      have h1 := Set.ncard_insert_le a ({b} : Set (Fin M))
-      have h2 : ({b} : Set (Fin M)).ncard = 1 := Set.ncard_singleton b
-      omega
-    have hc := hJ.connected_induce_compl _ hcard
-    have hpm : p ∈ ((({a, b} : Set (Fin M)))ᶜ) := by
-      rintro (h | h)
-      · exact hpa h
-      · exact hpb h
-    have hrm : r ∈ ((({a, b} : Set (Fin M)))ᶜ) := by
-      rintro (h | h)
-      · exact hra h
-      · exact hrb h
-    obtain ⟨wk⟩ := hc.preconnected ⟨p, hpm⟩ ⟨r, hrm⟩
-    exact reachableIn_of_walk (H := H) (X := X)
-      (fun c : ↥((({a, b} : Set (Fin M)))ᶜ) => ι (c : Fin M))
-      (fun c => hbase _ (fun h => c.property (Or.inl h)) (fun h => c.property (Or.inr h)))
-      (fun c d hcd =>
-          hedge c.val d.val hcd (fun h => c.property (Or.inl h)) (fun h => c.property (Or.inr h))
-        (fun h => d.property (Or.inl h)) (fun h => d.property (Or.inr h))) wk
-  rintro ⟨u, hu⟩ ⟨v, hv⟩
-  obtain ⟨c, hca, hcb, hrc⟩ :=
-    reachableIn_image_of_mem_compl hS hab hXiff hTa hTb hbase hinner hu
-  obtain ⟨d, hda, hdb, hrd⟩ :=
-    reachableIn_image_of_mem_compl hS hab hXiff hTa hTb hbase hinner hv
-  obtain ⟨h1, h2, hr⟩ :=
-    (hrc.trans (hall c d hca hcb hda hdb)).trans hrd.symm
-  exact hr
+  have hq2 := hc3.two_le_length_of_isBranch hq
+  obtain ⟨M, J, hJ, ι, T, hS⟩ := hc3
+  obtain ⟨a, b, hab, hE⟩ :=
+    hS.exists_trackEdges_eq_of_isBranch hJ.three_le_ncard_neighborSet hq hq2
+  -- the branch has the same vertices as the track `T a b`
+  have hX : {x : W | x ∈ q}ᶜ = {x : W | x ∉ T a b} := by
+    ext z
+    exact not_congr ⟨mem_of_trackEdges_subset hq2 hE.le,
+      mem_of_trackEdges_subset (hS.toSubdivWitness.two_le_track_length hab) hE.ge⟩
+  rw [hX]
+  have hιa : ι a ∈ T a b := List.mem_of_head? (hS.track a b hab).head?_eq
+  have hιb : ι b ∈ T a b := List.mem_of_getLast? (hS.track a b hab).getLast?_eq
+  -- every vertex off the track reaches the image of a vertex of `J`
+  have hreach : ∀ z ∉ T a b, ∃ c, ReachableIn H {x : W | x ∉ T a b} z (ι c) := by
+    intro z hz
+    rcases hS.cover z with ⟨c, rfl⟩ | ⟨c, d, hcd, hint⟩
+    · exact ⟨c, .refl hz⟩
+    have hne : s(c, d) ≠ s(a, b) := fun h =>
+      hz (hS.toSubdivWitness.mem_track_of_sym2_eq hcd h (interior_subset hint))
+    rcases (hS.track c d hcd).reachableIn_or_reachableIn (X := {x : W | x ∉ T a b})
+        (fun x hx y hy => by_contra fun hxy => hne
+        (hS.toSubdivWitness.same_original_edge_of_two_common hcd hab hxy hx.1 hy.1 (not_not.mp hx.2)
+        (not_not.mp hy.2))) (interior_subset hint) hz with h | h
+    exacts [⟨c, h⟩, ⟨d, h⟩]
+  -- a track between two vertices other than `a` and `b` does not meet `T a b`
+  have hedge : ∀ c ∉ ({a, b} : Set (Fin M)), ∀ d ∉ ({a, b} : Set (Fin M)), J.Adj c d →
+      ReachableIn H {x : W | x ∉ T a b} (ι c) (ι d) := by
+    intro c hc d hd hcd
+    refine (hS.track c d hcd).reachableIn fun w hw hwT => ?_
+    have hne : s(a, b) ≠ s(c, d) := fun h =>
+      (Sym2.mem_iff.mp (h ▸ Sym2.mem_mk_left a b)).elim (fun h => hc (Or.inl h.symm))
+        fun h => hd (Or.inl h.symm)
+    rcases (hS.track a b hab).eq_or_eq_of_notMem_interior hwT
+      (fun h => hS.disj a b c d hab hcd hne w h hw) with rfl | rfl
+    · exact (hS.eq_or_eq_of_mem hcd hw).elim (fun h => hc (Or.inl h.symm))
+        fun h => hd (Or.inl h.symm)
+    · exact (hS.eq_or_eq_of_mem hcd hw).elim (fun h => hc (Or.inr h.symm))
+        fun h => hd (Or.inr h.symm)
+  have hend : ∀ c, ι c ∉ T a b → c ∉ ({a, b} : Set (Fin M)) := by
+    rintro c hc (rfl | rfl)
+    exacts [hc hιa, hc hιb]
+  refine connectedSet_of_forall_reachableIn fun u hu v hv => ?_
+  obtain ⟨c, hc⟩ := hreach u hu
+  obtain ⟨d, hd⟩ := hreach v hv
+  refine hc.trans (.trans ?_ hd.symm)
+  exact reachableIn_of_deleted hJ ι (A := {a, b}) (E := ∅)
+    (by simpa using (encard_pair_le_two a b).trans_lt (by norm_num))
+    (fun c hc h => (hS.eq_or_eq_of_mem hab h).elim (fun h => hc (Or.inl h)) fun h => hc (Or.inr h))
+    (fun c hc d hd hcd _ => hedge c hc d hd hcd) (hend c hc.mem_right) (hend d hd.mem_right)
 
 end PaperLib.PerfectGraph

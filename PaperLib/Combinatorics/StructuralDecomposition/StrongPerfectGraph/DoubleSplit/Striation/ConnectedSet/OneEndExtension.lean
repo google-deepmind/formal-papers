@@ -9,30 +9,31 @@ Adapted, with changes, from https://github.com/mahdi-jfri/StrongPerfectGraphTheo
 module
 
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Defs
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathFacts
+public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.PathCopies
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.CrossingPath
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.Path
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathAdjacency
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathExtraction
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathGlue
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathToFirstTarget
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Knot.FromTwist
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Basic.PathInterior
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Striation.StripReplacement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.StriationComplement
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Strips
 import Mathlib.Tactic.TypeStar
 
 /-!
 # Adding a path that copies one rung end
 
-Let `(S, T)` be a maximal striation of a Berge graph, and let `F` lie off it with no neighbours in
-strips other than `Sᵢ`. Let `P` be a rung of `Sᵢ`, or of its reverse, from `a` to `b`. Let `R` be a
-path in `F` from `r` to `s` such that `r` has the same neighbours as `a` on every antistrip and the
-rest of `R` has none there. Suppose also that `s` has a neighbour in `P` other than `a`, and the
-rest of `R` has none. This file shows that this cannot happen. Adding `r` to the end set of `a` and
-the rest of `R` to the middle set of `Sᵢ` gives a larger strip, whose new rungs run from `r` along
-`R` and then along part of `P`. This gives a larger striation.
+Let `(S, T)` be a striation of a Berge graph, and let `F` lie off it with no neighbours in strips
+other than `Sᵢ`. Let `P` be a rung of `Sᵢ`, and let `c` be one of its ends. Suppose `F` is the
+vertex set of a path `R` from `r` to `s` that copies `c` on the antistrips and attaches at `s` to
+the rest of `P`. This file shows that `F` can be added to the striation. Reversing `Sᵢ` if needed,
+we may let `c` be the first end of `P`. Adding `r` to the end set of `c` and the rest of `R` to the
+middle set of `Sᵢ` gives a larger strip. Its new rungs run from `r` along `R` and then along part of
+`P`.
 
 ## Main results
 
-* `false_of_path_copying_one_rung_end`: the contradiction
+* `hasStriationOn_union_of_copied_end`: the enlarged striation
 
 ## References
 
@@ -48,222 +49,138 @@ open PaperLib.SimpleGraph (IsBerge)
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- A path's first vertex sees only its second vertex in the tail. -/
-private theorem head_adj_tail {s x : V} {q : List V} (hQ : IsPathList G (s :: x :: q)) :
-    ∀ w ∈ x :: q, G.Adj s w ↔ w = x := by
-  intro w hw
-  obtain ⟨k, hk, hkw⟩ := List.getElem_of_mem hw
-  have hadj := hQ.adj_iff (i := 0) (j := k + 1) (by simp) (by simpa using hk)
-  simp only [List.getElem_cons_zero, List.getElem_cons_succ] at hadj
-  have hnodup : (x :: q).Nodup := (List.nodup_cons.mp hQ.2.1).2
-  have heq : (x :: q)[k] = x ↔ k = 0 := by
-    exact hnodup.getElem_inj_iff (i := k) (j := 0) (hi := hk) (hj := by simp)
-  rw [← hkw, hadj, heq]
-  omega
+/-- The triple `S` with `r` added to its first end set and the other vertices of `R` added to its
+middle set. -/
+private def addPath (S : StripTriple V) (R : List V) (r : V) : StripTriple V :=
+  ⟨insert r S.left, S.middle ∪ ({v | v ∈ R} \ {r}), S.right⟩
 
-/-- Extend a rung of `(A, C, B)` with `R` so that the new rung covers all vertices of `R`. -/
-private theorem covering_rung {A C B : Set V} (hS : IsStrip G (A, C, B))
-    {P R : List V} {a b r s : V} (hP : IsSRung G (A, C, B) P)
-    (hPend : IsPathFrom G P a b) (hR : IsPathFrom G R r s)
-    (hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C)
-    (hattach : ∃ w ∈ ({v | v ∈ P} \ {a} : Set V), G.Adj s w)
-    (hanti : G.IsAntiCompleteBetween ({v | v ∈ R} \ {s}) ({v | v ∈ P} \ {a})) :
-    ∃ Q : List V, IsSRung G (insert r A, C ∪ ({v | v ∈ R} \ {r}), B) Q ∧
-      ∀ v ∈ R, v ∈ Q := by
-  classical
-  obtain ⟨a', b', hP', ha', hb', htail, hlast, hint⟩ := hP
-  have haa : a' = a := Option.some.inj (hP'.2.1.symm.trans hPend.2.1)
-  have hbb : b' = b := Option.some.inj (hP'.2.2.symm.trans hPend.2.2)
-  subst a'; subst b'
-  have hp : IsSRung G (A, C, B) P := ⟨a, b, hPend, ha', hb', htail, hlast, hint⟩
-  have hsout := hout s (List.mem_of_mem_getLast? hR.2.2)
-  have hPtail : P.tail ≠ [] := by
-    have hbP := List.mem_of_mem_getLast? hPend.2.2
-    have hba : b ≠ a := fun h => Set.disjoint_left.mp hS.1 (h ▸ ha') hb'
-    have hbTail := (mem_tail_iff_of_pathFrom hPend).mpr ⟨hbP, hba⟩
-    intro hnil
-    simp only [hnil, List.not_mem_nil] at hbTail
-  have hlen : 1 < P.length := by
-    have := List.length_pos_of_ne_nil hPtail
-    simp only [List.length_tail] at this
-    omega
-  have hconn : ConnectedSet G {v | v ∈ P.tail} :=
-    connectedSet_setOf_mem_of_isPathList
-      (by simpa only [List.drop_one] using isPathList_drop hPend.1 hlen)
-  have hbTail : b ∈ P.tail := (mem_tail_iff_of_pathFrom hPend).mpr
-    ⟨List.mem_of_mem_getLast? hPend.2.2, fun h => Set.disjoint_left.mp hS.1 (h ▸ ha') hb'⟩
-  obtain ⟨t, ht, Q, hQ, hQpos, hQmem, hQB⟩ :=
-    exists_path_to_first_target G
-      {v | v ∈ P.tail} B s hconn
-      (by obtain ⟨w, hw, hadj⟩ := hattach; exact ⟨w, (mem_tail_iff_of_pathFrom hPend).mpr hw, hadj⟩)
-      ⟨b, hbTail, hb'⟩ (fun h => hsout (Or.inl (Or.inr h)))
-  obtain ⟨q, hsplit⟩ : ∃ q, Q = s :: q := by
-    cases Q with
-    | nil => exact (hQ.1.1 rfl).elim
-    | cons c q =>
-      have hcs : c = s := Option.some.inj hQ.2.1
-      exact ⟨q, by rw [hcs]⟩
-  subst Q
-  obtain ⟨x, q, rfl⟩ : ∃ x q', q = x :: q' := by
-    cases q with
-    | nil => simp [pathLength] at hQpos
-    | cons x q => exact ⟨x, q, rfl⟩
-  have htailQ : IsPathFrom G (x :: q) x t := by
-    refine ⟨?_, rfl, ?_⟩
-    · simpa only [List.drop_one, List.tail_cons] using
-        isPathList_drop hQ.1 (k := 1) (by simp)
-    · simpa only [List.getLast?_cons_cons] using hQ.2.2
-  have htailmem : ∀ v ∈ x :: q, v ∈ P.tail := by
-    intro v hv
-    exact hQmem v (List.mem_cons_of_mem _ hv) (ne_of_mem_tail_of_isPathFrom hQ hv)
-  have hdisj : ∀ v ∈ R, v ∉ x :: q := by
-    intro v hv hvQ
-    exact hout v hv (mem_stripVertices_of_isSRung hp
-      (List.mem_of_mem_tail (htailmem v hvQ)))
-  have hcross : ∀ v ∈ R, ∀ w ∈ x :: q, G.Adj v w ↔ v = s ∧ w = x := by
+/-- Let `P` be a rung of the strip `(A, C, B)` from `a` to `b`, and let `R` be a path from `r` to
+`s` off the strip that attaches to `P` minus `a` only at `s`. Then the triple with `r` added to `A`
+and the rest of `R` added to `C` has a rung through all vertices of `R`. -/
+private theorem covering_rung {S : StripTriple V} (hS : IsStrip G S) {P R : List V} {a b r s : V}
+    (hP : IsSRung G S P) (hPend : IsPathFrom G P a b) (hR : IsPathFrom G R r s)
+    (hout : ∀ v ∈ R, v ∉ S.vertices)
+    (hattach : ∃ w ∈ P, w ≠ a ∧ G.Adj s w)
+    (hanti : ∀ v ∈ R, v ≠ s → ∀ w ∈ P, w ≠ a → ¬ G.Adj v w) :
+    ∃ Q : List V, IsSRung G (addPath S R r) Q ∧ ∀ v ∈ R, v ∈ Q := by
+  have hab : a ≠ b := hS.ends_ne_of_isSRung hP hPend
+  have hbB := (hP.ends_mem hPend).2
+  have hPa := (hP.eq_ends hPend).1
+  have hPtail : ∀ v, v ∈ P.tail ↔ v ∈ P ∧ v ≠ a := fun _ => hPend.mem_tail_iff
+  have hsR := hR.ends_mem.2
+  -- follow `P` from `s` to the first vertex in the last end set
+  obtain ⟨t, ⟨-, htB⟩, Q, hQ, hQpos, hQmem, hQB⟩ :=
+    ConnectedSet.exists_path_to_first_target (B := S.right)
+      (IsPathList.connectedSet_setOf_mem
+        (hPend.isPathList.tail (hPend.two_le_length_of_ends_ne hab)))
+      (by obtain ⟨w, hw, hwa, hadj⟩ := hattach; exact ⟨w, (hPtail w).mpr ⟨hw, hwa⟩, hadj⟩)
+      ⟨b, (hPtail b).mpr ⟨hPend.ends_mem.2, hab.symm⟩, hbB⟩
+      fun h => hout s hsR (Or.inl (Or.inr h))
+  have hQlen : 2 ≤ Q.length := by unfold pathLength at hQpos; omega
+  have hQtail : ∀ v, v ∈ Q.tail ↔ v ∈ Q ∧ v ≠ s := fun _ => hQ.mem_tail_iff
+  have hQP : ∀ v ∈ Q.tail, v ∈ P ∧ v ≠ a := fun v hv =>
+    (hPtail v).mp (hQmem v ((hQtail v).mp hv).1 ((hQtail v).mp hv).2)
+  have hcross : ∀ v ∈ R, ∀ w ∈ Q.tail, G.Adj v w ↔ v = s ∧ w = Q[1]'(by omega) := by
     intro v hv w hw
-    by_cases hvs : v = s
-    · subst v
-      simpa only [true_and] using head_adj_tail hQ.1 w hw
-    · exact iff_of_false (hanti ⟨hv, hvs⟩ ((mem_tail_iff_of_pathFrom hPend).mp (htailmem w hw)))
-        (fun h => hvs h.1)
-  have hglue := glue_path hR htailQ hdisj hcross
-  refine ⟨R ++ (x :: q), ⟨r, t, hglue, Or.inl rfl, ht.2, ?_, ?_, ?_⟩,
+    constructor
+    · intro hadj
+      by_cases hvs : v = s
+      · rw [hvs] at hadj
+        exact ⟨hvs, hQ.eq_of_adj_head ((hQtail w).mp hw).1 hadj (List.getElem_mem _)
+          (hQ.adj_second hQlen)⟩
+      · exact absurd hadj (hanti v hv hvs w (hQP w hw).1 (hQP w hw).2)
+    · rintro ⟨hvs, hwx⟩
+      rw [hvs, hwx]
+      exact hQ.adj_second hQlen
+  have hglue := hR.append (hQ.tail hQlen)
+    (fun v hv hvQ => hout v hv (hP.mem_vertices (hQP v hvQ).1)) hcross
+  refine ⟨R ++ Q.tail, ⟨r, t, hglue, Or.inl rfl, htB, ?_, ?_, ?_⟩,
     fun v hv => List.mem_append_left _ hv⟩
-  · intro v hv hvA
-    rcases hvA with hvR | hvA
-    · exact ne_of_mem_tail_of_isPathFrom hglue hv hvR
-    · rcases List.mem_append.mp (List.mem_of_mem_tail hv) with hvR | hvQ
-      · exact hout v hvR (Or.inl (Or.inl hvA))
-      · exact htail v (htailmem v hvQ) hvA
+  · rintro v hv (hvr | hvA)
+    · exact hvr
+    · rcases List.mem_append.mp hv with hvR | hvQ
+      · exact absurd (Or.inl (Or.inl hvA)) (hout v hvR)
+      · exact absurd (hPa v (hQP v hvQ).1 hvA) (hQP v hvQ).2
   · intro v hv hvB
-    rcases List.mem_append.mp (List.mem_of_mem_dropLast hv) with hvR | hvQ
-    · exact hout v hvR (Or.inl (Or.inr hvB))
-    · exact ne_of_mem_dropLast_of_isPathFrom hglue hv ((hQB v (List.mem_cons_of_mem _ hvQ)).mp hvB)
+    rcases List.mem_append.mp hv with hvR | hvQ
+    · exact absurd (Or.inl (Or.inr hvB)) (hout v hvR)
+    · exact (hQB v ((hQtail v).mp hvQ).1).mp hvB
   · intro v hv
-    have hv' := (mem_interior_iff_of_pathFrom hglue).mp hv
-    rcases List.mem_append.mp hv'.1 with hvR | hvQ
-    · exact Or.inr ⟨hvR, hv'.2.1⟩
-    · have hvP := (mem_tail_iff_of_pathFrom hPend).mp (htailmem v hvQ)
-      by_cases hvb : v = b
-      · have hvB : v ∈ B := hvb ▸ hb'
-        exact (hv'.2.2 ((hQB v (List.mem_cons_of_mem _ hvQ)).mp hvB)).elim
-      · exact Or.inl (hint v ((mem_interior_iff_of_pathFrom hPend).mpr
-          ⟨hvP.1, hvP.2, hvb⟩))
+    obtain ⟨hv, hvr, hvt⟩ := hglue.mem_interior_iff.mp hv
+    rcases List.mem_append.mp hv with hvR | hvQ
+    · exact Or.inr ⟨hvR, hvr⟩
+    · refine Or.inl (hP.mem_middle_of_mem_interior v
+        (hPend.mem_interior_iff.mpr ⟨(hQP v hvQ).1, (hQP v hvQ).2, fun hvb => ?_⟩))
+      exact hvt ((hQB v ((hQtail v).mp hvQ).1).mp (by rw [hvb]; exact hbB))
 
-/-- Adding `r` to `A` and `R \ {r}` to `C` produces a strip when `R` attaches to a rung of
-`(A, C, B)` only at `s`. -/
-private theorem strip_add_one_end {A C B : Set V} (hS : IsStrip G (A, C, B))
-    {P R : List V} {a b r s : V} (hP : IsSRung G (A, C, B) P)
-    (hPend : IsPathFrom G P a b) (hR : IsPathFrom G R r s)
-    (hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C)
-    (hattach : ∃ w ∈ ({v | v ∈ P} \ {a} : Set V), G.Adj s w)
-    (hanti : G.IsAntiCompleteBetween ({v | v ∈ R} \ {s}) ({v | v ∈ P} \ {a})) :
-    IsStrip G (insert r A, C ∪ ({v | v ∈ R} \ {r}), B) := by
-  classical
-  obtain ⟨hdAB, hdAC, hdBC, -, hBne, hcov⟩ := id hS
-  have hrout := hout r (List.mem_of_mem_head? hR.2.1)
+/-- Let `P` be a rung of the strip `(A, C, B)` from `a` to `b`, and let `R` be a path from `r` to
+`s` off the strip that attaches to `P` minus `a` only at `s`. Then adding `r` to `A` and the rest of
+`R` to `C` gives a strip. -/
+private theorem isStrip_addPath {S : StripTriple V} (hS : IsStrip G S) {P R : List V} {a b r s : V}
+    (hP : IsSRung G S P) (hPend : IsPathFrom G P a b) (hR : IsPathFrom G R r s)
+    (hout : ∀ v ∈ R, v ∉ S.vertices) (hattach : ∃ w ∈ P, w ≠ a ∧ G.Adj s w)
+    (hanti : ∀ v ∈ R, v ≠ s → ∀ w ∈ P, w ≠ a → ¬ G.Adj v w) : IsStrip G (addPath S R r) := by
   obtain ⟨Q, hQ, hRQ⟩ := covering_rung hS hP hPend hR hout hattach hanti
-  refine ⟨Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_, Set.disjoint_left.mpr ?_,
-    ⟨r, Or.inl rfl⟩, hBne, ?_⟩
-  · intro v hv hvB
-    rcases hv with heq | hvA
-    · exact hrout (Or.inl (Or.inr (heq ▸ hvB)))
-    · exact Set.disjoint_left.mp hdAB hvA hvB
-  · intro v hv hw
-    rcases hv with heq | hvA <;> rcases hw with hvC | hvR
-    · exact hrout (Or.inr (heq ▸ hvC))
-    · exact hvR.2 heq
-    · exact Set.disjoint_left.mp hdAC hvA hvC
-    · exact hout v hvR.1 (Or.inl (Or.inl hvA))
-  · intro v hvB hw
-    rcases hw with hvC | hvR
-    · exact Set.disjoint_left.mp hdBC hvB hvC
-    · exact hout v hvR.1 (Or.inl (Or.inr hvB))
-  · intro v hv
-    by_cases hvold : v ∈ A ∪ B ∪ C
-    · obtain ⟨p, hp, hvp⟩ := hcov v hvold
-      refine ⟨p, isSRung_of_enlarged_strip (fun _ => Or.inr) (fun _ => Or.inl) Set.Subset.rfl ?_
-        (fun _ _ h => h) hp, hvp⟩
-      intro w hw hwA
-      rcases hwA with heq | hwA
-      · exact (hrout (heq ▸ hw)).elim
-      · exact hwA
-    · refine ⟨Q, hQ, hRQ v ?_⟩
-      rcases hv with ((heq | hvA) | hvB) | (hvC | hvR)
-      · exact heq ▸ List.mem_of_mem_head? hR.2.1
-      · exact (hvold (Or.inl (Or.inl hvA))).elim
-      · exact (hvold (Or.inl (Or.inr hvB))).elim
-      · exact (hvold (Or.inr hvC)).elim
-      · exact hvR.1
+  have hr := hR.ends_mem.1
+  have hrout := hout r hr
+  simp only [StripTriple.vertices, Set.mem_union, not_or] at hout hrout
+  refine ⟨Set.disjoint_insert_left.mpr ⟨hrout.1.2, hS.disjoint_left_right⟩,
+    Set.disjoint_insert_left.mpr ⟨fun h => h.elim hrout.2 fun h => h.2 rfl,
+      Set.disjoint_union_right.mpr ⟨hS.disjoint_left_middle, ?_⟩⟩,
+    Set.disjoint_union_right.mpr ⟨hS.disjoint_right_middle, ?_⟩, ⟨r, Or.inl rfl⟩,
+    hS.right_nonempty, fun {v} hv => ?_⟩
+  · exact Set.disjoint_right.mpr fun v hv => (hout v hv.1).1.1
+  · exact Set.disjoint_right.mpr fun v hv => (hout v hv.1).1.2
+  by_cases hvold : v ∈ S.vertices
+  · obtain ⟨p, hp, hvp⟩ := hS.exists_isSRung_mem hvold
+    refine ⟨p, hp.of_subset (Set.subset_insert _ _) Set.subset_union_left subset_rfl
+      (fun w hw h => h.resolve_left fun h => ?_) (fun _ _ => id), hvp⟩
+    simp_all [StripTriple.vertices]
+  · refine ⟨Q, hQ, hRQ v ?_⟩
+    rcases hv with ((rfl | hv) | hv) | (hv | hv)
+    exacts [hr, (hvold (S.left_subset hv)).elim, (hvold (S.right_subset hv)).elim,
+      (hvold (S.middle_subset hv)).elim, hv.1]
 
-/-- Let `G` be Berge with a maximal striation `(S, T)`, and let `F` lie off it with no neighbours in
-strips other than `Sᵢ`. Let `P` be a rung from `a` to `b` of `Sᵢ` or of its reverse, and let `R` be
-a path in `F` from `r` to `s`. Suppose `s` has a neighbour in `P` other than `a`, and `R` minus `s`
-has no neighbour in `P` other than `a`. Suppose also that on every antistrip `r` has the same
-neighbours as `a`, and `R` minus `r` has no neighbours there. Then we get a contradiction. -/
-theorem false_of_path_copying_one_rung_end {m n : ℕ}
-    {S : Fin m → Set V × Set V × Set V} {T : Fin n → Set V × Set V × Set V}
-    (hG : IsBerge G) (hmax : MaximalStriation G S T) {F : Set V}
-    (hF : F ⊆ (striationVertices S T)ᶜ) (i : Fin m)
-    (hantiS : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (stripVertices (S k)))
-    (S₀ : Set V × Set V × Set V) (hor : S₀ = S i ∨ S₀ = reverseStrip (S i))
-    {P R : List V} {a b r s : V} (hP : IsSRung G S₀ P)
-    (hPend : IsPathFrom G P a b) (hR : IsPathFrom G R r s)
-    (hRF : ∀ v ∈ R, v ∈ F)
-    (hattach : ∃ w ∈ ({v | v ∈ P} \ {a} : Set V), G.Adj s w)
-    (hanti : G.IsAntiCompleteBetween ({v | v ∈ R} \ {s}) ({v | v ∈ P} \ {a}))
-    (hra : ∀ j w, w ∈ stripVertices (T j) → (G.Adj r w ↔ G.Adj a w))
-    (hantiT : ∀ j, G.IsAntiCompleteBetween ({v | v ∈ R} \ {r}) (stripVertices (T j))) : False := by
-  classical
-  have hS₀ : IsStrip G S₀ := by
-    rcases hor with h | h
-    · rw [h]; exact hmax.1.1 i
-    · rw [h]; exact isStrip_reverseStrip (hmax.1.1 i)
-  have hvertices : stripVertices S₀ = stripVertices (S i) := by
-    rcases hor with h | h
-    · rw [h]
-    · rw [h, stripVertices_reverseStrip]
-  obtain ⟨A, C, B⟩ := S₀
-  have haA : a ∈ A := by
-    obtain ⟨a', b', hp', ha, _⟩ := hP
-    have heq : a' = a := Option.some.inj (hp'.2.1.symm.trans hPend.2.1)
-    exact heq ▸ ha
-  have hout : ∀ v ∈ R, v ∉ A ∪ B ∪ C := by
-    intro v hv hvold
-    apply hF (hRF v hv)
-    exact stripVertices_S_subset S T i (hvertices ▸ hvold)
-  let U : Set V × Set V × Set V := (insert r A, C ∪ ({v | v ∈ R} \ {r}), B)
-  have hU : IsStrip G U := strip_add_one_end hS₀ hP hPend hR hout hattach hanti
-  have hcopyA : ∀ j v, v ∈ U.1 →
-      ∃ a ∈ A, ∀ w ∈ stripVertices (T j), G.Adj v w ↔ G.Adj a w := by
-    intro j v hv
-    rcases hv with heq | hv
-    · subst v; exact ⟨a, haA, hra j⟩
-    · exact ⟨v, hv, fun _ _ => Iff.rfl⟩
-  have hcopyB : ∀ j v, v ∈ U.2.2 →
-      ∃ b ∈ B, ∀ w ∈ stripVertices (T j), G.Adj v w ↔ G.Adj b w :=
-    fun _ v hv => ⟨v, hv, fun _ _ => Iff.rfl⟩
-  have hcopyC : ∀ j v, v ∈ U.2.1 → v ∈ C ∨ VertexAnticomplete G v (stripVertices (T j)) :=
-    fun j _ hv => hv.imp id (fun h => hantiT j h)
-  apply false_of_larger_strip_of_maximal hG hmax hF i hantiS (A, C, B) U hor hU
-    (r := r) (hrF := hRF r (List.mem_of_mem_head? hR.2.1))
-  · intro v hv
-    rcases hv with (hvA | hvB) | hvC
-    · exact Or.inl (Or.inl (Or.inr hvA))
-    · exact Or.inl (Or.inr hvB)
-    · exact Or.inr (Or.inl hvC)
-  · intro v hv
-    rcases hv with ((heq | hvA) | hvB) | (hvC | hvR)
-    · exact Or.inr (heq ▸ hRF r (List.mem_of_mem_head? hR.2.1))
-    · exact Or.inl (Or.inl (Or.inl hvA))
-    · exact Or.inl (Or.inl (Or.inr hvB))
-    · exact Or.inl (Or.inr hvC)
-    · exact Or.inr (hRF v hvR.1)
-  · exact Or.inl (Or.inl (Or.inl rfl))
-  · intro j hp
-    exact parallelStripAntistrip_of_copied_ends hp (hcopyA j) (hcopyB j) (hcopyC j)
-  · intro j hc
-    exact coParallel_of_copied_ends hc (hcopyA j) (hcopyB j) (hcopyC j)
+/-- Let `G` be Berge with a striation `(S, T)`, and let `F` lie off it with no neighbours in strips
+other than `Sᵢ`. Let `P` be a rung of `Sᵢ` with end `c`. If a path with vertex set `F` copies the
+end `c` of `P` on the antistrips, then `G` has a striation on the vertex set of `(S, T)` together
+with `F`. -/
+theorem hasStriationOn_union_of_copied_end {m n : ℕ} {S : Fin m → StripTriple V}
+    {T : Fin n → StripTriple V} {F : Set V} {i : Fin m} (hG : IsBerge G)
+    (hL : IsStriation G S T) (hF : F ⊆ (striationVertices S T)ᶜ)
+    (hanti : ∀ k, k ≠ i → G.IsAntiCompleteBetween F (S k).vertices)
+    {P R : List V} {c d r s : V} (hP : IsSRung G (S i) P)
+    (hcd : IsPathFrom G P c d ∨ IsPathFrom G P d c)
+    (hR : IsPathCopyingEnd G F P c (⋃ j, (T j).vertices) R r s) :
+    HasStriationOn G (striationVertices S T ∪ F) := by
+  -- reverse the strip and the rung if `c` is the last end
+  obtain ⟨S₀, P₀, hS₀, hstrip, hvert, hmem, hP₀, hcd⟩ : ∃ (S₀ : StripTriple V) (P₀ : List V),
+      (S₀ = S i ∨ S₀ = (S i).reverse) ∧ IsStrip G S₀ ∧ S₀.vertices = (S i).vertices ∧
+        (∀ v, v ∈ P₀ ↔ v ∈ P) ∧ IsSRung G S₀ P₀ ∧ IsPathFrom G P₀ c d := by
+    rcases hcd with hcd | hcd
+    · exact ⟨S i, P, Or.inl rfl, hL.isStrip i, rfl, fun _ => Iff.rfl, hP, hcd⟩
+    · exact ⟨(S i).reverse, P.reverse, Or.inr rfl, (hL.isStrip i).reverse,
+        (S i).vertices_reverse, fun _ => List.mem_reverse, hP.reverse, hcd.reverse⟩
+  have hRF : ∀ v, v ∈ R ↔ v ∈ F := Set.ext_iff.mp hR.vertices_eq
+  have hout : ∀ v ∈ R, v ∉ S₀.vertices := fun v hv hvS =>
+    hF ((hRF v).mp hv) (strip_subset_striationVertices S T i (hvert.subset hvS))
+  refine hasStriationOn_union_of_larger_strip hG hL hF hanti hS₀
+    (isStrip_addPath hstrip hP₀ hcd hR.isPathFrom hout
+      (hR.exists_adj.imp fun v hv => ⟨(hmem v).mpr hv.1, hv.2⟩)
+      fun f hf hfs v hv => hR.not_adj_path f ((hRF f).mp hf) hfs v ((hmem v).mp hv))
+    (Set.ext fun v => ⟨?_, ?_⟩) ?_ (fun v hv => ⟨v, hv, fun _ _ => Iff.rfl⟩)
+    fun v hv => hv.imp_right fun hv => hR.not_adj v ((hRF v).mp hv.1) hv.2
+  · rintro (((rfl | hv) | hv) | (hv | hv))
+    exacts [Or.inr hR.ends_mem.1, Or.inl (S₀.left_subset hv), Or.inl (S₀.right_subset hv),
+      Or.inl (S₀.middle_subset hv), Or.inr ((hRF v).mp hv.1)]
+  · rintro (((hv | hv) | hv) | hv)
+    · exact Or.inl (Or.inl (Or.inr hv))
+    · exact Or.inl (Or.inr hv)
+    · exact Or.inr (Or.inl hv)
+    · by_cases hvr : v = r
+      · exact Or.inl (Or.inl (Or.inl hvr))
+      · exact Or.inr (Or.inr ⟨(hRF v).mpr hv, hvr⟩)
+  · rintro v (rfl | hv)
+    exacts [⟨c, (hP₀.ends_mem hcd).1, hR.adj_iff⟩, ⟨v, hv, fun _ _ => Iff.rfl⟩]
 
 end PaperLib.PerfectGraph

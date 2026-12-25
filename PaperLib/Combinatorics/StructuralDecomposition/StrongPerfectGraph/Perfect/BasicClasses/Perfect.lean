@@ -12,8 +12,7 @@ public import PaperLib.Combinatorics.SimpleGraph.Chordal.Defs
 public import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.Defs
 import PaperLib.Combinatorics.SimpleGraph.WeakPerfect.WeakPerfect
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.DoubleSplit.Complement
-import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.DoubleSplit.Perfect
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.DoubleSplit
 import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Perfect.BasicClasses.LineGraph
 import Mathlib.Tactic.TypeStar
 
@@ -23,13 +22,12 @@ import Mathlib.Tactic.TypeStar
 A graph is basic if it or its complement is bipartite, or is the line graph of a bipartite graph, or
 is a double split graph. This file shows that every basic graph is perfect. Bipartite graphs are
 perfect, line graphs of bipartite graphs are perfect by König's edge colouring theorem, and double
-split graphs are perfect by a direct argument. For the complements, Lovász's theorem says that the
-complement of a perfect graph is perfect, and the complement of a double split graph is again a
-double split graph.
+split graphs are perfect by a direct argument. By Lovász's theorem the complement of a perfect graph
+is perfect, so this also covers the graphs whose complement is in one of the three classes.
 
 ## Main results
 
-* `isPerfect_of_isBasic`: basic graphs are perfect
+* `IsBasic.isPerfect`: basic graphs are perfect
 
 ## References
 
@@ -45,30 +43,19 @@ public section
 
 namespace PaperLib.PerfectGraph
 
-variable {V : Type*}
+variable {V : Type*} [Finite V] {G : SimpleGraph V}
+
+/-- Bipartite graphs, line graphs of bipartite graphs and double split graphs are perfect. -/
+private theorem isPerfect_of_isBasicClass
+    (h : G.IsBipartite ∨ IsLineGraphOfBipartite G ∨ IsDoubleSplitGraph G) : G.IsPerfect := by
+  rcases h with h | ⟨n, H, hH, ⟨e⟩⟩ | h
+  · exact PaperLib.SimpleGraph.Colorable.isPerfect_of_two h
+  · exact (SimpleGraph.Iso.isPerfect_iff e).mpr (isPerfect_lineGraph_of_isBipartite H hH)
+  · exact h.isPerfect
+
 /-- Every basic graph on a finite vertex type is perfect. -/
-theorem isPerfect_of_isBasic [Finite V] (G : SimpleGraph V) (hG : IsBasic G) :
-    G.IsPerfect := by
-  classical
-  rcases hG with (hb | hl | hd) | (hb | hl | hd)
-  -- `G` bipartite.
-  · exact PaperLib.SimpleGraph.Colorable.isPerfect_of_two hb
-  -- `G` the line graph of a bipartite graph.
-  · obtain ⟨n, H, hHbip, ⟨e⟩⟩ := hl
-    exact (SimpleGraph.Iso.isPerfect_iff e).mpr
-      (isPerfect_lineGraph_of_isBipartite H hHbip)
-  -- `G` a double split graph.
-  · exact isPerfect_of_isDoubleSplitGraph G hd
-  -- `Gᶜ` bipartite.
-  · exact SimpleGraph.isPerfect_compl_iff_of_weakPerfect.mp
-      (PaperLib.SimpleGraph.Colorable.isPerfect_of_two hb)
-  -- `Gᶜ` the line graph of a bipartite graph.
-  · obtain ⟨n, H, hHbip, ⟨e⟩⟩ := hl
-    exact SimpleGraph.isPerfect_compl_iff_of_weakPerfect.mp ((SimpleGraph.Iso.isPerfect_iff e).mpr
-      (isPerfect_lineGraph_of_isBipartite H hHbip))
-  · have hGd : IsDoubleSplitGraph G := by
-      have h := isDoubleSplitGraph_compl hd
-      simpa using h
-    exact isPerfect_of_isDoubleSplitGraph G hGd
+theorem IsBasic.isPerfect (hG : IsBasic G) : G.IsPerfect :=
+  hG.elim isPerfect_of_isBasicClass fun h =>
+    SimpleGraph.isPerfect_compl_iff_of_weakPerfect.mp (isPerfect_of_isBasicClass h)
 
 end PaperLib.PerfectGraph
