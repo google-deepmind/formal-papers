@@ -36,10 +36,7 @@ on:
         type: boolean
         default: true
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: "pages"
@@ -47,8 +44,11 @@ concurrency:
 
 jobs:
   build:
+    name: Build static site bundle
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      pages: read # Required by actions/configure-pages (getPages metadata lookup)
     outputs:
       should_deploy: ${{ steps.check.outputs.should_deploy }}
       sha256: ${{ steps.check.outputs.sha256 }}
@@ -308,7 +308,11 @@ jobs:
           path: ./_site
 
   deploy:
+    name: Deploy to GitHub Pages
     if: needs.build.outputs.should_deploy == 'true'
+    permissions:
+      pages: write    # Required by actions/deploy-pages to publish to GitHub Pages
+      id-token: write # Required by actions/deploy-pages for OIDC deployment verification
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
