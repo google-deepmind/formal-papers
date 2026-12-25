@@ -1188,8 +1188,8 @@ end CanonicalCCFPA
 
 section MeasureOfContinuousCDF
 
-/-- Clamped Stieltjes function associated to a continuous monotone function `F` on `[0, 1]` with
-`F 0 = 0` and `F 1 = 1`. -/
+/-- Clamped Stieltjes function associated to a continuous monotone function `F` on `[0, 1]`.
+Endpoint normalization `F 0 = 0` and `F 1 = 1` is not needed for this construction. -/
 noncomputable def stieltjesOfContinuousCDF (F : ℝ → ℝ) (hmono : MonotoneOn F (Icc (0 : ℝ) 1))
     (hcont : ContinuousOn F (Icc (0 : ℝ) 1)) : StieltjesFunction ℝ where
   toFun x := F (projIcc (0 : ℝ) 1 zero_le_one x)
@@ -1197,6 +1197,13 @@ noncomputable def stieltjesOfContinuousCDF (F : ℝ → ℝ) (hmono : MonotoneOn
   right_continuous' _ :=
     (hcont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
       fun _ ↦ Subtype.prop _).continuousAt.continuousWithinAt
+
+/-- Evaluating the clamped Stieltjes function applies `F` to the projection of `x` into `[0, 1]`. -/
+theorem stieltjesOfContinuousCDF_apply (F : ℝ → ℝ)
+    (hmono : MonotoneOn F (Icc (0 : ℝ) 1)) (hcont : ContinuousOn F (Icc (0 : ℝ) 1))
+    (x : ℝ) :
+    stieltjesOfContinuousCDF F hmono hcont x = F (projIcc (0 : ℝ) 1 zero_le_one x) :=
+  (rfl)
 
 /-- Atomless probability measure on `[0, 1]` whose cumulative distribution function agrees with
 `F` on `[0, 1]`. -/
