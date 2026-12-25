@@ -3,7 +3,7 @@ module
 public import PaperLib.Logic.ProofTheory.SequentCalculus.Defs
 public import Mathlib.Data.Set.Basic
 
-import Mathlib.Tactic.Tauto
+import PaperLib.Meta.Linter.ForbidAxioms
 
 /-!
 # Refutation Systems, Rule Invertibility, and Łukasiewicz Correctness
@@ -380,81 +380,46 @@ section G3SequentBenchmark
 
 variable {α : Type u}
 
-private def g3WeakenLocal {Γ Δ : List (PropForm α)} (d : G3Deriv Γ Δ) :
-    ∀ {Γ' Δ' : List (PropForm α)}, (∀ x ∈ Γ, x ∈ Γ') → (∀ y ∈ Δ, y ∈ Δ') → G3Deriv Γ' Δ' :=
-  match d with
-  | .ax a hL hR => fun hΓ hΔ ↦ .ax a (hΓ _ hL) (hΔ _ hR)
-  | .botL h => fun hΓ _ ↦ .botL (hΓ _ h)
-  | .impL φ ψ h d₁ d₂ => fun hΓ hΔ ↦ .impL φ ψ (hΓ _ h)
-      (g3WeakenLocal d₁ hΓ
-        (fun y hy ↦ List.mem_cons.mpr ((List.mem_cons.mp hy).imp_right (hΔ y))))
-      (g3WeakenLocal d₂
-        (fun x hx ↦ List.mem_cons.mpr ((List.mem_cons.mp hx).imp_right (hΓ x))) hΔ)
-  | .impR φ ψ h d₀ => fun hΓ hΔ ↦ .impR φ ψ (hΔ _ h)
-      (g3WeakenLocal d₀
+/-- Transport a G3 derivation to enlarged contexts, inverting an occurrence of `φ.imp ψ` on
+the right. Working with provability lets us use the disjunction supplied by right context
+membership directly, without deciding formula equality or selecting a derivation. -/
+private theorem g3Proves_invertImpR {φ ψ : PropForm α} {Γ Δ Γ' Δ' : List (PropForm α)}
+    (d : G3Deriv Γ Δ) (hφ : φ ∈ Γ') (hψ : ψ ∈ Δ')
+    (hΓ : ∀ x ∈ Γ, x ∈ Γ') (hΔ : ∀ y ∈ Δ, y = φ.imp ψ ∨ y ∈ Δ') :
+    PropForm.G3Proves Γ' Δ' := by
+  induction d generalizing Γ' Δ' with
+  | ax a hL hR =>
+    exact ⟨.ax a (hΓ _ hL) ((hΔ _ hR).resolve_left nofun)⟩
+  | botL h => exact ⟨.botL (hΓ _ h)⟩
+  | impL p q h _ _ ih₁ ih₂ =>
+    obtain ⟨d₁⟩ := ih₁ hφ (List.mem_cons_of_mem p hψ) hΓ fun y hy ↦
+      (List.mem_cons.mp hy).elim (fun e ↦ Or.inr (List.mem_cons.mpr (Or.inl e)))
+        fun h' ↦ (hΔ y h').imp_right (List.mem_cons_of_mem p)
+    obtain ⟨d₂⟩ := ih₂ (List.mem_cons_of_mem q hφ) hψ
+      (fun x hx ↦ List.mem_cons.mpr ((List.mem_cons.mp hx).imp_right (hΓ x))) hΔ
+    exact ⟨.impL p q (hΓ _ h) d₁ d₂⟩
+  | impR p q h _ ih =>
+    rcases hΔ _ h with heq | hmem
+    · obtain ⟨rfl, rfl⟩ := PropForm.imp.inj heq
+      exact ih hφ hψ
+        (fun x hx ↦ (List.mem_cons.mp hx).elim (fun e ↦ e ▸ hφ) (hΓ x))
+        (fun y hy ↦ (List.mem_cons.mp hy).elim (fun e ↦ Or.inr (e ▸ hψ)) (hΔ y))
+    · obtain ⟨d'⟩ := ih (List.mem_cons_of_mem p hφ) (List.mem_cons_of_mem q hψ)
         (fun x hx ↦ List.mem_cons.mpr ((List.mem_cons.mp hx).imp_right (hΓ x)))
-        (fun y hy ↦ List.mem_cons.mpr ((List.mem_cons.mp hy).imp_right (hΔ y))))
-
-private noncomputable def g3InvImpRAux (φ ψ : PropForm α) {Γ₀ Δ₀ : List (PropForm α)}
-    (d : G3Deriv Γ₀ Δ₀) {Γ' Δ' : List (PropForm α)} (hΓ : ∀ x ∈ Γ₀, x ∈ φ :: Γ')
-    (hΔ : ∀ y ∈ Δ₀, y = φ.imp ψ ∨ y ∈ ψ :: Δ') : G3Deriv (φ :: Γ') (ψ :: Δ') :=
-  match d with
-  | .ax a hL hR => .ax a (hΓ _ hL) ((hΔ (.var a) hR).resolve_left nofun)
-  | .botL h => .botL (hΓ _ h)
-  | .impL α₁ β₁ h d₁ d₂ => by
-    have e₁ : G3Deriv (φ :: Γ') (ψ :: α₁ :: Δ') :=
-      g3InvImpRAux φ ψ d₁ hΓ fun y hy ↦ by
-        rcases List.mem_cons.mp hy with rfl | hy'
-        · exact Or.inr (List.mem_cons_of_mem ψ List.mem_cons_self)
-        · exact (hΔ y hy').imp_right fun hy'' ↦ by simp only [List.mem_cons] at hy'' ⊢; tauto
-    have e₂ : G3Deriv (φ :: β₁ :: Γ') (ψ :: Δ') :=
-      g3InvImpRAux φ ψ d₂
-        (fun x hx ↦ by
-          rcases List.mem_cons.mp hx with rfl | hx'
-          · exact List.mem_cons_of_mem φ List.mem_cons_self
-          · have hx'' := hΓ x hx'
-            simp only [List.mem_cons] at hx'' ⊢; tauto) hΔ
-    exact .impL α₁ β₁ (hΓ _ h)
-      (g3WeakenLocal e₁ (fun _ hx ↦ hx) fun _ hy ↦ by simp only [List.mem_cons] at hy ⊢; tauto)
-      (g3WeakenLocal e₂ (fun _ hx ↦ by simp only [List.mem_cons] at hx ⊢; tauto) fun _ hy ↦ hy)
-  | .impR α₁ β₁ h d₀ => by
-    classical
-    exact if hEq : α₁.imp β₁ = φ.imp ψ then by
-      injection hEq with hα hβ; subst hα hβ
-      exact g3InvImpRAux α₁ β₁ d₀
-        (fun x hx ↦ by
-          rcases List.mem_cons.mp hx with rfl | hx'
-          · exact List.mem_cons_self
-          · exact hΓ x hx')
-        (fun y hy ↦ by
-          rcases List.mem_cons.mp hy with rfl | hy'
-          · exact Or.inr List.mem_cons_self
-          · exact hΔ y hy')
-    else by
-      have hmem : α₁.imp β₁ ∈ ψ :: Δ' := (hΔ _ h).resolve_left hEq
-      have e₀ : G3Deriv (φ :: α₁ :: Γ') (ψ :: β₁ :: Δ') :=
-        g3InvImpRAux φ ψ d₀
-          (fun x hx ↦ by
-            rcases List.mem_cons.mp hx with rfl | hx'
-            · exact List.mem_cons_of_mem φ List.mem_cons_self
-            · have hx'' := hΓ x hx'
-              simp only [List.mem_cons] at hx'' ⊢; tauto)
-          (fun y hy ↦ by
-            rcases List.mem_cons.mp hy with rfl | hy'
-            · exact Or.inr (List.mem_cons_of_mem ψ List.mem_cons_self)
-            · exact (hΔ y hy').imp_right fun hy'' ↦ by simp only [List.mem_cons] at hy'' ⊢; tauto)
-      exact .impR α₁ β₁ hmem
-        (g3WeakenLocal e₀ (fun _ hx ↦ by simp only [List.mem_cons] at hx ⊢; tauto)
-          (fun _ hy ↦ by simp only [List.mem_cons] at hy ⊢; tauto))
+        fun y hy ↦ (List.mem_cons.mp hy).elim (fun e ↦ Or.inr (List.mem_cons.mpr (Or.inl e)))
+          fun h' ↦ (hΔ y h').imp_right (List.mem_cons_of_mem q)
+      exact ⟨.impR p q hmem d'⟩
 
 /-- Right-implication invertibility in Kleene–Schütte $\mathrm{G3}$ expressed as unary rule
 invertibility for uncurried sequent provability `fun s ↦ PropForm.G3Proves s.1 s.2`. -/
+@[constructive_zf]
 theorem g3Proves_impR_invertible (Γ Δ : List (PropForm α)) (φ ψ : PropForm α) :
     IsInvertibleUnary (fun s : List (PropForm α) × List (PropForm α) ↦ PropForm.G3Proves s.1 s.2)
       (φ :: Γ, ψ :: Δ) (Γ, (φ.imp ψ) :: Δ) := by
-  rw [isInvertibleUnary_iff, PropForm.g3Proves_iff, PropForm.g3Proves_iff]
-  exact fun ⟨d⟩ ↦ ⟨g3InvImpRAux φ ψ d (fun _ hx ↦ List.mem_cons_of_mem φ hx) fun y hy ↦
-    (List.mem_cons.mp hy).imp_right (List.mem_cons_of_mem ψ)⟩
+  rintro ⟨d⟩
+  exact g3Proves_invertImpR d List.mem_cons_self List.mem_cons_self
+    (fun _ hx ↦ List.mem_cons_of_mem φ hx) fun y hy ↦
+      (List.mem_cons.mp hy).imp_right (List.mem_cons_of_mem ψ)
 
 /-- Distinct-atom sequent rejection axioms `{([p_a], [p_b]) | a ≠ b}` over `PropForm α`. -/
 def g3AtomRejectAxioms (α : Type u) : Set (List (PropForm α) × List (PropForm α)) :=
@@ -498,6 +463,7 @@ private lemma not_g3Proves_var_ne {a b : α} (hab : a ≠ b) :
 
 /-- Łukasiewicz correctness of `(g3AtomRejectAxioms α, g3AntiImpRRules α)` for Kleene–Schütte
 $\mathrm{G3}$ sequent provability over any atom type `α`. -/
+@[constructive_zf]
 theorem isLCorrect_g3Proves_atomReject_antiImpR :
     IsLCorrect (fun s : List (PropForm α) × List (PropForm α) ↦ PropForm.G3Proves s.1 s.2)
       (g3AtomRejectAxioms α) (g3AntiImpRRules α) := by
@@ -520,6 +486,7 @@ theorem refutable_g3_bool_example :
 /-- Negative Boolean witness: the $\mathrm{G3}$-provable identity sequent
 `([] ⇒ [p_true → p_true])` is not refutable in
 `(g3AtomRejectAxioms Bool, g3AntiImpRRules Bool)`. -/
+@[constructive_zf]
 theorem not_refutable_g3_id_bool :
     ¬ Refutable (g3AtomRejectAxioms Bool) (g3AntiImpRRules Bool)
       ([], [PropForm.imp (.var true) (.var true)]) := by

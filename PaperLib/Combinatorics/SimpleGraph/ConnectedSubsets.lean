@@ -366,6 +366,152 @@ private lemma bfsQueue_toFinset_eq_of_connected [DecidableEq V] {G : SimpleGraph
     exact hwalk_mem p (bfsQueue_mem_root L d hL_len u W w)
   exact hne (Finset.Subset.antisymm hQ_sub hW_sub)
 
+private lemma bfsQueue_eq_of_getElem?_eq_none [DecidableEq V] (L : V → List V) (d : ℕ)
+    (hL_len : ∀ x, (L x).length ≤ d) (u : V) (W : Finset V) {m : ℕ}
+    (hm : (bfsQueue L d hL_len u W m)[m]? = none) :
+    ∀ t : ℕ, bfsQueue L d hL_len u W (m + t) = bfsQueue L d hL_len u W m
+  | 0 => rfl
+  | t + 1 => by
+    have ih := bfsQueue_eq_of_getElem?_eq_none L d hL_len u W hm t
+    have hle : (bfsQueue L d hL_len u W m).length ≤ m := List.getElem?_eq_none_iff.mp hm
+    have hnone : (bfsQueue L d hL_len u W m)[m + t]? = none :=
+      List.getElem?_eq_none_iff.mpr (hle.trans (Nat.le_add_right m t))
+    rw [← add_assoc]
+    dsimp [bfsQueue]
+    rw [ih, hnone]
+
+private def bfsRowEmbedding {k d : ℕ} (i : Fin k) : Fin d ↪ Fin k × Fin d :=
+  ⟨Prod.mk i, fun _ _ h ↦ (Prod.mk.inj h).2⟩
+
+private def bfsMatrixCode [DecidableEq V] (L : V → List V) (d : ℕ)
+    (hL : ∀ x, (L x).length ≤ d) (u : V) (W : Finset V) (k : ℕ) :
+    Finset (Fin k × Fin d) :=
+  Finset.univ.biUnion fun i : Fin k ↦ (bfsStepSet L d hL u W i.val).map (bfsRowEmbedding i)
+
+private lemma mem_bfsMatrixCode [DecidableEq V] (L : V → List V) (d : ℕ)
+    (hL : ∀ x, (L x).length ≤ d) (u : V) (W : Finset V) {k : ℕ} (i : Fin k) (c : Fin d) :
+    (i, c) ∈ bfsMatrixCode L d hL u W k ↔ c ∈ bfsStepSet L d hL u W i.val := by
+  simp only [bfsMatrixCode, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_map]
+  constructor
+  · rintro ⟨i', c', hc', heq⟩
+    have hpair : (i', c') = (i, c) := heq
+    rcases Prod.mk.inj hpair with ⟨rfl, rfl⟩
+    exact hc'
+  · intro hc
+    exact ⟨i, c, hc, rfl⟩
+
+private lemma card_bfsMatrixCode_row [DecidableEq V] (L : V → List V) (d : ℕ)
+    (hL : ∀ x, (L x).length ≤ d) (u : V) (W : Finset V) {k j : ℕ} (hj : j < k) :
+    #((bfsMatrixCode L d hL u W k).filter fun p ↦ p.1.val = j) = #(bfsStepSet L d hL u W j) := by
+  have heq :
+      ((bfsMatrixCode L d hL u W k).filter fun p ↦ p.1.val = j) =
+        (bfsStepSet L d hL u W j).map (bfsRowEmbedding (⟨j, hj⟩ : Fin k)) := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_map, bfsRowEmbedding]
+    constructor
+    · rintro ⟨hp, hpj⟩
+      refine ⟨p.2, hpj ▸ (mem_bfsMatrixCode L d hL u W p.1 p.2).mp hp, ?_⟩
+      exact Prod.ext (Fin.ext hpj.symm) rfl
+    · rintro ⟨c, hc, rfl⟩
+      exact ⟨(mem_bfsMatrixCode L d hL u W ⟨j, hj⟩ c).mpr hc, rfl⟩
+  rw [heq, Finset.card_map]
+
+private lemma card_bfsMatrixCode [DecidableEq V] (L : V → List V) (d : ℕ)
+    (hL : ∀ x, (L x).length ≤ d) (u : V) (W : Finset V) (k : ℕ) :
+    #(bfsMatrixCode L d hL u W k) = ∑ j ∈ Finset.range k, #(bfsStepSet L d hL u W j) := by
+  have hdisj :
+      ((Finset.univ : Finset (Fin k)) : Set (Fin k)).PairwiseDisjoint fun i : Fin k ↦
+        (bfsStepSet L d hL u W i.val).map (bfsRowEmbedding i) := by
+    intro i₁ _ i₂ _ hne
+    refine Finset.disjoint_left.mpr fun p hp₁ hp₂ ↦ ?_
+    obtain ⟨c₁, _, hp₁⟩ := Finset.mem_map.mp hp₁
+    obtain ⟨c₂, _, hp₂⟩ := Finset.mem_map.mp hp₂
+    have hpair : (i₁, c₁) = (i₂, c₂) := hp₁.trans hp₂.symm
+    exact hne (Prod.mk.inj hpair).1
+  rw [bfsMatrixCode, Finset.card_biUnion hdisj]
+  simp only [Finset.card_map]
+  exact Fin.sum_univ_eq_sum_range (fun j ↦ #(bfsStepSet L d hL u W j)) k
+
+private lemma bfsMatrixCode_ballot [DecidableEq V] {G : SimpleGraph V} (L : V → List V)
+    (hLn : ∀ x, (L x).Nodup) (hLm : ∀ x y, y ∈ L x ↔ G.Adj x y) (d : ℕ)
+    (hL : ∀ x, (L x).length ≤ d) {u : V} {W : Finset V} {k : ℕ}
+    (hk : 1 ≤ k) (hu : u ∈ W) (hcard : #W = k) (hconn : (G.induce (W : Set V)).Connected) :
+    #(bfsMatrixCode L d hL u W k) = k - 1 ∧
+      ∀ m < k, m ≤ ∑ j ∈ Finset.range m, #((bfsMatrixCode L d hL u W k).filter
+        fun p ↦ p.1.val = j) := by
+  have hlen : (bfsQueue L d hL u W k).length = k := by
+    rw [← List.toFinset_card_of_nodup (bfsQueue_nodup L hLn d hL u W k),
+      bfsQueue_toFinset_eq_of_connected L hLn hLm d hL hu hcard hconn, hcard]
+  constructor
+  · rw [card_bfsMatrixCode]
+    have hsum := bfsQueue_length_eq L d hL u W k
+    have hadd : (∑ j ∈ Finset.range k, #(bfsStepSet L d hL u W j)) + 1 = (k - 1) + 1 := by
+      rw [Nat.sub_add_cancel hk]
+      omega
+    exact Nat.add_right_cancel hadd
+  · intro m hm
+    have hm_lt : m < (bfsQueue L d hL u W m).length := by
+      by_contra! hle
+      have hnone := List.getElem?_eq_none_iff.mpr hle
+      have hfreeze := bfsQueue_eq_of_getElem?_eq_none L d hL u W hnone (k - m)
+      rw [Nat.add_sub_cancel' hm.le] at hfreeze
+      rw [← hfreeze, hlen] at hle
+      omega
+    have hrows : ∑ j ∈ Finset.range m, #((bfsMatrixCode L d hL u W k).filter
+          fun p ↦ p.1.val = j) = ∑ j ∈ Finset.range m, #(bfsStepSet L d hL u W j) :=
+      Finset.sum_congr rfl fun j hj ↦ card_bfsMatrixCode_row L d hL u W
+        (Nat.lt_trans (Finset.mem_range.mp hj) hm)
+    rw [hrows]
+    have hlen_m := bfsQueue_length_eq L d hL u W m
+    omega
+
+private lemma eq_of_bfsMatrixCode_eq [DecidableEq V] {G : SimpleGraph V} (L : V → List V)
+    (hLn : ∀ x, (L x).Nodup) (hLm : ∀ x y, y ∈ L x ↔ G.Adj x y) (d : ℕ)
+    (hL : ∀ x, (L x).length ≤ d) {u : V} {W₁ W₂ : Finset V} {k : ℕ}
+    (hu₁ : u ∈ W₁) (hc₁ : #W₁ = k) (hcon₁ : (G.induce (W₁ : Set V)).Connected)
+    (hu₂ : u ∈ W₂) (hc₂ : #W₂ = k) (hcon₂ : (G.induce (W₂ : Set V)).Connected)
+    (heq : bfsMatrixCode L d hL u W₁ k = bfsMatrixCode L d hL u W₂ k) : W₁ = W₂ := by
+  have hstep : ∀ j < k, bfsStepSet L d hL u W₁ j = bfsStepSet L d hL u W₂ j := by
+    intro j hj
+    ext c
+    rw [← mem_bfsMatrixCode L d hL u W₁ ⟨j, hj⟩ c, heq, mem_bfsMatrixCode L d hL u W₂ ⟨j, hj⟩ c]
+  have hQ : bfsQueue L d hL u W₁ k = bfsQueue L d hL u W₂ k := by
+    rw [← bfsDecode_bfsStepSet L d hL u W₁ k, ← bfsDecode_bfsStepSet L d hL u W₂ k]
+    exact bfsDecode_congr L d hL u hstep
+  rw [← bfsQueue_toFinset_eq_of_connected L hLn hLm d hL hu₁ hc₁ hcon₁,
+    ← bfsQueue_toFinset_eq_of_connected L hLn hLm d hL hu₂ hc₂ hcon₂, hQ]
+
+/-- Rooted connected sets admit an injective encoding by rows of newly discovered neighbors.
+A size-`k` set with `1 ≤ k` uses `k - 1` positions, and its first `m < k` rows contain at least `m`
+positions. Forgetting the prefix condition gives the binomial bound; retaining it allows
+cyclic shifts in the Raney bound. -/
+theorem exists_injOn_connected_induce_ballotCode [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (u : V) (d k : ℕ)
+    (hdeg : ∀ v, G.degree v ≤ d) (hk : 1 ≤ k) :
+    let ℱ := Finset.univ.filter fun W : Finset V ↦
+      u ∈ W ∧ #W = k ∧ (G.induce (W : Set V)).Connected
+    ∃ code : Finset V → Finset (Fin k × Fin d), Set.InjOn code (ℱ : Set (Finset V)) ∧
+      ∀ W ∈ ℱ, #(code W) = k - 1 ∧ ∀ m < k, m ≤ ∑ j ∈ Finset.range m,
+        #((code W).filter fun p ↦ p.1.val = j) := by
+  let L : V → List V := fun x ↦ (G.neighborFinset x).toList
+  have hLn : ∀ x, (L x).Nodup := fun x ↦ Finset.nodup_toList _
+  have hLm : ∀ x y, y ∈ L x ↔ G.Adj x y := fun x y ↦
+    Finset.mem_toList.trans (G.mem_neighborFinset x y)
+  have hL : ∀ x, (L x).length ≤ d := fun x ↦ by
+    rw [Finset.length_toList, G.card_neighborFinset_eq_degree]
+    exact hdeg x
+  dsimp only
+  refine ⟨fun W ↦ bfsMatrixCode L d hL u W k, ?_, ?_⟩
+  · intro W₁ h₁ W₂ h₂ heq
+    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at h₁ h₂
+    obtain ⟨hu₁, hc₁, hcon₁⟩ := h₁
+    obtain ⟨hu₂, hc₂, hcon₂⟩ := h₂
+    exact eq_of_bfsMatrixCode_eq L hLn hLm d hL hu₁ hc₁ hcon₁ hu₂ hc₂ hcon₂ heq
+  · intro W hW
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hW
+    obtain ⟨hu, hc, hconn⟩ := hW
+    exact bfsMatrixCode_ballot L hLn hLm d hL hk hu hc hconn
+
 end BfsEncoding
 
 section ConnectedSubsetBounds
@@ -418,76 +564,15 @@ theorem card_filter_connected_induce_le_choose [Fintype V] [DecidableEq V]
     (hdeg : ∀ v, G.degree v ≤ d) (hw : 1 ≤ w) :
     #(Finset.univ.filter fun W : Finset V ↦
       u ∈ W ∧ #W = w ∧ (G.induce (W : Set V)).Connected) ≤ (d * w).choose (w - 1) := by
-  let L : V → List V := fun x ↦ (G.neighborFinset x).toList
-  have hL_nodup : ∀ x, (L x).Nodup := fun x ↦ Finset.nodup_toList _
-  have hL_mem : ∀ x y, y ∈ L x ↔ G.Adj x y := fun x y ↦
-    Finset.mem_toList.trans (G.mem_neighborFinset x y)
-  have hL_len : ∀ x, (L x).length ≤ d := fun x ↦ by
-    rw [Finset.length_toList, G.card_neighborFinset_eq_degree]
-    exact hdeg x
-  let ℱ : Finset (Finset V) :=
-    Finset.univ.filter fun W : Finset V ↦ u ∈ W ∧ #W = w ∧ (G.induce (W : Set V)).Connected
-  let rowEmb : Fin w → Fin d ↪ Fin w × Fin d :=
-    fun i ↦ ⟨Prod.mk i, fun _ _ h ↦ (Prod.mk.inj h).2⟩
-  let code : Finset V → Finset (Fin w × Fin d) := fun W ↦
-    Finset.univ.biUnion fun i : Fin w ↦ (bfsStepSet L d hL_len u W i.val).map (rowEmb i)
-  have hmem_code : ∀ (W : Finset V) (i : Fin w) (c : Fin d),
-      (i, c) ∈ code W ↔ c ∈ bfsStepSet L d hL_len u W i.val := by
-    intro W i c
-    simp only [code, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_map]
-    constructor
-    · rintro ⟨i', c', hc', heq⟩
-      have hpair : (i', c') = (i, c) := heq
-      rcases Prod.mk.inj hpair with ⟨rfl, rfl⟩
-      exact hc'
-    · intro hc
-      exact ⟨i, c, hc, rfl⟩
+  let ℱ := Finset.univ.filter fun W : Finset V ↦
+    u ∈ W ∧ #W = w ∧ (G.induce (W : Set V)).Connected
+  obtain ⟨code, hinj, hballot⟩ := exists_injOn_connected_induce_ballotCode u d w hdeg hw
   have hmaps :
       Set.MapsTo code (ℱ : Set (Finset V))
         ((Finset.univ : Finset (Fin w × Fin d)).powersetCard (w - 1) : Set _) := by
     intro W hW
-    simp only [ℱ, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hW
-    obtain ⟨huW, hw_card, hconn⟩ := hW
-    rw [Finset.mem_coe, Finset.mem_powersetCard]
-    refine ⟨Finset.subset_univ _, ?_⟩
-    have hdisj :
-        ((Finset.univ : Finset (Fin w)) : Set (Fin w)).PairwiseDisjoint fun i : Fin w ↦
-          (bfsStepSet L d hL_len u W i.val).map (rowEmb i) := by
-      intro i₁ _ i₂ _ hne
-      refine Finset.disjoint_left.mpr fun p hp₁ hp₂ ↦ ?_
-      rw [Finset.mem_map] at hp₁ hp₂
-      obtain ⟨c₁, _, hp₁⟩ := hp₁
-      obtain ⟨c₂, _, hp₂⟩ := hp₂
-      have hpair : (i₁, c₁) = (i₂, c₂) := hp₁.trans hp₂.symm
-      exact hne (Prod.mk.inj hpair).1
-    have hcard_code : #(code W) = ∑ j ∈ Finset.range w, #(bfsStepSet L d hL_len u W j) := by
-      simp only [code]
-      rw [Finset.card_biUnion hdisj]
-      simp only [Finset.card_map]
-      exact Fin.sum_univ_eq_sum_range (fun j ↦ #(bfsStepSet L d hL_len u W j)) w
-    have htoFinset :=
-      bfsQueue_toFinset_eq_of_connected L hL_nodup hL_mem d hL_len huW hw_card hconn
-    have hlen_w : (bfsQueue L d hL_len u W w).length = w := by
-      rw [← List.toFinset_card_of_nodup (bfsQueue_nodup L hL_nodup d hL_len u W w),
-        htoFinset, hw_card]
-    have hsum := bfsQueue_length_eq L d hL_len u W w
-    rw [hlen_w] at hsum
-    omega
-  have hinj : Set.InjOn code (ℱ : Set (Finset V)) := by
-    intro W₁ hW₁ W₂ hW₂ heq
-    simp only [ℱ, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hW₁ hW₂
-    obtain ⟨hu₁, hcard₁, hconn₁⟩ := hW₁
-    obtain ⟨hu₂, hcard₂, hconn₂⟩ := hW₂
-    have hstep_eq : ∀ j < w, bfsStepSet L d hL_len u W₁ j = bfsStepSet L d hL_len u W₂ j := by
-      intro j hj
-      ext c
-      rw [← hmem_code W₁ ⟨j, hj⟩ c, heq, hmem_code W₂ ⟨j, hj⟩ c]
-    have hQ_eq : bfsQueue L d hL_len u W₁ w = bfsQueue L d hL_len u W₂ w := by
-      rw [← bfsDecode_bfsStepSet L d hL_len u W₁ w, ← bfsDecode_bfsStepSet L d hL_len u W₂ w]
-      exact bfsDecode_congr L d hL_len u hstep_eq
-    have hfin₁ := bfsQueue_toFinset_eq_of_connected L hL_nodup hL_mem d hL_len hu₁ hcard₁ hconn₁
-    have hfin₂ := bfsQueue_toFinset_eq_of_connected L hL_nodup hL_mem d hL_len hu₂ hcard₂ hconn₂
-    rw [← hfin₁, ← hfin₂, hQ_eq]
+    obtain ⟨hsize, _⟩ := hballot W hW
+    exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hsize⟩
   calc
     #ℱ ≤ #((Finset.univ : Finset (Fin w × Fin d)).powersetCard (w - 1)) :=
       Finset.card_le_card_of_injOn code hmaps hinj

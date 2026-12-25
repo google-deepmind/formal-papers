@@ -64,7 +64,7 @@ lemma IsTypeII1.one_ne_zero {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) : (1 : 
 /-- Extract `StarProjection.IsProjectionFinite M` from `M.IsTypeII1`. -/
 lemma IsTypeII1.isProjectionFinite {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) :
     StarProjection.IsProjectionFinite M :=
-  (isFinite_def M).mp hM.isFinite
+  (PaperLib.Analysis.VonNeumannAlgebra.isFinite_def M).mp hM.isFinite
 
 /-- No finite-dimensional concrete von Neumann algebra is of Type $\mathrm{II}_1$. -/
 theorem not_isTypeII1_of_finiteDimensional (M : VonNeumannAlgebra H)

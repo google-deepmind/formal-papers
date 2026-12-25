@@ -700,14 +700,15 @@ theorem charpoly_adjMatrix_attachTwoLeaves_comm {V : Type*} [Fintype V] [Decidab
   · let iso : G.attachPendantLeaves u (a + b) ≃g G.attachPendantLeaves u (b + a) :=
       { toEquiv := Equiv.sumCongr (Equiv.refl V) (finCongr (Nat.add_comm a b))
         map_rel_iff' := fun {x y} ↦ by rcases x with _ | _ <;> rcases y with _ | _ <;> simp }
-    exact Iso.charpoly_adjMatrix_eq
-      ((G.attachTwoLeavesSelfIso u a b).trans (iso.trans (G.attachTwoLeavesSelfIso u b a).symm)) R
+    exact SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+      ((G.attachTwoLeavesSelfIso u a b).trans (iso.trans (G.attachTwoLeavesSelfIso u b a).symm))
   · have hzero : ∀ c : ℕ, 1 ≤ c → ((G.attachTwoLeaves u v 0 c).adjMatrix R).charpoly =
         ((G.attachTwoLeaves u v c 0).adjMatrix R).charpoly := fun c hc ↦ by
-      rw [Iso.charpoly_adjMatrix_eq ((G.attachTwoLeavesSymmIso u v 0 c).trans
-          ((attachTwoLeavesIsoAttachLeaves G v u c 0).trans (attachLeavesZeroIso _ _))) R,
-        Iso.charpoly_adjMatrix_eq ((attachTwoLeavesIsoAttachLeaves G u v c 0).trans
-          (attachLeavesZeroIso _ _)) R,
+      rw [SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+          ((G.attachTwoLeavesSymmIso u v 0 c).trans
+            ((attachTwoLeavesIsoAttachLeaves G v u c 0).trans (attachLeavesZeroIso _ _))),
+        SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+          ((attachTwoLeavesIsoAttachLeaves G u v c 0).trans (attachLeavesZeroIso _ _)),
         charpoly_adjMatrix_attachPendantLeaves G v hc R,
         charpoly_adjMatrix_attachPendantLeaves G u hc R, hchar_uv]
     rcases Nat.eq_zero_or_pos a with rfl | ha <;> rcases Nat.eq_zero_or_pos b with rfl | hb
@@ -729,8 +730,9 @@ theorem charpoly_adjMatrix_attachTwoLeaves_sub {V : Type*} [Fintype V] [Decidabl
   have hcab : (a - b + 1 : R[X]) = ((a - b + 1 : ℕ) : R[X]) := by
     rw [Nat.cast_add, Nat.cast_sub hba, Nat.cast_one]
   rcases eq_or_lt_of_le hb with rfl | hb2
-  · rw [Iso.charpoly_adjMatrix_eq ((attachTwoLeavesIsoAttachLeaves G u v (a + 1) 0).trans
-        (attachLeavesZeroIso _ _)) R, charpoly_adjMatrix_attachPendantLeaves G u (by omega) R,
+  · rw [SimpleGraph.Iso.charpoly_adjMatrix_eq (R := R)
+        ((attachTwoLeavesIsoAttachLeaves G u v (a + 1) 0).trans (attachLeavesZeroIso _ _)),
+          charpoly_adjMatrix_attachPendantLeaves G u (by omega) R,
       charpoly_adjMatrix_attachTwoLeaves G huv ha hb R, hchar_uv]
     simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, one_mul,
       show a + 1 - 2 = a - 1 by omega, ← hcab]; ring

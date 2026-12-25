@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.TwistedWirtinger
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 
 /-!
 # One-Dimensional Dirichlet--Wirtinger and Modified Poincaré Inequalities
@@ -567,20 +568,6 @@ theorem integral_value_sq_le_of_intervalTraceL_eq_zero {a b : ℝ} (hab : a < b)
       (congrArg Prod.snd htr).symm
   rw [intervalIntegral_value_sq_eq_representative hab u]
   exact Sobolev.wirtinger_poincare_ac_of_eq_zero hab hw_ac hw_der hg_mem hwa hwb
-
-/-- **Sharp `L²` norm Poincaré inequality on `W^{1,2}_0(a, b)`**:
-`‖W1p.value u‖ ≤ ((b - a) / Real.pi) * ‖W1p.gradient u‖`. -/
-theorem norm_value_le_div_pi_mul_norm_gradient_of_mem_w1p0Submodule {a b : ℝ} (hab : a < b)
-    {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
-    (hu : u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :
-    ‖W1p.value u‖ ≤ ((b - a) / Real.pi) * ‖W1p.gradient u‖ := by
-  have htr : W1p.intervalTraceL hab u = 0 :=
-    W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab hu
-  have hsq := integral_value_sq_le_of_intervalTraceL_eq_zero hab u htr
-  rw [intervalIntegral_value_sq_eq_norm_sq hab u,
-    intervalIntegral_gradient_sq_eq_norm_sq hab u, ← mul_pow] at hsq
-  have hba : 0 ≤ (b - a) / Real.pi := div_nonneg (sub_pos.2 hab).le Real.pi_pos.le
-  exact (abs_le_of_sq_le_sq' hsq (mul_nonneg hba (norm_nonneg _))).2
 
 /-- **Modified Poincaré inequality for `u ∈ W^{1,2}(a, b)`** whose endpoint traces satisfy
 `|(W1p.intervalTraceL hab u).1| ≤ M` and `|(W1p.intervalTraceL hab u).2| ≤ M` (`0 ≤ M`). -/

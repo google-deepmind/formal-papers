@@ -12,6 +12,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BoxProd
+public import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
 
 /-!
 # Adjacency Characteristic Polynomials, Real Spectra, Box Products, and Path Spectra
@@ -39,7 +41,7 @@ matrices, and path-graph Chebyshev/trigonometric spectra on top of
   `SimpleGraph.det_adjMatrix_real_eq_prod_adjEigenvalues`,
   `SimpleGraph.sum_adjEigenvalues_eq_zero`, `SimpleGraph.Iso.adjEigenvalues_eq`.
 - **Cartesian (box) products**: `SimpleGraph.instDecidableRelBoxProdAdj`,
-  `SimpleGraph.adjMatrix_boxProd`, `SimpleGraph.boxProdBlockMatrix`,
+  `SimpleGraph.boxProdBlockMatrix`,
   `SimpleGraph.boxProdBlockMatrix_eq_diagBlockOverride`, `SimpleGraph.comp_boxProdBlockMatrix`,
   `SimpleGraph.det_adjMatrix_boxProd_eq_det_aeval_neg_signedAdjCharpoly`,
   `SimpleGraph.det_adjMatrix_boxProd_comm`, `SimpleGraph.det_adjMatrix_boxProd_real_eq_prod_add`.
@@ -163,14 +165,6 @@ theorem Iso.det_adjMatrix_eq {W : Type*} [Fintype W] [DecidableEq W]
     (e : G ≃g H) (R : Type*) [CommRing R] :
     (G.adjMatrix R).det = (H.adjMatrix R).det := by
   rw [← e.reindex_adjMatrix R, Matrix.det_reindex_self]
-
-/-- Isomorphic finite simple graphs have equal monic adjacency characteristic polynomials over
-every commutative ring `R`. -/
-theorem Iso.charpoly_adjMatrix_eq {W : Type*} [Fintype W] [DecidableEq W]
-    {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
-    (e : G ≃g H) (R : Type*) [CommRing R] :
-    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
-  rw [← e.reindex_adjMatrix R, Matrix.charpoly_reindex]
 
 /-- Isomorphic finite simple graphs have equal signed adjacency characteristic polynomials over
 every commutative ring `R`. -/
@@ -344,16 +338,6 @@ instance instDecidableRelBoxProdAdj {V W : Type*} {G : SimpleGraph V} {H : Simpl
     DecidableRel (G □ H).Adj :=
   fun x y ↦ inferInstanceAs (Decidable (G.Adj x.1 y.1 ∧ x.2 = y.2 ∨ H.Adj x.2 y.2 ∧ x.1 = y.1))
 
-/-- Over any semiring `R`, the adjacency matrix of the Cartesian (box) product `G □ H` equals the
-Kronecker sum `(G.adjMatrix R).kroneckerSum (H.adjMatrix R) = A(G) ⊗ I + I ⊗ A(H)`. -/
-theorem adjMatrix_boxProd {V W : Type*} [DecidableEq V] [DecidableEq W]
-    (G : SimpleGraph V) (H : SimpleGraph W) (R : Type*) [Semiring R]
-    [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G □ H).adjMatrix R = (G.adjMatrix R).kroneckerSum (H.adjMatrix R) := by
-  ext ⟨u₁, w₁⟩ ⟨u₂, w₂⟩
-  simp only [adjMatrix_apply, boxProd_adj, Matrix.kroneckerSum_apply]
-  by_cases hu : u₁ = u₂ <;> by_cases hw : w₁ = w₂ <;> simp [hu, hw]
-
 section BlockMatrix
 
 variable {V W : Type*} [DecidableEq V] [DecidableEq W]
@@ -435,7 +419,8 @@ theorem det_adjMatrix_boxProd_eq_det_aeval_neg_signedAdjCharpoly {V W : Type*}
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
     ((G □ H).adjMatrix R).det =
       (Polynomial.aeval (-H.adjMatrix R) (G.signedAdjCharpoly R)).det := by
-  rw [adjMatrix_boxProd, Matrix.det_kroneckerSum_eq_det_aeval_neg, signedAdjCharpoly_def]
+  rw [adjMatrix_boxProd, ← Matrix.kroneckerSum_def, Matrix.det_kroneckerSum_eq_det_aeval_neg,
+    signedAdjCharpoly_def]
 
 /-- The adjacency determinant of a Cartesian (box) product is symmetric in its factors. -/
 theorem det_adjMatrix_boxProd_comm {V W : Type*} [Fintype V] [DecidableEq V]
@@ -462,7 +447,8 @@ theorem det_adjMatrix_boxProd_real_eq_prod_add {V W : Type*} [Fintype V] [Decida
         (G.adjEigenvalues i + H.adjEigenvalues j) := by
   let σV : V ≃ Fin (Fintype.card V) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
   let σW : W ≃ Fin (Fintype.card W) := (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
-  rw [adjMatrix_boxProd, Matrix.det_kroneckerSum_eq_prod_add _ _ (G.adjEigenvalues ∘ σV)
+  rw [adjMatrix_boxProd,
+    ← Matrix.kroneckerSum_def, Matrix.det_kroneckerSum_eq_prod_add _ _ (G.adjEigenvalues ∘ σV)
     (H.adjEigenvalues ∘ σW)
     (by rw [charpoly_adjMatrix_real_eq_prod]; exact (Equiv.prod_comp σV _).symm)
     (by rw [charpoly_adjMatrix_real_eq_prod]; exact (Equiv.prod_comp σW _).symm)]

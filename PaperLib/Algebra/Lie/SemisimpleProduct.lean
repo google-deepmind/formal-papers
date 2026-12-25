@@ -13,6 +13,7 @@ import Mathlib.Algebra.Lie.CartanCriterion
 import TauCeti.Algebra.Lie.GeneralLinear.Radical
 import TauCeti.Algebra.Lie.Killing.Prod
 import TauCeti.Algebra.Lie.Sl2.Basic
+public import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Semisimple Lie Algebras as Finite Products of Simple Ideals
@@ -47,7 +48,7 @@ and a `Fin m`-indexed decomposition `LieAlgebra.IsSemisimple.exists_equivPi_isSi
   `LieAlgebra.IsSemisimple.finiteDimensional_of_isAtom`,
   `LieAlgebra.IsSemisimple.isKilling_of_isAtom`: simplicity, finite-dimensionality, Killing
   nondegeneracy, and perfectness of simple ideals of a semisimple Lie algebra.
-* `LieIdeal.lie_eq_zero_of_disjoint`, `LieIdeal.lie_eq_zero_of_isAtom_ne`: disjoint (in particular,
+* `LieIdeal.lie_eq_zero_of_isAtom_ne`: disjoint (in particular,
   distinct atomic) Lie ideals commute.
 * `LieAlgebra.IsSemisimple.instFiniteSimpleIdeals`,
   `LieAlgebra.IsSemisimple.isInternal_simpleIdeals`,
@@ -438,13 +439,6 @@ end LieAlgebra
 section DisjointIdeals
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-
-/-- Elements of disjoint Lie ideals have zero Lie bracket. -/
-theorem LieIdeal.lie_eq_zero_of_disjoint {I J : LieIdeal R L} (hIJ : Disjoint I J)
-    {x y : L} (hx : x ∈ I) (hy : y ∈ J) :
-    ⁅x, y⁆ = 0 := by
-  have hmem : ⁅x, y⁆ ∈ I ⊓ J := ⟨lie_mem_left R L I x y hx, lie_mem_right R L J x y hy⟩
-  exact (LieSubmodule.mem_bot _).mp (hIJ.le_bot hmem)
 
 /-- Elements of distinct atomic Lie ideals have zero Lie bracket. -/
 theorem LieIdeal.lie_eq_zero_of_isAtom_ne {I J : LieIdeal R L} (hI : IsAtom I) (hJ : IsAtom J)

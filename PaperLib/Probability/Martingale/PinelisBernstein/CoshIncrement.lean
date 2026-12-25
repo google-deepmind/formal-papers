@@ -6,6 +6,7 @@ public import PaperLib.Probability.Martingale.Concentration
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Hyperbolic Difference Quotient and Pinelis's Deterministic Cosh Increment Inequality
@@ -37,7 +38,7 @@ dimension-free concentration inequalities in arbitrary real inner product spaces
 * `Real.sincosh`, `Real.sincosh_def`, `Real.sincosh_zero`, `Real.sincosh_of_ne_zero`,
   `Real.mul_sincosh`, `Real.sincosh_mul`, `Real.sincosh_neg`, `Real.sincosh_abs`,
   `Real.one_le_sincosh`, `Real.sincosh_pos`, `Real.sincosh_nonneg`,
-  `Real.sincosh_le_cosh`, `Real.continuous_sincosh`, `Real.cosh_add_le_exp_abs_mul_cosh`.
+  `Real.sincosh_le_cosh`, `Real.continuous_sincosh`.
 * `InnerProductSpace.exp_mul_norm_sub_one_sub_le_freedmanCumulant`,
   `InnerProductSpace.cosh_mul_norm_add_le`,
   `InnerProductSpace.cosh_mul_norm_add_le_freedmanCumulant`.
@@ -166,18 +167,6 @@ theorem continuous_sincosh : Continuous sincosh := by
     filter_upwards [eventually_ne_nhds hu] with x hx
     exact (sincosh_of_ne_zero hx).symm
 
-/-- Multiplicative shift upper bound for the hyperbolic cosine:
-$\cosh(u + v) \le e^{|v|} \cosh u$ for all $u, v \in \mathbb{R}$. -/
-theorem cosh_add_le_exp_abs_mul_cosh (u v : ℝ) :
-    Real.cosh (u + v) ≤ Real.exp |v| * Real.cosh u := by
-  rw [Real.cosh_eq, Real.cosh_eq]
-  have h1 : Real.exp (u + v) ≤ Real.exp |v| * Real.exp u := by
-    rw [Real.exp_add, mul_comm]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (le_abs_self v)) (Real.exp_pos u).le
-  have h2 : Real.exp (-(u + v)) ≤ Real.exp |v| * Real.exp (-u) := by
-    rw [neg_add, Real.exp_add, mul_comm]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (neg_le_abs v)) (Real.exp_pos (-u)).le
-  linarith
 
 end Real
 

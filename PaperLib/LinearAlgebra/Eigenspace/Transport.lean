@@ -7,6 +7,7 @@ public import TauCeti.LinearAlgebra.End.Split
 
 import PaperLib.LinearAlgebra.Eigenspace.Fitting
 import Mathlib.RingTheory.Artinian.Module
+public import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Transport of Generalized Eigenspaces, Products, Direct Sums, Split Extensions, and Quotients
@@ -288,11 +289,6 @@ theorem genEigenspace_prodMap (f : End R M) (g : End R N) (μ : R) (k : ℕ∞) 
   refine ⟨max l₁ l₂, by rcases max_choice l₁ l₂ with h | h <;> rw [h] <;> assumption,
     (f - μ • 1).iterateKer.monotone (le_max_left l₁ l₂) hx,
     (g - μ • 1).iterateKer.monotone (le_max_right l₁ l₂) hy⟩
-
-/-- The $\mu$-eigenspace of $f \times g$ is $E_\mu^1(f) \times E_\mu^1(g)$. -/
-theorem eigenspace_prodMap (f : End R M) (g : End R N) (μ : R) :
-    eigenspace (f.prodMap g) μ = (f.eigenspace μ).prod (g.eigenspace μ) :=
-  genEigenspace_prodMap f g μ 1
 
 /-- The maximal generalized $\mu$-eigenspace of $f \times g$ is
 $E_\mu^\infty(f) \times E_\mu^\infty(g)$. -/

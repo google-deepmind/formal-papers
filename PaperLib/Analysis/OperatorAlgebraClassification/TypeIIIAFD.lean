@@ -678,7 +678,8 @@ private lemma step_matrixUnits [SeparableSpace H] {M : VonNeumannAlgebra H}
   obtain ⟨mu', hsub_le, hmu'_mem⟩ :=
     liftMatrixUnits mu z0 ι (Subtype.ext (liftCornerOp_one hp')) hk_pos θ
   let θφ : Mp →CP Mp :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom).comp φ
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom) φ
   let Φ : M →CP M :=
     liftCP mu z0 ι (cornerEmbed_injective M p.property hp') c
       (cornerCompress_add mu z0 hp') (cornerCompress_smul mu z0 hp') hc_lift θφ
@@ -968,7 +969,8 @@ theorem isAFD_of_isInjective_isProjectionCentral_noTracialCorner [SeparableSpace
     rw [hy_eq, mul_smul_comm, smul_mul_assoc, hcomm_y0]
 
 private lemma isProjectionCentral_of_isFactor_aux [Nontrivial H] {M : VonNeumannAlgebra H}
-    (hM : M.IsFactor) : StarProjection.IsProjectionCentral M := by
+    (hM : M.IsFactor) : StarProjection.IsProjectionCentral M
+      := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
   rw [StarProjection.isProjectionCentral_iff]
   refine ⟨fun h10 ↦ hv ?_, fun z hz ↦ ?_⟩
@@ -994,7 +996,9 @@ private lemma isProjectionCentral_of_isFactor_aux [Nontrivial H] {M : VonNeumann
 
 /-- Every injective factor with `NoTracialCorner` on a separable complex Hilbert space is AFD. -/
 theorem isAFD_of_isInjective_isFactor_noTracialCorner [SeparableSpace H]
-    {M : VonNeumannAlgebra H} (hM : M.IsInjective) (hfac : M.IsFactor)
+    {M :
+      VonNeumannAlgebra
+      H} (hM : M.IsInjective) (hfac : M.IsFactor)
     (hnt : NoTracialCorner M) : M.IsAFD := by
   by_cases hH : Subsingleton H
   · exact IsAFD.of_subsingleton M

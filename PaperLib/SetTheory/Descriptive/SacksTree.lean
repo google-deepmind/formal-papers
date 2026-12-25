@@ -178,7 +178,8 @@ lemma coneSubtree_le (T : tree A) (s : List A) : coneSubtree T s ≤ T := fun _ 
 /-- The body of `coneSubtree T s` is `body T ∩ PiNat.wordCylinder s`. -/
 @[simp]
 theorem body_coneSubtree (T : tree A) (s : List A) :
-    body (coneSubtree T s) = body T ∩ wordCylinder s := by
+    PaperLib.SetTheory.Descriptive.body
+      (coneSubtree T s) = PaperLib.SetTheory.Descriptive.body T ∩ wordCylinder s := by
   ext x
   simp only [mem_body_iff, mem_coneSubtree_iff, mem_inter_iff, mem_wordCylinder_iff_seqPrefix_eq]
   refine ⟨fun h ↦ ⟨fun n ↦ (h n).1, ?_⟩, fun ⟨hxT, hxs⟩ n ↦ ⟨hxT n, ?_⟩⟩
@@ -228,8 +229,9 @@ variable {A : Type*} {S T : tree A}
 
 /-- Over a discrete alphabet `A`, `body T` is a perfect set in `ℕ → A` for every Sacks tree `T`. -/
 theorem IsSacksTree.perfect_body [TopologicalSpace A] [DiscreteTopology A]
-    (hT : IsSacksTree T) : Perfect (body T) := by
-  refine ⟨isClosed_body T, preperfect_iff_nhds.mpr fun x hx U hU ↦ ?_⟩
+    (hT : IsSacksTree T) : Perfect (PaperLib.SetTheory.Descriptive.body T) := by
+  refine ⟨PaperLib.SetTheory.Descriptive.isClosed_body T, preperfect_iff_nhds.mpr fun x hx U hU ↦
+    ?_⟩
   obtain ⟨V, hVU, hVopen, hxV⟩ := mem_nhds_iff.mp hU
   obtain ⟨n, hn⟩ := exists_wordCylinder_seqPrefix_subset hVopen hxV
   obtain ⟨v, huv, -, a, b, hab, ha, hb⟩ := hT.exists_isSplittingNode (hx n)
@@ -248,12 +250,14 @@ theorem IsSacksTree.perfect_body [TopologicalSpace A] [DiscreteTopology A]
   rw [← hy_at, hyx]
 
 /-- Every Sacks tree has a nonempty body. -/
-theorem IsSacksTree.nonempty_body (hT : IsSacksTree T) : (body T).Nonempty :=
+theorem IsSacksTree.nonempty_body (hT : IsSacksTree T) : (PaperLib.SetTheory.Descriptive.body
+  T).Nonempty :=
   hT.isPruned.nonempty_body hT.nil_mem
 
 /-- Over a finite discrete alphabet `A`, the body of every Sacks tree is compact in `ℕ → A`. -/
 theorem IsSacksTree.isCompact_body [TopologicalSpace A] [DiscreteTopology A] [Finite A]
-    (hT : IsSacksTree T) : IsCompact (body T) := hT.perfect_body.isClosed.isCompact
+    (hT : IsSacksTree T) : IsCompact (PaperLib.SetTheory.Descriptive.body T) :=
+      hT.perfect_body.isClosed.isCompact
 
 /-- Over a discrete alphabet `A`, `prefixTree P` of any nonempty perfect set `P` is a Sacks tree. -/
 theorem isSacksTree_prefixTree_of_perfect_nonempty [TopologicalSpace A] [DiscreteTopology A]
@@ -281,22 +285,26 @@ theorem isSacksTree_prefixTree_of_perfect_nonempty [TopologicalSpace A] [Discret
 
 /-- Over a discrete alphabet `A`, `body (prefixTree P) = P` for every perfect set `P`. -/
 theorem body_prefixTree_eq_of_perfect [TopologicalSpace A] [DiscreteTopology A]
-    {P : Set (ℕ → A)} (hP : Perfect P) : body (prefixTree P) = P :=
+    {P : Set (ℕ → A)} (hP : Perfect P) : PaperLib.SetTheory.Descriptive.body (prefixTree P) = P :=
   body_prefixTree_eq_of_isClosed hP.isClosed
 
 /-- For any pruned tree `S` and arbitrary tree `T`, `S ≤ T ↔ body S ⊆ body T`. -/
-theorem IsPruned.le_iff_body_subset (hS : IsPruned S) : S ≤ T ↔ body S ⊆ body T :=
-  ⟨body_mono, fun h ↦ by rwa [← prefixTree_body_eq_of_isPruned hS, prefixTree_le_iff_subset_body]⟩
+theorem IsPruned.le_iff_body_subset (hS : IsPruned S) : S ≤ T ↔ PaperLib.SetTheory.Descriptive.body
+  S ⊆ PaperLib.SetTheory.Descriptive.body T :=
+  ⟨PaperLib.SetTheory.Descriptive.body_mono, fun h ↦ by
+    rwa [← prefixTree_body_eq_of_isPruned hS, prefixTree_le_iff_subset_body]⟩
 
 /-- For a Sacks tree `S` and any tree `T`, `S ≤ T ↔ body S ⊆ body T`. -/
-theorem IsSacksTree.le_iff_body_subset (hS : IsSacksTree S) : S ≤ T ↔ body S ⊆ body T :=
+theorem IsSacksTree.le_iff_body_subset (hS : IsSacksTree S) : S ≤ T
+  ↔ PaperLib.SetTheory.Descriptive.body S ⊆ PaperLib.SetTheory.Descriptive.body T :=
   hS.isPruned.le_iff_body_subset
 
 /-- **Canonical order isomorphism between Sacks trees on a discrete alphabet `A` and nonempty
 perfect subsets of `ℕ → A`**. -/
 def sacksTreeOrderIsoPerfectNonempty (A : Type*) [TopologicalSpace A] [DiscreteTopology A] :
     {T : tree A // IsSacksTree T} ≃o {P : Set (ℕ → A) // Perfect P ∧ P.Nonempty} where
-  toFun T := ⟨body T.val, T.property.perfect_body, T.property.nonempty_body⟩
+  toFun T := ⟨PaperLib.SetTheory.Descriptive.body T.val, T.property.perfect_body,
+    T.property.nonempty_body⟩
   invFun P := ⟨prefixTree P.val, isSacksTree_prefixTree_of_perfect_nonempty P.property.1
       P.property.2⟩
   left_inv T := Subtype.ext (prefixTree_body_eq_of_isPruned T.property.isPruned)
@@ -307,7 +315,7 @@ def sacksTreeOrderIsoPerfectNonempty (A : Type*) [TopologicalSpace A] [DiscreteT
 lemma coe_sacksTreeOrderIsoPerfectNonempty_apply [TopologicalSpace A] [DiscreteTopology A]
     (T : {T : tree A // IsSacksTree T}) :
     ((sacksTreeOrderIsoPerfectNonempty A T : {P : Set (ℕ → A) // Perfect P ∧ P.Nonempty}) :
-      Set (ℕ → A)) = body T.val := rfl
+      Set (ℕ → A)) = PaperLib.SetTheory.Descriptive.body T.val := rfl
 
 @[simp, grind =]
 lemma coe_sacksTreeOrderIsoPerfectNonempty_symm_apply [TopologicalSpace A] [DiscreteTopology A]
@@ -318,13 +326,16 @@ lemma coe_sacksTreeOrderIsoPerfectNonempty_symm_apply [TopologicalSpace A] [Disc
 `S` and `T` admit a common Sacks subtree iff `body S ∩ body T` is uncountable. -/
 theorem exists_isSacksTree_le_and_le_iff_not_countable_inter [TopologicalSpace A]
     [DiscreteTopology A] [Countable A] :
-    (∃ R : tree A, IsSacksTree R ∧ R ≤ S ∧ R ≤ T) ↔ ¬ (body S ∩ body T).Countable := by
+    (∃ R : tree A, IsSacksTree R ∧ R ≤ S ∧ R ≤ T) ↔ ¬ (PaperLib.SetTheory.Descriptive.body S ∩
+      PaperLib.SetTheory.Descriptive.body T).Countable := by
   refine ⟨fun ⟨R, hR, hRS, hRT⟩ hcnt ↦
       not_countable_of_perfect_nonempty hR.perfect_body hR.nonempty_body
-        (hcnt.mono (subset_inter (body_mono hRS) (body_mono hRT))),
+        (hcnt.mono (subset_inter (PaperLib.SetTheory.Descriptive.body_mono hRS)
+          (PaperLib.SetTheory.Descriptive.body_mono hRT))),
     fun hnc ↦ ?_⟩
   obtain ⟨P, hP, hne, hsub⟩ := exists_perfect_nonempty_of_isClosed_of_not_countable
-    ((isClosed_body S).inter (isClosed_body T)) hnc
+    ((PaperLib.SetTheory.Descriptive.isClosed_body
+      S).inter (PaperLib.SetTheory.Descriptive.isClosed_body T)) hnc
   exact ⟨prefixTree P, isSacksTree_prefixTree_of_perfect_nonempty hP hne,
     prefixTree_le_iff_subset_body.mpr (hsub.trans inter_subset_left),
     prefixTree_le_iff_subset_body.mpr (hsub.trans inter_subset_right)⟩
@@ -333,7 +344,8 @@ theorem exists_isSacksTree_le_and_le_iff_not_countable_inter [TopologicalSpace A
 `T` are Sacks-incompatible iff `body S ∩ body T` is countable. -/
 theorem not_exists_isSacksTree_le_and_le_iff_countable_inter [TopologicalSpace A]
     [DiscreteTopology A] [Countable A] :
-    (¬ ∃ R : tree A, IsSacksTree R ∧ R ≤ S ∧ R ≤ T) ↔ (body S ∩ body T).Countable := by
+    (¬ ∃ R : tree A, IsSacksTree R ∧ R ≤ S ∧ R ≤ T) ↔ (PaperLib.SetTheory.Descriptive.body S ∩
+      PaperLib.SetTheory.Descriptive.body T).Countable := by
   rw [exists_isSacksTree_le_and_le_iff_not_countable_inter, not_not]
 
 end PerfectCorrespondence
@@ -400,21 +412,24 @@ lemma translate_mono [AddGroup A] (t : ℕ → A) {S T : tree A} (hST : S ≤ T)
 
 /-- Membership in `body (translate t T)` is equivalent to `x - t ∈ body T`. -/
 theorem mem_body_translate_iff [AddGroup A] {t : ℕ → A} {T : tree A} {x : ℕ → A} :
-    x ∈ body (translate t T) ↔ x - t ∈ body T := by
+    x ∈ PaperLib.SetTheory.Descriptive.body (translate t T) ↔ x - t ∈
+      PaperLib.SetTheory.Descriptive.body T := by
   simp only [mem_body_iff, mem_translate_iff]
   exact forall_congr' fun n ↦ iff_of_eq (congrArg (· ∈ T)
     (List.ext_getElem (by simp) fun i _ _ ↦ by simp))
 
 /-- The body of `translate t T` is `(· + t) '' body T`. -/
 theorem body_translate_eq_image_add [AddGroup A] (t : ℕ → A) (T : tree A) :
-    body (translate t T) = (· + t) '' body T := by
+    PaperLib.SetTheory.Descriptive.body
+      (translate t T) = (· + t) '' PaperLib.SetTheory.Descriptive.body T := by
   ext x; simp only [mem_body_translate_iff, mem_image]
   exact ⟨fun h ↦ ⟨x - t, h, sub_add_cancel x t⟩,
     fun ⟨y, hy, hyx⟩ ↦ by simpa [← hyx, add_sub_cancel_right] using hy⟩
 
 /-- Over `[AddCommGroup A]`, `body (translate t T) = (t + ·) '' body T`. -/
 theorem body_translate_eq_image_add_left [AddCommGroup A] (t : ℕ → A) (T : tree A) :
-    body (translate t T) = (t + ·) '' body T := by
+    PaperLib.SetTheory.Descriptive.body
+      (translate t T) = (t + ·) '' PaperLib.SetTheory.Descriptive.body T := by
   simpa [add_comm t] using body_translate_eq_image_add t T
 
 /-- Splitting nodes of `translate t T` correspond bijectively via word shifting to those of `T`. -/
@@ -642,7 +657,8 @@ lemma splittingPredCount_lt_of_lt_minSplitLevel {T : tree A} {s : List A} (hs : 
   by_contra! hge; exact hlen.not_ge (minSplitLevel_le_length_of_le hs hge)
 
 private lemma exists_splitting_prefix_ge_of_mem_body {T : tree A} (hT : IsSacksTree T)
-    {x : ℕ → A} (hx : x ∈ body T) (m : ℕ) : ∃ j ≥ m, IsSplittingNode T (seqPrefix x j) := by
+    {x : ℕ → A} (hx : x ∈ PaperLib.SetTheory.Descriptive.body T) (m : ℕ) : ∃ j ≥ m,
+      IsSplittingNode T (seqPrefix x j) := by
   obtain ⟨v, huv, hv⟩ := hT.exists_isSplittingNode (hx m)
   by_cases hvx : v = seqPrefix x v.length
   · exact ⟨v.length, by simpa using huv.length_le, hvx ▸ hv⟩
@@ -677,7 +693,8 @@ private lemma nonempty_maxSplitLevel_set [Finite A] {T : tree A} (hT : IsSacksTr
       property := fun u a ⟨huT, hucnt⟩ ↦
         ⟨mem_of_append huT,
           lt_of_le_of_lt (splittingPredCount_mono_prefix (List.prefix_append u [a])) hucnt⟩ }
-  have hR_body : body R = ∅ := eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
+  have hR_body : PaperLib.SetTheory.Descriptive.body R = ∅ := eq_empty_iff_forall_notMem.mpr fun x
+    hx ↦ by
     have hbranch : ∀ N : ℕ, ∃ L : ℕ, N ≤ splittingPredCount T (seqPrefix x L) := fun N ↦ by
       induction N with
       | zero => exact ⟨0, Nat.zero_le _⟩
@@ -807,23 +824,29 @@ lemma isNowhereDenseIn_iff_not_isSomewhereDenseIn {S T : tree A} :
 theorem isNowhereDenseIn_iff_isNowhereDense_body [TopologicalSpace A] [DiscreteTopology A]
     {S T : tree A} (hT : IsPruned T) :
     IsNowhereDenseIn S T ↔
-      IsNowhereDense ((Subtype.val : body T → ℕ → A) ⁻¹' body S) := by
-  have hcl : IsClosed ((Subtype.val : body T → ℕ → A) ⁻¹' body S) :=
-    (isClosed_body S).preimage continuous_subtypeVal
+      IsNowhereDense ((Subtype.val : PaperLib.SetTheory.Descriptive.body T → ℕ
+        → A) ⁻¹' PaperLib.SetTheory.Descriptive.body S) := by
+  have hcl : IsClosed ((Subtype.val : PaperLib.SetTheory.Descriptive.body T → ℕ
+    → A) ⁻¹' PaperLib.SetTheory.Descriptive.body S) :=
+    (PaperLib.SetTheory.Descriptive.isClosed_body S).preimage continuous_subtypeVal
   rw [IsNowhereDense, hcl.closure_eq]
   refine ⟨fun h ↦ eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_, fun h s hs hsub ↦ ?_⟩
   · obtain ⟨U, hU_sub, hU_open, hxU⟩ := mem_interior.mp hx
     obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hU_open
     obtain ⟨n, hn⟩ := exists_wordCylinder_seqPrefix_subset hV_open hxU
-    have hbody_sub : body (coneSubtree T (seqPrefix x.val n)) ⊆ body S := by
+    have hbody_sub : PaperLib.SetTheory.Descriptive.body (coneSubtree T
+      (seqPrefix x.val n)) ⊆ PaperLib.SetTheory.Descriptive.body S := by
       rw [body_coneSubtree]; rintro y ⟨hyT, hys⟩
-      exact hU_sub (show (⟨y, hyT⟩ : body T) ∈ Subtype.val ⁻¹' V from hn hys)
+      exact hU_sub (show (⟨y, hyT⟩ : PaperLib.SetTheory.Descriptive.body T) ∈ Subtype.val ⁻¹' V from
+        hn hys)
     exact h _ (x.property n) ((hT.coneSubtree (x.property n)).le_iff_body_subset.mpr hbody_sub)
   · obtain ⟨x, hxs, hxT⟩ := hT.mem_iff_nonempty_wordCylinder_inter_body.mp hs
-    have hx_int : (⟨x, hxT⟩ : body T) ∈
-        interior ((Subtype.val : body T → ℕ → A) ⁻¹' body S) :=
-      mem_interior.mpr ⟨(Subtype.val : body T → ℕ → A) ⁻¹' wordCylinder s,
-        fun ⟨y, hyT⟩ hy_cyl ↦ body_mono hsub
+    have hx_int : (⟨x, hxT⟩ : PaperLib.SetTheory.Descriptive.body T) ∈
+        interior ((Subtype.val : PaperLib.SetTheory.Descriptive.body T → ℕ
+          → A) ⁻¹' PaperLib.SetTheory.Descriptive.body S) :=
+      mem_interior.mpr ⟨(Subtype.val : PaperLib.SetTheory.Descriptive.body T → ℕ
+        → A) ⁻¹' wordCylinder s,
+        fun ⟨y, hyT⟩ hy_cyl ↦ PaperLib.SetTheory.Descriptive.body_mono hsub
           (by rw [body_coneSubtree]; exact ⟨hyT, hy_cyl⟩),
         (isOpen_wordCylinder s).preimage continuous_subtypeVal, hxs⟩
     rw [h] at hx_int; exact hx_int
@@ -1098,7 +1121,8 @@ lemma nthSplitLen_succ (T : tree (ZMod 2)) (y : ℕ → ZMod 2) (m : ℕ) :
 /-- **Explicit recovery of `f` from any branch `y ∈ body (evenPinnedSubtree T f)` and `T`**:
 evaluating `y` at `nthSplitLen T y (2 * k)` recovers `f k`. -/
 theorem recover_evenPinnedSubtree {T : tree (ZMod 2)} {f : ℕ → ZMod 2} {y : ℕ → ZMod 2}
-    (hy : y ∈ body (evenPinnedSubtree T f)) (k : ℕ) : y (nthSplitLen T y (2 * k)) = f k := by
+    (hy : y ∈ PaperLib.SetTheory.Descriptive.body (evenPinnedSubtree T f)) (k : ℕ) : y
+      (nthSplitLen T y (2 * k)) = f k := by
   let Pinned (w : List (ZMod 2)) : Prop := ∀ i (hi : i < w.length), Even i → w[i] = f (i / 2)
   have hT : IsSacksTree T := (mem_evenPinnedSubtree_iff.mp (hy 0)).1
   have hymem (n : ℕ) : ∃ w : List (ZMod 2), Pinned w ∧ seqPrefix y n <+: splitEmbed T w :=

@@ -560,7 +560,7 @@ theorem covMeager_le_dominatingNumber : covMeager ≤ dominatingNumber := by
 finitely branching pruned descriptive trees. -/
 theorem isCompact_iff_exists_finitelyBranching_body {K : Set (ℕ → ℕ)} :
     IsCompact K ↔ ∃ T : Descriptive.tree ℕ, Descriptive.Tree.IsPruned T ∧
-      (∀ u ∈ T, {a : ℕ | u ++ [a] ∈ T}.Finite) ∧ Descriptive.Tree.body T = K := by
+      (∀ u ∈ T, {a : ℕ | u ++ [a] ∈ T}.Finite) ∧ SetTheory.Descriptive.body T = K := by
   refine ⟨fun hK ↦ ?_, fun ⟨T, _, hfin, hbody⟩ ↦
     hbody ▸ Descriptive.Tree.isCompact_body_of_finitelyBranching hfin⟩
   obtain ⟨b, hb⟩ := Descriptive.exists_le_of_isCompact_baire hK

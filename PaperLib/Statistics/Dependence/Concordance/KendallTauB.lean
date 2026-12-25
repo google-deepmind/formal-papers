@@ -276,52 +276,34 @@ theorem kendallTauB_eq_one_iff {x y : ι → ℝ} (hx : 0 < kendallPairNonTies x
     have hnum :
         kendallConcordanceDiff x y = Real.sqrt (kendallPairNonTies x * kendallPairNonTies y) :=
       (div_eq_one_iff_eq hden_pos.ne').mp (by rwa [← kendallTauB_def])
-    have hsq_zero :
-        ∑ p : ι × ι,
-          (Real.sqrt (kendallPairNonTies y) * Real.sign (x p.1 - x p.2) -
-            Real.sqrt (kendallPairNonTies x) * Real.sign (y p.1 - y p.2)) ^ 2 = 0 := by
-      have hexp :
-          (∑ p : ι × ι,
-            (Real.sqrt (kendallPairNonTies y) * Real.sign (x p.1 - x p.2) -
-              Real.sqrt (kendallPairNonTies x) * Real.sign (y p.1 - y p.2)) ^ 2) =
-            kendallPairNonTies y * kendallPairNonTies x -
-              2 * Real.sqrt (kendallPairNonTies x * kendallPairNonTies y) *
-                kendallConcordanceDiff x y +
-              kendallPairNonTies x * kendallPairNonTies y := by
-        have hsqrt_prod :
-            Real.sqrt (kendallPairNonTies y) * Real.sqrt (kendallPairNonTies x) =
-              Real.sqrt (kendallPairNonTies x * kendallPairNonTies y) := by
-          rw [mul_comm (Real.sqrt (kendallPairNonTies y)),
-            ← Real.sqrt_mul (kendallPairNonTies_nonneg x)]
-        have hterm (p : ι × ι) :
-            (Real.sqrt (kendallPairNonTies y) * Real.sign (x p.1 - x p.2) -
-                Real.sqrt (kendallPairNonTies x) * Real.sign (y p.1 - y p.2)) ^ 2 =
-              (Real.sqrt (kendallPairNonTies y)) ^ 2 * (Real.sign (x p.1 - x p.2)) ^ 2 -
-                2 * (Real.sqrt (kendallPairNonTies y) * Real.sqrt (kendallPairNonTies x)) *
-                  (Real.sign (x p.1 - x p.2) * Real.sign (y p.1 - y p.2)) +
-                (Real.sqrt (kendallPairNonTies x)) ^ 2 * (Real.sign (y p.1 - y p.2)) ^ 2 := by
-          ring
-        simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-          Real.sq_sqrt (kendallPairNonTies_nonneg y),
-          Real.sq_sqrt (kendallPairNonTies_nonneg x), hsqrt_prod,
-          Fintype.sum_prod_type, kendallPairNonTies_def, kendallConcordanceDiff_def]
-      rw [hexp, hnum, mul_assoc, Real.mul_self_sqrt (mul_nonneg hx.le hy.le)]
-      ring
-    have hpt :
-        ∀ p : ι × ι,
-          Real.sqrt (kendallPairNonTies y) * Real.sign (x p.1 - x p.2) =
-            Real.sqrt (kendallPairNonTies x) * Real.sign (y p.1 - y p.2) := by
-      have hall := (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ sq_nonneg _)).mp hsq_zero
-      intro p
-      exact sub_eq_zero.mp (sq_eq_zero_iff.mp (hall p (Finset.mem_univ p)))
+    let a (q : ι × ι) := Real.sign (x q.1 - x q.2)
+    let b (q : ι × ι) := Real.sign (y q.1 - y q.2)
+    -- A concordant contribution is bounded by each ranking's non-tie indicator.
+    have hle (u v : ℝ) : Real.sign u * Real.sign v ≤ Real.sign u ^ 2 := by
+      rcases Real.sign_apply_eq u with h | h | h <;>
+        rcases Real.sign_apply_eq v with h' | h' | h' <;> rw [h, h'] <;> norm_num
+    have ha : ∀ q ∈ (Finset.univ : Finset (ι × ι)), a q * b q ≤ a q ^ 2 :=
+      fun _ _ ↦ hle _ _
+    have hb : ∀ q ∈ (Finset.univ : Finset (ι × ι)), a q * b q ≤ b q ^ 2 :=
+      fun q _ ↦ (mul_comm (a q) (b q)).trans_le (hle _ _)
+    have hn : (∑ q, a q * b q) = Real.sqrt ((∑ q, a q ^ 2) * ∑ q, b q ^ 2) := by
+      simpa only [a, b, Fintype.sum_prod_type, kendallConcordanceDiff_def, kendallPairNonTies_def]
+        using hnum
+    have hp : 0 < ∑ q, a q * b q := by
+      simpa only [a, b, Fintype.sum_prod_type, ← kendallConcordanceDiff_def, hnum] using hden_pos
+    have hy' : 0 < ∑ q, b q ^ 2 := by
+      simpa only [b, Fintype.sum_prod_type, kendallPairNonTies_def] using hy
+    obtain ⟨hxa, hyb⟩ :=
+      (mul_eq_mul_iff_eq_and_eq_of_pos (Finset.sum_le_sum ha) (Finset.sum_le_sum hb) hp hy').mp
+        (by
+          rw [hn, Real.mul_self_sqrt
+            (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) hy'.le)])
     intro i j
-    have hij := hpt (i, j)
-    have hsx : 0 < Real.sqrt (kendallPairNonTies x) := Real.sqrt_pos.mpr hx
-    have hsy : 0 < Real.sqrt (kendallPairNonTies y) := Real.sqrt_pos.mpr hy
-    rcases Real.sign_apply_eq (x i - x j) with h | h | h <;>
-      rcases Real.sign_apply_eq (y i - y j) with h' | h' | h' <;>
-      simp only [h, h', mul_zero, mul_one, mul_neg_one] at hij ⊢ <;>
-      linarith
+    let q : ι × ι := (i, j)
+    have h₁ := (Finset.sum_eq_sum_iff_of_le ha).mp hxa q (Finset.mem_univ q)
+    have h₂ := (Finset.sum_eq_sum_iff_of_le hb).mp hyb q (Finset.mem_univ q)
+    change a q = b q
+    exact sub_eq_zero.mp (sq_eq_zero_iff.mp (by nlinarith))
   · intro heq
     have hnum : kendallConcordanceDiff x y = kendallPairNonTies x := by
       simp only [kendallConcordanceDiff_def, kendallPairNonTies_def]

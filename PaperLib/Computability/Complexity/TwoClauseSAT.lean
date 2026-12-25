@@ -33,11 +33,9 @@ under `PaperLib.Computability.encCNF` using standard Lean axioms.
 - P. Berman, M. Karpinski, and A. D. Scott, ECCC TR03-049, 2003.
 - C. H. Papadimitriou, *Computational Complexity*, Addison-Wesley, 1994, Prop. 9.3.
 -/
-
 public section
 
 namespace PaperLib.Computability
-
 open _root_.Computability
 
 /-! ### CNF variable lists, relabeling, and balanced `(2, 2)`-occurrence predicates -/
@@ -118,7 +116,6 @@ theorem twoClauseThreeSAT_subset_atMostThreeTwoClauseSAT :
   fun _ ⟨hs, hsat⟩ ↦ ⟨hs.isAtMostThreeTwoClause, hsat⟩
 
 /-! ### Token-stream indexing helpers and `NP`-membership -/
-
 private lemma litToken_ne_zero (l : Literal ℕ) : litToken l ≠ 0 := by
   unfold litToken; split_ifs <;> omega
 private lemma litToken_var (l : Literal ℕ) : (litToken l - 1) / 2 = l.1 := by
@@ -129,14 +126,14 @@ private lemma litToken_pol (l : Literal ℕ) : decide (litToken l % 2 = 0) = l.2
   unfold litToken; cases l.2 <;> simp
 private def isClauseStart (ts : List ℕ) (i : ℕ) : Bool :=
   decide (i = 0) || decide (ts.getD (i - 1) 0 = 0)
-private lemma clauseTokens_length (c : Clause ℕ) : (clauseTokens c).length = c.length + 1 := by
-  simp [clauseTokens]
+private lemma clauseTokens_length (c : Clause ℕ) : (exactClauseTokens c).length = c.length + 1 := by
+  simp [exactClauseTokens]
 private lemma clauseTokens_getD_lt (c : Clause ℕ) {r : ℕ} (hr : r < c.length) :
-    (clauseTokens c).getD r 0 = litToken (c[r]'hr) := by
-  rw [clauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_left (by simp [hr]),
+    (exactClauseTokens c).getD r 0 = litToken (c[r]'hr) := by
+  rw [exactClauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_left (by simp [hr]),
     List.getElem?_map, List.getElem?_eq_getElem hr]; rfl
-private lemma clauseTokens_getD_end (c : Clause ℕ) : (clauseTokens c).getD c.length 0 = 0 := by
-  rw [clauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]; simp
+private lemma clauseTokens_getD_end (c : Clause ℕ) : (exactClauseTokens c).getD c.length 0 = 0 := by
+  rw [exactClauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]; simp
 private lemma getD_append_left {α : Type*} (l₁ l₂ : List α) (d : α) {i : ℕ} (hi : i < l₁.length) :
     (l₁ ++ l₂).getD i d = l₁.getD i d := by
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
@@ -144,20 +141,23 @@ private lemma getD_append_right {α : Type*} (l₁ l₂ : List α) (d : α) {i :
     (hi : l₁.length ≤ i) : (l₁ ++ l₂).getD i d = l₂.getD (i - l₁.length) d := by
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_right hi]
 private lemma cnfTokens_getD_seg (p : CNF ℕ) (c : Clause ℕ) (q : CNF ℕ) {r : ℕ}
-    (hr : r < (clauseTokens c).length) :
-    (cnfTokens (p ++ c :: q)).getD ((cnfTokens p).length + r) 0 = (clauseTokens c).getD r 0 := by
+    (hr : r < (exactClauseTokens c).length) :
+    (cnfTokens (p ++ c :: q)).getD ((cnfTokens p).length + r) 0 = (exactClauseTokens c).getD r 0 :=
+      by
   simp only [cnfTokens, List.flatMap_append, List.flatMap_cons]
   rw [getD_append_right _ _ _ (by omega),
-    show (p.flatMap clauseTokens).length + r - (p.flatMap clauseTokens).length = r by omega,
+    show (p.flatMap exactClauseTokens).length + r - (p.flatMap exactClauseTokens).length = r by
+      omega,
     getD_append_left _ _ _ hr]
 private lemma cnfTokens_getD_decompose (φ : CNF ℕ) {i : ℕ} (hi : i < (cnfTokens φ).length) :
-    ∃ p c q r, φ = p ++ c :: q ∧ r < (clauseTokens c).length ∧ i = (cnfTokens p).length + r := by
+    ∃ p c q r, φ = p ++ c :: q ∧ r < (exactClauseTokens c).length ∧ i = (cnfTokens p).length + r :=
+      by
   induction φ generalizing i with
   | nil => simp [cnfTokens] at hi
   | cons c ψ ih =>
-    by_cases hlt : i < (clauseTokens c).length
+    by_cases hlt : i < (exactClauseTokens c).length
     · exact ⟨[], c, ψ, i, rfl, hlt, by simp [cnfTokens]⟩
-    · have hi' : i - (clauseTokens c).length < (cnfTokens ψ).length := by
+    · have hi' : i - (exactClauseTokens c).length < (cnfTokens ψ).length := by
         simp only [cnfTokens, List.flatMap_cons, List.length_append] at hi ⊢; omega
       obtain ⟨p, c', q, r, rfl, hr, heq⟩ := ih hi'
       exact ⟨c :: p, c', q, r, rfl, hr, by
@@ -202,7 +202,7 @@ private lemma count_cnfTokens_clause_starts (P : List ℕ → ℕ → Bool) (Q :
     induction suf generalizing pre with
     | nil => intro _; simp [cnfTokens]
     | cons c ψ ih =>
-      intro hm; set L := (clauseTokens c).length; set s := cnfTokens (pre ++ c :: ψ)
+      intro hm; set L := (exactClauseTokens c).length; set s := cnfTokens (pre ++ c :: ψ)
       have hL : 0 < L := by simp [L, clauseTokens_length]
       have hlen_split : (cnfTokens (c :: ψ)).length = L + (cnfTokens ψ).length := by
         simp [L, cnfTokens]
@@ -711,7 +711,6 @@ private theorem eval_natPaddingGadget_of_aux_true (x : ℕ) (b : Bool) (τ : ℕ
   rw [hfun]; exact modelGadget_eval_true b (τ (6 * x))
 
 /-! ### Token-index cyclic occurrence splitting and polynomial-time reduction -/
-
 private def firstIdx (N : ℕ) (P : ℕ → Bool) : ℕ :=
   ((List.range N).filter fun k ↦ (List.range (k + 1)).all fun j ↦ !P j).length
 private lemma firstIdx_eq_of_min {N j₀ : ℕ} {P : ℕ → Bool} (hj₀ : j₀ < N) (hP : P j₀ = true)
@@ -1324,7 +1323,6 @@ theorem mem_atMostThreeTwoClauseSAT_toTwoClauseThreeSAT_iff (φ : CNF ℕ) :
   · obtain ⟨_, σ, hσ⟩ := h; simp [CNF.eval, Clause.eval] at hσ
 
 /-! ### Polynomial-time computability of `toTwoClauseThreeSAT` -/
-
 private lemma computableInPolyTime_cons_list {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
     {fg : α → ℕ} {fgs : α → List ℕ}
     (hg : ComputableInPolyTime ea encodeBinaryNat fg)
@@ -1435,13 +1433,14 @@ private theorem computableInPolyTime_tokRawTwoClause :
         List.flatMap_assoc]
       congr 1
       · congr 1
-        · exact List.flatMap_congr fun i _ ↦ by split_ifs <;> simp [clauseTokens]
+        · exact List.flatMap_congr fun i _ ↦ by split_ifs <;> simp [exactClauseTokens]
         · exact List.flatMap_congr fun i _ ↦ by
-            simp only [decide_eq_true_eq]; split_ifs <;> simp [clauseTokens]
+            simp only [decide_eq_true_eq]; split_ifs <;> simp [exactClauseTokens]
       · exact List.flatMap_congr fun i _ ↦ by
           simp only [decide_eq_true_eq]; split_ifs
           · simp
-          · simp [natPaddingGadget, twoOccPaddingGadget, CNF.relabel, Clause.relabel, clauseTokens]
+          · simp [natPaddingGadget, twoOccPaddingGadget, CNF.relabel, Clause.relabel,
+            exactClauseTokens]
 /-- `toTwoClauseThreeSAT` runs in polynomial time under `encCNF`. -/
 theorem computableInPolyTime_toTwoClauseThreeSAT :
     ComputableInPolyTime encCNF encCNF toTwoClauseThreeSAT := by
@@ -1482,7 +1481,6 @@ theorem atMostThreeTwoClauseSAT_npComplete : IsNPComplete encCNF AtMostThreeTwoC
   isNPComplete_iff.mpr ⟨atMostThreeTwoClauseSAT_mem_NP, atMostThreeTwoClauseSAT_npHard⟩
 
 /-! ### Internal non-vacuity check -/
-
 private theorem twoClauseThreeSAT_nontrivial :
     let φSat : CNF ℕ := [ [(0, true), (1, true), (2, true)], [(0, true), (1, false), (2, false)],
         [(0, false), (1, true), (2, false)], [(0, false), (1, false), (2, true)] ]

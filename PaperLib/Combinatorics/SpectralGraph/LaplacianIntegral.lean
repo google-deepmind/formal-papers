@@ -15,6 +15,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Sum
 
 import PaperLib.Combinatorics.SpectralGraph.JoinSpectrum
 import PaperLib.Combinatorics.SpectralGraph.LaplacianMoments
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
 
 /-!
 # Laplacian Eigenvalue Multiplicity, Laplacian Integrality, and Cartesian-Product Primality
@@ -54,7 +56,7 @@ standard Lean axioms:
   `SimpleGraph.le_lapMultiplicity_of_isEquitablePartition`.
 - **Canonical Laplacian characteristic polynomials (`SimpleGraph`)**:
   `SimpleGraph.charpoly_lapMatrix_bot`, `SimpleGraph.charpoly_lapMatrix_top`,
-  `SimpleGraph.lapMatrix_sum`, `SimpleGraph.charpoly_lapMatrix_sum`,
+  
   `SimpleGraph.lapMatrix_compl`, `SimpleGraph.mul_charpoly_lapMatrix_compl`.
 - **Laplacian integral graphs and Merris's theorem (`SimpleGraph`)**:
   `SimpleGraph.isLaplacianIntegral_iff_isRoot`, `SimpleGraph.isLaplacianIntegral_of_subsingleton`,
@@ -202,7 +204,7 @@ theorem charpoly_lapMatrix_top {V : Type*} [Fintype V] [DecidableEq V] [Nonempty
     Finset.card_erase_of_mem (Finset.mem_univ _), Finset.sum_const, nsmul_eq_mul, hpow]
   ring
 
-private lemma degree_sum_inl {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
+private lemma degree_sum_inl' {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     [LocallyFinite G] [LocallyFinite (G ⊕g H)] (v : V) :
     (G ⊕g H).degree (.inl v) = G.degree v := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
@@ -219,7 +221,7 @@ private lemma degree_sum_inl {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph 
     · exact False.elim (not_adj_sum_inl_inr v w
         (((G ⊕g H).mem_neighborFinset (.inl v) (.inr w)).mp hx))
 
-private lemma degree_sum_inr {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
+private lemma degree_sum_inr' {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
     [LocallyFinite H] [LocallyFinite (G ⊕g H)] (w : W) :
     (G ⊕g H).degree (.inr w) = H.degree w := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
@@ -235,42 +237,6 @@ private lemma degree_sum_inr {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph 
         (((G ⊕g H).mem_neighborFinset (.inr w) (.inl v)).mp hx).symm)
     · exact ⟨u, (H.mem_neighborFinset w u).mpr
         (sum_adj_inr.mp (((G ⊕g H).mem_neighborFinset (.inr w) (.inr u)).mp hx)), rfl⟩
-
-/-- The combinatorial Laplacian of a disjoint sum `G ⊕g H` over `[AddGroupWithOne R]` decomposes as
-the block-diagonal matrix `Matrix.fromBlocks (G.lapMatrix R) 0 0 (H.lapMatrix R)`. -/
-theorem lapMatrix_sum {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
-    (G : SimpleGraph V) (H : SimpleGraph W) [DecidableRel G.Adj] [DecidableRel H.Adj]
-    [DecidableRel (G ⊕g H).Adj] (R : Type*) [AddGroupWithOne R] :
-    (G ⊕g H).lapMatrix R = Matrix.fromBlocks (G.lapMatrix R) 0 0 (H.lapMatrix R) := by
-  refine Matrix.ext fun i j ↦ ?_
-  rcases i with i | i <;> rcases j with j | j
-  · by_cases hij : i = j
-    · subst hij
-      simp only [lapMatrix, degMatrix, Matrix.sub_apply, Matrix.diagonal_apply_eq, adjMatrix_apply,
-        SimpleGraph.irrefl, ite_false, sub_zero, Matrix.fromBlocks_apply₁₁]
-      rw [← congrArg Nat.cast (degree_sum_inl G H i)]
-      congr 2
-      exact Subsingleton.elim _ _
-    · simp [lapMatrix, degMatrix, adjMatrix_apply, hij]
-  · simp [lapMatrix, degMatrix, adjMatrix_apply]
-  · simp [lapMatrix, degMatrix, adjMatrix_apply]
-  · by_cases hij : i = j
-    · subst hij
-      simp only [lapMatrix, degMatrix, Matrix.sub_apply, Matrix.diagonal_apply_eq, adjMatrix_apply,
-        SimpleGraph.irrefl, ite_false, sub_zero, Matrix.fromBlocks_apply₂₂]
-      rw [← congrArg Nat.cast (degree_sum_inr G H i)]
-      congr 2
-      exact Subsingleton.elim _ _
-    · simp [lapMatrix, degMatrix, adjMatrix_apply, hij]
-
-/-- Over any commutative ring `R`, the Laplacian characteristic polynomial of a disjoint sum
-`G ⊕g H` is the product `(G.lapMatrix R).charpoly * (H.lapMatrix R).charpoly`. -/
-theorem charpoly_lapMatrix_sum {V W : Type*} [Fintype V] [DecidableEq V]
-    [Fintype W] [DecidableEq W] (G : SimpleGraph V) (H : SimpleGraph W)
-    [DecidableRel G.Adj] [DecidableRel H.Adj] [DecidableRel (G ⊕g H).Adj]
-    (R : Type*) [CommRing R] :
-    ((G ⊕g H).lapMatrix R).charpoly = (G.lapMatrix R).charpoly * (H.lapMatrix R).charpoly := by
-  rw [lapMatrix_sum, Matrix.charpoly_fromBlocks_zero₁₂]
 
 /-- Over any ring `R`, the combinatorial Laplacian of the complement graph `Gᶜ` satisfies
 `Gᶜ.lapMatrix R = |V| • 1 - J - G.lapMatrix R`, where `J` is the all-ones matrix. -/

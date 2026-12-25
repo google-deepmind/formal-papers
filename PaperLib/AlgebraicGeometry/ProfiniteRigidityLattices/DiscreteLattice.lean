@@ -8,19 +8,22 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain
 # Discrete, Cocompact, and Finite-Covolume Lattices in Topological Groups
 
 Let $G$ be a topological group and $\Gamma \le G$ a subgroup. Building directly on the typeclasses
-`Subgroup.IsCocompact`, `Subgroup.IsUniformLattice`, and `Subgroup.IsLattice` from
+`Subgroup.IsCocompact`, `PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`, and
+`PaperLib.GroupTheory.ArithmeticLattice.IsLattice` from
 `PaperLib.GroupTheory.ArithmeticLattice`, this module provides the propositional lattice
 predicates and covolume-scaling API used across `ProfiniteRigidityLattices`:
 
 1. **Cocompact (uniform) lattices** (`Subgroup.IsCocompactLattice`,
    `AddSubgroup.IsCocompactAddLattice`): discrete subgroups $\Gamma \le G$ whose coset space
-   $G / \Gamma$ is compact, bridged to `Subgroup.IsUniformLattice` and `Subgroup.IsCocompact` via
+   $G / \Gamma$ is compact, bridged to `PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice` and
+   `Subgroup.IsCocompact` via
    `Subgroup.isCocompactLattice_iff_isUniformLattice` and
    `Subgroup.isCocompactLattice_iff_isCocompact`.
 2. **Finite-covolume measure lattices** (`Subgroup.IsMeasureLattice`,
    `AddSubgroup.IsMeasureAddLattice`): discrete countable subgroups $\Gamma \le G$ admitting a
    measurable fundamental domain for $\mu$ with $0 < \mathrm{covolume}(\Gamma, G, \mu) < \infty$,
-   bridged to `Subgroup.IsLattice` via `Subgroup.isMeasureLattice_iff_isLattice` and
+   bridged to `PaperLib.GroupTheory.ArithmeticLattice.IsLattice` via
+   `Subgroup.isMeasureLattice_iff_isLattice` and
    `Subgroup.IsMeasureLattice.isLattice`. Requiring `MeasureTheory.HasFundamentalDomain Γ G μ`,
    `MeasureTheory.covolume Γ G μ ≠ 0`, and `MeasureTheory.covolume Γ G μ ≠ ⊤` guards against
    Mathlib's fallback `covolume = 0` when no measurable fundamental domain exists or $\mu = 0$, as
@@ -40,11 +43,12 @@ witnesses on `ℝ` and `Multiplicative ℝ`.
   `AddSubgroup.isCocompactAddLattice_iff_isUniformLattice`,
   `Subgroup.isCocompactLattice_iff_isCocompact`,
   `AddSubgroup.isCocompactAddLattice_iff_isCocompact`: cocompact lattice predicates and bridges to
-  `Subgroup.IsUniformLattice` and `Subgroup.IsCocompact`.
+  `PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice` and `Subgroup.IsCocompact`.
 - `Subgroup.IsMeasureLattice`, `AddSubgroup.IsMeasureAddLattice`,
   `Subgroup.isMeasureLattice_iff_isLattice`, `AddSubgroup.isMeasureAddLattice_iff_isLattice`,
   `Subgroup.IsMeasureLattice.isLattice`, `AddSubgroup.IsMeasureAddLattice.isLattice`:
-  finite-covolume measure lattice predicates and bridges to `Subgroup.IsLattice`.
+  finite-covolume measure lattice predicates and bridges to
+  `PaperLib.GroupTheory.ArithmeticLattice.IsLattice`.
 - `Subgroup.compactSpace_quotient_iff_exists_isCompact_mul_eq_univ`,
   `Subgroup.compactSpace_quotient_iff_exists_isCompact_image_mk_eq_univ`,
   `Subgroup.isCocompactLattice_iff_of_isFiniteRelIndex`,
@@ -160,12 +164,13 @@ lemma isCocompactLattice_def (Γ : Subgroup G) :
 lemma isCocompactLattice_iff (Γ : Subgroup G) :
     Γ.IsCocompactLattice ↔ DiscreteTopology Γ ∧ CompactSpace (G ⧸ Γ) := by rfl
 
-/-- Equivalence bridging `Subgroup.IsCocompactLattice` with `Subgroup.IsUniformLattice`. -/
+/-- Equivalence bridging `Subgroup.IsCocompactLattice` with
+`PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice`. -/
 @[to_additive AddSubgroup.isCocompactAddLattice_iff_isUniformLattice
 /-- Equivalence bridging `AddSubgroup.IsCocompactAddLattice` with
 `AddSubgroup.IsUniformLattice`. -/]
 theorem isCocompactLattice_iff_isUniformLattice (Γ : Subgroup G) :
-    Γ.IsCocompactLattice ↔ Γ.IsUniformLattice := by
+    Γ.IsCocompactLattice ↔ (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) := by
   rw [isCocompactLattice_iff, isUniformLattice_iff]
 
 /-- Equivalence characterizing `Subgroup.IsCocompactLattice` via `Subgroup.IsCocompact`. -/
@@ -238,20 +243,24 @@ lemma isMeasureLattice_iff (Γ : Subgroup G) (μ : MeasureTheory.Measure G) :
       DiscreteTopology Γ ∧ Countable Γ ∧ MeasureTheory.HasFundamentalDomain Γ G μ ∧
         MeasureTheory.covolume Γ G μ ≠ 0 ∧ MeasureTheory.covolume Γ G μ ≠ ⊤ := by rfl
 
-/-- Equivalence bridging `Subgroup.IsMeasureLattice` with `Subgroup.IsLattice`. -/
+/-- Equivalence bridging `Subgroup.IsMeasureLattice` with
+`PaperLib.GroupTheory.ArithmeticLattice.IsLattice`. -/
 @[to_additive AddSubgroup.isMeasureAddLattice_iff_isLattice
 /-- Equivalence bridging `AddSubgroup.IsMeasureAddLattice` with `AddSubgroup.IsLattice`. -/]
 theorem isMeasureLattice_iff_isLattice (Γ : Subgroup G) (μ : MeasureTheory.Measure G) :
     Γ.IsMeasureLattice μ ↔
-      Countable Γ ∧ MeasureTheory.covolume Γ G μ ≠ 0 ∧ Γ.IsLattice μ := by
+      Countable
+        Γ ∧ MeasureTheory.covolume Γ G μ ≠ 0 ∧ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ
+          μ) := by
   rw [isMeasureLattice_iff, isLattice_iff, lt_top_iff_ne_top]
   tauto
 
-/-- Every finite-covolume measure lattice is a lattice (`Subgroup.IsLattice`). -/
+/-- Every finite-covolume measure lattice is a lattice
+(`PaperLib.GroupTheory.ArithmeticLattice.IsLattice`). -/
 @[to_additive /-- Every finite-covolume additive measure lattice is an additive lattice
 (`AddSubgroup.IsLattice`). -/]
 theorem IsMeasureLattice.isLattice {Γ : Subgroup G} {μ : MeasureTheory.Measure G}
-    (h : Γ.IsMeasureLattice μ) : Γ.IsLattice μ :=
+    (h : Γ.IsMeasureLattice μ) : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) :=
   ((isMeasureLattice_iff_isLattice Γ μ).mp h).2.2
 
 /-- A measure lattice carries the discrete subspace topology. -/
@@ -312,7 +321,7 @@ lemma IsMeasureLattice.measure_ne_zero {Γ : Subgroup G} {μ : MeasureTheory.Mea
 closed. -/]
 lemma IsMeasureLattice.isClosed [IsTopologicalGroup G] [T1Space G] {Γ : Subgroup G}
     {μ : MeasureTheory.Measure G} (h : Γ.IsMeasureLattice μ) : IsClosed (Γ : Set G) :=
-  have := h.isLattice; IsLattice.isClosed Γ μ
+  have := h.isLattice; PaperLib.GroupTheory.ArithmeticLattice.IsLattice.isClosed Γ μ
 
 /-- In a `T₁` topological group, every measure lattice acts properly discontinuously on `G` by
 left multiplication. -/
@@ -321,7 +330,8 @@ properly discontinuously on `G` by translation. -/]
 lemma IsMeasureLattice.properlyDiscontinuousSMul [IsTopologicalGroup G] [T1Space G]
     {Γ : Subgroup G} {μ : MeasureTheory.Measure G} (h : Γ.IsMeasureLattice μ) :
     ProperlyDiscontinuousSMul Γ G :=
-  have := h.isLattice; IsLattice.properlyDiscontinuousSMul Γ μ
+  have := h.isLattice
+  PaperLib.GroupTheory.ArithmeticLattice.IsLattice.properlyDiscontinuousSMul Γ μ
 end MeasureDefs
 
 /-! ### Compact fundamental sets and cocompactness invariance -/
@@ -426,7 +436,8 @@ theorem Commensurable.isCocompactLattice_inf {G : Type*} [Group G] [TopologicalS
     [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] {Γ₁ Γ₂ : Subgroup G}
     (h : Γ₁.Commensurable Γ₂) (h₁ : Γ₁.IsCocompactLattice) :
     (Γ₁ ⊓ Γ₂).IsCocompactLattice :=
-  have : Γ₁.IsUniformLattice := (isCocompactLattice_iff_isUniformLattice Γ₁).mp h₁
+  have : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ₁) :=
+    (isCocompactLattice_iff_isUniformLattice Γ₁).mp h₁
   (isCocompactLattice_iff_isUniformLattice (Γ₁ ⊓ Γ₂)).mpr h.isUniformLattice_inf
 
 end CompactFundamentalSet
@@ -762,9 +773,10 @@ theorem exists_isMeasureLattice_multiplicative_real :
     (MeasureTheory.volume : MeasureTheory.Measure ℝ)
   obtain ⟨-, Γ, hΓ⟩ := exists_isLattice_multiplicative_real
   have : DiscreteTopology Γ := hΓ.discreteTopology
-  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
   exact ⟨μ, Γ, (Γ.isMeasureLattice_iff_isLattice μ).mpr
-    ⟨inferInstance, (IsLattice.covolume_pos Γ μ (NeZero.ne μ)).ne', hΓ⟩⟩
+    ⟨inferInstance,
+      (PaperLib.GroupTheory.ArithmeticLattice.IsLattice.covolume_pos Γ μ (NeZero.ne μ)).ne', hΓ⟩⟩
 
 /-- Non-tautology witness for `Subgroup.IsMeasureLattice` on `Multiplicative ℝ`. -/
 theorem exists_not_isMeasureLattice_multiplicative_real :

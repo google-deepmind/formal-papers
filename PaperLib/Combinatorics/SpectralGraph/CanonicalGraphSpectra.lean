@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Data.Finset.Powerset
+public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Canonical Orthogonal Eigenbases and Eigenspace Classifications
@@ -203,12 +204,6 @@ private lemma mem_roots_charpoly_of_pos_finrank {V : Type*} [Fintype V] [Decidab
 /-! ### 1. Cycle Graphs `SimpleGraph.cycleGraph n` (`3 ≤ n`) -/
 
 section CycleGraphSpectra
-
-/-- Every cycle graph `cycleGraph n` with `3 ≤ n` is `2`-regular. -/
-theorem isRegularOfDegree_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
-    (cycleGraph n).IsRegularOfDegree 2 := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  exact fun _ ↦ cycleGraph_degree_three_le
 
 /-- Action of `(cycleGraph n).adjMatrix ℝ` on `u : Fin n → ℝ` for `3 ≤ n`. -/
 theorem adjMatrix_mulVec_cycleGraph_apply {n : ℕ} [NeZero n] (hn : 3 ≤ n) (u : Fin n → ℝ)

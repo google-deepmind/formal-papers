@@ -101,7 +101,7 @@ theorem compSet_def {n : ℕ} (α : Composition n) :
 
 /-- `compSet` is injective on `Composition n`. -/
 theorem compSet_injective (n : ℕ) : Function.Injective (compSet (n := n)) := fun α β h ↦ by
-  apply Composition.boundaries_injective n; ext b
+  apply PaperLib.Combinatorics.Enumerative.boundaries_injective n; ext b
   rcases eq_or_ne b 0 with rfl | hb0; · simp
   rcases eq_or_ne b (Fin.last n) with rfl | hblast; · simp
   have hb_pos : 0 < b.val := Nat.pos_of_ne_zero fun h0 ↦ hb0 (Fin.ext h0)

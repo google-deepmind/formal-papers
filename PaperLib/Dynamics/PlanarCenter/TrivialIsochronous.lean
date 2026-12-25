@@ -109,7 +109,7 @@ theorem evalPlanar_def (P : MvPolynomial (Fin 2) R) (p : R × R) :
 `MvPolynomial.PlaneAutomorphism.jacobian f g`. -/
 theorem planarJacobian_eq_planeAutomorphism_jacobian {F : Type*} [Field F]
     (f g : MvPolynomial (Fin 2) F) :
-    (jacobianMatrix ![f, g]).det = PlaneAutomorphism.jacobian f g := by
+    (PaperLib.MvPolynomial.jacobianMatrix ![f, g]).det = PlaneAutomorphism.jacobian f g := by
   simp [Matrix.det_fin_two]; rfl
 
 end EvalPlanar
@@ -483,7 +483,7 @@ section TrivialIsochronousDefs
 def IsTrivialIsochronousCenterPoly (H f₁ f₂ : MvPolynomial (Fin 2) ℝ) : Prop :=
   MvPolynomial.evalPlanar H (0, 0) = 0 ∧
     H = MvPolynomial.C (1 / 2 : ℝ) * (f₁ ^ 2 + f₂ ^ 2) ∧
-    (MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
+    (PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
     MvPolynomial.evalPlanar f₁ (0, 0) = 0 ∧
     MvPolynomial.evalPlanar f₂ (0, 0) = 0
 
@@ -491,7 +491,7 @@ private lemma isTrivialIsochronousCenterPoly_aux (H f₁ f₂ : MvPolynomial (Fi
     IsTrivialIsochronousCenterPoly H f₁ f₂ ↔
       MvPolynomial.evalPlanar H (0, 0) = 0 ∧
         H = MvPolynomial.C (1 / 2 : ℝ) * (f₁ ^ 2 + f₂ ^ 2) ∧
-        (MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
+        (PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
         MvPolynomial.evalPlanar f₁ (0, 0) = 0 ∧
         MvPolynomial.evalPlanar f₂ (0, 0) = 0 :=
   Iff.rfl
@@ -501,7 +501,7 @@ theorem isTrivialIsochronousCenterPoly_def (H f₁ f₂ : MvPolynomial (Fin 2) �
     IsTrivialIsochronousCenterPoly H f₁ f₂ =
       (MvPolynomial.evalPlanar H (0, 0) = 0 ∧
         H = MvPolynomial.C (1 / 2 : ℝ) * (f₁ ^ 2 + f₂ ^ 2) ∧
-        (MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
+        (PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
         MvPolynomial.evalPlanar f₁ (0, 0) = 0 ∧
         MvPolynomial.evalPlanar f₂ (0, 0) = 0) :=
   propext (isTrivialIsochronousCenterPoly_aux H f₁ f₂)
@@ -511,7 +511,7 @@ theorem isTrivialIsochronousCenterPoly_def (H f₁ f₂ : MvPolynomial (Fin 2) �
     IsTrivialIsochronousCenterPoly H f₁ f₂ ↔
       MvPolynomial.evalPlanar H (0, 0) = 0 ∧
         H = MvPolynomial.C (1 / 2 : ℝ) * (f₁ ^ 2 + f₂ ^ 2) ∧
-        (MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
+        (PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1 ∧
         MvPolynomial.evalPlanar f₁ (0, 0) = 0 ∧
         MvPolynomial.evalPlanar f₂ (0, 0) = 0 :=
   isTrivialIsochronousCenterPoly_aux H f₁ f₂
@@ -622,7 +622,7 @@ theorem jacobian_planarHamiltonianFieldEval_eq
     (hH : H = MvPolynomial.C (1 / 2 : ℝ) * (f₁ ^ 2 + f₂ ^ 2)) (p : ℝ × ℝ) :
     fderiv ℝ (fun q : ℝ × ℝ ↦ (MvPolynomial.evalPlanar f₁ q, MvPolynomial.evalPlanar f₂ q))
         p (planarHamiltonianFieldEval H p) =
-      MvPolynomial.evalPlanar ((MvPolynomial.jacobianMatrix ![f₁, f₂]).det) p •
+      MvPolynomial.evalPlanar ((PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det) p •
         (-MvPolynomial.evalPlanar f₂ p, MvPolynomial.evalPlanar f₁ p) := by
   have hF := (MvPolynomial.hasFDerivAt_evalPlanar f₁ p).prodMk
     (MvPolynomial.hasFDerivAt_evalPlanar f₂ p)
@@ -638,14 +638,15 @@ theorem jacobian_planarHamiltonianFieldEval_eq
 private lemma fderiv_swap_planarHamiltonianFieldEval
     {H f₁ f₂ : MvPolynomial (Fin 2) ℝ}
     (hH : H = MvPolynomial.C (1 / 2 : ℝ) * (f₁ ^ 2 + f₂ ^ 2))
-    (hJ : (MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1) (p : ℝ × ℝ) :
+    (hJ : (PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det = 1) (p : ℝ × ℝ) :
     let G : ℝ × ℝ → ℝ × ℝ := fun q ↦ (MvPolynomial.evalPlanar f₂ q, MvPolynomial.evalPlanar f₁ q)
     fderiv ℝ G p (planarHamiltonianFieldEval H p) = rotationalVectorField (fun _ ↦ 1) (G p) := by
   intro G
   have hG := (MvPolynomial.hasFDerivAt_evalPlanar f₂ p).prodMk
     (MvPolynomial.hasFDerivAt_evalPlanar f₁ p)
   obtain ⟨hp0, hp1⟩ := pderiv_half_sq_add_sq f₁ f₂
-  have hJp : MvPolynomial.evalPlanar ((MvPolynomial.jacobianMatrix ![f₁, f₂]).det) p = 1 := by
+  have hJp : MvPolynomial.evalPlanar ((PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det) p = 1 :=
+    by
     rw [hJ, MvPolynomial.evalPlanar_one]
   simp only [Matrix.det_fin_two, MvPolynomial.jacobianMatrix_apply, Matrix.cons_val_zero,
     Matrix.cons_val_one, MvPolynomial.evalPlanar_sub, MvPolynomial.evalPlanar_mul] at hJp
@@ -677,7 +678,8 @@ theorem IsTrivialIsochronousCenterPoly.isPlanarIsochronousCenter
   set c := MvPolynomial.evalPlanar (MvPolynomial.pderiv 0 f₁) (0, 0)
   set d := MvPolynomial.evalPlanar (MvPolynomial.pderiv 1 f₁) (0, 0)
   have hdet : a * d - b * c = -1 := by
-    have hJp : MvPolynomial.evalPlanar ((MvPolynomial.jacobianMatrix ![f₁, f₂]).det) (0, 0) =
+    have hJp : MvPolynomial.evalPlanar ((PaperLib.MvPolynomial.jacobianMatrix ![f₁, f₂]).det) (0,
+      0) =
       1 := by
       rw [hJ, MvPolynomial.evalPlanar_one]
     simp only [Matrix.det_fin_two, MvPolynomial.jacobianMatrix_apply, Matrix.cons_val_zero,
@@ -1101,7 +1103,7 @@ theorem transport_pderiv_zero_conj (beta : R) (p : MvPolynomial (Fin 2) R) :
 theorem homogeneous_planarJacobian_degeneracy {F : Type*} [Field F] [CharZero F]
     {p q : MvPolynomial (Fin 2) F} {n k : ℕ} (hp : p.IsHomogeneous (k * n))
     (hq : q.IsHomogeneous n) (hq0 : q ≠ 0) (hn : 1 ≤ n) (hk : 1 ≤ k)
-    (hJ : (jacobianMatrix ![p, q]).det = 0) :
+    (hJ : (PaperLib.MvPolynomial.jacobianMatrix ![p, q]).det = 0) :
     ∃ c : F, p = C c * q ^ k :=
   PlaneAutomorphism.eq_C_mul_pow_of_jacobian_eq_zero hp hq hq0 hn hk rfl
     ((planarJacobian_eq_planeAutomorphism_jacobian p q).symm.trans hJ)

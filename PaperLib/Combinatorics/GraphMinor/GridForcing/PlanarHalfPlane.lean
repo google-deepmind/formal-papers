@@ -982,7 +982,7 @@ private noncomputable def ribbonTreeDrawing_step {N : ℕ} {τ : Perm (Fin N)}
     treeArc := treeArc
     treeArc_inj := fun x hx ↦ by
       dsimp only [treeArc]; split_ifs with hxl hxr
-      · exact (_root_.Path.injective_symm_iff edgeRL).mpr hedgeRL_inj
+      · exact _root_.Path.injective_symm_iff.mpr hedgeRL_inj
       · exact hedgeRL_inj
       · exact D.treeArc_inj _ _
     treeArc_im_lt := fun x hx t ↦ by
@@ -1306,7 +1306,7 @@ theorem isTopologicallyPlanar_of_dartEulerChar_eq_two {V : Type*} {H : SimpleGra
       · linarith [D.stub_im_lt a ha s hs, htent_ge t, congrArg Complex.im hst]
       · have hs1 : s = 1 := Subtype.ext (le_antisymm s.property.2 (not_lt.mp hs))
         rw [hs1, (D.stub a ha).target]; exact mem_singleton _
-    refine path_trans_injective h1_inj ((_root_.Path.injective_symm_iff _).mpr (D.stub_inj b hb))
+    refine path_trans_injective h1_inj (_root_.Path.injective_symm_iff.mpr (D.stub_inj b hb))
       (Subset.antisymm ?_ (by rintro _ rfl; exact ⟨((D.stub a ha).trans _).target_mem_range,
         (D.stub b hb).symm.source_mem_range⟩))
     rintro _ ⟨hp1, ⟨t, rfl⟩⟩; rw [_root_.Path.trans_range] at hp1
@@ -1423,7 +1423,7 @@ theorem isTopologicallyPlanar_of_dartEulerChar_eq_two {V : Type*} {H : SimpleGra
     dsimp only [γH]; split_ifs with hi hlt
     · exact D.treeArc_inj i hi
     · exact hchord_inj hlt _ _ hνne
-    · exact (_root_.Path.injective_symm_iff _).mpr
+    · exact _root_.Path.injective_symm_iff.mpr
         (hchord_inj (lt_of_le_of_ne (not_lt.mp hlt) (hα'_ne i)) _ _ hνne.symm)
   · intro u v h w hw
     rcases hγH_cases h with ⟨hi, -, ho⟩ | ⟨a, b, hab, ha, hb, -, -, ho⟩

@@ -79,7 +79,7 @@ Clone this repository to inspect PaperLib or build a library module (browse decl
 ```bash
 git clone --filter=blob:none https://github.com/google-deepmind/formal-papers
 cd formal-papers && lake exe cache get
-lake build --no-ansi -q PaperLib.Analysis.SpecialFunctions.AbelIteration.Basic
+lake build --no-ansi -q PaperLib.Combinatorics.SetFamily.ErdosKoRado
 ```
 
 ### 3. Formalize a paper or contribute

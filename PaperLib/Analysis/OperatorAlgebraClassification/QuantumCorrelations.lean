@@ -908,8 +908,9 @@ theorem hasLanceWEP_complex : HasLanceWEP ℂ := by
     have hn : ‖v‖ = 1 := by simp [v, norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw)]
     rw [inner_self_eq_norm_sq_to_K, hn]; simp
   let Φ : (H →L[ℂ] H) →CP VonNeumannAlgebra.adjoin (Set.range π) :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-      (StarAlgHom.ofId ℂ (VonNeumannAlgebra.adjoin (Set.range π))).toNonUnitalStarAlgHom).comp
+    PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom (StarAlgHom.ofId ℂ (VonNeumannAlgebra.adjoin
+      (Set.range π))).toNonUnitalStarAlgHom)
       (vectorStateCP v)
   refine ⟨Φ, ?_, fun a ↦ ?_⟩
   · rw [CompletelyPositiveMap.isContractive_iff_map_one_le_one, show Φ 1 = 1 by

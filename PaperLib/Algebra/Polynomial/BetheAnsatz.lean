@@ -746,7 +746,8 @@ theorem secondOrderBethe_eq_zero_iff {P₄ P₃ P₂ : K[X]}
         eval_finsetSum, ← Finset.add_sum_erase _ _ hi, Finset.sum_eq_zero (fun j hj ↦ by
           rw [eval_mul, Lagrange.eval_nodal_erase_of_ne hi (Finset.mem_erase.mp hj).1, mul_zero]),
         add_zero, eval_mul, eval_C, ← Lagrange.eval_nodal_derivative_eval_node_eq hi] at heval
-      exact (mul_eq_zero.mp heval).resolve_right (Lagrange.eval_derivative_nodal_ne_zero hrs hi)
+      exact
+        (mul_eq_zero.mp heval).resolve_right (PaperLib.Algebra.eval_derivative_nodal_ne_zero hrs hi)
     rw [Finset.sum_eq_zero (fun i hi ↦ by rw [hres i hi, map_zero, zero_mul]), zero_add,
       mul_eq_zero] at heq
     exact ⟨hres, heq.resolve_right Lagrange.nodal_ne_zero⟩

@@ -508,7 +508,7 @@ theorem adjMinEigenvalue_lineGraph_cycleGraph_four
         lineGraphCycleGraphFourIso).trans
       ((@Iso.adjMinEigenvalue_eq _ _ _ _ _ _ (Classical.decRel _) (Classical.decRel _)
           cycleGraphFourIsoCompleteBipartite).trans
-        adjMinEigenvalue_completeBipartiteGraph_fin_two_two))
+        (by convert adjMinEigenvalue_completeBipartiteGraph_fin_two_two)))
 
 /-- The claw `completeBipartiteGraph (Fin 1) (Fin 3)` (`K_{1, 3}`) has adjacency least eigenvalue
 `-√3`. -/

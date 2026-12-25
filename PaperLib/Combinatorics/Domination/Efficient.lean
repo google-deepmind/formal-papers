@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Additive.MaximalSumFree
 public import PaperLib.Combinatorics.Domination.Basic
+public import PaperLib.Combinatorics.Domination.OpenPacking
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
 public import Mathlib.Combinatorics.SimpleGraph.Circulant
@@ -14,9 +15,9 @@ import Mathlib.GroupTheory.Perm.Cycle.Type
 # Efficient and Efficient Open Domination, Subset Direct Sums, and Cayley Graphs
 
 Theory of efficient dominating sets ($1$-perfect codes), efficient open dominating sets (total
-$1$-perfect codes), subset direct sums in additive groups, setwise translation periodicity via
-`AddAction.stabilizer`, Sands' coprime multiplier theorem, and efficient (open) domination on
-Cayley and circulant graphs.
+$1$-perfect codes, imported from `PaperLib.Combinatorics.Domination.OpenPacking`), subset direct
+sums in additive groups, setwise translation periodicity via `AddAction.stabilizer`, Sands' coprime
+multiplier theorem, and efficient (open) domination on Cayley and circulant graphs.
 
 ## Main declarations
 
@@ -28,14 +29,12 @@ Cayley and circulant graphs.
   `card_eq_of_isEfficientDominatingSet_of_isRegularOfDegree`,
   `isEfficientDominatingSet_cycleGraph_three_singleton_zero`,
   `not_isEfficientDominatingSet_cycleGraph_three_pair`,
-  `not_isEfficientDominatingSet_cycleGraph_four_zero_two`, `IsEfficientOpenDominatingSet`,
-  `IsEfficientOpenDominatingSet.isDominatingSet`, `Iso.isEfficientOpenDominatingSet_image_iff`,
-  `decidableIsEfficientOpenDominatingSetCoe`,
+  `not_isEfficientDominatingSet_cycleGraph_four_zero_two`,
   `card_eq_of_isEfficientOpenDominatingSet_of_isRegularOfDegree`,
   `IsEfficientOpenDominatingSet.existsUnique_mem_edgesWithin`,
   `IsEfficientOpenDominatingSet.isMatchingSet_edgesWithin`,
   `IsEfficientOpenDominatingSet.isRegularOfDegree_induce_one`,
-  `IsEfficientOpenDominatingSet.even_card`, `isEfficientOpenDominatingSet_cycleGraph_four_zero_one`,
+  `IsEfficientOpenDominatingSet.even_card`,
   `not_isEfficientOpenDominatingSet_cycleGraph_four_zero_two`.
 - **Subset direct sums and translation stabilizers**: `IsComplement.symm_set`,
   `isComplement_comm_set`, `IsComplement.add_singleton_right`, `IsComplement.add_singleton_left`,
@@ -49,14 +48,20 @@ Cayley and circulant graphs.
   `isComplement_iff_quotient_stabilizer`, `IsComplement.zsmul_left`,
   `IsComplement.injOn_zsmul_left`, `IsComplement.zsmul_right`, `IsComplement.injOn_zsmul_right`.
 - **Cayley and circulant graph bridges**: `addCayley_eq_circulantGraph`, `addCayley_adj_of_symm`,
-  `circulantGraph_adj_of_symm`, `isRegularOfDegree_addCayley`, `isRegularOfDegree_circulantGraph`,
+  `circulantGraph_adj_of_symm`, `isRegularOfDegree_addCayley_finset`,
+  `isRegularOfDegree_circulantGraph`,
   `isEfficientDominatingSet_addCayley_iff_isComplement`,
   `isEfficientDominatingSet_circulantGraph_iff_isComplement`,
   `isEfficientOpenDominatingSet_addCayley_iff_isComplement`,
   `isEfficientOpenDominatingSet_circulantGraph_iff_isComplement`.
+
+## References
+
+* Yun-Ping Deng, Xuanlong Ma, *Notes on efficient dominating sets and efficient open dominating
+  sets in circulant graphs*, arXiv:2610.37167 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
 
@@ -81,6 +86,7 @@ private lemma existsUnique_mem_coe_iff_card_filter (D : Finset V) (P : V → Pro
 
 /-- A vertex set `D` is an **efficient dominating set** ($1$-perfect code) of `G` if `D` is an
 independent set and every vertex outside `D` has a unique neighbor in `D`. -/
+@[expose]
 def IsEfficientDominatingSet (G : SimpleGraph V) (D : Set V) : Prop :=
   G.IsIndepSet D ∧ ∀ v, v ∉ D → ∃! d, d ∈ D ∧ G.Adj v d
 
@@ -201,44 +207,6 @@ theorem not_isEfficientDominatingSet_cycleGraph_three_pair :
 theorem not_isEfficientDominatingSet_cycleGraph_four_zero_two :
     ¬ (cycleGraph 4).IsEfficientDominatingSet (({0, 2} : Finset (Fin 4)) : Set (Fin 4)) := by decide
 
-/-- A vertex set `D` is an **efficient open dominating set** (total $1$-perfect code) of `G` if
-every vertex in `G` has a unique open neighbor in `D`. -/
-def IsEfficientOpenDominatingSet (G : SimpleGraph V) (D : Set V) : Prop :=
-  ∀ v, ∃! d, d ∈ D ∧ G.Adj v d
-
-lemma isEfficientOpenDominatingSet_def (G : SimpleGraph V) (D : Set V) :
-    G.IsEfficientOpenDominatingSet D = ∀ v, ∃! d, d ∈ D ∧ G.Adj v d := rfl
-
-@[grind =] lemma isEfficientOpenDominatingSet_iff (G : SimpleGraph V) (D : Set V) :
-    G.IsEfficientOpenDominatingSet D ↔ ∀ v, ∃! d, d ∈ D ∧ G.Adj v d := Iff.rfl
-
-/-- Every efficient open dominating set is a dominating set. -/
-theorem IsEfficientOpenDominatingSet.isDominatingSet {G : SimpleGraph V} {D : Set V}
-    (hD : G.IsEfficientOpenDominatingSet D) : G.IsDominatingSet D :=
-  isDominatingSet_iff.mpr fun v ↦ Or.inr (hD v).exists
-
-/-- Graph isomorphisms preserve and reflect efficient open dominating sets. -/
-theorem Iso.isEfficientOpenDominatingSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (D : Set V) :
-    H.IsEfficientOpenDominatingSet (e '' D) ↔ G.IsEfficientOpenDominatingSet D := by
-  simp only [isEfficientOpenDominatingSet_iff]
-  refine ⟨fun h v ↦ ?_, fun h w ↦ ?_⟩
-  · obtain ⟨y, ⟨⟨d, hdD, rfl⟩, hadj⟩, huniq⟩ := h (e v)
-    exact ⟨d, ⟨hdD, e.map_adj_iff.mp hadj⟩, fun d' ⟨hd'D, hadj'⟩ ↦
-      e.injective (huniq (e d') ⟨⟨d', hd'D, rfl⟩, e.map_adj_iff.mpr hadj'⟩)⟩
-  · obtain ⟨d, ⟨hdD, hadj⟩, huniq⟩ := h (e.symm w)
-    refine ⟨e d, ⟨⟨d, hdD, rfl⟩, by simpa using e.map_adj_iff.mpr hadj⟩, ?_⟩
-    rintro _ ⟨⟨d', hd'D, rfl⟩, hadj'⟩; congr 1
-    exact huniq d' ⟨hd'D, e.map_adj_iff.mp (by simpa using hadj')⟩
-
-/-- Decidability of `IsEfficientOpenDominatingSet` for a finset in a finite decidable graph. -/
-instance decidableIsEfficientOpenDominatingSetCoe [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (D : Finset V) :
-    Decidable (G.IsEfficientOpenDominatingSet (D : Set V)) :=
-  decidable_of_iff' (∀ v : V, (D.filter fun d ↦ G.Adj v d).card = 1) <| by
-    rw [isEfficientOpenDominatingSet_iff]
-    exact forall_congr' fun v ↦ existsUnique_mem_coe_iff_card_filter D fun d ↦ G.Adj v d
-
 /-- In a finite `k`-regular graph `G`, any efficient open dominating finset `D` satisfies
 `|V| = k * |D|`. -/
 theorem card_eq_of_isEfficientOpenDominatingSet_of_isRegularOfDegree [Fintype V]
@@ -305,11 +273,6 @@ theorem IsEfficientOpenDominatingSet.even_card {G : SimpleGraph V} {D : Finset V
   simp only [Finset.coe_sort_coe, Fintype.card_coe, smul_eq_mul, mul_one] at hsum
   exact ⟨(G.induce (D : Set V)).edgeFinset.card, by omega⟩
 
-/-- Positive witness: `{0, 1}` is an efficient open dominating set of `cycleGraph 4`. -/
-theorem isEfficientOpenDominatingSet_cycleGraph_four_zero_one :
-    (cycleGraph 4).IsEfficientOpenDominatingSet (({0, 1} : Finset (Fin 4)) : Set (Fin 4)) := by
-  decide
-
 /-- Negative witness: `{0, 2}` is not an efficient open dominating set of `cycleGraph 4`. -/
 theorem not_isEfficientOpenDominatingSet_cycleGraph_four_zero_two :
     ¬ (cycleGraph 4).IsEfficientOpenDominatingSet (({0, 2} : Finset (Fin 4)) : Set (Fin 4)) := by
@@ -326,7 +289,7 @@ variable {G : Type*} [Group G]
 
 /-- A subset `M` of a group `G` is **multiplicatively periodic** if its left-translation stabilizer
 `MulAction.stabilizer G M` is nontrivial (`≠ ⊥`). -/
-@[to_additive
+@[expose, to_additive
 /-- A subset `M` of an additive group `G` is **additively periodic** if its translation stabilizer
 `AddAction.stabilizer G M` is nontrivial (`≠ ⊥`). -/]
 def IsMulPeriodic (M : Set G) : Prop := MulAction.stabilizer G M ≠ ⊥
@@ -903,7 +866,7 @@ theorem circulantGraph_adj_of_symm {G : Type*} [AddCommGroup G] {S : Set G} (h0 
     show -u + v = -(u - v) by abel, ← Set.mem_neg, hsym]
 
 /-- A finite abelian Cayley graph `addCayley S` with `0 ∉ S` and `-S = S` is `S.card`-regular. -/
-theorem isRegularOfDegree_addCayley {G : Type*} [AddCommGroup G] [Fintype G]
+theorem isRegularOfDegree_addCayley_finset {G : Type*} [AddCommGroup G] [Fintype G]
     {S : Finset G} [DecidableRel (addCayley (S : Set G)).Adj] (h0 : (0 : G) ∉ S)
     (hsym : -(S : Set G) = (S : Set G)) :
     (addCayley (S : Set G)).IsRegularOfDegree S.card := by

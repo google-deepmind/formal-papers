@@ -1161,7 +1161,7 @@ theorem QuantumChannel.rootUhlmannFidelity_le (Φ : QuantumChannel n k)
   have hσM : (CStarMatrix.ofMatrix.symm σ).PosSemidef := CStarMatrix.nonneg_iff_posSemidef.mp hσ
   obtain ⟨K, hK⟩ := Φ.toCP.exists_schrodingerKraus
   have hΦ_eq : Φ.toCP = CStarMatrix.schrodingerKrausMap K :=
-    CompletelyPositiveMap.ext fun X ↦ by simpa using hK X
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦ by simpa using hK X
   have hK_tp : ∑ s, (K s).conjTranspose * K s = 1 := by
     have htp := Φ.isTracePreserving
     rw [hΦ_eq] at htp

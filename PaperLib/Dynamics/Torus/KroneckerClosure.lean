@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
+public import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Kronecker Equidistribution and Line Containment in Lifted Orbit Closures
@@ -30,7 +31,7 @@ primitive directional constancy of continuous lattice-periodic functions under i
   `UnitAddTorus.tendsto_cesaro_continuousMap_complex_of_isNonResonantModZ`,
   `UnitAddTorus.denseRange_add_nsmul_torusMk_of_isNonResonantModZ`,
   `UnitAddTorus.denseRange_nsmul_torusMk_of_isNonResonantModZ`
-- `Module.isUnimodular_int_iff`, `Module.IsUnimodular.ne_zero`, `Module.IsUnimodular.neg`,
+- `Module.isUnimodular_int_iff`, `Module.IsUnimodular.neg`,
   `ZLattice.basisLattice`, `ZLattice.IsLatticePeriodic`
 - `Dynamics.modZOrbitSet`, `Dynamics.modZRelationSubmodule`
 - `Dynamics.isClosed_modZOrbitSet_of_forall_rat`,
@@ -366,12 +367,6 @@ theorem isUnimodular_int_iff {M : Type*} [AddCommGroup M] {w : M} :
     Module.IsUnimodular ℤ w ↔ ∃ φ : M →+ ℤ, φ w = 1 := by
   rw [Module.isUnimodular_iff]
   exact ⟨fun ⟨f, hf⟩ ↦ ⟨f.toAddMonoidHom, hf⟩, fun ⟨φ, hφ⟩ ↦ ⟨φ.toIntLinearMap, hφ⟩⟩
-
-/-- Every `R`-unimodular element over a nontrivial semiring `R` is nonzero. -/
-theorem IsUnimodular.ne_zero {R M : Type*} [Semiring R] [Nontrivial R] [AddCommMonoid M]
-    [Module R M] {v : M} (hv : Module.IsUnimodular R v) : v ≠ 0 := by
-  rcases Module.isUnimodular_iff.mp hv with ⟨f, hf⟩
-  rintro rfl; exact zero_ne_one (f.map_zero.symm.trans hf)
 
 /-- Zero is never `R`-unimodular over a nontrivial semiring `R`. -/
 theorem not_isUnimodular_zero (R M : Type*) [Semiring R] [Nontrivial R] [AddCommMonoid M]

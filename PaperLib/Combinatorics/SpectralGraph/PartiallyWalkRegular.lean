@@ -181,13 +181,15 @@ theorem IsWalkRegularUpTo.mono {G : SimpleGraph V} {k₁ k₂ : ℕ}
 /-- A finite simple graph is walk-regular if and only if it is `k`-partially walk-regular for
 every `k : ℕ`. -/
 theorem isWalkRegular_iff_forall_isWalkRegularUpTo (G : SimpleGraph V) :
-    G.IsWalkRegular ↔ ∀ k : ℕ, G.IsWalkRegularUpTo k := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ k : ℕ, G.IsWalkRegularUpTo k := by
   rw [isWalkRegular_def]
   simp_rw [isWalkRegularUpTo_def]
   exact ⟨fun h k ℓ _ ↦ h ℓ, fun h ℓ ↦ h ℓ ℓ le_rfl⟩
 
 /-- Every walk-regular finite simple graph is `k`-partially walk-regular for all `k : ℕ`. -/
-theorem IsWalkRegular.isWalkRegularUpTo {G : SimpleGraph V} (h : G.IsWalkRegular) (k : ℕ) :
+theorem
+  IsWalkRegular.isWalkRegularUpTo
+  {G : SimpleGraph V} (h : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G)) (k : ℕ) :
     G.IsWalkRegularUpTo k :=
   (isWalkRegular_iff_forall_isWalkRegularUpTo G).mp h k
 
@@ -223,12 +225,12 @@ theorem Iso.isWalkRegularUpTo_iff {W : Type*} [Fintype W] {G : SimpleGraph V}
 /-- Every vertex-transitive finite simple graph is `k`-partially walk-regular for all `k : ℕ`. -/
 theorem isWalkRegularUpTo_of_forall_exists_aut {G : SimpleGraph V}
     (h : ∀ u v : V, ∃ e : G ≃g G, e u = v) (k : ℕ) : G.IsWalkRegularUpTo k :=
-  (isWalkRegular_of_forall_exists_aut h).isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo (isWalkRegular_of_forall_exists_aut h)) k
 
 /-- Every simple graph on a subsingleton vertex type is `k`-partially walk-regular. -/
 theorem isWalkRegularUpTo_of_subsingleton [Subsingleton V] (G : SimpleGraph V) (k : ℕ) :
     G.IsWalkRegularUpTo k :=
-  (isWalkRegular_of_subsingleton G).isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo (isWalkRegular_of_subsingleton G)) k
 
 /-- If `G` is not `k`-partially walk-regular, its vertex type `V` is nontrivial. -/
 theorem IsWalkRegularUpTo.nontrivial_of_not {G : SimpleGraph V} {k : ℕ}
@@ -240,12 +242,12 @@ theorem IsWalkRegularUpTo.nontrivial_of_not {G : SimpleGraph V} {k : ℕ}
 /-- The edgeless graph `⊥` on any finite vertex type is `k`-partially walk-regular. -/
 @[simp]
 theorem isWalkRegularUpTo_bot (k : ℕ) : (⊥ : SimpleGraph V).IsWalkRegularUpTo k :=
-  isWalkRegular_bot.isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo isWalkRegular_bot) k
 
 /-- The complete graph `⊤` on any finite vertex type is `k`-partially walk-regular. -/
 @[simp]
 theorem isWalkRegularUpTo_top (k : ℕ) : (⊤ : SimpleGraph V).IsWalkRegularUpTo k :=
-  isWalkRegular_top.isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo isWalkRegular_top) k
 
 /-- A finite simple graph is `2`-partially walk-regular if and only if all vertices have equal
 degrees. -/
@@ -434,7 +436,8 @@ section GraphFamilies
 /-- Every Kneser graph `kneserGraph V r` on a finite ground type `V` is vertex-transitive, hence
 walk-regular. -/
 theorem isWalkRegular_kneserGraph (V : Type*) [Fintype V] (r : ℕ) :
-    (kneserGraph V r).IsWalkRegular := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular (SimpleGraph.kneserGraph V r)) :=
+      by
   classical
   refine isWalkRegular_of_forall_exists_aut fun s t ↦ ?_
   have hcs : Fintype.card {x : V // x ∈ s.val} + Fintype.card {x : V // x ∉ s.val} =
@@ -472,8 +475,8 @@ theorem isWalkRegular_kneserGraph (V : Type*) [Fintype V] (r : ℕ) :
 /-- Every Kneser graph `kneserGraph V r` on a finite ground type `V` is `k`-partially walk-regular
 for all `k : ℕ`. -/
 theorem isWalkRegularUpTo_kneserGraph (V : Type*) [Fintype V] (r k : ℕ) :
-    (kneserGraph V r).IsWalkRegularUpTo k :=
-  (isWalkRegular_kneserGraph V r).isWalkRegularUpTo k
+    (SimpleGraph.kneserGraph V r).IsWalkRegularUpTo k :=
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo (isWalkRegular_kneserGraph V r)) k
 
 /-- Every generalized Petersen graph `GP(n, k)` with `3 ≤ n`, `1 ≤ k`, and `2 * k < n` is
 `3`-regular and hence `2`-partially walk-regular. -/
@@ -484,7 +487,7 @@ theorem isWalkRegularUpTo_two_generalizedPetersenGraph {n k : ℕ} [NeZero n]
 
 /-- Every cycle graph `cycleGraph n` (`n : ℕ`) is `k`-partially walk-regular for all `k : ℕ`. -/
 theorem isWalkRegularUpTo_cycleGraph (n k : ℕ) : (cycleGraph n).IsWalkRegularUpTo k :=
-  (isWalkRegular_cycleGraph n).isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo (isWalkRegular_cycleGraph n)) k
 
 private def isoOfPermMapRel {V : Type*} [Fintype V] {G : SimpleGraph V}
     (σ : Equiv.Perm V) (h : ∀ x y, G.Adj x y → G.Adj (σ x) (σ y)) : G ≃g G where
@@ -507,7 +510,7 @@ private def isoOfPermMapRel {V : Type*} [Fintype V] {G : SimpleGraph V}
 private lemma isWalkRegular_generalizedPetersenGraph_of_exists_iso {n k : ℕ} [NeZero n]
     (hτ : ∃ τ : generalizedPetersenGraph n k ≃g generalizedPetersenGraph n k,
       τ (.inl 0) = .inr 0) :
-    (generalizedPetersenGraph n k).IsWalkRegular := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular (generalizedPetersenGraph n k)) := by
   obtain ⟨τ, hτ0⟩ := hτ
   have hreach : ∀ u : ZMod n ⊕ ZMod n,
       ∃ φ : generalizedPetersenGraph n k ≃g generalizedPetersenGraph n k,
@@ -569,13 +572,14 @@ private def gpFiveTwoSwap :
 
 /-- The Petersen graph `GP(5, 2)` is vertex-transitive and therefore walk-regular. -/
 theorem isWalkRegular_generalizedPetersenGraph_five_two :
-    (generalizedPetersenGraph 5 2).IsWalkRegular :=
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular (generalizedPetersenGraph 5 2)) :=
   isWalkRegular_generalizedPetersenGraph_of_exists_iso ⟨gpFiveTwoSwap, rfl⟩
 
 /-- The Petersen graph `GP(5, 2)` is `k`-partially walk-regular for every `k : ℕ`. -/
 theorem isWalkRegularUpTo_generalizedPetersenGraph_five_two (k : ℕ) :
     (generalizedPetersenGraph 5 2).IsWalkRegularUpTo k :=
-  isWalkRegular_generalizedPetersenGraph_five_two.isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo
+    isWalkRegular_generalizedPetersenGraph_five_two) k
 
 private def gpEightThreeSwap :
     generalizedPetersenGraph 8 3 ≃g generalizedPetersenGraph 8 3 where
@@ -623,13 +627,14 @@ private def gpEightThreeSwap :
 
 /-- The Möbius–Kantor graph `GP(8, 3)` is vertex-transitive and therefore walk-regular. -/
 theorem isWalkRegular_generalizedPetersenGraph_eight_three :
-    (generalizedPetersenGraph 8 3).IsWalkRegular :=
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular (generalizedPetersenGraph 8 3)) :=
   isWalkRegular_generalizedPetersenGraph_of_exists_iso ⟨gpEightThreeSwap, rfl⟩
 
 /-- The Möbius–Kantor graph `GP(8, 3)` is `k`-partially walk-regular for every `k : ℕ`. -/
 theorem isWalkRegularUpTo_generalizedPetersenGraph_eight_three (k : ℕ) :
     (generalizedPetersenGraph 8 3).IsWalkRegularUpTo k :=
-  isWalkRegular_generalizedPetersenGraph_eight_three.isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo
+    isWalkRegular_generalizedPetersenGraph_eight_three) k
 
 private def gpTenTwoOuter : Fin 10 → ZMod 10 ⊕ ZMod 10 :=
   ![.inr 0, .inl 0, .inl 1, .inr 1, .inr 3, .inr 5, .inl 5, .inl 6, .inr 6, .inr 8]
@@ -666,13 +671,14 @@ private def gpTenTwoSwap :
 
 /-- The dodecahedron graph `GP(10, 2)` is vertex-transitive and therefore walk-regular. -/
 theorem isWalkRegular_generalizedPetersenGraph_ten_two :
-    (generalizedPetersenGraph 10 2).IsWalkRegular :=
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular (generalizedPetersenGraph 10 2)) :=
   isWalkRegular_generalizedPetersenGraph_of_exists_iso ⟨gpTenTwoSwap, rfl⟩
 
 /-- The dodecahedron graph `GP(10, 2)` is `k`-partially walk-regular for every `k : ℕ`. -/
 theorem isWalkRegularUpTo_generalizedPetersenGraph_ten_two (k : ℕ) :
     (generalizedPetersenGraph 10 2).IsWalkRegularUpTo k :=
-  isWalkRegular_generalizedPetersenGraph_ten_two.isWalkRegularUpTo k
+  (_root_.SimpleGraph.IsWalkRegular.isWalkRegularUpTo
+    isWalkRegular_generalizedPetersenGraph_ten_two) k
 
 end GraphFamilies
 

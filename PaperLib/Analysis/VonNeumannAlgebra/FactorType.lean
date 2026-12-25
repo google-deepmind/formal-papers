@@ -26,7 +26,8 @@ $\mathrm{I}_\infty$ operator realizations.
   `StarProjection.IsTypeIIIFactor`: the five Murray–von Neumann factor types, with subtraction,
   monotonicity, finite cancellation, and pairwise disjointness.
 - `Submodule.extendedDim`, `Matrix.traceDimension`, `Matrix.isTypeInFactor_traceDimension`,
-  `lp.rightShift`, `ContinuousLinearMap.isInfiniteProjection_one_lp_two`,
+  `PaperLib.Analysis.VonNeumannAlgebra.rightShift`,
+  `ContinuousLinearMap.isInfiniteProjection_one_lp_two`,
   `ContinuousLinearMap.rangeDimension`,
   `ContinuousLinearMap.isTypeIInftyFactor_rangeDimension_lp_two`: extended subspace dimension, Type
   $\mathrm{I}_n$ and Type $\mathrm{I}_\infty$ operator realizations, and `[Nontrivial]` witnesses.
@@ -954,7 +955,8 @@ namespace lp
 
 /-- The unilateral right shift linear isometry $(x_0, x_1, \dots) \mapsto (0, x_0, x_1, \dots)$ on
 $\ell^2(\mathbb{N}, \mathbb{C})$. -/
-noncomputable def rightShift : lp (fun _ : ℕ ↦ ℂ) 2 →ₗᵢ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
+noncomputable def _root_.PaperLib.Analysis.VonNeumannAlgebra.rightShift : lp (fun _ : ℕ ↦
+  ℂ) 2 →ₗᵢ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
   toFun x := ⟨fun | 0 => 0 | n + 1 => x n, by
     apply memℓp_gen
     have hx := (lp.memℓp x).summable (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)
@@ -970,12 +972,16 @@ noncomputable def rightShift : lp (fun _ : ℕ ↦ ℂ) 2 →ₗᵢ[ℂ] lp (fun
     simp
 
 /-- Coordinate $0$ of `lp.rightShift x` is $0$. -/
-@[simp, grind =] lemma rightShift_apply_zero (x : lp (fun _ : ℕ ↦ ℂ) 2) :
-    rightShift x 0 = 0 := rfl
+@[simp,
+  grind =] lemma _root_.PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_zero (x : lp
+  (fun _ : ℕ ↦ ℂ) 2) :
+    PaperLib.Analysis.VonNeumannAlgebra.rightShift x 0 = 0 := rfl
 
 /-- Coordinate $n + 1$ of `lp.rightShift x` equals $x_n$. -/
-@[simp, grind =] lemma rightShift_apply_succ (x : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
-    rightShift x (n + 1) = x n := rfl
+@[simp,
+  grind =] lemma _root_.PaperLib.Analysis.VonNeumannAlgebra.rightShift_apply_succ (x : lp
+  (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
+    PaperLib.Analysis.VonNeumannAlgebra.rightShift x (n + 1) = x n := rfl
 
 end lp
 
@@ -1008,10 +1014,16 @@ theorem isProjectionCentral {H : Type*} [NormedAddCommGroup H] [InnerProductSpac
 projection $1 \in \mathcal{B}(\ell^2(\mathbb{N}, \mathbb{C}))$ is Murray–von Neumann infinite. -/
 theorem isInfiniteProjection_one_lp_two :
     IsInfiniteProjection (1 : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2) := by
-  let S : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 := lp.rightShift.toContinuousLinearMap
+  let
+    S :
+    lp (fun _
+    : ℕ
+    ↦ ℂ)
+    2 →L[ℂ]
+    lp (fun _ : ℕ ↦ ℂ) 2 := PaperLib.Analysis.VonNeumannAlgebra.rightShift.toContinuousLinearMap
   have hS : star S * S = 1 := ext fun x ↦ ext_inner_right ℂ fun y ↦ by
     rw [mul_def, comp_apply, star_eq_adjoint, adjoint_inner_left, one_def, id_apply]
-    exact lp.rightShift.inner_map_map x y
+    exact PaperLib.Analysis.VonNeumannAlgebra.rightShift.inner_map_map x y
   have hq : IsStarProjection (S * star S) :=
     (IsStarPartialIsometry.of_star_mul_self_eq_one hS).isStarProjection_mul_star_self
   rw [isInfiniteProjection_iff_exists]

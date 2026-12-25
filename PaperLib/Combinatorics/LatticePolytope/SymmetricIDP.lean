@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Combinatorics.LatticePolytope.Unimodular
+public import PaperLib.Combinatorics.LatticePolytope.ConeOver
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.Convex.Hull
 
@@ -14,13 +14,17 @@ import Mathlib.Tactic.Ring
 # Symmetric Lattice Polytopes and the Integer Decomposition Property
 
 Reusable theory of the integer decomposition property (IDP) and coordinate-permutation
-symmetry for subsets and lattice polytopes in $\mathbb{R}^\iota$.
+symmetry for subsets and lattice polytopes in $\mathbb{R}^\iota$, factored onto
+`LatticePolytope.IsIDP` and `LatticePolytope.HasIntegerDecompAt`.
 
 ## Main declarations
 
 - Integer decomposition property: `LatticePolytope.HasIntegerDecomposition`,
   `LatticePolytope.hasIntegerDecomposition_def`, `LatticePolytope.hasIntegerDecomposition_iff`,
   `LatticePolytope.hasIntegerDecomposition_iff_pos`,
+  `LatticePolytope.hasIntegerDecomposition_iff_isIDP`,
+  `LatticePolytope.HasIntegerDecomposition.isIDP`,
+  `LatticePolytope.IsIDP.hasIntegerDecomposition`,
   `LatticePolytope.hasIntegerDecomposition_empty`,
   `LatticePolytope.hasIntegerDecomposition_singleton_intCast`,
   `LatticePolytope.HasIntegerDecomposition.image_affineEquiv`,
@@ -28,9 +32,13 @@ symmetry for subsets and lattice polytopes in $\mathbb{R}^\iota$.
   `LatticePolytope.HasIntegerDecomposition.reindexPolytope`,
   `LatticePolytope.HasIntegerDecomposition.prodPolytope`,
   `LatticePolytope.HasIntegerDecomposition.constCoordPolytope`,
+  `LatticePolytope.isIDP_segment_intCast`,
   `LatticePolytope.hasIntegerDecomposition_segment_intCast`,
+  `LatticePolytope.isIDP_unitCube`,
   `LatticePolytope.hasIntegerDecomposition_unitCube`,
+  `LatticePolytope.isIDP_standardSimplex`,
   `LatticePolytope.hasIntegerDecomposition_standardSimplex`,
+  `LatticePolytope.isIDP_unitSimplex`,
   `LatticePolytope.hasIntegerDecomposition_unitSimplex`.
 - Coordinate-permutation symmetry: `LatticePolytope.IsSymmetric`,
   `LatticePolytope.isSymmetric_def`, `LatticePolytope.isSymmetric_iff`,
@@ -51,9 +59,18 @@ symmetry for subsets and lattice polytopes in $\mathbb{R}^\iota$.
   `LatticePolytope.nonneg_of_mem_evenSumTetrahedron`,
   `LatticePolytope.mem_evenSumTetrahedron_intCast_iff`,
   `LatticePolytope.even_sum_of_mem_evenSumTetrahedron`,
+  `LatticePolytope.ones_mem_smul_evenSumTetrahedron`,
   `LatticePolytope.ones_mem_two_smul_evenSumTetrahedron`,
+  `LatticePolytope.evenSumTetrahedron_not_hasIntegerDecompAt`,
+  `LatticePolytope.not_isIDP_evenSumTetrahedron`,
   `LatticePolytope.not_hasIntegerDecomposition_evenSumTetrahedron`,
+  `LatticePolytope.exists_symmetric_latticePolytope_not_isIDP`,
   `LatticePolytope.exists_symmetric_latticePolytope_not_hasIntegerDecomposition`.
+
+## References
+
+* Su Ji Hong, George D. Nasr, *IDP for 2-Partition Maximal Symmetric Polytopes*,
+  arXiv:2501.04191 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,18 +81,8 @@ namespace LatticePolytope
 
 /-! ### Private helpers -/
 
-private lemma affineEquiv_apply_eq_linear_add {ι κ : Type*} (f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ))
-    (x : ι → ℝ) : f x = f.linear x + f 0 := by
-  have h := f.toAffineMap.linear_apply_vsub x 0
-  simp only [AffineEquiv.coe_toAffineMap, vsub_eq_sub, sub_zero] at h
-  exact sub_eq_iff_eq_add.mp h.symm
-
 private lemma intCast_comp {ι κ : Type*} (z : ι → ℤ) (g : κ → ι) :
     (intCast z) ∘ g = intCast (z ∘ g) := rfl
-
-private lemma intCast_zero_eq {ι : Type*} : intCast (0 : ι → ℤ) = 0 := by
-  funext i
-  simp [intCast_apply]
 
 private lemma card_fin_filter_lt {t r : ℕ} (hr : r ≤ t) :
     (Finset.univ.filter fun i : Fin t ↦ (i : ℕ) < r).card = r := by
@@ -108,12 +115,6 @@ private lemma exists_fin_fun_le_sum_eq {t g k : ℕ} (ht : 0 < t) (hk : k ≤ t 
       Finset.sum_boole, Nat.cast_id]
     rw [card_fin_filter_lt (Nat.mod_lt k ht).le, Nat.div_add_mod]
 
-private lemma reindexAffineEquiv_unimodular {ι κ : Type*} (e : ι ≃ κ) :
-    IsUnimodularAffineEquiv
-      ((LinearEquiv.funCongrLeft ℝ ℝ e.symm).toAffineEquiv) := by
-  rw [isUnimodularAffineEquiv_iff]
-  refine ⟨fun z ↦ ⟨z ∘ e.symm, funext fun k ↦ rfl⟩,
-    fun w ↦ ⟨w ∘ e, funext fun i ↦ rfl⟩⟩
 
 /-! ### Integer decomposition property (IDP) -/
 
@@ -122,24 +123,25 @@ section IDP
 /-- A subset $P \subseteq \mathbb{R}^\iota$ has the integer decomposition property (IDP) if for
 every $t \in \mathbb{N}$ and every integer lattice point $z \in tP \cap \mathbb{Z}^\iota$, there
 exist $t$ integer lattice points $v_0, \dots, v_{t-1} \in P \cap \mathbb{Z}^\iota$ with
-$\sum_{i=0}^{t-1} v_i = z$. -/
+$\sum_{i=0}^{t-1} v_i = z$. This is defined uniformly via `HasIntegerDecompAt` and agrees with
+`LatticePolytope.IsIDP` on all convex sets. -/
 def HasIntegerDecomposition {ι : Type*} (P : Set (ι → ℝ)) : Prop :=
-  ∀ (t : ℕ) (z : ι → ℤ), intCast z ∈ (t : ℝ) • P →
-    ∃ v : Fin t → (ι → ℤ), (∀ i, intCast (v i) ∈ P) ∧ ∑ i, v i = z
+  ∀ t : ℕ, HasIntegerDecompAt P t
 
 /-- Definitional characterization of `LatticePolytope.HasIntegerDecomposition`. -/
 theorem hasIntegerDecomposition_def {ι : Type*} (P : Set (ι → ℝ)) :
     HasIntegerDecomposition P =
       (∀ (t : ℕ) (z : ι → ℤ), intCast z ∈ (t : ℝ) • P →
-        ∃ v : Fin t → (ι → ℤ), (∀ i, intCast (v i) ∈ P) ∧ ∑ i, v i = z) := by
-  rfl
+        ∃ v : Fin t → (ι → ℤ), (∀ i, intCast (v i) ∈ P) ∧ ∑ i, v i = z) :=
+  propext <| by
+    simp [HasIntegerDecomposition, hasIntegerDecompAt_iff, mem_latticeSet, intCast_def]
 
 /-- Equivalence characterization of `LatticePolytope.HasIntegerDecomposition`. -/
 @[simp] theorem hasIntegerDecomposition_iff {ι : Type*} {P : Set (ι → ℝ)} :
     HasIntegerDecomposition P ↔
       ∀ (t : ℕ) (z : ι → ℤ), intCast z ∈ (t : ℝ) • P →
-        ∃ v : Fin t → (ι → ℤ), (∀ i, intCast (v i) ∈ P) ∧ ∑ i, v i = z := by
-  exact Iff.rfl
+        ∃ v : Fin t → (ι → ℤ), (∀ i, intCast (v i) ∈ P) ∧ ∑ i, v i = z :=
+  iff_of_eq (hasIntegerDecomposition_def P)
 
 /-- Since the $t = 0$ dilation condition holds automatically for every subset
 $P \subseteq \mathbb{R}^\iota$, `LatticePolytope.HasIntegerDecomposition` is equivalent to
@@ -148,92 +150,52 @@ theorem hasIntegerDecomposition_iff_pos {ι : Type*} {P : Set (ι → ℝ)} :
     HasIntegerDecomposition P ↔
       ∀ (t : ℕ), 0 < t → ∀ (z : ι → ℤ), intCast z ∈ (t : ℝ) • P →
         ∃ v : Fin t → (ι → ℤ), (∀ i, intCast (v i) ∈ P) ∧ ∑ i, v i = z := by
-  refine ⟨fun h t _ z hz ↦ h t z hz, fun h t z hz ↦ ?_⟩
+  refine ⟨fun h t _ z hz ↦ hasIntegerDecomposition_iff.mp h t z hz, fun h ↦ ?_⟩
+  rw [hasIntegerDecomposition_iff]
+  intro t z hz
   cases t with
   | zero =>
-    rcases hz with ⟨x, _, hzx⟩
-    have hz0 : z = 0 := intCast_injective (by
-      rw [intCast_zero_eq, ← hzx]
-      simp)
-    exact ⟨Fin.elim0, fun i ↦ Fin.elim0 i, by simp [hz0]⟩
+    simpa [mem_latticeSet_one_iff] using
+      hasIntegerDecompAt_iff.mp (hasIntegerDecompAt_zero P) z (mem_latticeSet.mpr hz)
   | succ t => exact h (t + 1) (Nat.succ_pos t) z hz
+
+/-- For any convex subset $P \subseteq \mathbb{R}^\iota$, `HasIntegerDecomposition P` is
+equivalent to `LatticePolytope.IsIDP P`. -/
+theorem hasIntegerDecomposition_iff_isIDP {ι : Type*} {P : Set (ι → ℝ)}
+    (hconv : Convex ℝ P) :
+    HasIntegerDecomposition P ↔ IsIDP P :=
+  (isIDP_iff_forall_hasIntegerDecompAt hconv).symm
+
+/-- For any convex subset $P \subseteq \mathbb{R}^\iota$, `HasIntegerDecomposition P` implies
+`LatticePolytope.IsIDP P`. -/
+theorem HasIntegerDecomposition.isIDP {ι : Type*} {P : Set (ι → ℝ)}
+    (hconv : Convex ℝ P) (hP : HasIntegerDecomposition P) : IsIDP P :=
+  (hasIntegerDecomposition_iff_isIDP hconv).mp hP
+
+/-- For any convex subset $P \subseteq \mathbb{R}^\iota$, `LatticePolytope.IsIDP P` implies
+`HasIntegerDecomposition P`. -/
+theorem IsIDP.hasIntegerDecomposition {ι : Type*} {P : Set (ι → ℝ)}
+    (hconv : Convex ℝ P) (hP : IsIDP P) : HasIntegerDecomposition P :=
+  (hasIntegerDecomposition_iff_isIDP hconv).mpr hP
 
 /-- The empty subset $\emptyset \subseteq \mathbb{R}^\iota$ satisfies
 `LatticePolytope.HasIntegerDecomposition`. -/
 theorem hasIntegerDecomposition_empty {ι : Type*} :
-    HasIntegerDecomposition (∅ : Set (ι → ℝ)) := by
-  intro t z hz
-  simp at hz
+    HasIntegerDecomposition (∅ : Set (ι → ℝ)) :=
+  isIDP_empty.hasIntegerDecomposition convex_empty
 
 /-- Every integer-lattice singleton $\{\mathrm{inc}(u)\} \subseteq \mathbb{R}^\iota$ has the
 integer decomposition property. -/
 theorem hasIntegerDecomposition_singleton_intCast {ι : Type*} (u : ι → ℤ) :
-    HasIntegerDecomposition ({intCast u} : Set (ι → ℝ)) := by
-  intro t z hz
-  rcases hz with ⟨x, hx, hzx⟩
-  rw [Set.mem_singleton_iff] at hx
-  subst hx
-  have hz_eq : z = (t : ℤ) • u := by
-    apply intCast_injective
-    rw [← hzx, intCast_zsmul, Int.cast_natCast]
-  refine ⟨fun _ ↦ u, fun _ ↦ Set.mem_singleton _, ?_⟩
-  rw [Finset.sum_const, Finset.card_fin, ← natCast_zsmul, hz_eq]
+    HasIntegerDecomposition ({intCast u} : Set (ι → ℝ)) :=
+  (isIDP_singleton_intCast u).hasIntegerDecomposition (convex_singleton _)
 
 /-- Unimodular affine equivalences preserve the integer decomposition property. -/
 theorem HasIntegerDecomposition.image_affineEquiv {ι κ : Type*}
     {f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ)} (hf : IsUnimodularAffineEquiv f)
     {P : Set (ι → ℝ)} (hP : HasIntegerDecomposition P) :
-    HasIntegerDecomposition (f '' P) := by
-  classical
-  rw [isUnimodularAffineEquiv_iff] at hf
-  intro t w hw
-  rcases hw with ⟨_, ⟨x, hx, rfl⟩, hfx⟩
-  dsimp only at hfx
-  obtain ⟨z₁, hz₁⟩ := hf.2 w
-  obtain ⟨z₀, hz₀⟩ := hf.2 0
-  have hf_symm0 : f.symm 0 = intCast z₀ := by simpa [intCast_zero_eq] using hz₀
-  have hlin_w : f.symm.linear (intCast w) = intCast (z₁ - z₀) := by
-    rw [intCast_sub, ← hz₁, ← hf_symm0, affineEquiv_apply_eq_linear_add f.symm (intCast w),
-      add_sub_cancel_right]
-  have hlin_fx : f.symm.linear (f x) = x - intCast z₀ := by
-    have h := affineEquiv_apply_eq_linear_add f.symm (f x)
-    rw [AffineEquiv.symm_apply_apply, hf_symm0] at h
-    exact (sub_eq_iff_eq_add.mpr h).symm
-  let z : ι → ℤ := z₁ - z₀ + (t : ℤ) • z₀
-  have hzx : (t : ℝ) • x = intCast z := by
-    have h1 : (t : ℝ) • (x - intCast z₀) = intCast (z₁ - z₀) := by
-      rw [← hlin_fx, ← map_smul, hfx, hlin_w]
-    rw [smul_sub] at h1
-    rw [intCast_add, intCast_zsmul, Int.cast_natCast, ← h1, sub_add_cancel]
-  obtain ⟨v, hvP, hvsum⟩ := hP t z ⟨x, hx, hzx⟩
-  let u : Fin t → (κ → ℤ) := fun i ↦ (hf.1 (v i)).choose
-  have hu_spec : ∀ i, intCast (u i) = f (intCast (v i)) := fun i ↦
-    (hf.1 (v i)).choose_spec.symm
-  refine ⟨u, fun i ↦ ?_, ?_⟩
-  · rw [hu_spec i]
-    exact ⟨intCast (v i), hvP i, rfl⟩
-  · apply intCast_injective
-    rw [intCast_sum]
-    have hsum_f : (∑ i : Fin t, intCast (u i)) =
-        f.linear (intCast z) + (t : ℝ) • f 0 := by
-      calc ∑ i : Fin t, intCast (u i)
-          = ∑ i : Fin t, (f.linear (intCast (v i)) + f 0) :=
-            Finset.sum_congr rfl fun i _ ↦ (hu_spec i).trans (affineEquiv_apply_eq_linear_add f _)
-        _ = (∑ i : Fin t, f.linear (intCast (v i))) + ∑ _ : Fin t, f 0 :=
-            Finset.sum_add_distrib
-        _ = f.linear (∑ i : Fin t, intCast (v i)) + (t : ℝ) • f 0 := by
-            have hconst : (∑ _ : Fin t, f 0) = (t : ℝ) • f 0 := by
-              ext j
-              simp [nsmul_eq_mul]
-            rw [← map_sum, hconst]
-        _ = f.linear (intCast z) + (t : ℝ) • f 0 := by
-            rw [← intCast_sum, hvsum]
-    have hf0_symm : f.linear (f.symm 0) + f 0 = 0 := by
-      rw [← affineEquiv_apply_eq_linear_add f (f.symm 0), AffineEquiv.apply_symm_apply]
-    have hlin_cancel : f.linear (f.symm.linear (intCast w)) = intCast w := by
-      simp
-    rw [hsum_f, intCast_add, intCast_zsmul, Int.cast_natCast, ← hlin_w, ← hf_symm0,
-      map_add, map_smul, hlin_cancel, add_assoc, ← smul_add, hf0_symm, smul_zero, add_zero]
+    HasIntegerDecomposition (f '' P) :=
+  fun k ↦ (hP k).image_affineEquiv hf
 
 /-- Integer translations preserve the integer decomposition property. -/
 theorem HasIntegerDecomposition.translate {ι : Type*} (a : ι → ℤ)
@@ -254,56 +216,39 @@ theorem HasIntegerDecomposition.translate {ι : Type*} (a : ι → ℤ)
 /-- Coordinate reindexing preserves the integer decomposition property. -/
 theorem HasIntegerDecomposition.reindexPolytope {ι κ : Type*} (e : ι ≃ κ)
     {P : Set (ι → ℝ)} (hP : HasIntegerDecomposition P) :
-    HasIntegerDecomposition (_root_.LatticePolytope.reindexPolytope e P) := by
-  let f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ) :=
-    (LinearEquiv.funCongrLeft ℝ ℝ e.symm).toAffineEquiv
-  have himg : _root_.LatticePolytope.reindexPolytope e P = f '' P := by
-    ext y
-    simp only [mem_reindexPolytope, Set.mem_image, f, LinearEquiv.coe_toAffineEquiv,
-      LinearEquiv.funCongrLeft_apply]
-    exact ⟨fun hy ↦ ⟨y ∘ e, hy, by ext k; simp⟩,
-      fun ⟨x, hx, hxy⟩ ↦ hxy ▸ by simpa [Function.comp_def] using hx⟩
-  rw [himg]
-  exact hP.image_affineEquiv (reindexAffineEquiv_unimodular e)
+    HasIntegerDecomposition (_root_.LatticePolytope.reindexPolytope e P) :=
+  fun k ↦ (hasIntegerDecompAt_reindexPolytope_iff e P k).mpr (hP k)
 
 /-- Cartesian products preserve the integer decomposition property. -/
 theorem HasIntegerDecomposition.prodPolytope {ι κ : Type*}
     {P : Set (ι → ℝ)} {Q : Set (κ → ℝ)}
     (hP : HasIntegerDecomposition P) (hQ : HasIntegerDecomposition Q) :
-    HasIntegerDecomposition (_root_.LatticePolytope.prodPolytope P Q) := by
-  intro t z hz
-  rw [smul_prodPolytope, mem_prodPolytope] at hz
-  obtain ⟨v₁, hv₁P, hv₁sum⟩ := hP t (z ∘ Sum.inl) hz.1
-  obtain ⟨v₂, hv₂Q, hv₂sum⟩ := hQ t (z ∘ Sum.inr) hz.2
-  refine ⟨fun i ↦ Sum.elim (v₁ i) (v₂ i), fun i ↦ ?_, ?_⟩
-  · rw [mem_prodPolytope]
-    exact ⟨hv₁P i, hv₂Q i⟩
-  · ext (j | k)
-    · simpa using congrFun hv₁sum j
-    · simpa using congrFun hv₂sum k
+    HasIntegerDecomposition (_root_.LatticePolytope.prodPolytope P Q) :=
+  fun k ↦ (hP k).prodPolytope (hQ k)
 
 /-- Adjoining a constant integer coordinate preserves the integer decomposition property. -/
 theorem HasIntegerDecomposition.constCoordPolytope {ι : Type*}
     {P : Set (ι → ℝ)} (hP : HasIntegerDecomposition P) (c : ℤ) :
     HasIntegerDecomposition (_root_.LatticePolytope.constCoordPolytope P c) := by
-  rw [hasIntegerDecomposition_iff_pos] at hP ⊢
-  intro t ht z hz
-  rcases hz with ⟨y, ⟨hyP, hy0⟩, hyz⟩
-  have hP_mem : intCast (fun j ↦ z (some j)) ∈ (t : ℝ) • P :=
-    ⟨fun j ↦ y (some j), hyP, funext fun j ↦ congrFun hyz (some j)⟩
-  have hz0 : z none = (t : ℤ) * c := by
-    apply Int.cast_injective (α := ℝ)
-    have h0 := congrFun hyz none
-    dsimp only at h0
-    rw [Pi.smul_apply, smul_eq_mul, hy0] at h0
-    simpa [intCast_apply] using h0.symm
-  obtain ⟨v, hvP, hvsum⟩ := hP t ht (fun j ↦ z (some j)) hP_mem
-  refine ⟨fun i ↦ Option.elim' c (v i), fun i ↦ ?_, ?_⟩
-  · rw [mem_constCoordPolytope]
-    exact ⟨hvP i, rfl⟩
-  · ext (rfl | j)
-    · simp [hz0]
-    · simpa using congrFun hvsum j
+  let e : ι ⊕ Unit ≃ Option ι := (Equiv.optionEquivSumPUnit ι).symm
+  have heq : _root_.LatticePolytope.constCoordPolytope P c =
+      _root_.LatticePolytope.reindexPolytope e
+        (_root_.LatticePolytope.prodPolytope P
+          ({intCast (fun _ : Unit ↦ c)} : Set (Unit → ℝ))) := by
+    ext x
+    simp only [mem_constCoordPolytope, mem_reindexPolytope, mem_prodPolytope,
+      Set.mem_singleton_iff]
+    have hl : (x ∘ e) ∘ Sum.inl = fun i ↦ x (some i) := funext fun i ↦ by simp [e]
+    rw [hl]
+    constructor
+    · rintro ⟨hxP, hx0⟩
+      refine ⟨hxP, funext fun _ ↦ ?_⟩
+      simpa [intCast_apply, e] using hx0
+    · rintro ⟨hxP, hx1⟩
+      refine ⟨hxP, ?_⟩
+      simpa [intCast_apply, e] using congrFun hx1 ()
+  rw [heq]
+  exact (hP.prodPolytope (hasIntegerDecomposition_singleton_intCast _)).reindexPolytope e
 
 /-- Every 1-dimensional closed lattice segment $\mathrm{conv}\{u, v\} \subseteq \mathbb{R}^\iota$
 has the integer decomposition property. -/
@@ -351,6 +296,12 @@ theorem hasIntegerDecomposition_segment_intCast {ι : Type*} [Finite ι] (u v : 
         rw [h1, hqsum, Int.toNat_of_nonneg hk0]
       rw [hqsumZ, ← hzk, add_sub_cancel]
 
+/-- Every 1-dimensional closed lattice segment $\mathrm{conv}\{u, v\} \subseteq \mathbb{R}^\iota$
+satisfies `LatticePolytope.IsIDP`. -/
+theorem isIDP_segment_intCast {ι : Type*} [Finite ι] (u v : ι → ℤ) :
+    IsIDP (convexHull ℝ {intCast u, intCast v}) :=
+  (hasIntegerDecomposition_segment_intCast u v).isIDP (convex_convexHull ℝ _)
+
 /-- The unit hypercube $[0, 1]^\iota \subseteq \mathbb{R}^\iota$ has the integer decomposition
 property. -/
 theorem hasIntegerDecomposition_unitCube {ι : Type*} :
@@ -373,6 +324,19 @@ theorem hasIntegerDecomposition_unitCube {ι : Type*} :
         ((Finset.univ.filter fun i : Fin t ↦ (i : ℕ) < (z j).toNat).card : ℤ) := by
       simp [Finset.sum_boole]
     rw [Finset.sum_apply, hsum, card_fin_filter_lt hjt, Int.toNat_of_nonneg hj0]
+
+/-- The unit hypercube $[0, 1]^\iota \subseteq \mathbb{R}^\iota$ satisfies `LatticePolytope.IsIDP`.
+-/
+theorem isIDP_unitCube {ι : Type*} :
+    IsIDP {x : ι → ℝ | ∀ i, 0 ≤ x i ∧ x i ≤ 1} :=
+  hasIntegerDecomposition_unitCube.isIDP (by
+    intro x hx y hy a b ha hb hab i
+    exact ⟨add_nonneg (mul_nonneg ha (hx i).1) (mul_nonneg hb (hy i).1),
+      by
+        calc a * x i + b * y i ≤ a * 1 + b * 1 :=
+            add_le_add (mul_le_mul_of_nonneg_left (hx i).2 ha)
+              (mul_le_mul_of_nonneg_left (hy i).2 hb)
+          _ = 1 := by linarith⟩)
 
 /-- The standard probability simplex $\{x \in \mathbb{R}^\iota_{\ge 0} \mid \sum_i x_i = 1\}$ has
 the integer decomposition property. -/
@@ -415,6 +379,17 @@ theorem hasIntegerDecomposition_standardSimplex {ι : Type*} [Fintype ι] :
     rw [Finset.sum_apply]
     simp only [Pi.smul_apply, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Int.toNat_of_nonneg (hz0 j)]
+
+/-- The standard probability simplex $\{x \in \mathbb{R}^\iota_{\ge 0} \mid \sum_i x_i = 1\}$
+satisfies `LatticePolytope.IsIDP`. -/
+theorem isIDP_standardSimplex {ι : Type*} [Fintype ι] :
+    IsIDP {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, x i = 1} :=
+  hasIntegerDecomposition_standardSimplex.isIDP (by
+    intro x hx y hy a b ha hb hab
+    refine ⟨fun i ↦ add_nonneg (mul_nonneg ha (hx.1 i)) (mul_nonneg hb (hy.1 i)), ?_⟩
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, Finset.sum_add_distrib]
+    rw [hx.2, hy.2]
+    linarith)
 
 /-- The unit corner simplex $\{x \in \mathbb{R}^\iota_{\ge 0} \mid \sum_i x_i \le 1\}$ has the
 integer decomposition property. -/
@@ -475,6 +450,18 @@ theorem hasIntegerDecomposition_unitSimplex {ι : Type*} [Fintype ι] :
     rw [Finset.sum_apply]
     simp only [Pi.smul_apply, smul_eq_mul, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Int.toNat_of_nonneg (hz0 j)]
+
+/-- The unit corner simplex $\{x \in \mathbb{R}^\iota_{\ge 0} \mid \sum_i x_i \le 1\}$ satisfies
+`LatticePolytope.IsIDP`. -/
+theorem isIDP_unitSimplex {ι : Type*} [Fintype ι] :
+    IsIDP {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, x i ≤ 1} :=
+  hasIntegerDecomposition_unitSimplex.isIDP (by
+    intro x hx y hy a b ha hb hab
+    refine ⟨fun i ↦ add_nonneg (mul_nonneg ha (hx.1 i)) (mul_nonneg hb (hy.1 i)), ?_⟩
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, Finset.sum_add_distrib]
+    calc a * ∑ i, x i + b * ∑ i, y i ≤ a * 1 + b * 1 :=
+        add_le_add (mul_le_mul_of_nonneg_left hx.2 ha) (mul_le_mul_of_nonneg_left hy.2 hb)
+      _ = 1 := by linarith)
 
 end IDP
 
@@ -866,16 +853,21 @@ theorem even_sum_of_mem_evenSumTetrahedron {z : Fin 3 → ℤ}
   ((mem_evenSumTetrahedronVertices_iff_binary_even z).mp
     (mem_evenSumTetrahedron_intCast_iff.mp hz)).2
 
-/-- The vector $(1, 1, 1) \in \mathbb{Z}^3$ lies in the second dilation $2 \cdot T$ of the
-even-sum tetrahedron, since $(1/2, 1/2, 1/2)$ is the barycenter of its four vertices. -/
-theorem ones_mem_two_smul_evenSumTetrahedron :
-    intCast (![1, 1, 1] : Fin 3 → ℤ) ∈ (2 : ℝ) • evenSumTetrahedron := by
+/-- For every integer $k \ge 2$, the vector $(1, 1, 1) \in \mathbb{Z}^3$ lies in the dilation
+$k \cdot T$ of the even-sum tetrahedron, since $(1/k, 1/k, 1/k)$ is a convex combination of its
+four vertices with weights $1 - 3/(2k), 1/(2k), 1/(2k), 1/(2k)$. -/
+theorem ones_mem_smul_evenSumTetrahedron {k : ℕ} (hk : 2 ≤ k) :
+    intCast (![1, 1, 1] : Fin 3 → ℤ) ∈ (k : ℝ) • evenSumTetrahedron := by
   let p : Fin 4 → (Fin 3 → ℝ) := fun j ↦
     match j with
     | 0 => intCast ![0, 0, 0]
     | 1 => intCast ![1, 1, 0]
     | 2 => intCast ![1, 0, 1]
     | 3 => intCast ![0, 1, 1]
+  let w : Fin 4 → ℝ := fun j ↦
+    if j = 0 then 1 - 3 / (2 * (k : ℝ)) else 1 / (2 * (k : ℝ))
+  have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hk2 : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
   have hp : ∀ j ∈ (Finset.univ : Finset (Fin 4)), p j ∈ evenSumTetrahedron := by
     intro j _
     rw [evenSumTetrahedron_def]
@@ -885,30 +877,68 @@ theorem ones_mem_two_smul_evenSumTetrahedron :
     · exact ⟨![1, 1, 0], by simp, rfl⟩
     · exact ⟨![1, 0, 1], by simp, rfl⟩
     · exact ⟨![0, 1, 1], by simp, rfl⟩
+  have hw0 : ∀ j ∈ (Finset.univ : Finset (Fin 4)), 0 ≤ w j := by
+    intro j _
+    dsimp only [w]
+    split_ifs
+    · rw [sub_nonneg, div_le_one (by positivity)]; linarith
+    · positivity
+  have hw1 : ∑ j : Fin 4, w j = 1 := by
+    rw [Fin.sum_univ_four]
+    simp only [w, Fin.isValue, ↓reduceIte, Fin.reduceEq]
+    ring
   have hconv : Convex ℝ evenSumTetrahedron := by
     rw [evenSumTetrahedron_def]
     exact convex_convexHull ℝ _
-  have hmem : (∑ j : Fin 4, (1 / 4 : ℝ) • p j) ∈ evenSumTetrahedron :=
-    hconv.sum_mem (fun _ _ ↦ by norm_num) (by simp) hp
-  refine ⟨∑ j : Fin 4, (1 / 4 : ℝ) • p j, hmem, ?_⟩
+  have hmem : (∑ j : Fin 4, w j • p j) ∈ evenSumTetrahedron :=
+    hconv.sum_mem hw0 hw1 hp
+  refine ⟨∑ j : Fin 4, w j • p j, hmem, ?_⟩
   funext i
-  fin_cases i <;> norm_num [p, Fin.sum_univ_four, intCast_apply]
+  fin_cases i <;> simp [p, w, Fin.sum_univ_four, intCast_apply] <;> field_simp [hkpos.ne'] <;> ring
 
-/-- `LatticePolytope.evenSumTetrahedron` does not have the integer decomposition property. -/
-theorem not_hasIntegerDecomposition_evenSumTetrahedron :
-    ¬ HasIntegerDecomposition evenSumTetrahedron := by
+/-- The vector $(1, 1, 1) \in \mathbb{Z}^3$ lies in the second dilation $2 \cdot T$ of the
+even-sum tetrahedron, since $(1/2, 1/2, 1/2)$ is the barycenter of its four vertices. -/
+theorem ones_mem_two_smul_evenSumTetrahedron :
+    intCast (![1, 1, 1] : Fin 3 → ℤ) ∈ (2 : ℝ) • evenSumTetrahedron := by
+  simpa using ones_mem_smul_evenSumTetrahedron (k := 2) le_rfl
+
+/-- `LatticePolytope.evenSumTetrahedron` fails `HasIntegerDecompAt` at every dilation $k \ge 2$,
+because $(1, 1, 1) \in k T \cap \mathbb{Z}^3$ has odd coordinate sum while every lattice point in
+$T$ has even coordinate sum. -/
+theorem evenSumTetrahedron_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
+    ¬ HasIntegerDecompAt evenSumTetrahedron k := by
   intro hidp
-  obtain ⟨v, hvP, hvsum⟩ := hidp 2 ![1, 1, 1] ones_mem_two_smul_evenSumTetrahedron
-  have hev0 : Even (∑ i, v 0 i) := even_sum_of_mem_evenSumTetrahedron (hvP 0)
-  have hev1 : Even (∑ i, v 1 i) := even_sum_of_mem_evenSumTetrahedron (hvP 1)
-  have hsum_even : Even (∑ i, (v 0 + v 1) i) := by
-    simpa [Finset.sum_add_distrib] using hev0.add hev1
-  have hv01 : v 0 + v 1 = ![1, 1, 1] := by
-    simpa [Fin.sum_univ_two] using hvsum
-  rw [hv01, Fin.sum_univ_three] at hsum_even
+  obtain ⟨v, hvP, hvsum⟩ := hasIntegerDecompAt_iff.mp hidp ![1, 1, 1]
+    (mem_latticeSet.mpr (ones_mem_smul_evenSumTetrahedron hk))
+  have hsum_even : Even (∑ i : Fin 3, (![1, 1, 1] : Fin 3 → ℤ) i) := by
+    rw [← hvsum]
+    simp_rw [Finset.sum_apply]
+    rw [Finset.sum_comm]
+    refine Finset.sum_induction (fun j ↦ ∑ i : Fin 3, v j i) Even
+      (fun _ _ ha hb ↦ ha.add hb) ⟨0, rfl⟩ fun j _ ↦ ?_
+    exact even_sum_of_mem_evenSumTetrahedron (mem_latticeSet_one_iff.mp (hvP j))
+  rw [Fin.sum_univ_three] at hsum_even
   rcases hsum_even with ⟨r, hr⟩
   norm_num at hr
   omega
+
+/-- `LatticePolytope.evenSumTetrahedron` does not satisfy `LatticePolytope.IsIDP`. -/
+theorem not_isIDP_evenSumTetrahedron : ¬ IsIDP evenSumTetrahedron :=
+  fun hidp ↦ evenSumTetrahedron_not_hasIntegerDecompAt (k := 2) le_rfl
+    (hidp.hasIntegerDecompAt isLatticePolytope_evenSumTetrahedron.convex 2)
+
+/-- `LatticePolytope.evenSumTetrahedron` does not have the integer decomposition property. -/
+theorem not_hasIntegerDecomposition_evenSumTetrahedron :
+    ¬ HasIntegerDecomposition evenSumTetrahedron :=
+  fun hidp ↦ evenSumTetrahedron_not_hasIntegerDecompAt (k := 2) le_rfl (hidp 2)
+
+/-- There exists a symmetric lattice polytope in $\mathbb{R}^3$ lying in the nonnegative orthant
+that fails `LatticePolytope.IsIDP`. -/
+theorem exists_symmetric_latticePolytope_not_isIDP :
+    ∃ P : Set (Fin 3 → ℝ),
+      IsLatticePolytope P ∧ IsSymmetric P ∧ (∀ x ∈ P, ∀ i, 0 ≤ x i) ∧ ¬ IsIDP P :=
+  ⟨evenSumTetrahedron, isLatticePolytope_evenSumTetrahedron, isSymmetric_evenSumTetrahedron,
+    fun _ hx i ↦ nonneg_of_mem_evenSumTetrahedron hx i, not_isIDP_evenSumTetrahedron⟩
 
 /-- There exists a symmetric lattice polytope in $\mathbb{R}^3$ lying in the nonnegative orthant
 that fails the integer decomposition property. -/

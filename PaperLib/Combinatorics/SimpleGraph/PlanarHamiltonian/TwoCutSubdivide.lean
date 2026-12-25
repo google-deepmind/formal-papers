@@ -426,7 +426,7 @@ variable {V : Type*}
 private lemma image_Ioo_symm_eq {a b : ℂ} {p : _root_.Path a b} (hp : Injective p) :
     p.symm '' Ioo (0 : I) 1 = p '' Ioo (0 : I) 1 := by
   have h1 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-    ((_root_.Path.injective_symm_iff p).mpr hp)
+    (_root_.Path.injective_symm_iff.mpr hp)
   have h2 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo hp
   rw [← h1, ← h2, _root_.Path.symm_range, pair_comm]
 
@@ -578,7 +578,7 @@ private lemma subdivideArc_specs {G : SimpleGraph V} {ν : V → ℂ}
     · have hEq : γ₂'' hab = α₁.symm := by
         simp only [γ₂'', subdivideArc, x', v', hv_not2, false_and, ↓reduceDIte, hx'v', and_self]
       rw [hEq]
-      exact ⟨(_root_.Path.injective_symm_iff α₁).mpr hα₁, _root_.Path.symm_range α₁,
+      exact ⟨_root_.Path.injective_symm_iff.mpr hα₁, _root_.Path.symm_range α₁,
         image_Ioo_symm_eq hα₁⟩
   · rcases hcase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · have hEq : γ₂'' hab = α₂ := by
@@ -589,7 +589,7 @@ private lemma subdivideArc_specs {G : SimpleGraph V} {ν : V → ℂ}
         simp only [γ₂'', subdivideArc, y', v', hv_not2, and_false, ↓reduceDIte, hy'x', hy'v',
           false_and]
       rw [hEq]
-      exact ⟨(_root_.Path.injective_symm_iff α₂).mpr hα₂, _root_.Path.symm_range α₂,
+      exact ⟨_root_.Path.injective_symm_iff.mpr hα₂, _root_.Path.symm_range α₂,
         image_Ioo_symm_eq hα₂⟩
 
 /-- An edge in `V₂` has open arc disjoint from `walkPath γ q` whenever `q` uses no `V₂`-edges. -/

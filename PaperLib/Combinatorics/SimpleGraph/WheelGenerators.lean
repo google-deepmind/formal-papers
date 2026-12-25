@@ -54,7 +54,8 @@ namespace SimpleGraph
 
 open Matrix
 
-/-! ### 1. Bridge between `wheelCriticalGroup` and `SimpleGraph.criticalGroup` -/
+/-! ### 1. Bridge between `wheelCriticalGroup` and `PaperLib.Combinatorics.ChipFiring.criticalGroup`
+-/
 
 section CriticalGroupBridge
 
@@ -114,11 +115,12 @@ private lemma wheelReducedLaplacian_mulVec_of_lapMatrix {n : ℕ} (w : Option (F
 /-- Canonical additive equivalence between `wheelCriticalGroup n` (the cokernel of
 `wheelReducedLaplacian n`) and `(wheelGraph n).criticalGroup`. -/
 noncomputable def wheelCriticalGroupEquivCriticalGroup (n : ℕ) :
-    wheelCriticalGroup n ≃+ (wheelGraph n).criticalGroup := by
+    wheelCriticalGroup n ≃+ (PaperLib.Combinatorics.ChipFiring.criticalGroup (wheelGraph n)) := by
   let hconn := wheelGraph_connected n
-  let base : (Fin n → ℤ) →+ (wheelGraph n).criticalGroup :=
+  let base : (Fin n → ℤ) →+ (PaperLib.Combinatorics.ChipFiring.criticalGroup (wheelGraph n)) :=
     hconn.toCriticalGroup.comp (wheelLiftDegZero n)
-  let fwd : wheelCriticalGroup n →+ (wheelGraph n).criticalGroup :=
+  let fwd : wheelCriticalGroup n →+ (PaperLib.Combinatorics.ChipFiring.criticalGroup (wheelGraph n))
+    :=
     QuotientAddGroup.lift (LinearMap.range (wheelReducedLaplacian n).mulVecLin).toAddSubgroup
       base fun v hv ↦ by
       rcases hv with ⟨u, hu⟩
@@ -494,7 +496,8 @@ theorem addSubgroup_closure_biggsWheelGen_eq_top {r : ℕ} (hr : 1 ≤ r) :
   rw [biggsWheelGen_shift_eq, biggsWheelGen_def]
   exact addSubgroup_closure_adjacentPairWheelGen_eq_top (by omega) ⟨r, rfl⟩ ⟨r, by omega⟩
 
-/-- **Biggs's generator theorem (`SimpleGraph.criticalGroup`)**: for every `r ≥ 1`, the
+/-- **Biggs's generator theorem (`PaperLib.Combinatorics.ChipFiring.criticalGroup`)**: for every `r
+≥ 1`, the
 degree-zero extensions of `biggsWheelGen r` and its shift generate
 `(wheelGraph (2 * r + 1)).criticalGroup`. -/
 theorem addSubgroup_closure_biggsWheelGen_criticalGroup_eq_top {r : ℕ} (hr : 1 ≤ r) :
@@ -502,19 +505,21 @@ theorem addSubgroup_closure_biggsWheelGen_criticalGroup_eq_top {r : ℕ} (hr : 1
       ({(wheelGraph_connected (2 * r + 1)).toCriticalGroup (wheelLiftDegZero _ (biggsWheelGen r)),
         (wheelGraph_connected (2 * r + 1)).toCriticalGroup
           (wheelLiftDegZero _ (fun j ↦ biggsWheelGen r (j - 1)))} :
-        Set (wheelGraph (2 * r + 1)).criticalGroup) = ⊤ := by
+        Set (PaperLib.Combinatorics.ChipFiring.criticalGroup (wheelGraph (2 * r + 1)))) = ⊤ := by
   let φ := wheelCriticalGroupEquivCriticalGroup (2 * r + 1)
-  let c₁ : (wheelGraph (2 * r + 1)).criticalGroup :=
+  let c₁ : (PaperLib.Combinatorics.ChipFiring.criticalGroup (wheelGraph (2 * r + 1))) :=
     (wheelGraph_connected (2 * r + 1)).toCriticalGroup (wheelLiftDegZero _ (biggsWheelGen r))
-  let c₂ : (wheelGraph (2 * r + 1)).criticalGroup :=
+  let c₂ : (PaperLib.Combinatorics.ChipFiring.criticalGroup (wheelGraph (2 * r + 1))) :=
     (wheelGraph_connected (2 * r + 1)).toCriticalGroup
       (wheelLiftDegZero _ (fun j ↦ biggsWheelGen r (j - 1)))
-  have himg : ({c₁, c₂} : Set (wheelGraph (2 * r + 1)).criticalGroup) =
+  have himg : ({c₁, c₂} : Set (PaperLib.Combinatorics.ChipFiring.criticalGroup (wheelGraph (2 * r
+    + 1)))) =
       φ.toAddMonoidHom '' ({Submodule.Quotient.mk (biggsWheelGen r),
         Submodule.Quotient.mk (fun j : Fin (2 * r + 1) ↦ biggsWheelGen r (j - 1))} :
         Set (wheelCriticalGroup (2 * r + 1))) := by
     ext y; simp [φ, c₁, c₂]
-  change AddSubgroup.closure ({c₁, c₂} : Set (wheelGraph (2 * r + 1)).criticalGroup) = ⊤
+  change AddSubgroup.closure ({c₁, c₂} : Set (PaperLib.Combinatorics.ChipFiring.criticalGroup
+    (wheelGraph (2 * r + 1)))) = ⊤
   rw [himg, ← AddMonoidHom.map_closure, addSubgroup_closure_biggsWheelGen_eq_top hr,
     AddSubgroup.map_top_of_surjective φ.toAddMonoidHom φ.surjective]
 

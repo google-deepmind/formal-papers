@@ -13,7 +13,6 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Prime
 
 /-!
@@ -164,17 +163,11 @@ def rsFoldDiag (g ω : F) (c μ i : ℕ) : Fin (c * 2 ^ i) → F :=
 theorem rsFoldDiag_apply (g ω : F) (c μ i : ℕ) (j : Fin (c * 2 ^ i)) :
     rsFoldDiag g ω c μ i j = g ^ 2 ^ (μ - (i + 1)) * (ω ^ 2 ^ (μ - (i + 1))) ^ (j : ℕ) := (rfl)
 
-/-- A primitive `(c * 2 ^ μ)`-th root of unity with `c ≠ 0` is nonzero. -/
-private lemma ne_zero_of_isPrimitiveRoot {c μ : ℕ} [NeZero c] {ω : F}
-    (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) : ω ≠ 0 :=
-  hω.ne_zero (mul_ne_zero (NeZero.ne c) (pow_ne_zero _ two_ne_zero))
-
 /-- For `i ≤ μ`, `ω ^ (2 ^ (μ - i))` is a primitive `(c * 2 ^ i)`-th root of unity. -/
 theorem isPrimitiveRoot_pow_rsFold {c μ i : ℕ} {ω : F} (hω : IsPrimitiveRoot ω (c * 2 ^ μ))
     (hi : i ≤ μ) : IsPrimitiveRoot (ω ^ 2 ^ (μ - i)) (c * 2 ^ i) := by
   have hcalc : c * 2 ^ μ = 2 ^ (μ - i) * (c * 2 ^ i) := by
-    conv_lhs => rw [← Nat.sub_add_cancel hi, pow_add]
-    ring
+    rw [mul_left_comm, ← pow_add, Nat.sub_add_cancel hi]
   have h := hω.pow_of_dvd (pow_ne_zero (μ - i) two_ne_zero) (Dvd.intro _ hcalc.symm)
   rwa [hcalc, Nat.mul_div_cancel_left _ (by positivity)] at h
 
@@ -187,14 +180,6 @@ theorem injective_rsFoldDomain {c μ i : ℕ} {g ω : F} (hg : g ≠ 0)
   exact Fin.ext ((isPrimitiveRoot_pow_rsFold hω hi).injOn_pow
     (Finset.mem_coe.mpr (Finset.mem_range.mpr j₁.isLt))
     (Finset.mem_coe.mpr (Finset.mem_range.mpr j₂.isLt)) hpow)
-
-/-- A primitive `(2 * k)`-th root of unity with `0 < k` satisfies `ω ^ k = -1`. -/
-private lemma pow_eq_neg_one_of_isPrimitiveRoot_two_mul {ω : F} {k : ℕ} (hk : 0 < k)
-    (hω : IsPrimitiveRoot ω (2 * k)) : ω ^ k = -1 := by
-  have h1 : ω ^ k * ω ^ k = 1 := by rw [← pow_add, ← two_mul, hω.pow_eq_one]
-  rcases mul_self_eq_one_iff.mp h1 with h | h
-  · exact absurd h (hω.pow_ne_one_of_pos_of_lt hk.ne' (by omega))
-  · exact h
 
 /-- Squaring a first-half point of the level-`(i + 1)` domain gives the corresponding level-`i`
 point. -/
@@ -209,29 +194,15 @@ private lemma rsFold_sq {g ω : F} {μ i : ℕ} (hi : i + 1 ≤ μ) (k : ℕ) :
 /-- The second half of the level-`(i + 1)` domain is the negation of the first half. -/
 private lemma rsFold_neg {c μ i : ℕ} {ω : F} (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) (hc : 0 < c)
     (hi : i + 1 ≤ μ) : (ω ^ 2 ^ (μ - (i + 1))) ^ (c * 2 ^ i) = -1 := by
-  have hN : c * 2 ^ μ = 2 * (c * 2 ^ (μ - 1)) := by
-    conv_lhs => rw [show μ = μ - 1 + 1 by omega, pow_succ]
-    ring
-  have hexp : 2 ^ (μ - (i + 1)) * (c * 2 ^ i) = c * 2 ^ (μ - 1) := by
-    rw [show μ - 1 = μ - (i + 1) + i by omega, pow_add]
-    ring
-  rw [← pow_mul, hexp]
-  exact pow_eq_neg_one_of_isPrimitiveRoot_two_mul (by positivity) (hN ▸ hω)
+  apply IsPrimitiveRoot.eq_neg_one_of_two_right
+  exact (isPrimitiveRoot_pow_rsFold hω hi).pow (by positivity) (by rw [pow_succ, mul_assoc])
 
 /-- A field containing a primitive `(c * 2 ^ μ)`-th root of unity with `c ≠ 0` and `1 ≤ μ` has
 characteristic different from `2`. -/
 theorem two_ne_zero_of_isPrimitiveRoot_mul_two_pow {c μ : ℕ} [NeZero c] {ω : F}
     (hω : IsPrimitiveRoot ω (c * 2 ^ μ)) (hμ : 1 ≤ μ) : (2 : F) ≠ 0 := by
   intro h2
-  have hN : c * 2 ^ μ = 2 * (c * 2 ^ (μ - 1)) := by
-    conv_lhs => rw [show μ = μ - 1 + 1 by omega, pow_succ]
-    ring
-  have hk : 0 < c * 2 ^ (μ - 1) :=
-    Nat.mul_pos (Nat.pos_of_ne_zero (NeZero.ne c)) (by positivity)
-  have hneg := pow_eq_neg_one_of_isPrimitiveRoot_two_mul hk (hN ▸ hω)
-  refine (hN ▸ hω).pow_ne_one_of_pos_of_lt hk.ne' (by omega) ?_
-  rw [hneg]
-  linear_combination -h2
+  exact hω.neZero'.out (by simp [h2, zero_pow (Nat.ne_of_gt hμ)])
 
 end Domain
 
@@ -366,8 +337,8 @@ def reedSolomonFoldableCode (c μ : ℕ) [NeZero c] {g ω : F} (hg : g ≠ 0)
   diag i := rsFoldDiag g ω c μ i
   diag_ne_zero i j := by
     rw [rsFoldDiag_apply]
-    exact mul_ne_zero (pow_ne_zero _ hg) (pow_ne_zero _ (pow_ne_zero _
-      (ne_zero_of_isPrimitiveRoot hω)))
+    have hω0 := hω.ne_zero (NeZero.ne _)
+    positivity
 
 /-- The multipliers of `reedSolomonFoldableCode`. -/
 @[simp]

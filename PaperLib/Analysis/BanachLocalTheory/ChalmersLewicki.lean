@@ -445,31 +445,46 @@ private lemma weightedSeidelMatrix_sum_eigenvalues₀_le_maxRelProjConst_of_pos
       ext i j; by_cases hij : i = j
       · subst hij; simp [winv, (hw_pos i).ne']
       · simp [hij]
-    have hH_eq : H = Bᵀ * ((1 + G.seidelMatrix ℝ) * Matrix.diagonal (fun i ↦ w i ^ 2) * A) := by
+    have hH_eq : H = Bᵀ * ((1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ)
+      * Matrix.diagonal (fun i ↦ w i ^ 2) * A) := by
       have h1 : Matrix.diagonal winv * (M * U) =
-          (1 + G.seidelMatrix ℝ) * Matrix.diagonal (fun i ↦ w i ^ 2) * A := by
+          (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) * Matrix.diagonal (fun i ↦
+            w i ^ 2) * A := by
         dsimp only [M]
         rw [G.weightedSeidelMatrix_def, ← hDA]
-        calc Matrix.diagonal winv * (Matrix.diagonal w * (1 + G.seidelMatrix ℝ) *
+        calc Matrix.diagonal winv * (Matrix.diagonal w *
+              (1 + PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ) *
               Matrix.diagonal w * (Matrix.diagonal w * A))
-            = (Matrix.diagonal winv * Matrix.diagonal w) * (1 + G.seidelMatrix ℝ) *
+            = (Matrix.diagonal
+              winv
+              * Matrix.diagonal w) * (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) *
                 (Matrix.diagonal w * Matrix.diagonal w) * A := by simp only [Matrix.mul_assoc]
-          _ = (1 + G.seidelMatrix ℝ) * Matrix.diagonal (fun i ↦ w i ^ 2) * A := by
+          _ = (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) * Matrix.diagonal
+            (fun i ↦ w i ^ 2) * A := by
               rw [hinv_D, Matrix.one_mul, Matrix.diagonal_mul_diagonal]
               simp only [sq]
       rw [hMU, ← Matrix.mul_assoc] at h1
       calc H = (Bᵀ * A) * H := by rw [hBA, Matrix.one_mul]
         _ = Bᵀ * (A * H) := Matrix.mul_assoc _ _ _
-        _ = Bᵀ * ((1 + G.seidelMatrix ℝ) * Matrix.diagonal (fun i ↦ w i ^ 2) * A) := by
+        _ = Bᵀ * ((1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) * Matrix.diagonal
+          (fun i ↦ w i ^ 2) * A) := by
             rw [h1]
     have hH_tr : H.trace =
-        ∑ j : Fin n, w j ^ 2 * ∑ i : Fin n, (1 + G.seidelMatrix ℝ) i j * (A * Bᵀ) j i := by
-      rw [hH_eq, Matrix.trace_mul_comm Bᵀ, Matrix.mul_assoc ((1 + G.seidelMatrix ℝ) * _)]
-      calc (((1 + G.seidelMatrix ℝ) * Matrix.diagonal fun i ↦ w i ^ 2) * (A * Bᵀ)).trace
+        ∑ j : Fin n, w j ^ 2 * ∑ i : Fin n, (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix
+          G) ℝ) i j * (A * Bᵀ) j i := by
+      rw [hH_eq,
+        Matrix.trace_mul_comm
+        Bᵀ, Matrix.mul_assoc ((1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) * _)]
+      calc (((1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) * Matrix.diagonal fun i ↦
+        w i ^ 2) * (A * Bᵀ)).trace
           = ∑ j : Fin n, ∑ i : Fin n,
-              ((1 + G.seidelMatrix ℝ) * Matrix.diagonal fun k ↦ w k ^ 2) j i * (A * Bᵀ) i j := by
+              ((1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ)
+                * Matrix.diagonal fun k ↦ w k ^ 2) j i * (A * Bᵀ) i j := by
             simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
-        _ = ∑ j : Fin n, w j ^ 2 * ∑ i : Fin n, (1 + G.seidelMatrix ℝ) i j * (A * Bᵀ) j i := by
+        _ =
+          ∑ j
+          : Fin n, w j ^ 2 * ∑ i : Fin n, (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G)
+          ℝ) i j * (A * Bᵀ) j i := by
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun j _ ↦ ?_
             rw [Finset.mul_sum]
@@ -477,16 +492,19 @@ private lemma weightedSeidelMatrix_sum_eigenvalues₀_le_maxRelProjConst_of_pos
             rw [Matrix.mul_diagonal]
             ring
     rw [hH_tr]
-    calc ∑ j : Fin n, w j ^ 2 * ∑ i : Fin n, (1 + G.seidelMatrix ℝ) i j * (A * Bᵀ) j i
+    calc ∑ j : Fin n, w j ^ 2 * ∑ i : Fin n, (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix
+      G) ℝ) i j * (A * Bᵀ) j i
         ≤ ∑ j : Fin n, w j ^ 2 * ∑ i : Fin n, |(A * Bᵀ) j i| := by
           refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left
             (Finset.sum_le_sum fun i _ ↦ ?_) (sq_nonneg _)
-          have hsgn : |(1 + G.seidelMatrix ℝ) i j| = 1 := by
+          have hsgn : |(1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) i j| = 1 := by
             by_cases hij : i = j <;> simp [hij]
             split_ifs <;> norm_num
-          calc (1 + G.seidelMatrix ℝ) i j * (A * Bᵀ) j i
-              ≤ |(1 + G.seidelMatrix ℝ) i j * (A * Bᵀ) j i| := le_abs_self _
-            _ = |(1 + G.seidelMatrix ℝ) i j| * |(A * Bᵀ) j i| := abs_mul _ _
+          calc (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) i j * (A * Bᵀ) j i
+              ≤ |(1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) i j * (A * Bᵀ) j i|
+                := le_abs_self _
+            _ = |(1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ) i j| * |(A * Bᵀ) j i|
+              := abs_mul _ _
             _ = |(A * Bᵀ) j i| := by rw [hsgn, one_mul]
       _ ≤ ∑ j : Fin n, w j ^ 2 * ‖P‖ :=
           Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hrow_abs j) (sq_nonneg _)

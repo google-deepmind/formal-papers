@@ -6,6 +6,7 @@ public import TauCeti.Topology.Path.Extend.Ioo
 public import TauCeti.Topology.Path.Map
 
 import TauCeti.Topology.Homotopy.Path
+public import TauCeti.Topology.Path.Basic
 
 /-!
 # Simple Arcs, Endpoint Rigidity, and Open-Interval Extensions
@@ -45,7 +46,7 @@ open-interval curve extensions (`TauCeti.Path.ofContinuousOnIoo`) to simple arcs
 
 ## Main declarations
 
-- `Path.source_ne_target_of_injective`, `Path.injective_symm_iff`, `Path.injective_subpath_iff`,
+- `Path.source_ne_target_of_injective`, `Path.injective_subpath_iff`,
   `Path.injective_reparam_iff`, `Path.injective_map'_iff`, `Path.injective_map'_of_injOn`,
   `Path.injective_map_iff_of_injective`, `Path.injective_map_of_injective`: algebraic permanence of
   path injectivity.
@@ -92,17 +93,6 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x y : X}
 theorem source_ne_target_of_injective {γ : Path x y} (hγ : Injective γ) : x ≠ y := by
   rintro rfl
   exact zero_ne_one (hγ (γ.source.trans γ.target.symm))
-
-/-- Reversing a path preserves and reflects injectivity. -/
-@[simp]
-theorem injective_symm_iff (γ : Path x y) : Injective γ.symm ↔ Injective γ := by
-  constructor
-  · intro h s t hst
-    have hσ : γ.symm (σ s) = γ.symm (σ t) := by
-      simpa only [Path.symm_apply, comp_apply, unitInterval.symm_symm] using hst
-    exact unitInterval.symm_bijective.injective (h hσ)
-  · intro h s t hst
-    exact unitInterval.symm_bijective.injective (h hst)
 
 /-- Casting the endpoints of a path preserves and reflects injectivity. -/
 @[simp]
@@ -382,7 +372,7 @@ theorem isOpen_preimage_image_Ioi_range_sdiff {γ : Path x y} (hγ : Injective �
     have hp : (e p : X) = (p : X) := rfl
     rw [hp, hsymm]
   rw [heq]
-  exact (isOpen_preimage_image_Iio_range_sdiff ((injective_symm_iff γ).mpr hγ) (σ t)).preimage
+  exact (isOpen_preimage_image_Iio_range_sdiff (injective_symm_iff.mpr hγ) (σ t)).preimage
     e.continuous
 
 /-- In a Hausdorff space, the prefix piece `γ '' [0, t)` is clopen in the punctured subspace
@@ -433,7 +423,7 @@ theorem connectedComponentIn_target_eq_image_Ioi_of_mem_Ioo {γ : Path x y} (hγ
   have hσt : σ t ∈ Ioo (0 : I) 1 :=
     ⟨by simpa using unitInterval.strictAnti_symm ht.2,
       by simpa using unitInterval.strictAnti_symm ht.1⟩
-  have h := connectedComponentIn_source_eq_image_Iio_of_mem_Ioo ((injective_symm_iff γ).mpr hγ) hσt
+  have h := connectedComponentIn_source_eq_image_Iio_of_mem_Ioo (injective_symm_iff.mpr hγ) hσt
   have hset : range γ.symm \ {γ.symm (σ t)} = range γ \ {γ t} := by
     simp [Path.symm_range, Path.symm_apply]
   have himg : γ.symm '' Iio (σ t) = γ '' Ioi t := by
@@ -715,7 +705,7 @@ space with `Set.range γ₁ = Set.range γ₂` satisfy `γ₁.Homotopic γ₂.sy
 theorem homotopic_symm_of_injective_of_range_eq {γ₁ : Path x y} {γ₂ : Path y x}
     (hγ₁ : Injective γ₁) (hγ₂ : Injective γ₂) (hrange : range γ₁ = range γ₂) :
     γ₁.Homotopic γ₂.symm :=
-  homotopic_of_injective_of_range_eq hγ₁ ((injective_symm_iff γ₂).mpr hγ₂)
+  homotopic_of_injective_of_range_eq hγ₁ (injective_symm_iff.mpr hγ₂)
     (hrange.trans γ₂.symm_range.symm)
 
 end ReparamRigidity

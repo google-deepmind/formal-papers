@@ -344,7 +344,7 @@ lemma mem_illFoundedSet_iff {T : tree A} : T ∈ illFoundedSet A ↔ ¬ IsWellFo
 
 /-- A tree belongs to `illFoundedSet A` iff it admits an infinite branch in `body T`. -/
 theorem mem_illFoundedSet_iff_nonempty_body {T : tree A} :
-    T ∈ illFoundedSet A ↔ (body T).Nonempty :=
+    T ∈ illFoundedSet A ↔ (PaperLib.SetTheory.Descriptive.body T).Nonempty :=
   not_isWellFounded_iff_nonempty_body
 
 lemma bot_notMem_illFoundedSet : (⊥ : tree A) ∉ illFoundedSet A := by
@@ -363,7 +363,8 @@ private def listLengthEqEquiv (A : Type*) (n : ℕ) :
 
 private lemma nonempty_body_of_forall_exists_length [TopologicalSpace A] [DiscreteTopology A]
     [Finite A] [Nonempty A] {T : tree A}
-    (h : ∀ n : ℕ, ∃ u : List A, u.length = n ∧ u ∈ T) : (body T).Nonempty := by
+    (h : ∀ n : ℕ, ∃ u : List A, u.length = n ∧ u ∈ T) : (PaperLib.SetTheory.Descriptive.body
+      T).Nonempty := by
   classical
   let F : ℕ → Set (ℕ → A) := fun n ↦
     ⋃ u : {u : List A // u.length = n}, if u.val ∈ T then wordCylinder u.val else ∅
@@ -434,7 +435,7 @@ theorem isGδ_illFoundedSet_of_finite [Finite A] : IsGδ (illFoundedSet A) :=
 
 private theorem analyticSet_illFoundedSet_aux [TopologicalSpace A] [DiscreteTopology A]
     [Countable A] : AnalyticSet (illFoundedSet A) := by
-  let F : Set (tree A × (ℕ → A)) := {p | p.2 ∈ body p.1}
+  let F : Set (tree A × (ℕ → A)) := {p | p.2 ∈ PaperLib.SetTheory.Descriptive.body p.1}
   have hF_open_compl : IsOpen Fᶜ := by
     have heq : Fᶜ = ⋃ u : List A,
         {p : tree A × (ℕ → A) | p.1 ∈ (cylinder u)ᶜ ∧ p.2 ∈ wordCylinder u} := by

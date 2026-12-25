@@ -44,7 +44,8 @@ for Lipman's resolution of excellent surfaces:
 1. Permanence of `TauCeti.Excellence.GeometricallyRegular` under localization
    (`AlgebraicGeometry.geometricallyRegular_of_isLocalization`) and arbitrary finite base-field
    extensions (`AlgebraicGeometry.geometricallyRegular_baseChange_finite`), and permanence of
-   `TauCeti.Excellence.IsGRing`, `TauCeti.Excellence.IsExcellentRing`, and
+   `TauCeti.Excellence.IsGRing`,
+   `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing`, and
    `AlgebraicGeometry.IsExcellentScheme` under finite algebras and finite morphisms
    (`TauCeti.Excellence.IsGRing.of_finite`, `TauCeti.Excellence.IsExcellentRing.of_finite`,
    `AlgebraicGeometry.IsExcellentScheme.of_isFinite`).
@@ -802,14 +803,16 @@ theorem _root_.TauCeti.Excellence.IsGRing.of_finite {R : Type u} {S : Type v}
 /-- **Permanence of excellent rings under finite algebras**: every module-finite algebra over an
 excellent ring is an excellent ring. -/
 theorem _root_.TauCeti.Excellence.IsExcellentRing.of_finite {R : Type u} {S : Type v}
-    [CommRing R] [IsExcellentRing R] [CommRing S] [Algebra R S] [Module.Finite R S] :
-    IsExcellentRing S := by
+    [CommRing R] [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R]
+      [CommRing S] [Algebra R S] [Module.Finite R S] :
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing S := by
   have : Algebra.FiniteType R S := inferInstance
   have : Algebra.EssFiniteType R S := inferInstance
-  exact (isExcellentRing_iff S).mpr
+  exact (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff S).mpr
     ⟨isNoetherian_of_tower R (M := S) inferInstance,
       IsUniversallyCatenary.of_essFiniteType (R := R) (B := S),
-      IsGRing.of_finite (R := R), IsJ2.of_finiteType (R := R)⟩
+      IsGRing.of_finite (R := R), PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_finiteType (R :=
+        R)⟩
 
 /-- **Permanence of excellent schemes under finite morphisms**: if `f : X ⟶ Y` is a finite
 morphism and `Y` is an excellent scheme, then `X` is an excellent scheme. -/
@@ -827,11 +830,14 @@ theorem IsExcellentScheme.of_isFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite
         exact ⟨⟨U, hU⟩, ⟨x, hfxU⟩, rfl⟩ }
   refine (isExcellentScheme_iff_openCover 𝒰).mpr fun U ↦ ?_
   have hAffX : IsAffineOpen (f ⁻¹ᵁ U.val) := U.property.preimage f
-  have hExcY : IsExcellentRing Γ(Y, U) := IsExcellentScheme.isExcellentRing_affineOpens U
+  have hExcY : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(Y, U) :=
+    IsExcellentScheme.isExcellentRing_affineOpens U
   let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val) := (f.app U.val).hom.toAlgebra
   have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val) :=
     RingHom.finite_algebraMap.mp (f.finite_app U.val U.property)
-  have hExcX : IsExcellentRing Γ(X, f ⁻¹ᵁ U.val) := IsExcellentRing.of_finite (R := Γ(Y, U))
+  have hExcX : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(X,
+    f ⁻¹ᵁ U.val) := _root_.TauCeti.Excellence.IsExcellentRing.of_finite
+    (R := Γ(Y, U))
   have : IsExcellentScheme (Spec Γ(X, f ⁻¹ᵁ U.val)) := inferInstance
   exact IsExcellentScheme.of_isOpenImmersion hAffX.isoSpec.hom
 

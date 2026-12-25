@@ -18,9 +18,10 @@ together with basic structural projections and concrete finite sanity checks.
   infinitely many `n` satisfy `ω(n - k) ≤ k` for all `1 ≤ k < n`.
 - `ArithmeticFunction.Erdos826Conjecture`, `ArithmeticFunction.erdos826Conjecture_def`:
   there exists `C > 0` such that infinitely many `n` satisfy `τ(n + k) ≤ C * k` for all `k ≥ 1`.
-- `ArithmeticFunction.Erdos679ConjecturePart1`, `ArithmeticFunction.erdos679ConjecturePart2`,
-  `ArithmeticFunction.Erdos679Conjecture` (with `_def` lemmas): the `ω(n - k)` and `Ω(n - k)`
-  parts of Erdős Problem #679.
+- `ArithmeticFunction.Erdos679ConjecturePart1`, `ArithmeticFunction.Erdos679ConjecturePart2`
+  (with `_def` lemmas): the separate `ω(n - k)` and `Ω(n - k)` bounds from Erdős Problem #679.
+- `ArithmeticFunction.Erdos679Conjecture` and its `_def`/`_iff` lemmas: simultaneous bounds on
+  the same infinitely many `n`, with a common cutoff `k₀ ≥ 3`.
 - `ArithmeticFunction.erdos679ConjecturePart1_of_erdos679Conjecture`,
   `ArithmeticFunction.erdos679ConjecturePart2_of_erdos679Conjecture`,
   `ArithmeticFunction.erdos679Conjecture_iff`,
@@ -29,8 +30,10 @@ together with basic structural projections and concrete finite sanity checks.
 
 ## References
 
+* P. Erdős, *Some unconventional problems in number theory*, Acta Math. Acad. Sci. Hungar.
+  **33** (1979), 71–80, equation (3), p. 72.
 * Cheuk Fung (Joshua) Lau, *On the number of prime factors of consecutive integers*,
-  arXiv:2604.15042 (2026) (source licensed under CC BY 4.0).
+  arXiv:2604.15042v3 (2026), Conjecture 4 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,31 +96,55 @@ lemma erdos679ConjecturePart2_def :
           (cardFactors (n - k) : ℝ) ≤ (1 + ε) * Real.log k / Real.log 2}.Infinite) :=
   rfl
 
-/-- Erdős Problem #679 (Erdős, 1979): both the `ω(n - k)` and `Ω(n - k)` upper-bound claims
-hold. -/
+/-- The simultaneous bounds in Erdős (1979), equation (3), in the formulation of Lau (2026),
+Conjecture 4: for each positive `ε`, both bounds hold for every sufficiently large shift `k < n`
+on the same infinite set of `n`. The cutoff `k₀ ≥ 3` keeps the logarithmic denominators positive.
+The original strict inequalities give the same conjecture by adjusting the cutoff and using
+half the requested `ε`. -/
 @[expose] def Erdos679Conjecture : Prop :=
-  Erdos679ConjecturePart1 ∧ Erdos679ConjecturePart2
+  ∀ ε : ℝ, 0 < ε → ∃ k₀ : ℕ, 3 ≤ k₀ ∧
+    {n : ℕ | ∀ k : ℕ, k₀ ≤ k → k < n →
+      (cardDistinctFactors (n - k) : ℝ) ≤
+        (1 + ε) * Real.log k / Real.log (Real.log k) ∧
+      (cardFactors (n - k) : ℝ) ≤ (1 + ε) * Real.log k / Real.log 2}.Infinite
 
 /-- Definitional unfolding of `ArithmeticFunction.Erdos679Conjecture`. -/
 lemma erdos679Conjecture_def :
-    Erdos679Conjecture = (Erdos679ConjecturePart1 ∧ Erdos679ConjecturePart2) :=
+    Erdos679Conjecture =
+      (∀ ε : ℝ, 0 < ε → ∃ k₀ : ℕ, 3 ≤ k₀ ∧
+        {n : ℕ | ∀ k : ℕ, k₀ ≤ k → k < n →
+          (cardDistinctFactors (n - k) : ℝ) ≤
+            (1 + ε) * Real.log k / Real.log (Real.log k) ∧
+          (cardFactors (n - k) : ℝ) ≤ (1 + ε) * Real.log k / Real.log 2}.Infinite) :=
   rfl
 
-/-- Equivalence unfolding `ArithmeticFunction.Erdos679Conjecture`. -/
-@[simp]
+/-- Equivalence unfolding the simultaneous bounds in `ArithmeticFunction.Erdos679Conjecture`. -/
 theorem erdos679Conjecture_iff :
-    Erdos679Conjecture ↔ Erdos679ConjecturePart1 ∧ Erdos679ConjecturePart2 :=
+    Erdos679Conjecture ↔
+      ∀ ε : ℝ, 0 < ε → ∃ k₀ : ℕ, 3 ≤ k₀ ∧
+        {n : ℕ | ∀ k : ℕ, k₀ ≤ k → k < n →
+          (cardDistinctFactors (n - k) : ℝ) ≤
+            (1 + ε) * Real.log k / Real.log (Real.log k) ∧
+          (cardFactors (n - k) : ℝ) ≤ (1 + ε) * Real.log k / Real.log 2}.Infinite :=
   Iff.rfl
 
-/-- Projection to the first part of Erdős Problem #679. -/
+/-- Projection to the separate bound on the number of distinct prime factors. -/
 theorem erdos679ConjecturePart1_of_erdos679Conjecture (h : Erdos679Conjecture) :
-    Erdos679ConjecturePart1 :=
-  h.1
+    Erdos679ConjecturePart1 := by
+  intro ε hε
+  obtain ⟨k₀, -, hInf⟩ := h ε hε
+  refine ⟨k₀, Set.Infinite.mono ?_ hInf⟩
+  intro n hn k hk hkn
+  exact (hn k hk hkn).1
 
-/-- Projection to the second part of Erdős Problem #679. -/
+/-- Projection to the separate bound on the number of prime factors with multiplicity. -/
 theorem erdos679ConjecturePart2_of_erdos679Conjecture (h : Erdos679Conjecture) :
-    Erdos679ConjecturePart2 :=
-  h.2
+    Erdos679ConjecturePart2 := by
+  intro ε hε
+  obtain ⟨k₀, -, hInf⟩ := h ε hε
+  refine ⟨k₀, Set.Infinite.mono ?_ hInf⟩
+  intro n hn k hk hkn
+  exact (hn k hk hkn).2
 
 /-- Concrete finite sanity check for the Erdős Problem #413 condition at `n = 5`. -/
 theorem erdos413Conjecture_witness_five :

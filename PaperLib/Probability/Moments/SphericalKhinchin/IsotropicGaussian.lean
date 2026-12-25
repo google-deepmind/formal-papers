@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import TauCeti.Analysis.SpecialFunctions.Gamma.Real
+public import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 
 /-!
 # Wendel Gamma Inequalities and Isotropic Spherical Gaussian Law
@@ -24,7 +25,7 @@ ambient uniform spherical law on a finite-dimensional real inner product space $
 
 ## Main declarations
 
-* `Real.Gamma_add_le_rpow_mul_Gamma`, `Real.Gamma_add_one_le_rpow_mul_Gamma_add`,
+* `Real.Gamma_add_one_le_rpow_mul_Gamma_add`,
   `Real.rpow_div_le_Gamma_add_div_rpow_mul_Gamma`, `Real.Gamma_add_div_rpow_mul_Gamma_le_one`,
   `Real.rpow_le_Gamma_add_div_Gamma_add_one`, `Real.Gamma_add_div_Gamma_add_one_le_rpow`:
   Wendel's convexity bounds for shifted Gamma ratios on $(0, \infty) \times [0, 1]$.
@@ -50,27 +51,6 @@ open scoped ENNReal NNReal RealInnerProductSpace Topology
 /-! ### 1. Wendel's Gamma Ratio Inequalities -/
 
 namespace Real
-
-/-- **Wendel's upper Gamma inequality.** For $x > 0$ and $s \in [0, 1]$,
-$\Gamma(x + s) \le x^s \Gamma(x)$. -/
-theorem Gamma_add_le_rpow_mul_Gamma {x s : ℝ} (hx : 0 < x) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
-    Gamma (x + s) ≤ x ^ s * Gamma x := by
-  have hx1 : 0 < x + 1 := by linarith
-  have hxs : 0 < x + s := by linarith
-  have hGx : 0 < Gamma x := Gamma_pos_of_pos hx
-  have hGxs : 0 < Gamma (x + s) := Gamma_pos_of_pos hxs
-  have hconv := convexOn_log_Gamma.2 (mem_Ioi.mpr hx) (mem_Ioi.mpr hx1)
-    (sub_nonneg.mpr hs1) hs0 (sub_add_cancel 1 s)
-  have hpt : (1 - s) • x + s • (x + 1) = x + s := by simp only [smul_eq_mul]; ring
-  rw [hpt] at hconv
-  simp only [Function.comp_apply, smul_eq_mul] at hconv
-  rw [Gamma_add_one hx.ne', log_mul hx.ne' hGx.ne'] at hconv
-  have hrhs : (1 - s) * log (Gamma x) + s * (log x + log (Gamma x)) =
-      log (x ^ s * Gamma x) := by
-    rw [log_mul (rpow_pos_of_pos hx s).ne' hGx.ne', log_rpow hx]
-    ring
-  rw [hrhs] at hconv
-  exact (log_le_log_iff hGxs (mul_pos (rpow_pos_of_pos hx s) hGx)).mp hconv
 
 /-- **Wendel's lower Gamma inequality.** For $x > 0$ and $s \in [0, 1]$,
 $\Gamma(x + 1) \le (x + s)^{1 - s} \Gamma(x + s)$. -/
@@ -600,6 +580,5 @@ theorem integral_rpow_norm_sum_smul_isotropicSphereGaussian {ι Ω : Type*} [Fin
     ← Real.rpow_mul hsum, show (1 / 2 : ℝ) * p = p / 2 by ring]
 
 end IsotropicSphereGaussian
-
 
 end ProbabilityTheory

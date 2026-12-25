@@ -50,7 +50,7 @@ namespace PaperLib.CSP
 open _root_.Computability PaperLib.Computability PaperLib.Computability.PolyCombinators
 
 /-- Canonical LSB-first binary embedding of natural numbers. -/
-def encNat : ℕ ↪ List Bool where
+def encNatBits : ℕ ↪ List Bool where
   toFun := encodeBinaryNat
   inj' a b h := by
     simpa [evalBits_encodeBinaryNat] using congrArg evalBits h
@@ -678,10 +678,10 @@ theorem computableInPolyTime_allConst {γ : Type} {ι : Type*} {encIn : γ ↪ L
     exact (ha.and hl).of_eq fun _ => rfl
 
 theorem computableInPolyTime_idxList {γ : Type} {encIn : γ ↪ List Bool}
-    {vs : γ → List ℕ} (hvs : MultiTapePolyTime vs encIn (encList encNat)) :
+    {vs : γ → List ℕ} (hvs : MultiTapePolyTime vs encIn (encList encNatBits)) :
     MultiTapePolyTime (fun x => idxList (vs x)) encIn (encList encUnary) := by
   have hlen : _root_.Computability.ComputableInPolyTime encIn unaryUnit (fun x => (vs x).length) :=
-    hvs.comp (computableInPolyTime_encList_length encNat)
+    hvs.comp (computableInPolyTime_encList_length encNatBits)
   have hblk : _root_.Computability.ComputableInPolyTime (encodeProdList encIn unaryUnit)
       (id : List Bool → List Bool) (fun q : γ × ℕ => List.replicate q.2 true ++ [false]) :=
     papp (polyTime_list_replicate psnd (pconst true)) (pconst [false])
@@ -864,7 +864,7 @@ private theorem decodeFramedBits_encodeFramed (M : List (List Bool)) :
 
 theorem computableInPolyTime_transClose {γ : Type} {encIn : γ ↪ List Bool}
     {vs : γ → List ℕ} {M : γ → List (List Bool)}
-    (hvs : MultiTapePolyTime vs encIn (encList encNat))
+    (hvs : MultiTapePolyTime vs encIn (encList encNatBits))
     (hM : MultiTapePolyTime M encIn (encList encBits))
     (hbound : PolyBounded (fun x => (encIn x).length) fun x => (vs x).length) :
     MultiTapePolyTime (fun x => transClose (idxList (vs x)) (M x)) encIn (encList encBits) := by
@@ -905,7 +905,7 @@ theorem computableInPolyTime_transClose {γ : Type} {encIn : γ ↪ List Bool}
             exact (List.getD_eq_default _ _ (by simp [decodeFramedBits]; omega)).symm
     have hm : _root_.Computability.ComputableInPolyTime eS unaryUnit
         (fun q => (vs q.1.1).length) :=
-      (pfst.comp pfst).comp (hvs.comp (computableInPolyTime_encList_length encNat))
+      (pfst.comp pfst).comp (hvs.comp (computableInPolyTime_encList_length encNatBits))
     let eSI := encodeProdList eS unaryUnit
     let eSIJ := encodeProdList eSI unaryUnit
     have hget : ∀ {δ δΓ : Type} [Finite δΓ] {ed : δ → List δΓ} {fL : δ → List Bool}

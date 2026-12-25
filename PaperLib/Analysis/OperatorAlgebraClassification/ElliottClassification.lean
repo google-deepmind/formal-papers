@@ -617,7 +617,8 @@ theorem carStage_properties (n : ℕ) :
     ⟨TracialStateSpace.uniqueCStarMatrix Nat.one_le_two_pow⟩⟩
 
 private def carStepRetract (n : ℕ) : carStage (n + 1) →CP carStage n :=
-  (CStarMatrix.compressLeftCP (2 ^ n) (2 ^ n)).comp
+  PaperLib.Analysis.OperatorAlgebraClassification.comp
+    (CStarMatrix.compressLeftCP (2 ^ n) (2 ^ n))
     (CompletelyPositiveMap.ofNonUnitalStarAlgHom
       (CStarMatrix.reindexₐ ℂ ℂ
         (finCongr (by rw [Nat.pow_succ, mul_two]))).symm.toNonUnitalStarAlgHom)
@@ -631,13 +632,15 @@ private lemma carStepRetract_carStep (n : ℕ) (X : carStage n) :
   simp [carStepRetract, carStep_apply]
 
 private def carRetract : ∀ (m n : ℕ), m ≤ n → (carStage n →CP carStage m)
-  | _, 0, h => (Nat.le_zero.mp h) ▸ CompletelyPositiveMap.id (carStage 0)
+  | _, 0, h => (Nat.le_zero.mp h) ▸ PaperLib.Analysis.OperatorAlgebraClassification.id (carStage 0)
   | m, n + 1, h =>
-    if hmn : m = n + 1 then hmn ▸ CompletelyPositiveMap.id (carStage (n + 1))
-    else (carRetract m n (Nat.le_of_lt_succ (lt_of_le_of_ne h hmn))).comp (carStepRetract n)
+    if hmn : m = n + 1 then hmn ▸ PaperLib.Analysis.OperatorAlgebraClassification.id (carStage (n
+      + 1))
+    else PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (carRetract m n (Nat.le_of_lt_succ (lt_of_le_of_ne h hmn))) (carStepRetract n)
 
 private lemma carRetract_refl (m : ℕ) :
-    carRetract m m le_rfl = CompletelyPositiveMap.id (carStage m) := by
+    carRetract m m le_rfl = PaperLib.Analysis.OperatorAlgebraClassification.id (carStage m) := by
   cases m with
   | zero => rfl
   | succ n => simp [carRetract]
@@ -655,22 +658,22 @@ private lemma carRetract_isContractive {m n : ℕ} (h : m ≤ n) :
       exact (ih _).comp (carStepRetract_isContractive n)
 
 private lemma carRetract_comp {m n k : ℕ} (h₁ : m ≤ n) (h₂ : n ≤ k) :
-    (carRetract m n h₁).comp (carRetract n k h₂) = carRetract m k (h₁.trans h₂) := by
+    PaperLib.Analysis.OperatorAlgebraClassification.comp (carRetract m n h₁) (carRetract n k h₂) =
+      carRetract m k (h₁.trans h₂) := by
   induction k generalizing m n with
   | zero =>
     obtain rfl : n = 0 := Nat.le_zero.mp h₂
     obtain rfl : m = 0 := Nat.le_zero.mp h₁
-    apply CompletelyPositiveMap.ext; intro _; rfl
+    ext; rfl
   | succ k ih =>
     by_cases hnk : n = k + 1
-    · subst hnk; rw [carRetract_refl]; apply CompletelyPositiveMap.ext; intro _; rfl
+    · subst hnk; rw [carRetract_refl]; ext; rfl
     · have hnk_le : n ≤ k := Nat.le_of_lt_succ (lt_of_le_of_ne h₂ hnk)
       have hmk : m ≠ k + 1 := by omega
       simp only [carRetract, hnk, ↓reduceDIte, hmk]
-      apply CompletelyPositiveMap.ext; intro x
-      change carRetract m n h₁ (carRetract n k hnk_le (carStepRetract k x)) =
-        carRetract m k (h₁.trans hnk_le) (carStepRetract k x)
-      rw [← ih h₁ hnk_le]; rfl
+      refine DFunLike.ext _ _ fun x ↦ ?_
+      simpa only [PaperLib.Analysis.OperatorAlgebraClassification.comp_apply] using
+        DFunLike.congr_fun (ih h₁ hnk_le) (carStepRetract k x)
 
 private lemma carRetract_carConnect {m n : ℕ} (h : m ≤ n) (X : carStage m) :
     carRetract m n h (carConnect m n h X) = X := by
@@ -682,7 +685,10 @@ private lemma carRetract_carConnect {m n : ℕ} (h : m ≤ n) (X : carStage m) :
     by_cases hmn : m = n + 1
     · subst hmn; simp [carRetract_refl, carConnect_refl]
     · have hmn_le : m ≤ n := Nat.le_of_lt_succ (lt_of_le_of_ne h hmn)
-      simp only [carRetract, carConnect, hmn, ↓reduceDIte, CompletelyPositiveMap.comp_apply,
+      simp
+        only
+        [carRetract,
+        carConnect, hmn, ↓reduceDIte, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
         StarAlgHom.comp_apply, carStepRetract_carStep]
       exact ih hmn_le X
 
@@ -748,13 +754,17 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
             (carConnect n' (max m n') (le_max_right m n') x') =
           carRetract m N ((le_max_left m n').trans hN1)
             (carConnect n' N ((le_max_right m n').trans hN1) x') := by
-        rw [← carRetract_comp (le_max_left m n') hN1, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n') hN1, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n') hN1, StarAlgHom.comp_apply, carRetract_carConnect]
       have hR : carRetract m (max m n) (le_max_left m n)
             (carConnect n (max m n) (le_max_right m n) x) =
           carRetract m N ((le_max_left m n).trans hN2)
             (carConnect n N ((le_max_right m n).trans hN2) x) := by
-        rw [← carRetract_comp (le_max_left m n) hN2, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n) hN2, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n) hN2, StarAlgHom.comp_apply, carRetract_carConnect]
       rw [hL, hR, hconn_eq]
     have hlip : LipschitzWith 1 f0 := LipschitzWith.of_dist_le_mul fun y₁ y₂ ↦ by
@@ -771,13 +781,17 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
             (carConnect n₁ (max m n₁) (le_max_right m n₁) x₁) =
           carRetract m N ((le_max_left m n₁).trans hN1)
             (carConnect n₁ N ((le_max_right m n₁).trans hN1) x₁) := by
-        rw [← carRetract_comp (le_max_left m n₁) hN1, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n₁) hN1, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n₁) hN1, StarAlgHom.comp_apply, carRetract_carConnect]
       have hR : carRetract m (max m n₂) (le_max_left m n₂)
             (carConnect n₂ (max m n₂) (le_max_right m n₂) x₂) =
           carRetract m N ((le_max_left m n₂).trans hN2)
             (carConnect n₂ N ((le_max_right m n₂).trans hN2) x₂) := by
-        rw [← carRetract_comp (le_max_left m n₂) hN2, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n₂) hN2, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           ← carConnect_comp (le_max_right m n₂) hN2, StarAlgHom.comp_apply, carRetract_carConnect]
       rw [hL, hR, dist_eq_norm, Subtype.dist_eq, dist_eq_norm, ← map_sub]
       calc ‖carRetract m N _ (carConnect n₁ N _ x₁ - carConnect n₂ N _ x₂)‖
@@ -802,7 +816,9 @@ theorem inBootstrapClass_and_separable_of_isInductiveLimitCocone_car
           (carConnect n (max m n) (le_max_right m n) x) =
           carRetract m n hn (carConnect (max m n) n hge
             (carConnect n (max m n) (le_max_right m n) x)) := by
-        rw [← carRetract_comp (le_max_left m n) hge, CompletelyPositiveMap.comp_apply,
+        rw [←
+          carRetract_comp
+          (le_max_left m n) hge, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           carRetract_carConnect]
       rw [h1, ← StarAlgHom.comp_apply, carConnect_comp, carConnect_refl]; rfl
     have hf_add : ∀ a b : A_inf, f (a + b) = f a + f b := by

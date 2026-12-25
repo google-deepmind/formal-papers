@@ -1287,7 +1287,7 @@ end
 
 namespace PaperLib.Geometry.RetractRational
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 /-- **Sharpness of nonsingularity**: the plane cuspidal cubic `{z : Fin 2 → ℝ | z 1 ^ 2 = z 0 ^ 3}`
 is retract rational, singular, and not uniformly retract rational. -/

@@ -549,17 +549,20 @@ def QuantumInstrument.ofChannel (Λ : QuantumChannel n k) : QuantumInstrument n 
 /-- Precomposition of a quantum instrument `J` with an upstream quantum channel `Λ`. -/
 def QuantumInstrument.compChannel {m : Type*} [Fintype m] (J : QuantumInstrument k m Ω)
     (Λ : QuantumChannel n k) : QuantumInstrument n m Ω :=
-  ⟨fun x ↦ (J x).comp Λ.toCP, fun X ↦ by
+  ⟨fun x ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (J x) Λ.toCP, fun X ↦ by
     change CStarMatrix.trace ((CompletelyPositiveMap.sumCP Finset.univ
-      (fun x ↦ (J x).comp Λ.toCP)) X) = CStarMatrix.trace X
+      (fun x ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (J x) Λ.toCP)) X) =
+        CStarMatrix.trace X
     rw [CompletelyPositiveMap.sumCP_apply]
-    simp_rw [CompletelyPositiveMap.comp_apply, QuantumChannel.toCP_apply]
+    simp_rw [_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+      QuantumChannel.toCP_apply]
     rw [← J.totalChannel_apply (Λ X), J.totalChannel.trace_map, Λ.trace_map]⟩
 
 /-- Pointwise evaluation of `QuantumInstrument.compChannel`. -/
 @[simp, grind =] theorem QuantumInstrument.compChannel_apply {m : Type*} [Fintype m]
     (J : QuantumInstrument k m Ω) (Λ : QuantumChannel n k) (x : Ω) :
-    (J.compChannel Λ) x = (J x).comp Λ.toCP := rfl
+    (J.compChannel Λ) x = _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (J x) Λ.toCP
+      := rfl
 
 /-- The total channel of `J.compChannel Λ` equals `J.totalChannel.comp Λ`. -/
 @[simp] theorem QuantumInstrument.totalChannel_compChannel {m : Type*} [Fintype m]
@@ -579,7 +582,8 @@ def QuantumInstrument.measureAndPrepare [DecidableEq n] (A : QuantumObservable n
       map_cstarMatrix_nonneg' := fun l M hM ↦ by
         obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (A.nonneg x)
         let ψ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ :=
-          (QuantumChannel.replace σ hσ).toCP.comp
+          _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (QuantumChannel.replace σ
+            hσ).toCP
             (CStarMatrix.schrodingerKrausMap fun _ : Unit ↦ R)
         have hψ (X : CStarMatrix n n ℂ) : CStarMatrix.trace (X * A x) • σ = ψ X := by
           have hconj : R.conjTranspose = star R := rfl

@@ -753,7 +753,7 @@ def subdivideEdgeGraphIso (G : _root_.SimpleGraph V) (u v : V) :
 
 private lemma image_Ioo_symm_of_injective {x y : ℂ} {α : _root_.Path x y} (hα : Injective α) :
     α.symm '' Ioo 0 1 = α '' Ioo 0 1 := by
-  rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo ((_root_.Path.injective_symm_iff α).mpr hα),
+  rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo (_root_.Path.injective_symm_iff.mpr hα),
     ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hα, _root_.Path.symm_range, pair_comm]
 
 private lemma midpoint_mem_openSegment (a b : ℂ) : (a + b) / 2 ∈ openSegment ℝ a b := by

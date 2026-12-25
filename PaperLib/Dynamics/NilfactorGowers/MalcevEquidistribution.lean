@@ -148,7 +148,8 @@ def IsAdaptedMalcevBasis (s : ℕ) (F : ℕ → Subgroup G) (Γ : Subgroup G)
     (X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G)) : Prop :=
   1 ≤ s ∧ 1 ≤ d ∧ ConnectedSpace G ∧ SimplyConnectedSpace G ∧
     Group.IsFiltration F ∧ Group.HasFiltrationDegree F s ∧ (∀ i, IsClosed (F i : Set G)) ∧
-    Γ.IsNilmanifoldLattice s ∧ (∀ i ≤ s, (Γ.subgroupOf (F i)).IsUniformLattice) ∧
+    Γ.IsNilmanifoldLattice s ∧ (∀ i ≤ s,
+      PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (Γ.subgroupOf (F i))) ∧
     LieModule.IsNilpotent (LeftInvariantDerivation (𝓡 d) G)
       (LeftInvariantDerivation (𝓡 d) G) ∧
     (∀ j ≤ d, ∀ U V : LeftInvariantDerivation (𝓡 d) G,
@@ -168,7 +169,8 @@ def IsAdaptedMalcevBasis (s : ℕ) (F : ℕ → Subgroup G) (Γ : Subgroup G)
       1 ≤ s ∧ 1 ≤ d ∧ ConnectedSpace G ∧ SimplyConnectedSpace G ∧
         Group.IsFiltration F ∧ Group.HasFiltrationDegree F s ∧
         (∀ i, IsClosed (F i : Set G)) ∧ Γ.IsNilmanifoldLattice s ∧
-        (∀ i ≤ s, (Γ.subgroupOf (F i)).IsUniformLattice) ∧
+        (∀ i ≤ s, PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+          (Γ.subgroupOf (F i))) ∧
         LieModule.IsNilpotent (LeftInvariantDerivation (𝓡 d) G)
           (LeftInvariantDerivation (𝓡 d) G) ∧
         (∀ j ≤ d, ∀ U V : LeftInvariantDerivation (𝓡 d) G,
@@ -734,7 +736,7 @@ def euclideanIntLattice (d : ℕ) : Subgroup (Multiplicative (EuclideanSpace ℝ
 
 /-- `euclideanIntLattice d` is a uniform lattice in `Multiplicative (EuclideanSpace ℝ (Fin d))`. -/
 instance instIsUniformLatticeEuclideanIntLattice (d : ℕ) :
-    (euclideanIntLattice d).IsUniformLattice := by
+    PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (euclideanIntLattice d) := by
   have _ : (euclideanIntLattice d).IsCocompact := ⟨⟨by
     let q : (Fin d → ℝ) → Multiplicative (EuclideanSpace ℝ (Fin d)) ⧸ euclideanIntLattice d :=
       fun t ↦ QuotientGroup.mk (Multiplicative.ofAdd (WithLp.toLp 2 t))
@@ -890,7 +892,8 @@ theorem isAdaptedMalcevBasis_euclideanTorus {s d : ℕ} (hs : 1 ≤ s) (hd : 1 �
         exact Subgroup.commutator_le.mpr fun _ _ _ _ ↦ by simp [commutatorElement_def],
       inferInstance⟩
   have hsubLat (i : ℕ) (hi : i ≤ s) :
-      ((euclideanIntLattice d).subgroupOf (F i)).IsUniformLattice := by
+      PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+        ((euclideanIntLattice d).subgroupOf (F i)) := by
     rw [show F i = ⊤ by simp [F, hi]]
     let liftQ : Multiplicative (EuclideanSpace ℝ (Fin d)) ⧸ euclideanIntLattice d →
         (⊤ : Subgroup _) ⧸ (euclideanIntLattice d).subgroupOf ⊤ :=
@@ -900,7 +903,8 @@ theorem isAdaptedMalcevBasis_euclideanTorus {s d : ℕ} (hs : 1 ≤ s) (hd : 1 �
     have hsurj : Function.Surjective liftQ := fun u ↦
       let ⟨⟨g, _⟩, hg⟩ := QuotientGroup.mk_surjective u; ⟨QuotientGroup.mk g, hg⟩
     have _ : CompactSpace (Multiplicative (EuclideanSpace ℝ (Fin d)) ⧸ euclideanIntLattice d) :=
-      (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient _).2
+      (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient
+        _).2
     have hcomp : IsCompact (Set.univ : Set ((⊤ : Subgroup _) ⧸
         (euclideanIntLattice d).subgroupOf ⊤)) := by
       rw [← Set.range_eq_univ.mpr hsurj, ← Set.image_univ]

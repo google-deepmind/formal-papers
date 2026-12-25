@@ -31,7 +31,7 @@ standard Lean axioms.
 * `PaperLib.Computability.LWithModLOracle`: languages decidable in deterministic logspace with
   access to an oracle in `ModL k encBits`.
 * `PaperLib.Computability.PromiseL`, `PaperLib.Computability.PromiseLWithModLOracle`: lifts of `L`
-  and `L^{Mod_k L}` to `PromiseProblem` via `promiseClass`.
+  and `L^{Mod_k L}` to `LogPromiseProblem` via `logPromiseClass`.
 
 ## Main results
 
@@ -47,7 +47,7 @@ standard Lean axioms.
 * `PaperLib.Computability.mem_PromiseL_iff`: Goldreich's `SolvedBy` characterization of `PromiseL`.
 * `PaperLib.Computability.PromiseL_subset_PromiseLWithModLOracle`,
   `PaperLib.Computability.PromiseL_subset_PromiseP`: promise-class inclusions
-  `PromiseL ⊆ PromiseL^{Mod_k L}` and `PromiseL ⊆ PromiseP`.
+  `PromiseL ⊆ PromiseL^{Mod_k L}` and `PromiseL ⊆ LogPromiseP`.
 
 ## References
 
@@ -779,7 +779,7 @@ section PromiseLogSpace
 
 /-- A promise problem over `α` consists of disjoint `yes` and `no` instance sets
 (Goldreich 2006). -/
-structure PromiseProblem (α : Type*) where
+structure LogPromiseProblem (α : Type*) where
   /-- Yes instances. -/
   yes : Set α
   /-- No instances. -/
@@ -788,48 +788,50 @@ structure PromiseProblem (α : Type*) where
   disjoint : Disjoint yes no
 
 /-- Complement of a promise problem swaps its `yes` and `no` sets. -/
-@[expose] def PromiseProblem.compl {α : Type*} (Q : PromiseProblem α) : PromiseProblem α where
+@[expose] def LogPromiseProblem.compl {α : Type*} (Q : LogPromiseProblem α) : LogPromiseProblem α
+  where
   yes := Q.no
   no := Q.yes
   disjoint := Q.disjoint.symm
 
 /-- Embed an ordinary language `A : Set α` as a total promise problem `(A, Aᶜ)`. -/
-@[expose] def PromiseProblem.ofSet {α : Type*} (A : Set α) : PromiseProblem α where
+@[expose] def LogPromiseProblem.ofSet {α : Type*} (A : Set α) : LogPromiseProblem α where
   yes := A
   no := Aᶜ
   disjoint := disjoint_compl_right
 
 /-- A Boolean decider `f : α → Bool` solves a promise problem `Q` if `f = true` on `Q.yes` and
 `f = false` on `Q.no`. -/
-@[expose] def PromiseProblem.SolvedBy {α : Type*} (Q : PromiseProblem α) (f : α → Bool) : Prop :=
+@[expose] def LogPromiseProblem.SolvedBy {α : Type*} (Q : LogPromiseProblem α) (f : α → Bool) :
+  Prop :=
   (∀ a ∈ Q.yes, f a = true) ∧ (∀ a ∈ Q.no, f a = false)
 
-/-- Goldreich's lift of a decision complexity class `C` to promise problems: `Q ∈ promiseClass C`
+/-- Goldreich's lift of a decision complexity class `C` to promise problems: `Q ∈ logPromiseClass C`
 when some separating language `A ∈ C` satisfies `Q.yes ⊆ A` and `Disjoint Q.no A`. -/
-@[expose] def promiseClass {α : Type*} (C : Set (Set α)) : Set (PromiseProblem α) :=
+@[expose] def logPromiseClass {α : Type*} (C : Set (Set α)) : Set (LogPromiseProblem α) :=
   {Q | ∃ A ∈ C, Q.yes ⊆ A ∧ Disjoint Q.no A}
 
 /-- **Promise-L**: promise problems solved in deterministic logarithmic space, defined as the lift
-`promiseClass (LogSpaceClass enc)` following Goldreich. -/
+`logPromiseClass (LogSpaceClass enc)` following Goldreich. -/
 @[expose]
-def PromiseL {α : Type} (enc : α ↪ List Bool) : Set (PromiseProblem α) :=
-  promiseClass (LogSpaceClass enc)
+def PromiseL {α : Type} (enc : α ↪ List Bool) : Set (LogPromiseProblem α) :=
+  logPromiseClass (LogSpaceClass enc)
 
 /-- **Promise-P**: promise problems solved in deterministic polynomial time. -/
 @[expose]
-def PromiseP {α : Type} (enc : α ↪ List Bool) : Set (PromiseProblem α) :=
-  promiseClass (PolyTimeClass enc)
+def LogPromiseP {α : Type} (enc : α ↪ List Bool) : Set (LogPromiseProblem α) :=
+  logPromiseClass (PolyTimeClass enc)
 
 /-- **Promise-`L^{Mod_k L}`**: promise problems solved by a deterministic logspace Turing machine
 with access to an oracle in `ModL k`. -/
 @[expose]
 def PromiseLWithModLOracle {α : Type} (k : ℕ) (enc : α ↪ List Bool) :
-    Set (PromiseProblem α) :=
-  promiseClass (LWithModLOracle k enc)
+    Set (LogPromiseProblem α) :=
+  logPromiseClass (LWithModLOracle k enc)
 
 /-- **Goldreich's characterization of `PromiseL`**: a promise problem `Q` belongs to `PromiseL enc`
 if and only if some Boolean function `f : α → Bool` computable in logarithmic space solves `Q`. -/
-theorem mem_PromiseL_iff {α : Type} {enc : α ↪ List Bool} {Q : PromiseProblem α} :
+theorem mem_PromiseL_iff {α : Type} {enc : α ↪ List Bool} {Q : LogPromiseProblem α} :
     Q ∈ PromiseL enc ↔ ∃ f : α → Bool, ComputableInLogSpace f enc encBool ∧ Q.SolvedBy f := by
   constructor
   · rintro ⟨A, ⟨f, hf, hA⟩, hyes, hno⟩
@@ -843,7 +845,7 @@ theorem mem_PromiseL_iff {α : Type} {enc : α ↪ List Bool} {Q : PromiseProble
 
 @[simp]
 theorem ofSet_mem_PromiseL {α : Type} {enc : α ↪ List Bool} {A : Set α} :
-    PromiseProblem.ofSet A ∈ PromiseL enc ↔ A ∈ LogSpaceClass enc := by
+    LogPromiseProblem.ofSet A ∈ PromiseL enc ↔ A ∈ LogSpaceClass enc := by
   constructor
   · rintro ⟨B, hB, hyes, hno⟩
     have hAB : B = A := Set.Subset.antisymm
@@ -857,13 +859,13 @@ theorem PromiseL_subset_PromiseLWithModLOracle {α : Type} (k : ℕ) (enc : α �
     PromiseL enc ⊆ PromiseLWithModLOracle k enc :=
   fun _ ⟨A, hA, hyes, hno⟩ ↦ ⟨A, L_subset_LWithModLOracle k enc hA, hyes, hno⟩
 
-/-- **`PromiseL` is contained in `PromiseP`.** -/
+/-- **`PromiseL` is contained in `LogPromiseP`.** -/
 theorem PromiseL_subset_PromiseP {α : Type} (enc : α ↪ List Bool) :
-    PromiseL enc ⊆ PromiseP enc :=
+    PromiseL enc ⊆ LogPromiseP enc :=
   fun _ ⟨A, hA, hyes, hno⟩ ↦ ⟨A, L_subset_P hA, hyes, hno⟩
 
 /-- **`PromiseL` is closed under complement.** -/
-theorem compl_mem_PromiseL {α : Type} {enc : α ↪ List Bool} {Q : PromiseProblem α}
+theorem compl_mem_PromiseL {α : Type} {enc : α ↪ List Bool} {Q : LogPromiseProblem α}
     (hQ : Q ∈ PromiseL enc) : Q.compl ∈ PromiseL enc := by
   obtain ⟨A, hA, hyes, hno⟩ := hQ
   exact ⟨Aᶜ, compl_mem_L hA, hno.subset_compl_right,
@@ -915,13 +917,13 @@ private instance instFiniteSimState {S σ : Type} [Finite S] [Finite σ] :
   exact Finite.of_injective e fun a b h => by
     cases a <;> cases b <;> dsimp only [e] at h <;> cases h <;> rfl
 
-/-- Every `ComputableInPolyTime` Boolean decider places a promise problem in `PromiseP` via
+/-- Every `ComputableInPolyTime` Boolean decider places a promise problem in `LogPromiseP` via
 polynomial-time simulation of `Turing.FinTM2` on `DetTM`. -/
 theorem mem_promiseP_of_computableInPolyTime {α : Type} {enc : α ↪ List Bool}
-    {Q : PromiseProblem α} (f : α → Bool)
+    {Q : LogPromiseProblem α} (f : α → Bool)
     (hf : _root_.Computability.ComputableInPolyTime enc _root_.Computability.encodeBool f)
     (hsol : Q.SolvedBy f) :
-    Q ∈ PromiseP enc := by
+    Q ∈ LogPromiseP enc := by
   classical
   rcases _root_.Computability.computableInPolyTime_iff.mp hf with ⟨M⟩
   let tm := M.tm; let _ : DecidableEq tm.K := tm.kDecidableEq; let _ : Fintype tm.K := tm.kFin

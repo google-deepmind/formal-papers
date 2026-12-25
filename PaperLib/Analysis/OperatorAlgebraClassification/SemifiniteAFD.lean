@@ -855,7 +855,10 @@ theorem IsAFD.of_finite_tracial [SeparableSpace H]
   · obtain ⟨q₀, hq₀_ab, hq₀0, hq₀_le⟩ := hAb
     obtain ⟨w, hw_cent, hw0, hw_le_c0, hw_afd⟩ :=
       exists_central_isAFD_of_abelian_proj hq₀_ab hq₀0
-    have hc0_le_z : StarProjection.ProjLe (centralSupport M q₀) z :=
+    have
+      hc0_le_z
+      : StarProjection.ProjLe
+      (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M q₀) z :=
       projLe_central_of_mul_eq_self M hz
         (hq₀_le.mul_eq_right hq₀_ab.isStarProjection hz.isStarProjection)
     exact ⟨w, hw_cent, hw0, hw_le_c0.trans hc0_le_z, hw_afd⟩

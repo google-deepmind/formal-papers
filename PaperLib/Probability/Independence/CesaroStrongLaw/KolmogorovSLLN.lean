@@ -5,11 +5,13 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
-import PaperLib.Probability.BorelCantelli.Conditional
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+
 import PaperLib.Probability.Independence.KolmogorovMaximal.OneSeries
+import PaperLib.Probability.Independence.Kronecker
 import Mathlib.Analysis.PSeries
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # Kolmogorov's Variance-Criterion Strong Law of Large Numbers
@@ -21,10 +23,11 @@ summability criterion $\sum_{k \ge 1} \mathrm{Var}(X_k) / b_k^2 < \infty$:
 1. **General weight sequence in $\mathbb{R}^d$** (`EuclideanSpace ℝ (Fin d)`): combining the
    Khinchin–Kolmogorov one-series theorem
    (`ProbabilityTheory.ae_exists_tendsto_sum_range_of_summable_norm_sq`) on the rescaled series
-   $X_k / b_k$ with Kronecker's deterministic lemma
-   (`Real.tendsto_inv_mul_sum_range_zero_of_tendsto_sum_div` and its inclusive `range (n + 1)`
-   variant) yields $(b_n)^{-1} \sum_{k < n} X_k \to 0$ almost surely for any positive
-   monotone diverging weight sequence $b_n \uparrow \infty$.
+   $X_k / b_k$ with Kronecker's deterministic lemma in real normed spaces
+   (`ProbabilityTheory.tendsto_sum_range_div_atTop_of_summable` and its inclusive `range (n + 1)`
+   variant `ProbabilityTheory.tendsto_sum_range_succ_div_atTop_of_summable`) yields
+   $(b_n)^{-1} \sum_{k < n} X_k \to 0$ almost surely for any positive monotone diverging weight
+   sequence $b_n \uparrow \infty$.
 2. **Real-valued specializations and 1-indexed Cesàro averages (`[SeSi94, Theorem 2.3.10]`)**:
    both centered and uncentered forms on `PaperLib.ProbabilityTheory.cesaroMean` with either exact
    variance $\sum \mathrm{Var}(X_k) / k^2 < \infty$ or second-moment $\sum \mathbb{E}[X_k^2] /
@@ -52,8 +55,14 @@ summability criterion $\sum_{k \ge 1} \mathrm{Var}(X_k) / b_k^2 < \infty$:
   `PaperLib.ProbabilityTheory.ae_tendsto_cesaroMean_of_tendsto_mean_of_summable_var_div`,
   `PaperLib.ProbabilityTheory.ae_tendsto_cesaroMean_of_tendsto_mean_of_summable_sq_div`:
   1-indexed Cesàro strong laws (`[SeSi94, Theorem 2.3.10]`).
-* `PaperLib.ProbabilityTheory.exists_kolmogorov_slln_counterexample_div_variance`:
+* `PaperLib.ProbabilityTheory.rademacher_mul_not_summable_var_div`,
+  `PaperLib.ProbabilityTheory.exists_kolmogorov_slln_counterexample_div_variance`:
   variance-criterion sharpness counterexample.
+
+## References
+
+* Julio Backhoff-Veraguas, Clara Unterberger, *On the specific relative entropy between
+  martingale diffusions on the line*, arXiv:2207.03312 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,22 +113,8 @@ theorem ae_tendsto_inv_smul_sum_range_zero_of_summable_norm_sq_div
     (hsum : Summable (fun k ↦ (∫ ω, ‖X k ω‖ ^ 2 ∂μ) / b k ^ 2)) :
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ (b n)⁻¹ • ∑ k ∈ Finset.range n, X k ω) atTop (𝓝 0) := by
   filter_upwards [ae_exists_tendsto_sum_range_inv_smul hind hLp hmean hb0 hb_mono hsum]
-    with ω ⟨S, hS⟩
-  have hpi : Tendsto (fun n i ↦ ((b n)⁻¹ • ∑ k ∈ Finset.range n, X k ω).ofLp i)
-      atTop (𝓝 (0 : Fin d → ℝ)) := by
-    rw [tendsto_pi_nhds]
-    intro i
-    have hcont : Continuous (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp i) :=
-      PiLp.continuous_apply 2 _ i
-    have hcoord_tend : Tendsto (fun N ↦ ∑ k ∈ Finset.range N, (X k ω).ofLp i / b k) atTop
-        (𝓝 (S.ofLp i)) := by
-      refine (hcont.continuousAt.tendsto.comp hS).congr fun N ↦ ?_
-      simp [WithLp.ofLp_sum, div_eq_inv_mul]
-    have hkron := Real.tendsto_inv_mul_sum_range_zero_of_tendsto_sum_div hb0 hb_mono hb_top
-      hcoord_tend
-    refine hkron.congr fun n ↦ ?_
-    simp [WithLp.ofLp_sum, smul_eq_mul]
-  exact (PiLp.continuous_toLp 2 (fun _ : Fin d ↦ ℝ)).continuousAt.tendsto.comp hpi
+    with ω hS
+  exact tendsto_sum_range_div_atTop_of_summable hb_mono hb_top hS
 
 /-- **General-weight Kolmogorov strong law of large numbers in `EuclideanSpace ℝ (Fin d)`**
 (inclusive `range (n + 1)` form). -/
@@ -131,22 +126,8 @@ theorem ae_tendsto_inv_smul_sum_range_succ_zero_of_summable_norm_sq_div
     (hsum : Summable (fun k ↦ (∫ ω, ‖X k ω‖ ^ 2 ∂μ) / b k ^ 2)) :
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ (b n)⁻¹ • ∑ k ∈ Finset.range (n + 1), X k ω) atTop (𝓝 0) := by
   filter_upwards [ae_exists_tendsto_sum_range_inv_smul hind hLp hmean hb0 hb_mono hsum]
-    with ω ⟨S, hS⟩
-  have hpi : Tendsto (fun n i ↦ ((b n)⁻¹ • ∑ k ∈ Finset.range (n + 1), X k ω).ofLp i)
-      atTop (𝓝 (0 : Fin d → ℝ)) := by
-    rw [tendsto_pi_nhds]
-    intro i
-    have hcont : Continuous (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp i) :=
-      PiLp.continuous_apply 2 _ i
-    have hcoord_tend : Tendsto (fun N ↦ ∑ k ∈ Finset.range N, (X k ω).ofLp i / b k) atTop
-        (𝓝 (S.ofLp i)) := by
-      refine (hcont.continuousAt.tendsto.comp hS).congr fun N ↦ ?_
-      simp [WithLp.ofLp_sum, div_eq_inv_mul]
-    have hkron := Real.tendsto_inv_mul_sum_range_succ_zero_of_tendsto_sum_div hb0 hb_mono hb_top
-      hcoord_tend
-    refine hkron.congr fun n ↦ ?_
-    simp [WithLp.ofLp_sum, smul_eq_mul]
-  exact (PiLp.continuous_toLp 2 (fun _ : Fin d ↦ ℝ)).continuousAt.tendsto.comp hpi
+    with ω hS
+  exact tendsto_sum_range_succ_div_atTop_of_summable hb_mono hb_top hS
 
 end EuclideanKolmogorov
 
@@ -489,16 +470,29 @@ example :
     ae_tendsto_cesaroMean_zero_of_summable_sq_div hindX (fun k _ ↦ hLpX k) (fun k _ ↦ hmeanX k)
       hsum⟩
 
-/-- **Sharpness counterexample for Kolmogorov's variance criterion**: on the same infinite
-Rademacher sequence `Ω = ℕ → ℝ`, `X_k(ω) = k * ω_k` gives mutually independent, centered,
-square-integrable random variables (`MemLp (X_k) 2`), yet `∑ Var(X_k) / k^2 = ∑ 1 = +∞`,
-and `cesaroMean (fun l ↦ X_l ω) n` diverges everywhere on a full-measure set. -/
-theorem exists_kolmogorov_slln_counterexample_div_variance :
-    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (_ : IsProbabilityMeasure P)
-      (X : ℕ → Ω → ℝ),
-      iIndepFun X P ∧ (∀ k, MemLp (X k) 2 P) ∧ (∀ k, ∫ ω, X k ω ∂P = 0) ∧
-      ¬ Summable (fun k : ℕ ↦ (∫ ω, (X k ω - ∫ ω', X k ω' ∂P) ^ 2 ∂P) / (k : ℝ) ^ 2) ∧
-      ∀ᵐ ω ∂P, ∀ c : ℝ, ¬ Tendsto (fun n ↦ cesaroMean (fun l ↦ X l ω) n) atTop (𝓝 c) := by
+/-- On the infinite Rademacher product space `Measure.infinitePi (fun _ ↦ rademacherMeasure)`,
+the scaled coordinate process `X k ω = (k : ℝ) * ω k` is mutually independent, square-integrable,
+and centered, yet has scaled variance `1` for every `k ≥ 1`, fails `∑ Var(X_k) / k^2 < ∞`, and
+diverges everywhere in 1-indexed Cesàro mean on a full-measure set. -/
+theorem rademacher_mul_not_summable_var_div :
+    iIndepFun (fun (k : ℕ) (ω : ℕ → ℝ) ↦ (k : ℝ) * ω k)
+        (Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure) ∧
+      (∀ k : ℕ, MemLp (fun ω : ℕ → ℝ ↦ (k : ℝ) * ω k) 2
+        (Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)) ∧
+      (∀ k : ℕ, ∫ ω : ℕ → ℝ, (k : ℝ) * ω k
+        ∂(Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure) = 0) ∧
+      (∀ k : ℕ, 1 ≤ k →
+        (∫ ω : ℕ → ℝ, ((k : ℝ) * ω k - ∫ ω' : ℕ → ℝ, (k : ℝ) * ω' k
+          ∂(Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)) ^ 2
+          ∂(Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)) /
+          (k : ℝ) ^ 2 = 1) ∧
+      ¬ Summable (fun k : ℕ ↦
+        (∫ ω : ℕ → ℝ, ((k : ℝ) * ω k - ∫ ω' : ℕ → ℝ, (k : ℝ) * ω' k
+          ∂(Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)) ^ 2
+          ∂(Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure)) /
+          (k : ℝ) ^ 2) ∧
+      ∀ᵐ ω : ℕ → ℝ ∂(Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.rademacherMeasure),
+        ∀ c : ℝ, ¬ Tendsto (fun n ↦ cesaroMean (fun l ↦ (l : ℝ) * ω l) n) atTop (𝓝 c) := by
   let P := rademacherSeqMeasure
   let X : ℕ → (ℕ → ℝ) → ℝ := fun k ω ↦ (k : ℝ) * ω k
   obtain ⟨_, hmeas, hunit, hmeanZ, hindZ⟩ := rademacherSeq_props
@@ -566,7 +560,20 @@ theorem exists_kolmogorov_slln_counterexample_div_variance :
       simpa [one_mul, sub_self, abs_zero] using (hlim_succ.sub (hratio.mul hlim)).abs
     have hbad := tendsto_nhds_unique (hdiff_zero.congr' hstep) tendsto_const_nhds
     norm_num at hbad
-  exact ⟨ℕ → ℝ, inferInstance, P, inferInstance, X, hindX, hLpX, hmeanX, hnsum, hdiv⟩
+  exact ⟨hindX, hLpX, hmeanX, hvar_eq, hnsum, hdiv⟩
+
+/-- **Sharpness counterexample for Kolmogorov's variance criterion**: on the same infinite
+Rademacher sequence `Ω = ℕ → ℝ`, `X_k(ω) = k * ω_k` gives mutually independent, centered,
+square-integrable random variables (`MemLp (X_k) 2`), yet `∑ Var(X_k) / k^2 = ∑ 1 = +∞`,
+and `cesaroMean (fun l ↦ X_l ω) n` diverges everywhere on a full-measure set. -/
+theorem exists_kolmogorov_slln_counterexample_div_variance :
+    ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (_ : IsProbabilityMeasure P)
+      (X : ℕ → Ω → ℝ),
+      iIndepFun X P ∧ (∀ k, MemLp (X k) 2 P) ∧ (∀ k, ∫ ω, X k ω ∂P = 0) ∧
+      ¬ Summable (fun k : ℕ ↦ (∫ ω, (X k ω - ∫ ω', X k ω' ∂P) ^ 2 ∂P) / (k : ℝ) ^ 2) ∧
+      ∀ᵐ ω ∂P, ∀ c : ℝ, ¬ Tendsto (fun n ↦ cesaroMean (fun l ↦ X l ω) n) atTop (𝓝 c) := by
+  obtain ⟨hind, hLp, hmean, _, hnsum, hdiv⟩ := rademacher_mul_not_summable_var_div
+  exact ⟨ℕ → ℝ, inferInstance, _, inferInstance, _, hind, hLp, hmean, hnsum, hdiv⟩
 
 end Witnesses
 

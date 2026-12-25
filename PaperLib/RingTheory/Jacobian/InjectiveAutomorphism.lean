@@ -600,7 +600,7 @@ determinant `(jacobianMatrix P).det`. -/
 theorem isUnit_det_jacobianMatrix_of_eval_injective [Fintype σ] [DecidableEq σ]
     {P : σ → MvPolynomial σ K}
     (hinj : Function.Injective (fun (x : σ → K) (i : σ) ↦ eval x (P i))) :
-    IsUnit (jacobianMatrix P).det :=
+    IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det :=
   (hasPolyInverse_of_eval_injective hinj).isUnit_det_jacobianMatrix
 
 /-- Over an algebraically closed field `K` of characteristic zero (`[Fintype σ] [DecidableEq σ]`),
@@ -609,8 +609,9 @@ polynomial `C (eval 0 (jacobianMatrix P).det)`. -/
 theorem det_jacobianMatrix_eq_C_of_eval_injective [Fintype σ] [DecidableEq σ]
     {P : σ → MvPolynomial σ K}
     (hinj : Function.Injective (fun (x : σ → K) (i : σ) ↦ eval x (P i))) :
-    (jacobianMatrix P).det = C (eval 0 (jacobianMatrix P).det) ∧
-      IsUnit (eval 0 (jacobianMatrix P).det) :=
+    (PaperLib.MvPolynomial.jacobianMatrix P).det = C (eval 0 (PaperLib.MvPolynomial.jacobianMatrix
+      P).det) ∧
+      IsUnit (eval 0 (PaperLib.MvPolynomial.jacobianMatrix P).det) :=
   eq_C_of_isUnit (isUnit_det_jacobianMatrix_of_eval_injective hinj)
 
 /-- Over an algebraically closed field `K` of characteristic zero (`[Finite σ]`), polynomial
@@ -661,7 +662,8 @@ theorem not_hasPolyInverse_cube_fin1_real :
     ¬ HasPolyInverse (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin 1) ℝ) ^ 3) := by
   intro h
   have hu : IsUnit (eval (0 : Fin 1 → ℝ)
-      (jacobianMatrix (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin 1) ℝ) ^ 3)).det) :=
+      (PaperLib.MvPolynomial.jacobianMatrix (fun _ : Fin 1 ↦ (X 0 : MvPolynomial
+        (Fin 1) ℝ) ^ 3)).det) :=
     (eval (0 : Fin 1 → ℝ)).isUnit_map h.isUnit_det_jacobianMatrix
   rw [Matrix.det_fin_one, jacobianMatrix_apply] at hu
   simp [Derivation.leibniz_pow] at hu
@@ -697,7 +699,8 @@ theorem not_hasPolyInverse_pow_prime_fin1_algebraicClosure (p : ℕ) [Fact p.Pri
     (RingHom.charP_iff (C : K →+* MvPolynomial (Fin 1) K) (C_injective (Fin 1) K) p).mp
       inferInstance
   intro h
-  have hu : IsUnit (jacobianMatrix (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin 1) K) ^ p)).det :=
+  have hu : IsUnit (PaperLib.MvPolynomial.jacobianMatrix (fun _ : Fin 1 ↦
+    (X 0 : MvPolynomial (Fin 1) K) ^ p)).det :=
     h.isUnit_det_jacobianMatrix
   rw [Matrix.det_fin_one, jacobianMatrix_apply, Derivation.leibniz_pow, smul_eq_mul,
     pderiv_X_self, mul_one, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul] at hu

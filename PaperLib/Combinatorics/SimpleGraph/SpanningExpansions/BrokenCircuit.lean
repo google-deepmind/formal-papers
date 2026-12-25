@@ -622,7 +622,8 @@ and for any explicit linear order `ord` on `Sym2 V`, `G.chromaticPolynomial` equ
 $\sum_{F \in \mathcal{F}_G(<)} (-1)^{|F|} X^{|V| - |F|}$. -/
 theorem chromaticPolynomial_eq_finsum_isBrokenCircuitFree [Finite V] (G : SimpleGraph V)
     (ord : LinearOrder (Sym2 V)) :
-    G.chromaticPolynomial = ∑ᶠ F : {F : Set (Sym2 V) // G.IsBrokenCircuitFree ord F},
+    (PaperLib.Combinatorics.chromaticPolynomial G) = ∑ᶠ F : {F : Set
+      (Sym2 V) // G.IsBrokenCircuitFree ord F},
       (-1 : Polynomial ℤ) ^ (F : Set (Sym2 V)).ncard *
         Polynomial.X ^ (Nat.card V - (F : Set (Sym2 V)).ncard) := by
   classical
@@ -757,7 +758,7 @@ theorem coeff_bcfPolynomial [Finite V] (G : SimpleGraph V) (ord : LinearOrder (S
 /-- Signed coefficient interpretation of `G.chromaticPolynomial` via `k`-edge BCF forests. -/
 theorem coeff_chromaticPolynomial_eq_signed_ncard_bcf [Finite V] (G : SimpleGraph V)
     (ord : LinearOrder (Sym2 V)) {k : ℕ} (hk : k ≤ Nat.card V) :
-    G.chromaticPolynomial.coeff (Nat.card V - k) = (-1 : ℤ) ^ k *
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Nat.card V - k) = (-1 : ℤ) ^ k *
       ({F : Set (Sym2 V) | G.IsBrokenCircuitFree ord F ∧ F.ncard = k}.ncard : ℤ) := by
   classical
   cases nonempty_fintype V
@@ -813,7 +814,7 @@ theorem ncard_isBrokenCircuitFree_eq [Finite V] (G : SimpleGraph V)
 /-- Reciprocal field evaluation of `G.chromaticPolynomial` in terms of `G.bcfPolynomial ord`. -/
 theorem aeval_chromaticPolynomial_eq_pow_mul_bcfPolynomial {K : Type*} [Finite V] [Field K]
     (G : SimpleGraph V) (ord : LinearOrder (Sym2 V)) {x : K} (hx : x ≠ 0) :
-    Polynomial.aeval x G.chromaticPolynomial =
+    Polynomial.aeval x (PaperLib.Combinatorics.chromaticPolynomial G) =
       x ^ Nat.card V * Polynomial.aeval (-1 / x) (G.bcfPolynomial ord) := by
   rw [G.bcfPolynomial_eq_forestPolynomial ord,
     G.aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial hx]

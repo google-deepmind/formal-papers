@@ -645,10 +645,10 @@ theorem exists_tree_preserving_strategy_of_isDetermined_extension {A : Type*}
     (hdet : IsDetermined X) :
     (∃ σ : PlayerOneStrategy A,
       (∀ u : EvenHistory A, u.val ∈ T → u.val ++ [σ u] ∈ T) ∧
-      ∀ x ∈ Tree.body T, FollowsOne σ x → x ∈ X) ∨
+      ∀ x ∈ PaperLib.SetTheory.Descriptive.body T, FollowsOne σ x → x ∈ X) ∨
     (∃ τ : PlayerTwoStrategy A,
       (∀ u : OddHistory A, u.val ∈ T → u.val ++ [τ u] ∈ T) ∧
-      ∀ x ∈ Tree.body T, FollowsTwo τ x → x ∉ X) := by
+      ∀ x ∈ PaperLib.SetTheory.Descriptive.body T, FollowsTwo τ x → x ∉ X) := by
   classical
   obtain ⟨a₀, _⟩ := hpruned hne
   rcases hdet with ⟨σ₀, hσ₀⟩ | ⟨τ₀, hτ₀⟩

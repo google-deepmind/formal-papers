@@ -719,7 +719,7 @@ private lemma isPruned_codeTree (T : Descriptive.tree ℕ) :
   exact hw
 
 private noncomputable def codeBody (T : Descriptive.tree ℕ) : Compacts (ℕ → Bool) :=
-  ⟨Descriptive.Tree.body (codeTree T), Descriptive.Tree.isCompact_body (codeTree T)⟩
+  ⟨PaperLib.SetTheory.Descriptive.body (codeTree T), Descriptive.Tree.isCompact_body (codeTree T)⟩
 
 private lemma continuous_codeBody : Continuous codeBody := by
   rw [isTopologicalBasis_vietorisSplitBasis.continuous_iff]
@@ -762,7 +762,7 @@ private lemma continuous_codeBody : Continuous codeBody := by
         obtain ⟨y, hy⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
           F hF_step hF_nonempty (hF_closed 0).isCompact hF_closed
         have hy₀ : y ∈ U₀ᶜ := (Set.mem_iInter.mp hy 0).1
-        have hy_body : y ∈ Descriptive.Tree.body (codeTree T) := by
+        have hy_body : y ∈ PaperLib.SetTheory.Descriptive.body (codeTree T) := by
           intro n
           have hmem := Set.mem_iInter₂.mp (Set.mem_iInter.mp hy n).2 n le_rfl
           rcases Set.mem_iUnion.mp hmem with ⟨⟨v, hvT⟩, hycyl⟩
@@ -865,8 +865,8 @@ private lemma seqPrefix_encodeBranch_length (α : ℕ → ℕ) (β : ℕ → Boo
   · exact (encodePrefix_prefix_of_le α β hgt.le).getElem _
 
 private lemma encodeBranch_mem_codeTree_body {T : Descriptive.tree ℕ} {α : ℕ → ℕ}
-    (hα : α ∈ Descriptive.Tree.body T) (β : ℕ → Bool) :
-    encodeBranch α β ∈ Descriptive.Tree.body (codeTree T) := by
+    (hα : α ∈ PaperLib.SetTheory.Descriptive.body T) (β : ℕ → Bool) :
+    encodeBranch α β ∈ PaperLib.SetTheory.Descriptive.body (codeTree T) := by
   intro n
   have hle : n ≤ (encodePrefix α β (n + 1)).length := by
     have := length_encodePrefix_ge α β (n + 1)

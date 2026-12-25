@@ -262,11 +262,13 @@ private noncomputable def stagePhi {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ]
     M →CP CStarMatrix (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l))))
       (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l)))) ℂ :=
   let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
-  (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-    (CStarMatrix.reindexₐ ℂ ℂ e).toNonUnitalStarAlgHom).comp
+  _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+      (CStarMatrix.reindexₐ ℂ ℂ e).toNonUnitalStarAlgHom)
       (cpSum fun l ↦
-        (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-          (CStarMatrix.blockDiagonalSingle (n := fun i ↦ Fin (S.k i)) ℂ ℂ l)).comp
+        _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+            (CStarMatrix.blockDiagonalSingle (n := fun i ↦ Fin (S.k i)) ℂ ℂ l))
             (stageBlockCP S hτ l))
 
 private noncomputable def stagePsi {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
@@ -274,7 +276,8 @@ private noncomputable def stagePsi {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ]
     CStarMatrix (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l))))
       (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l)))) ℂ →CP M :=
   let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
-  cpSum fun l ↦ (stageBlockLiftCP S l).comp (projBlockCP S.k e l)
+  cpSum fun l ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (stageBlockLiftCP S l) (projBlockCP S.k e l)
 
 private lemma stage_diag_inv_mul {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) (l : Fin S.L) :
@@ -295,8 +298,9 @@ private lemma stagePhi_apply {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
         (∑ l : Fin S.L, CStarMatrix.blockDiagonalSingle (n := fun i ↦ Fin (S.k i)) ℂ ℂ l
           (stageBlockCP S hτ l a)) := by
   dsimp only [stagePhi]
-  rw [CompletelyPositiveMap.comp_apply, cpSum_apply]
-  simp only [CompletelyPositiveMap.comp_apply, CompletelyPositiveMap.ofNonUnitalStarAlgHom_apply]
+  rw [PaperLib.Analysis.OperatorAlgebraClassification.comp_apply, cpSum_apply]
+  simp only [PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+    CompletelyPositiveMap.ofNonUnitalStarAlgHom_apply]
   rfl
 
 private lemma stagePsi_apply {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
@@ -407,7 +411,8 @@ private lemma stagePsi_stagePhi_tau {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ
 private lemma stagePsi_stagePhi_gns_le {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) (hτ : τ.IsTracialState) (a : M) :
     ‖τ.toGNS (stagePsi S (stagePhi S hτ a))‖ ≤ ‖τ.toGNS a‖ := by
-  let Θ : M →CP M := (stagePsi S).comp (stagePhi S hτ)
+  let Θ : M →CP M := _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (stagePsi S) (stagePhi S hτ)
   have hΘ1 : Θ 1 = 1 := by
     change stagePsi S (stagePhi S hτ 1) = 1
     rw [stagePhi_one, stagePsi_one]
@@ -584,9 +589,11 @@ private lemma transfer_cp_pair {K : Type*} [NormedAddCommGroup K] [InnerProductS
       Φ.IsContractive ∧ Ψ.IsContractive ∧ Φ 1 = 1 ∧ Ψ 1 = 1 ∧
       ∀ T ∈ FG, ∀ v ∈ VG, ‖((Ψ (Φ T) : K →L[ℂ] K) - (T : K →L[ℂ] K)) v‖ < ε := by
   let Φ : M₂ →CP CStarMatrix (Fin N) (Fin N) ℂ :=
-    Φ₀.comp (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
+    PaperLib.Analysis.OperatorAlgebraClassification.comp
+      Φ₀ (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
   let Ψ : CStarMatrix (Fin N) (Fin N) ℂ →CP M₂ :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom).comp Ψ₀
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom) Ψ₀
   refine ⟨Φ, Ψ,
     hΦc.comp (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _),
     (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp hΨc,
@@ -880,11 +887,13 @@ private lemma exists_central_hasStrongCPAP_of_abelian_proj [SeparableSpace H]
     (hτ : τ.IsTracialState) (hfaith : τ.IsFaithful)
     {q₀ : M} (hq₀ : StarProjection.IsAbelianProjection q₀) (hq₀0 : q₀ ≠ 0) :
     ∃ (w : M) (hw : StarProjection.IsCentralStarProjection w),
-      w ≠ 0 ∧ StarProjection.ProjLe w (centralSupport M q₀) ∧
+      w ≠
+        0 ∧ StarProjection.ProjLe w (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+        M q₀) ∧
       (cornerVonNeumannAlgebra M w.property
         (isStarProjection_coe hw.isStarProjection)).HasStrongCPAP := by
   classical
-  let c₀ : M := centralSupport M q₀
+  let c₀ : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M q₀
   have hc₀ : StarProjection.IsCentralStarProjection c₀ :=
     isCentralStarProjection_centralSupport M q₀
   have ha_pos : 0 < (τ q₀).re := by
@@ -941,7 +950,7 @@ private lemma exists_central_hasStrongCPAP_of_abelian_proj [SeparableSpace H]
   have hS_proj : IsStarProjection S :=
     (isStarProjection_finset_sum_of_pairwise_mul_eq_zero e he horth Finset.univ).1
   have he_le_c₀ : ∀ i : Fin k, StarProjection.ProjLe (e i) c₀ := fun i ↦ by
-    have hcs : centralSupport M (e i) = c₀ :=
+    have hcs : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (e i) = c₀ :=
       centralSupport_eq_of_murrayVonNeumannEquiv M (he i) hq₀.isStarProjection (heq i)
     rw [← hcs]
     exact projLe_centralSupport M (he i)
@@ -1013,7 +1022,7 @@ private lemma exists_central_hasStrongCPAP_of_abelian_proj [SeparableSpace H]
   have hwq₀_ab : StarProjection.IsAbelianProjection (w * q₀) :=
     isAbelianProjection_of_projLe hq₀ hwq₀_proj
       (projLe_mul_central_self hw_cent hq₀.isStarProjection)
-  let cs : M := centralSupport M s
+  let cs : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M s
   have hcs : StarProjection.IsCentralStarProjection cs :=
     isCentralStarProjection_centralSupport M s
   have hcs_eq : cs * (w * q₀) = s := centralSupport_mul_abelian_eq M hwq₀_ab hs_proj hs_le
@@ -1101,7 +1110,10 @@ theorem HasStrongCPAP.of_finite_tracial [SeparableSpace H]
   · obtain ⟨q₀, hq₀_ab, hq₀0, hq₀_le⟩ := hAb
     obtain ⟨w, hw_cent, hw0, hw_le_c0, hw_cp⟩ :=
       exists_central_hasStrongCPAP_of_abelian_proj hτ hfaith hq₀_ab hq₀0
-    have hc0_le_z : StarProjection.ProjLe (centralSupport M q₀) z :=
+    have
+      hc0_le_z
+      : StarProjection.ProjLe
+      (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M q₀) z :=
       projLe_central_of_mul_eq_self M hz
         (hq₀_le.mul_eq_right hq₀_ab.isStarProjection hz.isStarProjection)
     exact ⟨w, hw_cent, hw0, hw_le_c0.trans hc0_le_z, hw_cp⟩
@@ -1301,8 +1313,12 @@ private lemma hasUltraweakCPAP_of_isInjective_universeZero
     CompletelyPositiveMap.ofNonUnitalStarAlgHom ι.toNonUnitalStarAlgHom
   let incl_k : N_seq k →CP N_tilde :=
     CompletelyPositiveMap.ofNonUnitalStarAlgHom (inclusion (hNseq_le k)).toNonUnitalStarAlgHom
-  let φ : N →CP CStarMatrix (Fin n) (Fin n) ℂ := φk.comp ((E_seq k).comp ιCP)
-  let ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP N := E₀.comp (incl_k.comp ψk)
+  let φ : N →CP CStarMatrix (Fin n) (Fin n) ℂ :=
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp φk
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (E_seq k) ιCP)
+  let ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP N :=
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp E₀
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp incl_k ψk)
   have hφ1 : φ 1 = 1 := by change φk (E_seq k (ι 1)) = 1; rw [map_one ι, hEseq1 k, hφk1]
   have hψ1 : ψ 1 = 1 := by
     change E₀ (incl_k (ψk 1)) = 1; rw [hψk1]; exact hE₀1

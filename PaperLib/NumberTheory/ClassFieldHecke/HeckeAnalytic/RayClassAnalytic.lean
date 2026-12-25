@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.LFunctions.GammaFactor.Order
 import TauCeti.NumberTheory.NumberField.DedekindZeta
+public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
 
 /-!
 # Global Hecke–Tate Continuation and `AnalyticLFunctionData` for Ray Class Characters
@@ -43,7 +44,7 @@ finite order (`OrderLE · 1`), and identification with `heckeLFunctionC` and `de
 * `TauCeti.LFunctions.heckeTate_rayClass_continuation`: bundled global Hecke–Tate continuation
   package for primitive ray class characters.
 * `TauCeti.LFunctions.analyticOnNhd_dedekindZetaC_compl_one`,
-  `TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta`,
+  
   `TauCeti.LFunctions.differentiable_heckeLFunctionC`,
   `TauCeti.LFunctions.heckeLFunctionC_eq_LSeries`.
 -/
@@ -567,26 +568,6 @@ theorem analyticOnNhd_dedekindZetaC_compl_one :
     ← PrimitiveRayClassCharacter.character_one,
     ← rayClassLFunctionData_lFunction_eq_heckeLFunctionC (1 : PrimitiveRayClassCharacter K)]
   exact analyticAt_rayClassLFunctionData_lFunction_one hs
-
-/-- On `Re s > 1`, `dedekindZetaC K s` equals `NumberField.dedekindZeta K s`. -/
-theorem dedekindZetaC_eq_dedekindZeta {s : ℂ} (hs : 1 < s.re) :
-    dedekindZetaC K s = NumberField.dedekindZeta K s := by
-  have hD := rayClassLFunctionData_hasDirichletAgreement (1 : PrimitiveRayClassCharacter K)
-  have hM := rayClassLFunctionData_hasMeromorphicContinuation (1 : PrimitiveRayClassCharacter K)
-  have hp : (rayClassLFunctionData (1 : PrimitiveRayClassCharacter K)).polarOrder s = 0 := by
-    have hs0 : s ≠ 0 := by rintro rfl; norm_num at hs
-    have hs1 : s ≠ 1 := by rintro rfl; norm_num at hs
-    simp [Ne.symm hs0, Ne.symm hs1]
-  have hγ := rayClassLFunctionData_gammaFactor_ne_zero (1 : PrimitiveRayClassCharacter K)
-    (zero_lt_one.trans hs)
-  rw [← heckeLFunctionC_one_modulus_one_eq_dedekindZetaC,
-    ← PrimitiveRayClassCharacter.character_one,
-    ← rayClassLFunctionData_lFunction_eq_heckeLFunctionC (1 : PrimitiveRayClassCharacter K),
-    HasDirichletAgreement.lFunction_eq_LSeries hD hM hs hp hγ, rayClassLFunctionData_coeff,
-    PrimitiveRayClassCharacter.character_one,
-    RayClassCharacter.toUnitaryIdealWeight_one,
-    TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
-    TauCeti.dedekindZeta_eq_LSeries_normCoeff_one]
 
 /-- Every nontrivial ray class character (primitive or imprimitive) has an entire
 `heckeLFunctionC`. -/

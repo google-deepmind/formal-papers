@@ -47,9 +47,9 @@ a simple graph `H` on a finite vertex type `V`,
 $P(H; X) = P(H + uv; X) + P(H / uv; X)$. -/
 theorem chromaticPolynomial_eq_sup_edge_add_contractEdge {V : Type*} [Finite V]
     {H : SimpleGraph V} {u v : V} (hne : u ≠ v) (hnadj : ¬ H.Adj u v) :
-    H.chromaticPolynomial =
-      (H ⊔ SimpleGraph.fromEdgeSet {s(u, v)}).chromaticPolynomial +
-        (H.contractEdge s(u, v)).chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial H) =
+      (PaperLib.Combinatorics.chromaticPolynomial (H ⊔ SimpleGraph.fromEdgeSet {s(u, v)})) +
+        (PaperLib.Combinatorics.chromaticPolynomial (H.contractEdge s(u, v))) := by
   rw [chromaticPolynomial_sup_fromEdgeSet_singleton hne hnadj, sub_add_cancel]
 
 private def topColoringEquivEmbedding (X : Type*) (C : Type*) :
@@ -125,8 +125,10 @@ $P(H; X) P(\top_{V_1 \cap V_2}; X) = P(H[V_1]; X) P(H[V_2]; X)$. -/
 theorem chromaticPolynomial_mul_complete_of_clique_sep {V : Type u} {H : SimpleGraph V}
     [Finite V] {V₁ V₂ : Set V} (hcov : V₁ ∪ V₂ = Set.univ) (hclq : H.IsClique (V₁ ∩ V₂))
     (hedges : ∀ ⦃x y : V⦄, H.Adj x y → (x ∈ V₁ ∧ y ∈ V₁) ∨ (x ∈ V₂ ∧ y ∈ V₂)) :
-    H.chromaticPolynomial * (⊤ : SimpleGraph ↑(V₁ ∩ V₂)).chromaticPolynomial =
-      (H.induce V₁).chromaticPolynomial * (H.induce V₂).chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial H) * (PaperLib.Combinatorics.chromaticPolynomial
+      (⊤ : SimpleGraph ↑(V₁ ∩ V₂))) =
+      (PaperLib.Combinatorics.chromaticPolynomial (H.induce V₁)) *
+        (PaperLib.Combinatorics.chromaticPolynomial (H.induce V₂)) := by
   classical
   cases nonempty_fintype V
   let S : Set V := V₁ ∩ V₂
@@ -140,8 +142,11 @@ theorem chromaticPolynomial_mul_complete_of_clique_sep {V : Type u} {H : SimpleG
     (Set.infinite_range_of_injective hinj).mono ?_
   rintro _ ⟨n, rfl⟩
   let q : ℕ := n + r
-  change (H.chromaticPolynomial * (⊤ : SimpleGraph ↑S).chromaticPolynomial).eval (q : ℤ) =
-    ((H.induce V₁).chromaticPolynomial * (H.induce V₂).chromaticPolynomial).eval (q : ℤ)
+  change
+    ((PaperLib.Combinatorics.chromaticPolynomial H) * (PaperLib.Combinatorics.chromaticPolynomial
+    (⊤ : SimpleGraph ↑S))).eval (q : ℤ) =
+    ((PaperLib.Combinatorics.chromaticPolynomial (H.induce V₁)) *
+      (PaperLib.Combinatorics.chromaticPolynomial (H.induce V₂))).eval (q : ℤ)
   rw [Polynomial.eval_mul, Polynomial.eval_mul,
     H.eval_chromaticPolynomial_natCast_eq_natCard q,
     (⊤ : SimpleGraph ↑S).eval_chromaticPolynomial_natCast_eq_natCard q,
@@ -215,7 +220,7 @@ theorem chromaticPolynomial_path_fin_three_of_clique_sep :
     let V₂ : Set (Fin 3) := {1, 2}
     V₁ ∪ V₂ = Set.univ ∧ H.IsClique (V₁ ∩ V₂) ∧
       (∀ ⦃x y : Fin 3⦄, H.Adj x y → (x ∈ V₁ ∧ y ∈ V₁) ∨ (x ∈ V₂ ∧ y ∈ V₂)) ∧
-      H.chromaticPolynomial = Polynomial.X * (Polynomial.X - 1) ^ 2 := by
+      (PaperLib.Combinatorics.chromaticPolynomial H) = Polynomial.X * (Polynomial.X - 1) ^ 2 := by
   intro H V₁ V₂
   have hcov : V₁ ∪ V₂ = Set.univ := by
     ext x; fin_cases x <;> simp [V₁, V₂]
@@ -248,7 +253,8 @@ theorem chromaticPolynomial_path_fin_three_of_clique_sep :
     descPochhammer_succ_right, descPochhammer_one] at hwhitney
   push_cast at hwhitney
   have hmul :
-      (H.chromaticPolynomial - Polynomial.X * (Polynomial.X - 1) ^ 2) * Polynomial.X = 0 := by
+      ((PaperLib.Combinatorics.chromaticPolynomial H) - Polynomial.X * (Polynomial.X - 1) ^ 2)
+        * Polynomial.X = 0 := by
     linear_combination hwhitney
   have hX : (Polynomial.X : Polynomial ℤ) ≠ 0 := Polynomial.X_ne_zero
   refine ⟨hcov, hclq, hedges, sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_right hX)⟩

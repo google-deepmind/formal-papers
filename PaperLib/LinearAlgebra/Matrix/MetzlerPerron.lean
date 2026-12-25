@@ -515,7 +515,8 @@ theorem IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one {A : Matrix n n �
 theorem IsIrreducibleMetzler.isPrimitive_add_metzlerShift {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) :
     (A + A.metzlerShift • (1 : Matrix n n ℝ)).IsPrimitive :=
-  hA.isPrimitive_add_smul_one hA.isMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one
+  hA.isPrimitive_add_smul_one
+    (_root_.Matrix.IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one hA.isMetzler)
     fun i ↦ lt_of_lt_of_le zero_lt_one (one_le_add_metzlerShift_smul_one_diag A i)
 
 /-- The **Frobenius eigenvalue** of a real matrix `A`, defined via its canonical nonnegative shift
@@ -537,7 +538,7 @@ theorem IsMetzler.frobeniusEig_eq_spectralAbscissa {A : Matrix n n ℝ} (hA : A.
     A.frobeniusEig = A.spectralAbscissa := by
   rw [frobeniusEig_def]
   exact (PaperLib.Matrix.spectralAbscissa_eq_perronRoot_add_smul_one_sub
-    hA.isEntrywiseNonneg_add_metzlerShift_smul_one).1.symm
+    (_root_.Matrix.IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one hA)).1.symm
 
 /-- The **Perron projection** of an irreducible Metzler matrix `A` on a nonempty finite index type,
 defined as the canonical rank-one Perron projection of the primitive matrix
@@ -556,7 +557,7 @@ irreducible, `B.perronRoot - β = A.frobeniusEig`. -/
 theorem IsIrreducibleMetzler.perronRoot_sub_eq_frobeniusEig {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) {β : ℝ} (hB : (A + β • (1 : Matrix n n ℝ)).IsIrreducible) :
     (A + β • (1 : Matrix n n ℝ)).perronRoot - β = A.frobeniusEig := by
-  rw [hA.isMetzler.frobeniusEig_eq_spectralAbscissa]
+  rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hA.isMetzler)]
   exact (PaperLib.Matrix.spectralAbscissa_eq_perronRoot_add_smul_one_sub
     fun i j ↦ hB.nonneg i j).1.symm
 
@@ -567,7 +568,8 @@ theorem IsIrreducibleMetzler.frobeniusEig_add_smul_one {A : Matrix n n ℝ}
     (A + c • (1 : Matrix n n ℝ)).frobeniusEig = A.frobeniusEig + c := by
   have hAc : (A + c • (1 : Matrix n n ℝ)).IsMetzler :=
     (isMetzler_add_smul_one_iff A c).mpr hA.isMetzler
-  rw [hAc.frobeniusEig_eq_spectralAbscissa, hA.isMetzler.frobeniusEig_eq_spectralAbscissa]
+  rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hAc),
+    (_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hA.isMetzler)]
   simpa using Matrix.spectralAbscissa_add_ofReal_smul_one A c
 
 /-- Normalized strictly positive right and left Frobenius eigenvectors `v, w` realizing
@@ -692,7 +694,7 @@ theorem IsIrreducibleMetzler.frobeniusEig_transpose {A : Matrix n n ℝ}
 theorem IsIrreducibleMetzler.frobeniusEig_mem_spectrum {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) :
     (A.frobeniusEig : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) := by
-  rw [hA.isMetzler.frobeniusEig_eq_spectralAbscissa]
+  rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hA.isMetzler)]
   exact PaperLib.Matrix.IsMetzler.ofReal_spectralAbscissa_mem_spectrum hA.isMetzler
 
 /-- **Strict spectral dominance**: every complex eigenvalue `μ ≠ A.frobeniusEig` of an irreducible
@@ -774,7 +776,10 @@ theorem IsMetzler.exp_smul_diag_pos {A : Matrix n n ℝ} (hA : A.IsMetzler) {t :
     (i : n) : 0 < NormedSpace.exp (t • A) i i := by
   let α := A.metzlerShift
   let B := A + α • (1 : Matrix n n ℝ)
-  have hBnn : B.IsEntrywiseNonneg := hA.isEntrywiseNonneg_add_metzlerShift_smul_one
+  have
+    hBnn
+    : B.IsEntrywiseNonneg
+    := (_root_.Matrix.IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one hA)
   have htsum : 1 ≤ NormedSpace.exp (t • B) i i := by
     rw [exp_apply_eq_tsum]
     have h0 : ((0 : ℕ).factorial : ℝ)⁻¹ * (((t • B) ^ 0) i i) = 1 := by simp
@@ -794,7 +799,7 @@ theorem IsMetzler.exp_smul_mulVec_pos {A : Matrix n n ℝ} (hA : A.IsMetzler) {t
     (isMetzler_iff_forall_exp_nonneg A).mp hA t ht
   rw [Matrix.mulVec, dotProduct]
   exact Finset.sum_pos' (fun j _ ↦ mul_nonneg (hexp_nn.apply i j) (hx₀ j).le)
-    ⟨i, Finset.mem_univ i, mul_pos (hA.exp_smul_diag_pos ht i) (hx₀ i)⟩
+    ⟨i, Finset.mem_univ i, mul_pos ((_root_.Matrix.IsMetzler.exp_smul_diag_pos hA) ht i) (hx₀ i)⟩
 
 /-- For an irreducible Metzler matrix `A` and any `t > 0`, **every** entry of
 `NormedSpace.exp (t • A)` is strictly positive. -/
@@ -821,7 +826,7 @@ theorem IsIrreducibleMetzler.exp_smul_pos {A : Matrix n n ℝ} (hA : A.IsIrreduc
 theorem IsIrreducibleMetzler.exp_smul_mulVec_pos {A : Matrix n n ℝ} (hA : A.IsIrreducibleMetzler)
     {t : ℝ} (ht : 0 ≤ t) {x₀ : n → ℝ} (hx₀ : ∀ i, 0 < x₀ i) (i : n) :
     0 < (NormedSpace.exp (t • A) *ᵥ x₀) i :=
-  hA.isMetzler.exp_smul_mulVec_pos ht hx₀ i
+  (_root_.Matrix.IsMetzler.exp_smul_mulVec_pos hA.isMetzler) ht hx₀ i
 
 private lemma hasSum_poissonWeight (ρ t : ℝ) :
     HasSum (fun m : ℕ ↦ Real.exp (-(ρ * t)) * ((ρ * t) ^ m / (m.factorial : ℝ))) 1 := by
@@ -1125,7 +1130,7 @@ theorem identity_fin_two_metzler_sharpness :
     rw [hpow, Matrix.smul_apply, Matrix.one_apply_ne (by decide), smul_zero] at h01
     exact lt_irrefl 0 h01
   have hfrob : (1 : Matrix (Fin 2) (Fin 2) ℝ).frobeniusEig = 1 := by
-    rw [hM.frobeniusEig_eq_spectralAbscissa, Matrix.spectralAbscissa_one]
+    rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hM), Matrix.spectralAbscissa_one]
   have hsemigroup : ∀ t : ℝ,
       Real.exp (-(1 * t)) • NormedSpace.exp (t • (1 : Matrix (Fin 2) (Fin 2) ℝ)) = 1 := by
     intro t

@@ -7,6 +7,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.RepresentationTheory.CharacterTable.Kernel
 import TauCeti.RepresentationTheory.RankOneTwist
+public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 /-!
 # Abelianization Characters, Degree-One Character Rows, and Derived-Subgroup Recovery
@@ -52,7 +53,7 @@ locus of the degree-one rows.
   `TauCeti.mem_commutator_iff_forall_linearDegreeRows`,
   `TauCeti.mem_commutator_iff_forall_characterTable_linearDegreeRows`: recovery of `commutator G`
   from the degree-one rows of `TauCeti.characterTable ℂ G`.
-* `TauCeti.card_conjClasses_dihedralGroup_four`,
+* 
   `TauCeti.card_linearDegreeRows_dihedralGroup_four`,
   `TauCeti.dihedralGroup_four_linearDegreeRows_strict_bounds`: non-vacuity and strict separation
   witnesses on `DihedralGroup 4` (`1 < |ℒ_ℂ(D₄)| = 4 < 5 = |Cl(D₄)|`).
@@ -680,11 +681,6 @@ private lemma dihedralGroup_four_conjClasses_and_linearDegreeRows :
   have hcard_univ := Finset.card_erase_add_one (Finset.mem_univ j)
   rw [hcard_erase, Finset.card_univ, Fintype.card_fin] at hcard_univ
   exact ⟨hcard_univ.symm, hfilt ▸ hcard_erase⟩
-
-/-- The dihedral group `DihedralGroup 4` of order `8` has `5` conjugacy classes. -/
-theorem card_conjClasses_dihedralGroup_four :
-    Nat.card (ConjClasses (DihedralGroup 4)) = 5 :=
-  dihedralGroup_four_conjClasses_and_linearDegreeRows.1
 
 /-- Over `ℂ`, the character table of `DihedralGroup 4` has exactly `4` degree-one rows. -/
 theorem card_linearDegreeRows_dihedralGroup_four :

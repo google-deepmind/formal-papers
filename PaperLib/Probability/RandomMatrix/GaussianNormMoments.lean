@@ -43,7 +43,7 @@ Gaussian Euclidean norms via the unit-scale chi law `TauCeti.Probability.chiMeas
 * `ProbabilityTheory.integrable_norm_stdGaussian`,
   `ProbabilityTheory.integral_norm_stdGaussian_eq_integral_chiMeasure`,
   `ProbabilityTheory.integral_norm_stdGaussian_ge`,
-  `ProbabilityTheory.integral_norm_stdGaussian_le`,
+  `PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le`,
   `ProbabilityTheory.integral_norm_stdGaussian_fin_ge`,
   `ProbabilityTheory.integral_norm_stdGaussian_fin_le`,
   `ProbabilityTheory.measureReal_norm_sub_integral_ge_le_stdGaussian`,
@@ -363,7 +363,7 @@ theorem integral_norm_stdGaussian_ge :
 
 /-- **Upper bound on the expected standard Gaussian Euclidean norm (`a_d`):**
 `∫ g, ‖g‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E)`. -/
-theorem integral_norm_stdGaussian_le :
+theorem _root_.PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le :
     ∫ g : E, ‖g‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E : ℝ) := by
   rw [integral_norm_stdGaussian_eq_integral_chiMeasure]
   simpa only [one_mul] using
@@ -405,7 +405,7 @@ theorem integral_norm_stdGaussian_fin_ge (M : ℕ) :
 theorem integral_norm_stdGaussian_fin_le (M : ℕ) :
     ∫ g : EuclideanSpace ℝ (Fin M), ‖g‖ ∂stdGaussian _ ≤ √(M : ℝ) := by
   simpa only [finrank_euclideanSpace_fin] using
-    integral_norm_stdGaussian_le (E := EuclideanSpace ℝ (Fin M))
+    PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le (E := EuclideanSpace ℝ (Fin M))
 
 end GaussianNormMoments
 
@@ -495,7 +495,7 @@ theorem gaussianWidthSet_support_le_sqrt_card {N : ℕ} (U : Set (EuclideanSpace
     (S : Finset (Fin N)) (hU : ∀ u ∈ U, ‖u‖ ≤ 1 ∧ ∀ j ∉ S, u j = 0) :
     gaussianWidthSet U ≤ √(S.card : ℝ) := by
   refine (gaussianWidthSet_support_le U S hU).trans ?_
-  exact (integral_norm_stdGaussian_le (E := EuclideanSpace ℝ S)).trans_eq
+  exact (PaperLib.ProbabilityTheory.integral_norm_stdGaussian_le (E := EuclideanSpace ℝ S)).trans_eq
     (by rw [finrank_euclideanSpace, Fintype.card_coe])
 
 end CoordinateSupportWidth

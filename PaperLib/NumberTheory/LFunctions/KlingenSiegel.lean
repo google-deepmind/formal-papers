@@ -240,7 +240,7 @@ theorem exists_rat_pos_dedekindZeta_two_mul_rat {m : ℕ} (hm : 1 ≤ m) :
     simp; linarith
   have hne1 : (2 * (m : ℂ)) ≠ 1 := fun h ↦ by rw [h] at hre; norm_num at hre
   have hζ_eq : NumberField.dedekindZeta ℚ (2 * (m : ℂ)) = riemannZeta (2 * (m : ℂ)) := by
-    rw [← TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta hre,
+    rw [← TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta _ hre,
       TauCeti.LFunctions.dedekindZetaC_rat_eq_riemannZeta hne1]
   set q : ℚ := (-1 : ℚ) ^ (m + 1) * (2 : ℚ) ^ (2 * m - 1) * bernoulli (2 * m) /
     ((2 * m).factorial : ℚ)
@@ -352,7 +352,7 @@ theorem exists_rat_pos_dedekindZetaC_two_mul
   have hre : 1 < (2 * (m : ℂ)).re := by
     have : (1 : ℝ) ≤ (m : ℝ) := Nat.one_le_cast.mpr hm
     simp; linarith
-  rw [TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta hre]
+  rw [TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta _ hre]
   exact exists_rat_pos_dedekindZeta_two_mul K hm
 
 /-- **Klingen–Siegel nonzero rationality at negative odd integers**: for any totally real number
@@ -628,7 +628,7 @@ theorem dedekindZetaC_one_sub_two_mul_eq_zero_of_nrComplexPlaces_pos
       rw [hn] at h1s; simp at h1s; linarith [Nat.cast_nonneg (α := ℝ) n]
     have hΩ : (rayClassLFunctionData (1 : PrimitiveRayClassCharacter K)).completed (1 - s) ≠ 0 := by
       rw [rayClass_one_completed_eq_of_ne K (fun h ↦ by simp [h] at h1s; linarith)
-        (fun h ↦ by simp [h] at h1s) hΓR1 (Or.inr hΓ1), dedekindZetaC_eq_dedekindZeta h1s]
+        (fun h ↦ by simp [h] at h1s) hΓR1 (Or.inr hΓ1), dedekindZetaC_eq_dedekindZeta _ h1s]
       exact mul_ne_zero (mul_ne_zero (mul_ne_zero
         (cpow_ne_zero_iff.mpr (Or.inl (Complex.ofReal_ne_zero.mpr (discr_natAbs_pos_real K).ne')))
         (pow_ne_zero _ (gammaR_ne_zero_of_ne_neg_even hΓR1)))

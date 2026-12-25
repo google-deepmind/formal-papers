@@ -16,7 +16,9 @@ import TauCeti.Data.Finset.Basic
 
 This module defines `SimpleGraph.forestPolynomial` on arbitrary vertex types `V` (with zero
 `[Fintype]`, `[DecidableEq]`, or `[DecidableRel]` binders) from the canonical
-`SimpleGraph.chromaticPolynomial` and develops palette evaluations, uniqueness over characteristic-
+`PaperLib.Combinatorics.chromaticPolynomial` and develops palette
+  evaluations, uniqueness over
+characteristic-
 zero domains, degree and leading-coefficient properties, reciprocal field duality between
 `chromaticPolynomial` and `forestPolynomial`, isomorphism invariance, disconnected bipartition
 multiplicativity, isolated-vertex and incident-edge deletion invariance, deletion--contraction and
@@ -26,10 +28,10 @@ tree formulas for `forestPolynomial`, and concrete witnesses on `completeGraph (
 ## Main declarations
 
 * `SimpleGraph.forestPolynomial`, `SimpleGraph.forestPolynomial_def`,
-  `SimpleGraph.forestPolynomial_eq_sum`, `SimpleGraph.eval_chromaticPolynomial`,
+  `SimpleGraph.forestPolynomial_eq_sum`, `PaperLib.Combinatorics.eval_chromaticPolynomial`,
   `SimpleGraph.eval_chromaticPolynomial_card`, `SimpleGraph.eq_chromaticPolynomial_of_eval`,
-  `SimpleGraph.aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial`,
-  `SimpleGraph.aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial`,
+  `aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial`,
+  `aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial`,
   `SimpleGraph.aeval_chromaticPolynomial_eq_zero_iff`.
 * `SimpleGraph.Iso.forestPolynomial_eq`, `SimpleGraph.forestPolynomial_sum`,
   `SimpleGraph.chromaticPolynomial_eq_mul_induce_compl`,
@@ -59,21 +61,24 @@ variable {V : Type*}
 (equal to `0` when `V` is infinite). -/
 noncomputable def forestPolynomial (G : SimpleGraph V) : Polynomial ℤ :=
   ∑ᶠ ft : Finite V, ∑ k ∈ Finset.range (Nat.card V + 1),
-    (-1 : Polynomial ℤ) ^ k * Polynomial.C ((@chromaticPolynomial V ft G).coeff (Nat.card V - k)) *
+    (-1 : Polynomial ℤ) ^ k * Polynomial.C ((@PaperLib.Combinatorics.chromaticPolynomial V ft
+      G).coeff (Nat.card V - k)) *
       Polynomial.X ^ k
 
 /-- Definitional expansion of `SimpleGraph.forestPolynomial`. -/
 theorem forestPolynomial_def (G : SimpleGraph V) :
     G.forestPolynomial = ∑ᶠ ft : Finite V, ∑ k ∈ Finset.range (Nat.card V + 1),
       (-1 : Polynomial ℤ) ^ k *
-        Polynomial.C ((@chromaticPolynomial V ft G).coeff (Nat.card V - k)) *
+        Polynomial.C ((@PaperLib.Combinatorics.chromaticPolynomial V ft
+          G).coeff (Nat.card V - k)) *
         Polynomial.X ^ k := rfl
 
 /-- On a finite vertex type `V`, `G.forestPolynomial` expands as the finite sum over
 `k ∈ Finset.range (Nat.card V + 1)`. -/
 theorem forestPolynomial_eq_sum [Finite V] (G : SimpleGraph V) :
     G.forestPolynomial = ∑ k ∈ Finset.range (Nat.card V + 1),
-      (-1 : Polynomial ℤ) ^ k * Polynomial.C (G.chromaticPolynomial.coeff (Nat.card V - k)) *
+      (-1 : Polynomial ℤ) ^ k * Polynomial.C ((PaperLib.Combinatorics.chromaticPolynomial G).coeff
+        (Nat.card V - k)) *
         Polynomial.X ^ k := by
   let _ : Unique (Finite V) :=
     { default := ‹Finite V›, uniq := fun _ ↦ Subsingleton.elim _ _ }
@@ -98,47 +103,65 @@ private lemma eq_zero_of_forall_eval_nat_pos {R : Type*} [CommRing R] [IsDomain 
   omega
 
 /-- Palette evaluation of the chromatic polynomial: for every finite vertex type `V` and every
-`q : ℕ` (including `q = 0` and `IsEmpty V`), evaluating `G.chromaticPolynomial` at `(q : ℤ)`
+`q : ℕ` (including `q = 0` and `IsEmpty V`), evaluating `(PaperLib.Combinatorics.chromaticPolynomial
+  G)` at `(q : ℤ)`
 equals the number of proper `(Fin q)`-colorings of `G`. -/
 @[simp, grind =]
-theorem eval_chromaticPolynomial {V : Type*} [Finite V] (G : SimpleGraph V) (q : ℕ) :
-    G.chromaticPolynomial.eval (q : ℤ) = (Nat.card (G.Coloring (Fin q)) : ℤ) :=
+theorem _root_.PaperLib.Combinatorics.eval_chromaticPolynomial {V : Type*} [Finite V]
+  (G : SimpleGraph V) (q : ℕ) :
+    (PaperLib.Combinatorics.chromaticPolynomial G).eval (q : ℤ) =
+      (Nat.card (G.Coloring
+      (Fin q)) : ℤ) :=
   G.eval_chromaticPolynomial_natCast_eq_natCard q
 
-/-- Palette evaluation of `G.chromaticPolynomial` at `Nat.card α` for any finite palette `α`. -/
+/-- Palette evaluation of `(PaperLib.Combinatorics.chromaticPolynomial G)`
+  at `Nat.card α` for any
+finite palette `α`. -/
 theorem eval_chromaticPolynomial_natCard {V α : Type*} [Finite V] [Finite α] (G : SimpleGraph V) :
-    G.chromaticPolynomial.eval (Nat.card α : ℤ) = (Nat.card (G.Coloring α) : ℤ) := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).eval (Nat.card α : ℤ) =
+      (Nat.card
+      (G.Coloring α) : ℤ) := by
   let e : α ≃ Fin (Nat.card α) := Finite.equivFin α
   let ec : G.Coloring α ≃ G.Coloring (Fin (Nat.card α)) :=
     { toFun := fun c ↦ (Iso.completeGraph e).toHom.comp c
       invFun := fun c ↦ (Iso.completeGraph e.symm).toHom.comp c
       left_inv := fun c ↦ by ext v; exact e.symm_apply_apply (c v)
       right_inv := fun c ↦ by ext v; exact congrArg Fin.val (e.apply_symm_apply (c v)) }
-  rw [eval_chromaticPolynomial, Nat.card_congr ec]
+  rw [PaperLib.Combinatorics.eval_chromaticPolynomial, Nat.card_congr ec]
 
 /-- `Fintype.card` version of `SimpleGraph.eval_chromaticPolynomial_natCard`. -/
 theorem eval_chromaticPolynomial_card {V α : Type*} [Finite V] [Fintype α] (G : SimpleGraph V) :
-    G.chromaticPolynomial.eval (Fintype.card α : ℤ) = (Nat.card (G.Coloring α) : ℤ) := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).eval (Fintype.card α :
+      ℤ) = (Nat.card
+      (G.Coloring α) : ℤ) := by
   rw [← Nat.card_eq_fintype_card, eval_chromaticPolynomial_natCard]
 
-/-- Evaluating `G.chromaticPolynomial` via `Polynomial.aeval` at `(q : R)` in any `CommRing R`. -/
+/-- Evaluating `(PaperLib.Combinatorics.chromaticPolynomial G)` via
+  `Polynomial.aeval` at `(q : R)`
+in any `CommRing R`. -/
 theorem aeval_chromaticPolynomial_nat {V R : Type*} [Finite V] [CommRing R]
     (G : SimpleGraph V) (q : ℕ) :
-    Polynomial.aeval (q : R) G.chromaticPolynomial = (Nat.card (G.Coloring (Fin q)) : R) := by
-  rw [Polynomial.aeval_def, Polynomial.eval₂_at_natCast, eval_chromaticPolynomial, map_natCast]
+    Polynomial.aeval (q : R) (PaperLib.Combinatorics.chromaticPolynomial
+      G) = (Nat.card (G.Coloring
+      (Fin q)) : R) := by
+  rw [Polynomial.aeval_def,
+    Polynomial.eval₂_at_natCast, PaperLib.Combinatorics.eval_chromaticPolynomial, map_natCast]
 
-/-- Polynomial uniqueness of `G.chromaticPolynomial` over `ℤ` from evaluations at `q ≥ 1`. -/
+/-- Polynomial uniqueness of `(PaperLib.Combinatorics.chromaticPolynomial
+  G)` over `ℤ` from
+evaluations at `q ≥ 1`. -/
 theorem eq_chromaticPolynomial_of_eval {V : Type*} [Finite V] {G : SimpleGraph V} {P : Polynomial ℤ}
     (h : ∀ q : ℕ, 1 ≤ q → P.eval (q : ℤ) = (Nat.card (G.Coloring (Fin q)) : ℤ)) :
-    P = G.chromaticPolynomial :=
+    P = (PaperLib.Combinatorics.chromaticPolynomial G) :=
   sub_eq_zero.mp <| eq_zero_of_forall_eval_nat_pos fun q hq ↦ by
-    rw [Polynomial.eval_sub, h q hq, eval_chromaticPolynomial, sub_self]
+    rw [Polynomial.eval_sub, h q hq, PaperLib.Combinatorics.eval_chromaticPolynomial, sub_self]
 
 /-- Polynomial uniqueness over any characteristic-zero integral domain `R`. -/
 theorem map_chromaticPolynomial_eq_of_eval {V R : Type*} [Finite V] [CommRing R] [IsDomain R]
     [CharZero R] {G : SimpleGraph V} {Q : Polynomial R}
     (h : ∀ q : ℕ, 1 ≤ q → Q.eval (q : R) = (Nat.card (G.Coloring (Fin q)) : R)) :
-    Q = G.chromaticPolynomial.map (Int.castRingHom R) :=
+    Q = (PaperLib.Combinatorics.chromaticPolynomial G).map
+      (Int.castRingHom R) :=
   sub_eq_zero.mp <| eq_zero_of_forall_eval_nat_pos fun q hq ↦ by
     have halg : (algebraMap ℤ R) = Int.castRingHom R := Subsingleton.elim _ _
     rw [Polynomial.eval_sub, h q hq, ← aeval_chromaticPolynomial_nat, Polynomial.aeval_def,
@@ -165,44 +188,56 @@ private lemma coeff_signed_C_mul_X_pow (i m k : ℕ) (c : ℤ) :
   rw [show (-1 : Polynomial ℤ) ^ i * Polynomial.C c = Polynomial.C ((-1 : ℤ) ^ i * c) by simp,
     Polynomial.coeff_C_mul_X_pow]
 
-/-- Leading coefficient of `G.chromaticPolynomial` at degree `Nat.card V` is `1`. -/
+/-- Leading coefficient of `(PaperLib.Combinatorics.chromaticPolynomial
+  G)` at degree `Nat.card V`
+is `1`. -/
 theorem coeff_chromaticPolynomial_card [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.coeff (Nat.card V) = 1 := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Nat.card V) = 1
+      := by
   rw [← G.natDegree_chromaticPolynomial_natCard]
   exact G.monic_chromaticPolynomial.leadingCoeff
 
-/-- All coefficients of `G.chromaticPolynomial` strictly above `Nat.card V` vanish. -/
+/-- All coefficients of `(PaperLib.Combinatorics.chromaticPolynomial G)`
+  strictly above `Nat.card V`
+vanish. -/
 theorem coeff_chromaticPolynomial_of_gt [Finite V] (G : SimpleGraph V) {k : ℕ}
-    (hk : Nat.card V < k) : G.chromaticPolynomial.coeff k = 0 :=
+    (hk : Nat.card V < k) : (PaperLib.Combinatorics.chromaticPolynomial
+      G).coeff k = 0 :=
   Polynomial.coeff_eq_zero_of_natDegree_lt (G.natDegree_chromaticPolynomial_natCard.trans_lt hk)
 
-/-- On any finite vertex type `V`, `G.chromaticPolynomial` is nonzero. -/
+/-- On any finite vertex type `V`, `(PaperLib.Combinatorics.chromaticPolynomial G)` is nonzero. -/
 theorem chromaticPolynomial_ne_zero [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial ≠ 0 := G.monic_chromaticPolynomial.ne_zero
+    (PaperLib.Combinatorics.chromaticPolynomial G) ≠ 0 :=
+      G.monic_chromaticPolynomial.ne_zero
 
-/-- On any finite vertex type `V`, `G.chromaticPolynomial` has `degree` equal to `Nat.card V`. -/
+/-- On any finite vertex type `V`, `(PaperLib.Combinatorics.chromaticPolynomial G)` has `degree`
+equal to `Nat.card V`. -/
 @[simp]
 theorem degree_chromaticPolynomial [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.degree = (Nat.card V : WithBot ℕ) := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).degree = (Nat.card V :
+      WithBot ℕ) := by
   rw [Polynomial.degree_eq_natDegree G.chromaticPolynomial_ne_zero,
     G.natDegree_chromaticPolynomial_natCard]
 
-/-- On a nonempty finite vertex type `V`, evaluating `G.chromaticPolynomial` at `0` yields `0`. -/
+/-- On a nonempty finite vertex type `V`, evaluating `(PaperLib.Combinatorics.chromaticPolynomial
+G)` at `0` yields `0`. -/
 @[simp]
 theorem eval_zero_chromaticPolynomial_of_nonempty [Finite V] [Nonempty V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.eval 0 = 0 := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).eval 0 = 0 := by
   have _ : IsEmpty (G.Coloring (Fin 0)) := ⟨fun c ↦ Fin.elim0 (c (Classical.arbitrary V))⟩
-  simpa using G.eval_chromaticPolynomial 0
+  classical simpa using G.eval_chromaticPolynomial_natCast_eq_natCard 0
 
-/-- On a nonempty finite vertex type `V`, `[X^0] G.chromaticPolynomial = 0`. -/
+/-- On a nonempty finite vertex type `V`, `[X^0] (PaperLib.Combinatorics.chromaticPolynomial G) =
+0`. -/
 @[simp]
 theorem coeff_chromaticPolynomial_zero_of_nonempty [Finite V] [Nonempty V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.coeff 0 = 0 := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff 0 = 0 := by
   rw [Polynomial.coeff_zero_eq_eval_zero, eval_zero_chromaticPolynomial_of_nonempty]
 
 /-- Explicit coefficient formula for `G.forestPolynomial` in the range `k ≤ Nat.card V`. -/
 theorem coeff_forestPolynomial [Finite V] (G : SimpleGraph V) {k : ℕ} (hk : k ≤ Nat.card V) :
-    G.forestPolynomial.coeff k = (-1 : ℤ) ^ k * G.chromaticPolynomial.coeff (Nat.card V - k) := by
+    G.forestPolynomial.coeff k = (-1 : ℤ) ^ k * (PaperLib.Combinatorics.chromaticPolynomial G).coeff
+      (Nat.card V - k) := by
   rw [forestPolynomial_eq_sum, Polynomial.finsetSum_coeff]; simp_rw [coeff_signed_C_mul_X_pow]
   rw [Finset.sum_ite_eq]; simp [Finset.mem_range.mpr (Nat.lt_succ_of_le hk)]
 
@@ -256,9 +291,11 @@ theorem natDegree_forestPolynomial_le_pred [Finite V] [Nonempty V] (G : SimpleGr
   · rw [G.coeff_forestPolynomial le_rfl, Nat.sub_self, coeff_chromaticPolynomial_zero_of_nonempty,
       mul_zero]
 
-/-- Inverse coefficient recovery of `G.chromaticPolynomial` from `G.forestPolynomial`. -/
+/-- Inverse coefficient recovery of `(PaperLib.Combinatorics.chromaticPolynomial G)` from
+`G.forestPolynomial`. -/
 theorem chromaticPolynomial_eq_sum_forestPolynomial_coeff [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial = ∑ k ∈ Finset.range (Nat.card V + 1),
+    (PaperLib.Combinatorics.chromaticPolynomial G) = ∑ k ∈ Finset.range
+      (Nat.card V + 1),
       (-1 : Polynomial ℤ) ^ k * Polynomial.C (G.forestPolynomial.coeff k) *
         Polynomial.X ^ (Nat.card V - k) := by
   ext m; rw [Polynomial.finsetSum_coeff]; simp_rw [coeff_signed_C_mul_X_pow]
@@ -280,10 +317,11 @@ theorem chromaticPolynomial_eq_sum_forestPolynomial_coeff [Finite V] (G : Simple
   · rw [G.coeff_chromaticPolynomial_of_gt (by omega)]
     exact (Finset.sum_eq_zero fun k _ ↦ by simp [show m ≠ Nat.card V - k by omega]).symm
 
-/-- Reciprocal evaluation identity for `G.chromaticPolynomial` over any field `K` (`x ≠ 0`). -/
+/-- Reciprocal evaluation identity for `(PaperLib.Combinatorics.chromaticPolynomial G)` over any
+field `K` (`x ≠ 0`). -/
 theorem aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial {K : Type*} [Finite V] [Field K]
     (G : SimpleGraph V) {x : K} (hx : x ≠ 0) :
-    Polynomial.aeval x G.chromaticPolynomial =
+    Polynomial.aeval x (PaperLib.Combinatorics.chromaticPolynomial G) =
       x ^ Nat.card V * Polynomial.aeval (-1 / x) G.forestPolynomial := by
   have hF_expand : G.forestPolynomial = ∑ k ∈ Finset.range (Nat.card V + 1),
       Polynomial.C (G.forestPolynomial.coeff k) * Polynomial.X ^ k := by
@@ -307,19 +345,23 @@ theorem aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial {K : Type*} [Finit
 theorem aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial {K : Type*} [Finite V] [Field K]
     (G : SimpleGraph V) {x : K} (hx : x ≠ 0) :
     Polynomial.aeval x G.forestPolynomial =
-      (-x) ^ Nat.card V * Polynomial.aeval (-1 / x) G.chromaticPolynomial := by
+      (-x) ^ Nat.card V * Polynomial.aeval (-1 / x) (PaperLib.Combinatorics.chromaticPolynomial G)
+        := by
   have hx' : (-1 / x : K) ≠ 0 := div_ne_zero (neg_ne_zero.mpr one_ne_zero) hx
   have hprod : (-x) ^ Nat.card V * (-1 / x) ^ Nat.card V = 1 := by
     rw [← mul_pow, show (-x) * (-1 / x) = (1 : K) by field_simp [hx], one_pow]
-  rw [G.aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial hx',
+  rw [(aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial G) hx',
     show (-1 : K) / (-1 / x) = x by field_simp [hx], ← mul_assoc, hprod, one_mul]
 
-/-- Root duality between `G.chromaticPolynomial` and `G.forestPolynomial` over any field `K`. -/
+/-- Root duality between `(PaperLib.Combinatorics.chromaticPolynomial G)`
+  and `G.forestPolynomial`
+over any field `K`. -/
 theorem aeval_chromaticPolynomial_eq_zero_iff {K : Type*} [Finite V] [Field K]
     (G : SimpleGraph V) {z : K} (hz : z ≠ 0) :
-    Polynomial.aeval z G.chromaticPolynomial = 0 ↔
+    Polynomial.aeval z (PaperLib.Combinatorics.chromaticPolynomial G) = 0
+      ↔
       Polynomial.aeval (-1 / z) G.forestPolynomial = 0 := by
-  rw [G.aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial hz, mul_eq_zero]
+  rw [(aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial G) hz, mul_eq_zero]
   exact or_iff_right (pow_ne_zero _ hz)
 
 end DegreeAndDuality
@@ -331,7 +373,9 @@ theorem Iso.forestPolynomial_eq {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁} {G
     (e : G₁ ≃g G₂) : G₁.forestPolynomial = G₂.forestPolynomial := by
   by_cases h₁ : Finite V₁
   · have _ : Finite V₂ := Finite.of_equiv V₁ e.toEquiv
-    rw [forestPolynomial_eq_sum, forestPolynomial_eq_sum, e.chromaticPolynomial_eq,
+    rw [forestPolynomial_eq_sum,
+      forestPolynomial_eq_sum,
+      PaperLib.Combinatorics.chromaticPolynomial_eq e,
       Nat.card_congr e.toEquiv]
   · have h₂ : ¬ Finite V₂ := fun _ ↦ h₁ (Finite.of_equiv V₂ e.symm.toEquiv)
     have _ : IsEmpty (Finite V₁) := ⟨h₁⟩
@@ -340,10 +384,13 @@ theorem Iso.forestPolynomial_eq {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁} {G
 
 variable {V : Type*}
 
-/-- On an empty vertex type, `G.chromaticPolynomial = 1`. -/
+/-- On an empty vertex type, `(PaperLib.Combinatorics.chromaticPolynomial
+  G) = 1`. -/
 @[simp]
-theorem chromaticPolynomial_of_isEmpty [IsEmpty V] (G : SimpleGraph V) :
-    G.chromaticPolynomial = 1 :=
+theorem _root_.PaperLib.Combinatorics.chromaticPolynomial_of_isEmpty
+  [IsEmpty V]
+  (G : SimpleGraph V) :
+    (PaperLib.Combinatorics.chromaticPolynomial G) = 1 :=
   (eq_chromaticPolynomial_of_eval fun q _ ↦ by
     let _ : Unique (G.Coloring (Fin q)) :=
       { default := Coloring.ofIsEmpty, uniq := fun c ↦ by ext v; exact isEmptyElim v }
@@ -353,14 +400,15 @@ theorem chromaticPolynomial_of_isEmpty [IsEmpty V] (G : SimpleGraph V) :
 @[simp]
 theorem forestPolynomial_of_isEmpty [IsEmpty V] (G : SimpleGraph V) : G.forestPolynomial = 1 := by
   rw [forestPolynomial_eq_sum, Nat.card_eq_zero.mpr (Or.inl ‹IsEmpty V›), zero_add,
-    Finset.range_one, Finset.sum_singleton, chromaticPolynomial_of_isEmpty]; simp
+    Finset.range_one, Finset.sum_singleton, PaperLib.Combinatorics.chromaticPolynomial_of_isEmpty]
+  simp
 
 /-- Reversed forest polynomial of `⊥` on a finite vertex type `V` is `1`. -/
 @[simp]
 theorem forestPolynomial_bot [Finite V] : (⊥ : SimpleGraph V).forestPolynomial = 1 := by
   refine poly_int_eq_of_aeval_rat fun q hq ↦ ?_
   have hq0 : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [(⊥ : SimpleGraph V).aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
+  rw [(aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial (⊥ : SimpleGraph V)) hq0,
     chromaticPolynomial_bot_natCard]
   simp only [map_pow, Polynomial.aeval_X, map_one, ← mul_pow]
   rw [show (-(q : ℚ)) * (-1 / (q : ℚ)) = 1 by field_simp [hq0], one_pow]
@@ -378,7 +426,7 @@ private lemma prod_sub_nat_eq_descFactorial (q n : ℕ) :
 /-- Linear-factor product form of the chromatic polynomial of `⊤` on a finite vertex type `V`:
 $\chi_{\top_V}(X) = \prod_{i=0}^{|V|-1} (X - i)$. -/
 theorem chromaticPolynomial_top_eq_prod [Finite V] :
-    (⊤ : SimpleGraph V).chromaticPolynomial =
+    (PaperLib.Combinatorics.chromaticPolynomial (⊤ : SimpleGraph V)) =
       ∏ i ∈ Finset.range (Nat.card V), (Polynomial.X - Polynomial.C (i : ℤ)) := by
   symm; refine eq_chromaticPolynomial_of_eval fun q _ ↦ ?_
   classical
@@ -397,13 +445,13 @@ theorem chromaticPolynomial_top_eq_prod [Finite V] :
 theorem forestPolynomial_sum {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     (G₁ : SimpleGraph V₁) (G₂ : SimpleGraph V₂) :
     (G₁ ⊕g G₂).forestPolynomial = G₁.forestPolynomial * G₂.forestPolynomial := by
-  cases nonempty_fintype V₁; cases nonempty_fintype V₂
+  cases nonempty_fintype V₁; cases nonempty_fintype V₂; classical
   refine poly_int_eq_of_aeval_rat fun q hq ↦ ?_
   have hq0 : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [(G₁ ⊕g G₂).aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
-    map_mul, G₁.aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
-    G₂.aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
-    chromaticPolynomial_sum, map_mul, Nat.card_sum, pow_add]; ring
+  rw [(aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial (G₁ ⊕g G₂)) hq0,
+    map_mul, aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial G₁ hq0,
+    aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial G₂ hq0,
+    PaperLib.Combinatorics.chromaticPolynomial_sum, map_mul, Nat.card_sum, pow_add]; ring
 
 private noncomputable def induceSumComplIso {G : SimpleGraph V} {S : Set V}
     (h : ∀ u ∈ S, ∀ v ∉ S, ¬ G.Adj u v) : (G.induce S ⊕g G.induce Sᶜ) ≃g G := by
@@ -415,13 +463,15 @@ private noncomputable def induceSumComplIso {G : SimpleGraph V} {S : Set V}
   · simp [show ¬ G.Adj u v from fun hadj ↦ h v hv u hu hadj.symm]
   · simp
 
-/-- Disconnected bipartition multiplicativity for `SimpleGraph.chromaticPolynomial`. -/
+/-- Disconnected bipartition multiplicativity for `PaperLib.Combinatorics.chromaticPolynomial`. -/
 theorem chromaticPolynomial_eq_mul_induce_compl [Finite V] {G : SimpleGraph V} {S : Set V}
     (h : ∀ u ∈ S, ∀ v ∉ S, ¬ G.Adj u v) :
-    G.chromaticPolynomial =
-      (G.induce S).chromaticPolynomial * (G.induce Sᶜ).chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
+      (PaperLib.Combinatorics.chromaticPolynomial (G.induce S)) *
+        (PaperLib.Combinatorics.chromaticPolynomial (G.induce Sᶜ)) := by
   cases nonempty_fintype V; classical
-  rw [← (induceSumComplIso h).chromaticPolynomial_eq, chromaticPolynomial_sum]
+  rw [← (PaperLib.Combinatorics.chromaticPolynomial_eq (induceSumComplIso h)),
+    PaperLib.Combinatorics.chromaticPolynomial_sum]
 
 /-- Disconnected bipartition multiplicativity for `SimpleGraph.forestPolynomial`. -/
 theorem forestPolynomial_eq_mul_induce_compl [Finite V] {G : SimpleGraph V} {S : Set V}
@@ -429,10 +479,12 @@ theorem forestPolynomial_eq_mul_induce_compl [Finite V] {G : SimpleGraph V} {S :
     G.forestPolynomial = (G.induce S).forestPolynomial * (G.induce Sᶜ).forestPolynomial := by
   rw [← (induceSumComplIso h).forestPolynomial_eq, forestPolynomial_sum]
 
-/-- Isolated-vertex factorization for `SimpleGraph.chromaticPolynomial`. -/
+/-- Isolated-vertex factorization for `PaperLib.Combinatorics.chromaticPolynomial`. -/
 theorem chromaticPolynomial_of_forall_not_adj [Finite V] {G : SimpleGraph V} {u : V}
     (hu : ∀ w, ¬ G.Adj u w) :
-    G.chromaticPolynomial = Polynomial.X * (G.induce {x | x ≠ u}).chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) = Polynomial.X *
+      (PaperLib.Combinatorics.chromaticPolynomial (G.induce {x | x ≠ u}))
+        := by
   rw [G.chromaticPolynomial_eq_mul_induce_compl (S := {u})
       (fun a ha b _ ↦ Set.mem_singleton_iff.mp ha ▸ hu b),
     show G.induce ({u} : Set V) = ⊥ from Subsingleton.elim _ _, chromaticPolynomial_bot_natCard,
@@ -469,10 +521,13 @@ section DeletionContractionAndTrees
 
 variable {V : Type*}
 
-/-- Deletion--contraction for `SimpleGraph.chromaticPolynomial` along any edge `e ∈ G.edgeSet`. -/
+/-- Deletion--contraction for `PaperLib.Combinatorics.chromaticPolynomial`
+  along any edge `e ∈
+G.edgeSet`. -/
 theorem chromaticPolynomial_eq_deleteEdges_sub_contractEdge [Finite V] {G : SimpleGraph V}
-    {e : Sym2 V} (he : e ∈ G.edgeSet) : G.chromaticPolynomial =
-      (G.deleteEdges {e}).chromaticPolynomial - (G.contractEdge e).chromaticPolynomial :=
+    {e : Sym2 V} (he : e ∈ G.edgeSet) : (PaperLib.Combinatorics.chromaticPolynomial G) =
+      (PaperLib.Combinatorics.chromaticPolynomial (G.deleteEdges {e})) -
+        (PaperLib.Combinatorics.chromaticPolynomial (G.contractEdge e)) :=
   G.chromaticPolynomial_eq_deleteEdges_sub_contractEdge_of_mem_edgeSet he
 
 /-- Deletion--contraction for `SimpleGraph.forestPolynomial` along `G.Adj u v`. -/
@@ -482,10 +537,10 @@ theorem Adj.forestPolynomial_eq_deleteEdges_add_X_mul_contractEdge [Finite V] {G
         Polynomial.X * (G.contractEdge s(u, v)).forestPolynomial := by
   refine poly_int_eq_of_aeval_rat fun q hq ↦ ?_
   have hq0 : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [G.aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0, map_add, map_mul,
+  rw [aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial G hq0, map_add, map_mul,
     Polynomial.aeval_X,
-    (G.deleteEdges {s(u, v)}).aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
-    (G.contractEdge s(u, v)).aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
+    aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial (G.deleteEdges {s(u, v)}) hq0,
+    aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial (G.contractEdge s(u, v)) hq0,
     hadj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge, map_sub,
     ← hadj.natCard_quotient_edgeSetoid_add_one, pow_succ]; ring
 
@@ -499,10 +554,15 @@ theorem forestPolynomial_eq_deleteEdges_add_X_mul_contractEdge [Finite V] {G : S
 
 /-- `Nat.card` form of the chromatic polynomial of a finite tree `G`:
 $X (X - 1)^{|V| - 1}$. -/
-theorem IsTree.chromaticPolynomial_eq_natCard [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :
-    G.chromaticPolynomial = Polynomial.X * (Polynomial.X - 1) ^ (Nat.card V - 1) := by
+theorem IsTree.chromaticPolynomial_eq_natCard [Finite V] {G : SimpleGraph
+  V} (hG : G.IsTree) :
+    (PaperLib.Combinatorics.chromaticPolynomial G) = Polynomial.X *
+      (Polynomial.X - 1) ^
+      (Nat.card V - 1) := by
   cases nonempty_fintype V
-  rw [hG.chromaticPolynomial_eq, Nat.card_eq_fintype_card]
+  rw [(PaperLib.Combinatorics.ChromaticPolynomial.chromaticPolynomial_eq
+    hG),
+    Nat.card_eq_fintype_card]
 
 /-- The reversed forest polynomial of any finite tree `G` is $(1 + X)^{|V| - 1}$. -/
 theorem IsTree.forestPolynomial_eq [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :
@@ -511,8 +571,8 @@ theorem IsTree.forestPolynomial_eq [Finite V] {G : SimpleGraph V} (hG : G.IsTree
     rw [Nat.one_le_iff_ne_zero, Nat.card_ne_zero]; exact ⟨hG.connected.nonempty, inferInstance⟩
   refine poly_int_eq_of_aeval_rat fun q hq ↦ ?_
   have hq0 : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [G.aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
-    hG.chromaticPolynomial_eq_natCard]
+  rw [aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial G hq0,
+    (IsTree.chromaticPolynomial_eq_natCard hG)]
   conv_lhs => rw [(Nat.sub_add_cancel hpos).symm]
   simp only [pow_succ, map_mul, map_pow, map_sub, map_add, map_one, Polynomial.aeval_X]
   calc (-(q : ℚ)) ^ (Nat.card V - 1) * (-(q : ℚ)) *
@@ -528,7 +588,8 @@ end DeletionContractionAndTrees
 section Witnesses
 
 /-- Chromatic polynomial of `completeGraph (Fin 3)` is $X(X - 1)(X - 2)$. -/
-theorem chromaticPolynomial_completeGraph_fin_three : (completeGraph (Fin 3)).chromaticPolynomial =
+theorem chromaticPolynomial_completeGraph_fin_three :
+    PaperLib.Combinatorics.chromaticPolynomial (completeGraph (Fin 3)) =
     Polynomial.X * (Polynomial.X - 1) * (Polynomial.X - 2) := by
   rw [show completeGraph (Fin 3) = ⊤ from rfl, chromaticPolynomial_top_eq_prod, Nat.card_fin]
   simp only [Finset.prod_range_succ, Finset.range_zero, Finset.prod_empty, Nat.cast_zero,
@@ -539,13 +600,14 @@ theorem forestPolynomial_completeGraph_fin_three :
     (completeGraph (Fin 3)).forestPolynomial = 1 + 3 * Polynomial.X + 2 * Polynomial.X ^ 2 := by
   refine poly_int_eq_of_aeval_rat fun q hq ↦ ?_
   have hq0 : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [(completeGraph (Fin 3)).aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
+  rw [aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial (completeGraph (Fin 3)) hq0,
     chromaticPolynomial_completeGraph_fin_three, Nat.card_fin]
   simp only [map_mul, map_sub, map_add, map_pow, map_one, map_ofNat, Polynomial.aeval_X]
   field_simp [hq0]; ring
 
 /-- Chromatic polynomial of `cycleGraph 4` is $X(X - 1)(X^2 - 3X + 3)$. -/
-theorem chromaticPolynomial_cycleGraph_four : (cycleGraph 4).chromaticPolynomial =
+theorem chromaticPolynomial_cycleGraph_four : (PaperLib.Combinatorics.chromaticPolynomial
+  (cycleGraph 4)) =
     Polynomial.X * (Polynomial.X - 1) * (Polynomial.X ^ 2 - 3 * Polynomial.X + 3) := by
   have hadj : (cycleGraph 4).Adj 0 3 := by decide
   have hdel : (cycleGraph 4).deleteEdges {s((0 : Fin 4), 3)} = pathGraph 4 := by
@@ -565,8 +627,10 @@ theorem chromaticPolynomial_cycleGraph_four : (cycleGraph 4).chromaticPolynomial
       | exact ⟨0, 1, by decide, contractProj_eq_iff.mpr (Or.inr rfl), rfl⟩
   have hcard_q : Nat.card (Quotient (edgeSetoid s((0 : Fin 4), 3))) = 3 := by
     have h := hadj.natCard_quotient_edgeSetoid_add_one; rw [Nat.card_fin] at h; omega
-  rw [hadj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge, hdel, htop,
-    (isTree_pathGraph_add_one 3).chromaticPolynomial_eq_natCard, Nat.card_fin,
+  rw [hadj.chromaticPolynomial_eq_deleteEdges_sub_contractEdge, hdel,
+    htop,
+    (IsTree.chromaticPolynomial_eq_natCard (isTree_pathGraph_add_one 3)),
+      Nat.card_fin,
     chromaticPolynomial_top_eq_prod, hcard_q]
   simp only [Finset.prod_range_succ, Finset.range_zero, Finset.prod_empty, Nat.cast_zero,
     Nat.cast_one, Nat.cast_ofNat, map_zero, map_one, map_ofNat]; ring
@@ -576,7 +640,7 @@ theorem forestPolynomial_cycleGraph_four : (cycleGraph 4).forestPolynomial =
     1 + 4 * Polynomial.X + 6 * Polynomial.X ^ 2 + 3 * Polynomial.X ^ 3 := by
   refine poly_int_eq_of_aeval_rat fun q hq ↦ ?_
   have hq0 : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [(cycleGraph 4).aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hq0,
+  rw [(aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial (cycleGraph 4)) hq0,
     chromaticPolynomial_cycleGraph_four, Nat.card_fin]
   simp only [map_mul, map_sub, map_add, map_pow, map_one, map_ofNat, Polynomial.aeval_X]
   field_simp [hq0]; ring
@@ -584,7 +648,8 @@ theorem forestPolynomial_cycleGraph_four : (cycleGraph 4).forestPolynomial =
 /-- Non-real root witness: $\frac{3 + i\sqrt{3}}{2}$ is a chromatic root of `cycleGraph 4`. -/
 theorem aeval_chromaticPolynomial_cycleGraph_four_complex_root :
     Polynomial.aeval ((3 + Complex.I * Real.sqrt 3) / 2)
-      (cycleGraph 4).chromaticPolynomial = 0 := by
+      (PaperLib.Combinatorics.chromaticPolynomial (cycleGraph 4)) = 0 :=
+        by
   rw [chromaticPolynomial_cycleGraph_four]
   simp only [map_mul, map_sub, map_add, map_pow, map_one, map_ofNat, Polynomial.aeval_X]
   have hsq : ((Real.sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by norm_cast; exact Real.sq_sqrt (by norm_num)

@@ -22,20 +22,21 @@ This module establishes unambiguous witness-relation criteria for membership in 
 classes `UP`, `coUP`, and `UP ∩ coUP` (`PaperLib.Complexity.UP`, `PaperLib.Complexity.coUP`) under
 standard Lean axioms.
 
-Given an encoded witness type `β` with a polynomial-time decoder `D : Decoder encW` and a
+Given an encoded witness type `β` with a polynomial-time decoder `D : WitnessDecoder encW` and a
 polynomial-time Boolean predicate `check : α × β → Bool`, the canonical unambiguous verifier
 `PaperLib.Complexity.unambiguousWitnessVerifier` accepts a certificate `w` of prescribed polynomial
 length `(2 * p + 1).eval |enc a|` if and only if `w` splits as `frame (encW b) ++ false^k` for a
 witness `b` satisfying `check (a, b) = true`. Fixing all padding bits to `false` guarantees that
 each valid witness `b` admits at most one accepted certificate of any fixed length, so uniqueness
 of `b` directly yields `acceptCount ≤ 1` and places the language in `UP` (and, when a unique
-total witness decides both acceptance and rejection, in `UP ∩ coUP` and hence `NP ∩ coNP`).
+total witness decides both acceptance and rejection, in `UP ∩ coUP` and hence `NPClass ∩ coNP`).
 
 ## Main definitions
 
-* `PaperLib.Complexity.Decoder`: polynomial-time decoder inverting an injective binary encoding.
+* `PaperLib.Complexity.WitnessDecoder`: polynomial-time decoder inverting an injective binary
+encoding.
 * `PaperLib.Complexity.acceptCount`, `PaperLib.Complexity.UP`, `PaperLib.Complexity.coUP`,
-  `PaperLib.Complexity.NP`, `PaperLib.Complexity.coNP`: unambiguous and nondeterministic
+  `PaperLib.Complexity.NPClass`, `PaperLib.Complexity.coNP`: unambiguous and nondeterministic
   polynomial-time complexity classes.
 * `PaperLib.Complexity.unambiguousWitnessVerifier`: canonical zero-padded framed-witness verifier
   accepting at most one padded bit-string per decoded witness.
@@ -54,7 +55,7 @@ total witness decides both acceptance and rejection, in `UP ∩ coUP` and hence 
   a unique polynomially bounded witness for every instance, together with a polynomial-time
   decision predicate on that witness, places a language in `UP ∩ coUP`.
 * `PaperLib.Complexity.mem_NP_inter_coNP_of_totalUniqueWitness`: corollary placing any language
-  with a total unique polynomial-time witness scheme in `NP ∩ coNP`.
+  with a total unique polynomial-time witness scheme in `NPClass ∩ coNP`.
 
 ## References
 
@@ -329,10 +330,10 @@ private theorem computableInPolyTime_reencode_out {α β γ αΓ βΓ : Type}
        time := M.time
        outputsFun := fun x ↦ by rw [heq x]; exact M.outputsFun x }⟩
 
-/-! ### Decoders and Complexity Classes `UP`, `coUP`, `NP`, `coNP` -/
+/-! ### Decoders and Complexity Classes `UP`, `coUP`, `NPClass`, `coNP` -/
 
 /-- A polynomial-time decoder inverting an injective binary encoding `encW : β ↪ List Bool`. -/
-structure Decoder {β : Type} (encW : β ↪ List Bool) where
+structure WitnessDecoder {β : Type} (encW : β ↪ List Bool) where
   /-- Decoding map from arbitrary bit-strings to `β`. -/
   decode : List Bool → β
   /-- Left-inverse property on valid encodings. -/
@@ -345,7 +346,7 @@ def encBool : Bool ↪ List Bool :=
   ⟨encodeBool, fun a b h ↦ by cases a <;> cases b <;> simp [encodeBool] at h ⊢⟩
 
 /-- Canonical polynomial-time decoder for `encBool`. -/
-def Decoder.bool : Decoder encBool where
+def WitnessDecoder.bool : WitnessDecoder encBool where
   decode w := w.getD 0 false
   decode_enc b := by cases b <;> rfl
   computable :=
@@ -380,8 +381,8 @@ def UP {α : Type} (enc : α ↪ List Bool) : Set (Set α) :=
 def coUP {α : Type} (enc : α ↪ List Bool) : Set (Set α) :=
   {A | Aᶜ ∈ UP enc}
 
-/-- Nondeterministic polynomial time (`NP enc`). -/
-def NP {α : Type} (enc : α ↪ List Bool) : Set (Set α) :=
+/-- Nondeterministic polynomial time (`NPClass enc`). -/
+def NPClass {α : Type} (enc : α ↪ List Bool) : Set (Set α) :=
   {A | InNP enc A}
 
 /-- Co-nondeterministic polynomial time (`coNP enc`). -/
@@ -400,7 +401,7 @@ theorem mem_coUP {α : Type} {enc : α ↪ List Bool} {A : Set α} :
     A ∈ coUP enc ↔ Aᶜ ∈ UP enc :=
   Iff.rfl
 
-theorem UP_subset_NP {α : Type} {enc : α ↪ List Bool} : UP enc ⊆ NP enc := by
+theorem UP_subset_NP {α : Type} {enc : α ↪ List Bool} : UP enc ⊆ NPClass enc := by
   intro A hA
   obtain ⟨p, V, hV, hle, hiff⟩ := hA
   change InNP enc A
@@ -437,7 +438,7 @@ variable {α β : Type} {enc : α ↪ List Bool} {encW : β ↪ List Bool}
 /-- Canonical zero-padded verifier for an unambiguous witness relation decided by `check`. On input
 `(a, w)`, it decodes the framed prefix `unframe w` via `D`, verifies that `w` consists of
 `frame (encW b)` followed solely by `false` padding bits, and evaluates `check (a, b)`. -/
-def unambiguousWitnessVerifier (D : Decoder encW) (check : α × β → Bool)
+def unambiguousWitnessVerifier (D : WitnessDecoder encW) (check : α × β → Bool)
     (x : α × List Bool) : Bool :=
   decide (frame (encW (D.decode (unframe x.2))) ++
       List.replicate (dropFrame x.2).length false = x.2) &&
@@ -445,7 +446,7 @@ def unambiguousWitnessVerifier (D : Decoder encW) (check : α × β → Bool)
 
 /-- `unambiguousWitnessVerifier D check` accepts `(a, w)` if and only if `w` is the framed encoding
 of a witness `b` accepted by `check (a, ·)`, padded with `false` bits. -/
-theorem unambiguousWitnessVerifier_eq_true_iff {D : Decoder encW} {check : α × β → Bool}
+theorem unambiguousWitnessVerifier_eq_true_iff {D : WitnessDecoder encW} {check : α × β → Bool}
     {a : α} {w : List Bool} :
     unambiguousWitnessVerifier D check (a, w) = true ↔
       ∃ (b : β) (k : ℕ),
@@ -461,7 +462,7 @@ theorem unambiguousWitnessVerifier_eq_true_iff {D : Decoder encW} {check : α ×
 /-- Evaluating `unambiguousWitnessVerifier` on a framed witness followed by `false` padding reduces
 to `check`. -/
 @[simp]
-theorem unambiguousWitnessVerifier_frame_append_replicate (D : Decoder encW)
+theorem unambiguousWitnessVerifier_frame_append_replicate (D : WitnessDecoder encW)
     (check : α × β → Bool) (a : α) (b : β) (k : ℕ) :
     unambiguousWitnessVerifier D check (a, frame (encW b) ++ List.replicate k false) =
       check (a, b) := by
@@ -470,7 +471,7 @@ theorem unambiguousWitnessVerifier_frame_append_replicate (D : Decoder encW)
 
 /-- Two equal-length certificates accepted by `unambiguousWitnessVerifier` are identical whenever
 `check (a, ·)` accepts at most one witness. -/
-theorem eq_of_unambiguousWitnessVerifier_eq_true {D : Decoder encW} {check : α × β → Bool}
+theorem eq_of_unambiguousWitnessVerifier_eq_true {D : WitnessDecoder encW} {check : α × β → Bool}
     {a : α} (huniq : ∀ b₁ b₂, check (a, b₁) = true → check (a, b₂) = true → b₁ = b₂)
     {w₁ w₂ : List Bool} (hlen : w₁.length = w₂.length)
     (h₁ : unambiguousWitnessVerifier D check (a, w₁) = true)
@@ -486,7 +487,8 @@ theorem eq_of_unambiguousWitnessVerifier_eq_true {D : Decoder encW} {check : α 
 
 /-- If `check (a, ·)` accepts at most one witness, then `unambiguousWitnessVerifier D check`
 accepts at most one certificate of any given length `n`. -/
-theorem acceptCount_unambiguousWitnessVerifier_le_one {D : Decoder encW} {check : α × β → Bool}
+theorem acceptCount_unambiguousWitnessVerifier_le_one {D : WitnessDecoder encW} {check : α × β →
+  Bool}
     {a : α} (huniq : ∀ b₁ b₂, check (a, b₁) = true → check (a, b₂) = true → b₁ = b₂) (n : ℕ) :
     acceptCount (unambiguousWitnessVerifier D check) a n ≤ 1 := by
   rw [acceptCount, Finset.card_le_one_iff]
@@ -497,7 +499,8 @@ theorem acceptCount_unambiguousWitnessVerifier_le_one {D : Decoder encW} {check 
 
 /-- If `check` is computable in polynomial time and `encW` has a decoder `D`, then
 `unambiguousWitnessVerifier D check` is computable in polynomial time. -/
-theorem computableInPolyTime_unambiguousWitnessVerifier (D : Decoder encW) {check : α × β → Bool}
+theorem computableInPolyTime_unambiguousWitnessVerifier (D : WitnessDecoder encW) {check : α × β →
+  Bool}
     (hcheck : ComputableInPolyTime (encodeProdList enc encW) encodeBool check) :
     ComputableInPolyTime (encodeProdList enc (id : List Bool → List Bool)) encodeBool
       (unambiguousWitnessVerifier D check) := by
@@ -523,7 +526,7 @@ theorem computableInPolyTime_unambiguousWitnessVerifier (D : Decoder encW) {chec
 /-- **Unambiguous polynomial-time membership from a unique witness relation.** If `check` runs in
 polynomial time, accepts at most one witness per instance, accepts only for members of `A`, and
 admits a witness of encoded length at most `p.eval |enc a|` for every `a ∈ A`, then `A ∈ UP enc`. -/
-theorem mem_UP_of_uniqueWitness (D : Decoder encW) {p : Polynomial ℕ} {check : α × β → Bool}
+theorem mem_UP_of_uniqueWitness (D : WitnessDecoder encW) {p : Polynomial ℕ} {check : α × β → Bool}
     {A : Set α} (hcheck : ComputableInPolyTime (encodeProdList enc encW) encodeBool check)
     (huniq : ∀ a b₁ b₂, check (a, b₁) = true → check (a, b₂) = true → b₁ = b₂)
     (hsound : ∀ a b, check (a, b) = true → a ∈ A)
@@ -559,7 +562,7 @@ theorem mem_UP_of_uniqueWitness (D : Decoder encW) {p : Polynomial ℕ} {check :
 a unique witness `b : β` passing a polynomial-time test `isWitness (a, b)` with encoded length at
 most `p.eval |enc a|`, and membership `a ∈ A` is determined from `(a, b)` by a polynomial-time
 predicate `accept (a, b)`, then `A ∈ UP enc ∩ coUP enc`. -/
-theorem mem_UP_inter_coUP_of_totalUniqueWitness (D : Decoder encW) {p : Polynomial ℕ}
+theorem mem_UP_inter_coUP_of_totalUniqueWitness (D : WitnessDecoder encW) {p : Polynomial ℕ}
     {isWitness accept : α × β → Bool} {A : Set α}
     (hwit : ComputableInPolyTime (encodeProdList enc encW) encodeBool isWitness)
     (hacc : ComputableInPolyTime (encodeProdList enc encW) encodeBool accept)
@@ -595,15 +598,15 @@ theorem mem_UP_inter_coUP_of_totalUniqueWitness (D : Decoder encW) {p : Polynomi
           Bool.eq_false_iff.mpr fun ht ↦ ha ((hdecide a b hb).mpr ht)
         exact ⟨b, by simp only [hb, hfalse, Bool.not_false, Bool.and_self], hlen⟩)
 
-/-- Any language with a total unique polynomial-time witness scheme lies in `NP ∩ coNP`. -/
-theorem mem_NP_inter_coNP_of_totalUniqueWitness (D : Decoder encW) {p : Polynomial ℕ}
+/-- Any language with a total unique polynomial-time witness scheme lies in `NPClass ∩ coNP`. -/
+theorem mem_NP_inter_coNP_of_totalUniqueWitness (D : WitnessDecoder encW) {p : Polynomial ℕ}
     {isWitness accept : α × β → Bool} {A : Set α}
     (hwit : ComputableInPolyTime (encodeProdList enc encW) encodeBool isWitness)
     (hacc : ComputableInPolyTime (encodeProdList enc encW) encodeBool accept)
     (huniq : ∀ a b₁ b₂, isWitness (a, b₁) = true → isWitness (a, b₂) = true → b₁ = b₂)
     (htotal : ∀ a, ∃ b, isWitness (a, b) = true ∧ (encW b).length ≤ p.eval (enc a).length)
     (hdecide : ∀ a b, isWitness (a, b) = true → (a ∈ A ↔ accept (a, b) = true)) :
-    A ∈ NP enc ∩ coNP enc := by
+    A ∈ NPClass enc ∩ coNP enc := by
   obtain ⟨hUP, hcoUP⟩ :=
     mem_UP_inter_coUP_of_totalUniqueWitness D (p := p) hwit hacc huniq htotal hdecide
   exact ⟨UP_subset_NP hUP, coUP_subset_coNP hcoUP⟩
@@ -622,7 +625,7 @@ private example : ({true} : Set Bool) ∈ UP encBool ∩ coUP encBool := by
       (fun x : Bool × Bool ↦ x.2) :=
     computableInPolyTime_reencode_out (computableInPolyTime_snd encBool encBool) fun _ ↦ rfl
   exact mem_UP_inter_coUP_of_totalUniqueWitness
-    (D := Decoder.bool) (p := 1)
+    (D := WitnessDecoder.bool) (p := 1)
     (isWitness := fun x : Bool × Bool ↦ decide (x.2 = x.1))
     (accept := fun x : Bool × Bool ↦ x.2)
     heq hacc

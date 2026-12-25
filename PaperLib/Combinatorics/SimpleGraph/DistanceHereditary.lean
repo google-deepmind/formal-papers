@@ -309,7 +309,8 @@ theorem IsSimplicial.isDominated {x : V} (hsimp : G.IsSimplicial x)
   · exact G.neighborSet_subset_closedNeighborSet y hy.symm
   · by_cases hzy : z = y
     · subst hzy; exact G.self_mem_closedNeighborSet z
-    · exact G.neighborSet_subset_closedNeighborSet y (hsimp hy hxz (Ne.symm hzy))
+    · exact G.neighborSet_subset_closedNeighborSet y (SimpleGraph.isSimplicial_iff.mp hsimp hy hxz
+        (Ne.symm hzy))
 
 /-- In a connected nontrivial graph, every simplicial vertex is dominated. -/
 theorem IsSimplicial.isDominated_of_connected [Nontrivial V] (hconn : G.Connected) {x : V}

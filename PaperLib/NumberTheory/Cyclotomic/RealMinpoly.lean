@@ -2,6 +2,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import PaperLib.NumberTheory.AlgebraicIntegers.CosineMinpoly
 public import TauCeti.Analysis.Polynomial.L1Norm
 
 import PaperLib.NumberTheory.Cyclotomic.Evaluation
@@ -16,7 +17,7 @@ import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 # Minimal Polynomials of $2\cos(2\pi/n)$ and Cyclotomic $\ell^1$-Norm Bounds
 
 Reusable theory for $\Psi_n = \mathrm{minpoly}\,\mathbb{Q}\,(2\cos(2\pi/n))$:
-Euler integrality and $\mathbb{Z} \to \mathbb{Q}$ descent, Lehmer's identity
+integrality and $\mathbb{Z} \to \mathbb{Q}$ descent, Lehmer's identity
 $\Psi_n(z + z^{-1}) = z^{-\varphi(n)/2}\Phi_n(z)$, Watkins--Zeitlin factorization,
 Galois conjugacy of $2\cos(2\pi a/d)$, discriminant bounds
 $1 \le \lvert \mathrm{discr}(\Psi_n) \rvert \le n^{\varphi(n)/2}$,
@@ -25,8 +26,8 @@ and divisor--totient asymptotic limits, with concrete witnesses at $n = 5, 6, 7$
 
 ## Main declarations
 
-- `Real.two_mul_cos_eq_exp_add_inv`, `Real.isIntegral_two_mul_cos_two_pi_mul_div`,
-  `Real.isIntegral_two_mul_sin_two_pi_div`, `Polynomial.map_minpoly_int_two_mul_cos_two_pi_div`,
+- `Real.isIntegral_two_mul_cos_two_pi_mul_div`, `Real.isIntegral_two_mul_sin_two_pi_div`,
+  `Polynomial.map_minpoly_int_two_mul_cos_two_pi_div`,
   `Polynomial.map_minpoly_int_two_mul_sin_two_pi_div`
 - `Polynomial.natDegree_minpoly_two_mul_cos_two_pi_div`,
   `Polynomial.minpoly_two_mul_cos_two_pi_div_map_real`,
@@ -38,9 +39,15 @@ and divisor--totient asymptotic limits, with concrete witnesses at $n = 5, 6, 7$
   `Nat.tendsto_card_divisors_sq_mul_log_div_totient`,
   `Nat.tendsto_card_divisors_mul_log_div_totient`,
   `Nat.tendsto_rpow_inv_half_totient_sub_one`
+
+## References
+
+* Anton Mosunov, *On the Area of the Fundamental Region of a Binary Form Associated with
+  Algebraic Trigonometric Quantities*, arXiv:2012.13274 (2020) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped ArithmeticFunction.Moebius BigOperators
 
@@ -50,26 +57,21 @@ section IntegralityAndDescent
 
 namespace Real
 
-/-- Euler's cosine identity in $\mathbb{C}$: for every real angle $\theta$,
-$2\cos\theta = e^{i\theta} + (e^{i\theta})^{-1}$. -/
-theorem two_mul_cos_eq_exp_add_inv (θ : ℝ) :
-    ((2 * Real.cos θ : ℝ) : ℂ) = Complex.exp (θ * Complex.I) + (Complex.exp (θ * Complex.I))⁻¹ := by
-  rw [← Complex.exp_neg, ← neg_mul]; push_cast; rw [Complex.cos]; ring
-
 /-- For every integer $a$ and nonzero natural number $n$, $2\cos(2\pi a / n)$ is integral
 over $\mathbb{Z}$. -/
 theorem isIntegral_two_mul_cos_two_pi_mul_div (a : ℤ) {n : ℕ} (hn : n ≠ 0) :
     IsIntegral ℤ (2 * Real.cos (2 * Real.pi * a / n)) := by
-  have _ : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  have hnQ : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   rw [show 2 * Real.pi * (a : ℝ) / (n : ℝ) = ((2 * (a : ℚ) / (n : ℚ) : ℚ) : ℝ) * Real.pi by
-    push_cast; ring]
+    push_cast; field_simp [hnQ]]
   exact Real.isIntegral_two_mul_cos_rat_mul_pi (2 * (a : ℚ) / (n : ℚ))
 
 /-- For every nonzero natural number $n$, $2\sin(2\pi / n)$ is integral over $\mathbb{Z}$. -/
 theorem isIntegral_two_mul_sin_two_pi_div {n : ℕ} (hn : n ≠ 0) :
     IsIntegral ℤ (2 * Real.sin (2 * Real.pi / n)) := by
-  have _ : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  rw [show 2 * Real.pi / (n : ℝ) = ((2 / (n : ℚ) : ℚ) : ℝ) * Real.pi by push_cast; ring]
+  have hnQ : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  rw [show 2 * Real.pi / (n : ℝ) = ((2 / (n : ℚ) : ℚ) : ℝ) * Real.pi by
+    push_cast; field_simp [hnQ]]
   exact Real.isIntegral_two_mul_sin_rat_mul_pi (2 / (n : ℚ))
 
 end Real
@@ -155,90 +157,12 @@ private lemma joukowskyLift_monic {R : Type*} [CommRing R] [Nontrivial R] {P : R
   exact ⟨(hsq_m.pow d).add_of_right hrest_deg,
     (natDegree_add_eq_right_of_degree_lt hrest_deg).trans hlead_deg⟩
 
-private def coprimeHalfIco (n : ℕ) : Finset ℕ :=
-  (Finset.Ico 1 ((n + 1) / 2)).filter fun k ↦ Nat.Coprime k n
-
-private lemma exp_add_inv_eq_two_mul_cos (k n : ℕ) :
-    Complex.exp (2 * Real.pi * Complex.I * (k / n)) +
-      (Complex.exp (2 * Real.pi * Complex.I * (k / n)))⁻¹ =
-        ((2 * Real.cos (2 * Real.pi * k / n) : ℝ) : ℂ) := by
-  have h1 := Real.two_mul_cos_eq_exp_add_inv (2 * Real.pi * k / n)
-  rw [show ((2 * Real.pi * k / n : ℝ) : ℂ) * Complex.I =
-    2 * Real.pi * Complex.I * ((k : ℂ) / (n : ℂ)) by push_cast; ring] at h1
-  exact h1.symm
-
-private lemma exp_div_add_inv_eq_two_mul_cos (n : ℕ) :
-    Complex.exp (2 * Real.pi * Complex.I / n) +
-      (Complex.exp (2 * Real.pi * Complex.I / n))⁻¹ =
-        ((2 * Real.cos (2 * Real.pi / n) : ℝ) : ℂ) := by
-  have h1 := Real.two_mul_cos_eq_exp_add_inv (2 * Real.pi / n)
-  rw [show ((2 * Real.pi / n : ℝ) : ℂ) * Complex.I =
-    2 * Real.pi * Complex.I / (n : ℂ) by push_cast; ring] at h1
-  exact h1.symm
-
 private lemma eval_map_rat_complex_ofReal (P : ℚ[X]) (x : ℝ) :
     (P.map (algebraMap ℚ ℂ)).eval (x : ℂ) = (((P.map (algebraMap ℚ ℝ)).eval x : ℝ) : ℂ) := by
   have hmap : P.map (algebraMap ℚ ℂ) = (P.map (algebraMap ℚ ℝ)).map (algebraMap ℝ ℂ) := by
     rw [Polynomial.map_map]; rfl
   rw [hmap, ← Complex.coe_algebraMap, eval_map, ← aeval_def]
   simpa [aeval_def, eval_map] using (Polynomial.aeval_algebraMap_apply ℂ x (P.map (algebraMap ℚ ℝ)))
-
-private lemma injOn_two_mul_cos_coprimeHalfIco {n : ℕ} (hn : 3 ≤ n) :
-    Set.InjOn (fun k : ℕ ↦ 2 * Real.cos (2 * Real.pi * k / n)) (coprimeHalfIco n) := by
-  intro a ha b hb hab
-  rw [Finset.mem_coe, coprimeHalfIco, Finset.mem_filter, Finset.mem_Ico] at ha hb
-  have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
-  have hmem : ∀ k : ℕ, k < (n + 1) / 2 → 2 * Real.pi * k / n ∈ Set.Icc 0 Real.pi := fun k hk ↦
-    ⟨by positivity, (div_le_iff₀ hn_pos).mpr
-      (by have : (2 * k : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 2 * k ≤ n)
-          nlinarith [Real.pi_pos])⟩
-  have hangle := Real.injOn_cos (hmem a ha.1.2) (hmem b hb.1.2) (by dsimp at hab; linarith)
-  have h1 : 2 * Real.pi * a = 2 * Real.pi * b := by
-    have := congrArg (· * (n : ℝ)) hangle
-    rwa [div_mul_cancel₀ _ hn_pos.ne', div_mul_cancel₀ _ hn_pos.ne'] at this
-  exact_mod_cast mul_left_cancel₀ (mul_ne_zero two_ne_zero Real.pi_ne_zero) h1
-
-private lemma card_coprimeHalfIco {n : ℕ} (hn : 3 ≤ n) :
-    (coprimeHalfIco n).card = n.totient / 2 := by
-  have hsub : coprimeHalfIco n ⊆ (Finset.range n).filter fun k ↦ n.Coprime k := fun k hk ↦ by
-    rw [coprimeHalfIco, Finset.mem_filter, Finset.mem_Ico] at hk
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hk.2.symm⟩
-  have hrefl : (coprimeHalfIco n).image (fun k ↦ n - k) ⊆
-      (Finset.range n).filter fun k ↦ n.Coprime k := fun m hm ↦ by
-    rcases Finset.mem_image.mp hm with ⟨k, hk, rfl⟩
-    rw [coprimeHalfIco, Finset.mem_filter, Finset.mem_Ico] at hk
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
-      (Nat.coprime_self_sub_right (by omega : k ≤ n)).mpr hk.2.symm⟩
-  have hdisj : Disjoint (coprimeHalfIco n) ((coprimeHalfIco n).image (fun k ↦ n - k)) := by
-    rw [Finset.disjoint_left]; intro m hm1 hm2
-    rcases Finset.mem_image.mp hm2 with ⟨k, hk, rfl⟩
-    rw [coprimeHalfIco, Finset.mem_filter, Finset.mem_Ico] at hm1 hk; omega
-  have hunion : coprimeHalfIco n ∪ (coprimeHalfIco n).image (fun k ↦ n - k) =
-      (Finset.range n).filter fun k ↦ n.Coprime k := by
-    refine Finset.Subset.antisymm (Finset.union_subset hsub hrefl) fun m hm ↦ ?_
-    rw [Finset.mem_filter, Finset.mem_range] at hm
-    have hm_pos : 1 ≤ m := by
-      rcases Nat.eq_zero_or_pos m with rfl | hpos
-      · have : n = 1 := by simpa using hm.2
-        omega
-      · exact hpos
-    by_cases hlt : m < (n + 1) / 2
-    · exact Finset.mem_union_left _
-        (Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hm_pos, hlt⟩, hm.2.symm⟩)
-    · have hne_half : 2 * m ≠ n := fun heq ↦ by
-        have hm1 : m = 1 := by
-          have := hm.2.symm.gcd_eq_one; rwa [Nat.gcd_eq_left ⟨2, by omega⟩] at this
-        omega
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨n - m, Finset.mem_filter.mpr
-        ⟨Finset.mem_Ico.mpr ⟨by omega, by omega⟩,
-        ((Nat.coprime_self_sub_right (by omega : m ≤ n)).mpr hm.2).symm⟩, by omega⟩)
-  have hinj : Set.InjOn (fun k ↦ n - k) (coprimeHalfIco n) := fun a ha b hb hab ↦ by
-    rw [Finset.mem_coe, coprimeHalfIco, Finset.mem_filter, Finset.mem_Ico] at ha hb
-    dsimp only at hab; omega
-  have hcard : (coprimeHalfIco n).card + (coprimeHalfIco n).card = n.totient := by
-    rw [Nat.totient_eq_card_coprime, ← hunion, Finset.card_union_of_disjoint hdisj,
-      Finset.card_image_of_injOn hinj]
-  omega
 
 private lemma cyclotomic_dvd_joukowskyLift_minpoly_two_mul_cos {n : ℕ} (hn : 3 ≤ n) :
     cyclotomic n ℚ ∣ joukowskyLift (minpoly ℚ (2 * Real.cos (2 * Real.pi / n))).natDegree
@@ -249,114 +173,24 @@ private lemma cyclotomic_dvd_joukowskyLift_minpoly_two_mul_cos {n : ℕ} (hn : 3
   have hmon : P.Monic := minpoly.monic
     ((by simpa using Real.isIntegral_two_mul_cos_two_pi_mul_div 1 hne : IsIntegral ℤ α).tower_top)
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / n)
+  have hcos_coe : (α : ℂ) = ζ + ζ⁻¹ := by
+    simpa [α, ζ, Nat.cast_one, mul_one] using
+      Real.two_mul_cos_two_pi_div_eq_sub_add_inv (k := 1) hne
   have hlift_root : aeval ζ (joukowskyLift P.natDegree P) = 0 := by
     rw [aeval_def, eval₂_eq_eval_map, map_joukowskyLift,
       eval_joukowskyLift (hmon.natDegree_map _).le (Complex.exp_ne_zero _),
-      exp_div_add_inv_eq_two_mul_cos n, eval_map_rat_complex_ofReal]
+      ← hcos_coe, eval_map_rat_complex_ofReal]
     have hzero : (P.map (algebraMap ℚ ℝ)).eval α = 0 := by
       rw [← eval₂_eq_eval_map, ← aeval_def]; exact minpoly.aeval ℚ α
     rw [hzero, Complex.ofReal_zero, mul_zero]
   rw [cyclotomic_eq_minpoly_rat (Complex.isPrimitiveRoot_exp n hne) (by omega)]
   exact minpoly.dvd ℚ ζ hlift_root
 
-private lemma eval_minpoly_two_mul_cos_eq_zero_of_coprime {n : ℕ} (hn : 3 ≤ n) {k : ℕ}
-    (hk : Nat.Coprime k n) :
-    ((minpoly ℚ (2 * Real.cos (2 * Real.pi / n))).map (algebraMap ℚ ℝ)).eval
-      (2 * Real.cos (2 * Real.pi * k / n)) = 0 := by
-  set α : ℝ := 2 * Real.cos (2 * Real.pi / n)
-  set P : ℚ[X] := minpoly ℚ α
-  have hne : n ≠ 0 := by omega
-  have hmon : P.Monic := minpoly.monic
-    ((by simpa using Real.isIntegral_two_mul_cos_two_pi_mul_div 1 hne : IsIntegral ℤ α).tower_top)
-  let ζk : ℂ := Complex.exp (2 * Real.pi * Complex.I * (k / n))
-  have hζk_root : aeval ζk (joukowskyLift P.natDegree P) = 0 := by
-    rcases cyclotomic_dvd_joukowskyLift_minpoly_two_mul_cos hn with ⟨Q, hQ⟩
-    rw [hQ, map_mul, aeval_def, eval₂_eq_eval_map, map_cyclotomic,
-      (Complex.isPrimitiveRoot_exp_of_coprime k n hne hk).isRoot_cyclotomic (by omega), zero_mul]
-  rw [aeval_def, eval₂_eq_eval_map, map_joukowskyLift,
-    eval_joukowskyLift (hmon.natDegree_map _).le (Complex.exp_ne_zero _),
-    exp_add_inv_eq_two_mul_cos k n, eval_map_rat_complex_ofReal] at hζk_root
-  exact Complex.ofReal_eq_zero.mp ((mul_eq_zero.mp hζk_root).resolve_left
-    (pow_ne_zero P.natDegree (Complex.exp_ne_zero _)))
-
 /-- **Watkins--Zeitlin / Lehmer degree theorem**: for every integer $n \ge 3$, the minimal
 polynomial of $2\cos(2\pi/n)$ over $\mathbb{Q}$ has degree $\varphi(n)/2$. -/
 theorem natDegree_minpoly_two_mul_cos_two_pi_div {n : ℕ} (hn : 3 ≤ n) :
     (minpoly ℚ (2 * Real.cos (2 * Real.pi / n))).natDegree = n.totient / 2 := by
-  set α : ℝ := 2 * Real.cos (2 * Real.pi / n)
-  set P : ℚ[X] := minpoly ℚ α
-  set d : ℕ := P.natDegree
-  have hpos : 0 < n := by omega
-  have hint : IsIntegral ℚ α :=
-    (by simpa using Real.isIntegral_two_mul_cos_two_pi_mul_div 1 hpos.ne' :
-      IsIntegral ℤ α).tower_top
-  have hmon : P.Monic := minpoly.monic hint
-  have hlow : n.totient / 2 ≤ d := by
-    let f : ℕ → ℝ := fun k ↦ 2 * Real.cos (2 * Real.pi * k / n)
-    have hsub : ((coprimeHalfIco n).image f).val ≤ (P.map (algebraMap ℚ ℝ)).roots := by
-      rw [Multiset.le_iff_subset ((coprimeHalfIco n).image f).nodup]
-      intro x hx; rcases Finset.mem_image.mp (Finset.mem_def.mpr hx) with ⟨k, hk, rfl⟩
-      rw [mem_roots (hmon.map (algebraMap ℚ ℝ)).ne_zero, IsRoot.def]
-      exact eval_minpoly_two_mul_cos_eq_zero_of_coprime hn (Finset.mem_filter.mp hk).2
-    have h1 := Multiset.card_le_card hsub
-    rw [Finset.card_val, Finset.card_image_of_injOn (injOn_two_mul_cos_coprimeHalfIco hn),
-      card_coprimeHalfIco hn] at h1
-    exact h1.trans ((card_roots' _).trans_eq (hmon.natDegree_map _))
-  let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / n)
-  have hζ : IsPrimitiveRoot ζ n := Complex.isPrimitiveRoot_exp n hpos.ne'
-  have hζ_int : IsIntegral ℚ ζ := (hζ.isIntegral hpos).tower_top
-  have hsub_field : IntermediateField.adjoin ℚ ({(α : ℂ)} : Set ℂ) ≤
-      IntermediateField.adjoin ℚ ({ζ} : Set ℂ) := by
-    rw [IntermediateField.adjoin_le_iff]; rintro _ rfl
-    rw [← exp_div_add_inv_eq_two_mul_cos n]
-    exact add_mem (IntermediateField.mem_adjoin_simple_self ℚ ζ)
-      (inv_mem (IntermediateField.mem_adjoin_simple_self ℚ ζ))
-  have hfin_ζ : Module.finrank ℚ (IntermediateField.adjoin ℚ ({ζ} : Set ℂ)) = n.totient := by
-    rw [IntermediateField.adjoin.finrank hζ_int, ← cyclotomic_eq_minpoly_rat hζ hpos,
-      natDegree_cyclotomic]
-  have hfin_α : Module.finrank ℚ (IntermediateField.adjoin ℚ ({(α : ℂ)} : Set ℂ)) = d := by
-    have hαc : IsIntegral ℚ (α : ℂ) := hint.map (IsScalarTower.toAlgHom ℚ ℝ ℂ)
-    rw [IntermediateField.adjoin.finrank hαc,
-      show (α : ℂ) = IsScalarTower.toAlgHom ℚ ℝ ℂ α from rfl,
-      minpoly.algHom_eq (IsScalarTower.toAlgHom ℚ ℝ ℂ) Complex.ofReal_injective α]
-  have hstrict : IntermediateField.adjoin ℚ ({(α : ℂ)} : Set ℂ) <
-      IntermediateField.adjoin ℚ ({ζ} : Set ℂ) := by
-    refine lt_of_le_of_ne hsub_field fun heq ↦ ?_
-    have hα_R : IntermediateField.adjoin ℚ ({(α : ℂ)} : Set ℂ) ≤
-        (IsScalarTower.toAlgHom ℚ ℝ ℂ).fieldRange := by
-      rw [IntermediateField.adjoin_le_iff]; rintro _ rfl; exact ⟨α, rfl⟩
-    rcases hα_R (heq ▸ IntermediateField.mem_adjoin_simple_self ℚ ζ) with ⟨r, hr⟩
-    have him : ζ.im = 0 := by have := congrArg Complex.im hr; simpa using this.symm
-    have hζ_im : ζ.im = Real.sin (2 * Real.pi / n) := by
-      dsimp [ζ]
-      rw [show (2 * Real.pi * Complex.I / n : ℂ) = ((2 * Real.pi / n : ℝ) : ℂ) * Complex.I by
-        push_cast; ring, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-        Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_im,
-        Complex.I_re]; ring
-    have hsin_pos : 0 < Real.sin (2 * Real.pi / n) :=
-      Real.sin_pos_of_pos_of_lt_pi (by positivity) ((div_lt_iff₀ (Nat.cast_pos.mpr hpos)).mpr
-        (by have : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-            nlinarith [Real.pi_pos]))
-    linarith
-  have _ : FiniteDimensional ℚ (IntermediateField.adjoin ℚ ({ζ} : Set ℂ)) :=
-    IntermediateField.adjoin.finiteDimensional hζ_int
-  have hd_dvd : d ∣ n.totient := by
-    rw [← hfin_α, ← hfin_ζ]; exact IntermediateField.finrank_dvd_of_le_right hsub_field
-  have hd_lt : d < n.totient := by
-    have := Submodule.finrank_lt_finrank_of_lt
-      (show (IntermediateField.adjoin ℚ ({(α : ℂ)} : Set ℂ)).toSubmodule <
-        (IntermediateField.adjoin ℚ ({ζ} : Set ℂ)).toSubmodule from hstrict)
-    rwa [← hfin_α, ← hfin_ζ]
-  have hhigh : d ≤ n.totient / 2 := by
-    rcases hd_dvd with ⟨q, hq⟩
-    have hq2 : 2 ≤ q := by
-      rcases q with _ | _ | q
-      · rw [mul_zero] at hq; exact absurd hq (Nat.totient_pos.mpr hpos).ne'
-      · simp at hq; omega
-      · omega
-    have : 2 * d ≤ n.totient := by nlinarith
-    omega
-  exact le_antisymm hhigh hlow
+  simpa using Real.natDegree_minpoly_rat_two_mul_cos hn (Nat.coprime_one_left n)
 
 /-- **Watkins--Zeitlin product formula**: for every integer $n \ge 3$, the minimal polynomial of
 $2\cos(2\pi/n)$ splits completely over $\mathbb{R}$ as
@@ -365,26 +199,8 @@ theorem minpoly_two_mul_cos_two_pi_div_map_real {n : ℕ} (hn : 3 ≤ n) :
     (minpoly ℚ (2 * Real.cos (2 * Real.pi / n))).map (algebraMap ℚ ℝ) =
       ∏ k ∈ (Finset.Ico 1 ((n + 1) / 2)).filter (fun k ↦ Nat.Coprime k n),
         (X - C (2 * Real.cos (2 * Real.pi * k / n))) := by
-  set α : ℝ := 2 * Real.cos (2 * Real.pi / n)
-  set P : ℝ[X] := (minpoly ℚ α).map (algebraMap ℚ ℝ)
-  set Q : ℝ[X] := ∏ k ∈ coprimeHalfIco n, (X - C (2 * Real.cos (2 * Real.pi * k / n)))
-  have hint : IsIntegral ℚ α :=
-    (by simpa using Real.isIntegral_two_mul_cos_two_pi_mul_div 1 (by omega : n ≠ 0) :
-      IsIntegral ℤ α).tower_top
-  have hP_deg : P.natDegree = n.totient / 2 := by
-    rw [(minpoly.monic hint).natDegree_map, natDegree_minpoly_two_mul_cos_two_pi_div hn]
-  have hQ_deg : Q.natDegree = n.totient / 2 := by
-    rw [natDegree_prod_of_monic _ _ fun _ _ ↦ monic_X_sub_C _]
-    simp only [natDegree_X_sub_C, Finset.sum_const, smul_eq_mul, mul_one]
-    exact card_coprimeHalfIco hn
-  have hQ_dvd_P : Q ∣ P := Finset.prod_dvd_of_coprime
-    (fun a ha b hb hab ↦ isCoprime_X_sub_C_of_isUnit_sub (IsUnit.mk0 _ (sub_ne_zero.mpr fun h ↦
-      hab (injOn_two_mul_cos_coprimeHalfIco hn ha hb h))))
-    (fun k hk ↦ dvd_iff_isRoot.mpr
-      (eval_minpoly_two_mul_cos_eq_zero_of_coprime hn (Finset.mem_filter.mp hk).2))
-  change P = Q
-  exact eq_of_monic_of_dvd_of_natDegree_le (monic_prod_of_monic _ _ fun _ _ ↦ monic_X_sub_C _)
-    ((minpoly.monic hint).map (algebraMap ℚ ℝ)) hQ_dvd_P (by rw [hP_deg, hQ_deg])
+  simpa [Real.coprimeHalfFinset_def] using
+    Real.map_minpoly_rat_two_mul_cos_eq_prod_linear hn (Nat.coprime_one_left n)
 
 private lemma joukowskyLift_minpoly_two_mul_cos_eq_cyclotomic {n : ℕ} (hn : 3 ≤ n) :
     joukowskyLift (n.totient / 2) (minpoly ℚ (2 * Real.cos (2 * Real.pi / n))) =
@@ -456,13 +272,7 @@ theorem minpoly_two_mul_cos_two_pi_mul_div_eq {d : ℕ} (hd : 1 ≤ d) {a : ℤ}
         show 2 * Real.pi * -(a : ℝ) / (d : ℝ) = -(2 * Real.pi * (a : ℝ) / (d : ℝ)) by ring,
         Real.cos_neg]
   rw [hcos_abs]
-  have hint : IsIntegral ℚ (2 * Real.cos (2 * Real.pi / d)) :=
-    (by simpa using Real.isIntegral_two_mul_cos_two_pi_mul_div 1 (by omega : d ≠ 0) :
-      IsIntegral ℤ _).tower_top
-  refine (minpoly.eq_of_irreducible_of_monic (minpoly.irreducible hint) ?_
-    (minpoly.monic hint)).symm
-  rw [aeval_def, eval₂_eq_eval_map]
-  exact eval_minpoly_two_mul_cos_eq_zero_of_coprime (by omega) ha
+  simpa using Real.minpoly_rat_two_mul_cos_eq_of_coprime (by omega) ha (Nat.coprime_one_left d)
 
 end Polynomial
 
@@ -482,10 +292,9 @@ theorem one_le_abs_discr_minpoly_int_two_mul_cos {n : ℕ} (hn : 3 ≤ n) :
   have hint : IsIntegral ℤ (2 * Real.cos (2 * Real.pi / n)) := by
     simpa using Real.isIntegral_two_mul_cos_two_pi_mul_div 1 hne
   have hsep : ((minpoly ℤ (2 * Real.cos (2 * Real.pi / n))).map (algebraMap ℤ ℚ)).Separable := by
-    have hmap : (minpoly ℤ (2 * Real.cos (2 * Real.pi / n))).map (algebraMap ℤ ℚ) =
-        minpoly ℚ (2 * Real.cos (2 * Real.pi / n)) :=
-      map_minpoly_int_two_mul_cos_two_pi_div hne
-    rw [hmap]; exact (minpoly.irreducible hint.tower_top).separable
+    change ((minpoly ℤ (2 * Real.cos (2 * Real.pi / n))).map (Int.castRingHom ℚ)).Separable
+    rw [map_minpoly_int_two_mul_cos_two_pi_div hne]
+    simpa using Real.separable_minpoly_rat_two_mul_cos 1 n
   exact Int.one_le_abs (((minpoly.monic hint).discr_ne_zero_iff_separable_map ℚ).mpr hsep)
 
 private lemma abs_discr_cyclotomic_le {n : ℕ} (hn : 2 ≤ n) :
@@ -631,40 +440,45 @@ private lemma eval_derivative_joukowskyLift_of_eval_eq_zero {K : Type*} [Field K
     rw [show z ^ d = z ^ (d - 1) * z by conv_lhs => rw [show d = (d - 1) + 1 by omega, pow_succ]]
     field_simp [hz]]
 
-private lemma prod_primitiveRoots_eq_sq_coprimeHalfIco {n : ℕ} (hn : 3 ≤ n) (g : ℂ → ℝ)
+private lemma prod_primitiveRoots_eq_sq_coprimeHalfFinset {n : ℕ} (hn : 3 ≤ n) (g : ℂ → ℝ)
     (hg : ∀ z, g z⁻¹ = g z) :
     ∏ ζ ∈ primitiveRoots n ℂ, g ζ =
-      (∏ k ∈ coprimeHalfIco n, g (Complex.exp (2 * Real.pi * Complex.I * (k / n)))) ^ 2 := by
+      (∏ k ∈ Real.coprimeHalfFinset n,
+        g (Complex.exp (2 * Real.pi * Complex.I * k / n))) ^ 2 := by
   have hne : n ≠ 0 := by omega
   have hpos : 0 < n := by omega
-  let ePos : ℕ → ℂ := fun k ↦ Complex.exp (2 * Real.pi * Complex.I * (k / n))
+  let ePos : ℕ → ℂ := fun k ↦ Complex.exp (2 * Real.pi * Complex.I * k / n)
   let eNeg : ℕ → ℂ := fun k ↦ (ePos k)⁻¹
-  have hePos_mem : ∀ k ∈ coprimeHalfIco n, ePos k ∈ primitiveRoots n ℂ := fun k hk ↦
+  have hePos_mem : ∀ k ∈ Real.coprimeHalfFinset n, ePos k ∈ primitiveRoots n ℂ := fun k hk ↦
     (mem_primitiveRoots hpos).mpr
-      (Complex.isPrimitiveRoot_exp_of_coprime k n hne (Finset.mem_filter.mp hk).2)
-  have heNeg_mem : ∀ k ∈ coprimeHalfIco n, eNeg k ∈ primitiveRoots n ℂ := fun k hk ↦
+      (Real.isPrimitiveRoot_exp_two_pi_mul_I_div hne (Real.mem_coprimeHalfFinset.mp hk).2.2)
+  have heNeg_mem : ∀ k ∈ Real.coprimeHalfFinset n, eNeg k ∈ primitiveRoots n ℂ := fun k hk ↦
     (mem_primitiveRoots hpos).mpr ((mem_primitiveRoots hpos).mp (hePos_mem k hk)).inv
-  have hePos_im_pos : ∀ k ∈ coprimeHalfIco n, 0 < (ePos k).im := by
-    intro k hk; rcases Finset.mem_Ico.mp (Finset.mem_filter.mp hk).1 with ⟨hk1, hk_lt⟩
+  have hePos_im_pos : ∀ k ∈ Real.coprimeHalfFinset n, 0 < (ePos k).im := by
+    intro k hk
+    rcases Real.mem_coprimeHalfFinset.mp hk with ⟨hk1, hk_lt, _⟩
     dsimp [ePos]
-    rw [show 2 * Real.pi * Complex.I * ((k : ℂ) / (n : ℂ)) =
+    rw [show 2 * Real.pi * Complex.I * (k : ℂ) / (n : ℂ) =
       ((2 * Real.pi * k / n : ℝ) : ℂ) * Complex.I by push_cast; ring,
       Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
       Complex.I_im, mul_one, Complex.I_re, mul_zero, add_zero, zero_add]
     refine Real.sin_pos_of_pos_of_lt_pi (by positivity)
       ((div_lt_iff₀ (Nat.cast_pos.mpr hpos)).mpr ?_)
-    have h2k : (2 * k : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 2 * k < n)
+    have h2k : (2 * k : ℝ) < (n : ℝ) := by exact_mod_cast hk_lt
     nlinarith [Real.pi_pos]
-  have hePos_inj : Set.InjOn ePos (coprimeHalfIco n) := fun a ha b hb hab ↦ by
+  have hePos_inj : Set.InjOn ePos (Real.coprimeHalfFinset n) := fun a ha b hb hab ↦ by
     have hsum : ((2 * Real.cos (2 * Real.pi * a / n) : ℝ) : ℂ) =
         ((2 * Real.cos (2 * Real.pi * b / n) : ℝ) : ℂ) := by
-      rw [← exp_add_inv_eq_two_mul_cos a n, ← exp_add_inv_eq_two_mul_cos b n]
+      rw [Real.two_mul_cos_two_pi_div_eq_sub_add_inv hne,
+        Real.two_mul_cos_two_pi_div_eq_sub_add_inv hne]
       dsimp [ePos] at hab; rw [hab]
-    exact injOn_two_mul_cos_coprimeHalfIco hn ha hb (Complex.ofReal_injective hsum)
-  have heNeg_inj : Set.InjOn eNeg (coprimeHalfIco n) := fun a ha b hb hab ↦
+    exact Real.injOn_two_mul_cos_coprimeHalfFinset n ha hb (Complex.ofReal_injective hsum)
+  have heNeg_inj : Set.InjOn eNeg (Real.coprimeHalfFinset n) := fun a ha b hb hab ↦
     hePos_inj ha hb (inv_injective hab)
-  have hdisj : Disjoint ((coprimeHalfIco n).image ePos) ((coprimeHalfIco n).image eNeg) := by
+  have hdisj :
+      Disjoint ((Real.coprimeHalfFinset n).image ePos)
+        ((Real.coprimeHalfFinset n).image eNeg) := by
     rw [Finset.disjoint_left]; intro z hz1 hz2
     rcases Finset.mem_image.mp hz1 with ⟨a, ha, rfl⟩
     rcases Finset.mem_image.mp hz2 with ⟨b, hb, hba⟩
@@ -675,11 +489,12 @@ private lemma prod_primitiveRoots_eq_sq_coprimeHalfIco {n : ℕ} (hn : 3 ≤ n) 
         (Complex.normSq_pos.mpr (Complex.exp_ne_zero _))
     rw [← hba] at him1; linarith
   have hprim_eq : primitiveRoots n ℂ =
-      (coprimeHalfIco n).image ePos ∪ (coprimeHalfIco n).image eNeg := by
+      (Real.coprimeHalfFinset n).image ePos ∪ (Real.coprimeHalfFinset n).image eNeg := by
     refine (Finset.eq_of_subset_of_card_le (Finset.union_subset
       (Finset.image_subset_iff.mpr hePos_mem) (Finset.image_subset_iff.mpr heNeg_mem)) ?_).symm
     rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injOn hePos_inj,
-      Finset.card_image_of_injOn heNeg_inj, card_coprimeHalfIco hn, Complex.card_primitiveRoots]
+      Finset.card_image_of_injOn heNeg_inj, Real.card_coprimeHalfFinset_eq_totient_div_two hn,
+      Complex.card_primitiveRoots]
     have := (Nat.totient_even (by omega : 2 < n)).two_dvd; omega
   rw [hprim_eq, Finset.prod_union hdisj, Finset.prod_image (fun a ha b hb h ↦ hePos_inj ha hb h),
     Finset.prod_image (fun a ha b hb h ↦ heNeg_inj ha hb h), sq]
@@ -726,16 +541,17 @@ theorem abs_discr_minpoly_int_two_mul_cos_le {n : ℕ} (hn : 3 ≤ n) :
     exact_mod_cast hnorm.symm
   let rc : ℕ → ℂ := fun k ↦ ((2 * Real.cos (2 * Real.pi * k / n) : ℝ) : ℂ)
   have hPc_norm : (|Pz.discr| : ℝ) =
-      ∏ k ∈ coprimeHalfIco n, ‖Pc.derivative.eval (rc k)‖ := by
-    have hPc_eq_prod : Pc = ∏ k ∈ coprimeHalfIco n, (X - C (rc k)) := by
+      ∏ k ∈ Real.coprimeHalfFinset n, ‖Pc.derivative.eval (rc k)‖ := by
+    have hPc_eq_prod : Pc = ∏ k ∈ Real.coprimeHalfFinset n, (X - C (rc k)) := by
       have h1 : Pc = (Pq.map (algebraMap ℚ ℝ)).map (algebraMap ℝ ℂ) := by
         rw [Polynomial.map_map]; rfl
-      rw [h1, minpoly_two_mul_cos_two_pi_div_map_real hn, Polynomial.map_prod]
+      rw [h1, minpoly_two_mul_cos_two_pi_div_map_real hn, ← Real.coprimeHalfFinset_def,
+        Polynomial.map_prod]
       exact Finset.prod_congr rfl fun k _ ↦ by simp [rc]
-    have hPc_roots : Pc.roots = (coprimeHalfIco n).val.map rc := by
+    have hPc_roots : Pc.roots = (Real.coprimeHalfFinset n).val.map rc := by
       rw [hPc_eq_prod]
-      have hms : (∏ k ∈ coprimeHalfIco n, (X - C (rc k))) =
-          (((coprimeHalfIco n).val.map rc).map (fun a ↦ X - C a)).prod := by
+      have hms : (∏ k ∈ Real.coprimeHalfFinset n, (X - C (rc k))) =
+          (((Real.coprimeHalfFinset n).val.map rc).map (fun a ↦ X - C a)).prod := by
         rw [Finset.prod_eq_multiset_prod, Multiset.map_map]; rfl
       rw [hms, roots_multiset_prod_X_sub_C]
     have hprod := hPc_mon.prod_roots_eval_derivative
@@ -770,9 +586,11 @@ theorem abs_discr_minpoly_int_two_mul_cos_le {n : ℕ} (hn : 3 ≤ n) :
       (∏ ζ ∈ primitiveRoots n ℂ, (‖1 - ζ‖ * ‖1 + ζ‖)) * (|Pz.discr| : ℝ) ^ 2 := by
     rw [hPhi_norm, Finset.prod_congr rfl hderiv_zeta, Finset.prod_mul_distrib]
     congr 1
-    rw [prod_primitiveRoots_eq_sq_coprimeHalfIco hn (fun z ↦ ‖Pc.derivative.eval (z + z⁻¹)‖)
+    rw [prod_primitiveRoots_eq_sq_coprimeHalfFinset hn (fun z ↦ ‖Pc.derivative.eval (z + z⁻¹)‖)
       (fun z ↦ by rw [inv_inv, add_comm]), hPc_norm]
-    congr 1; exact Finset.prod_congr rfl fun k _ ↦ by rw [exp_add_inv_eq_two_mul_cos k n]
+    congr 1
+    exact Finset.prod_congr rfl fun k _ ↦ by
+      rw [← Real.two_mul_cos_two_pi_div_eq_sub_add_inv hne]
   have hprod_pm1 : 1 ≤ ∏ ζ ∈ primitiveRoots n ℂ, (‖1 - ζ‖ * ‖1 + ζ‖) := by
     have h1 : ∏ ζ ∈ primitiveRoots n ℂ, ‖1 - ζ‖ = ‖(cyclotomic n ℂ).eval 1‖ := by
       rw [cyclotomic_eq_prod_X_sub_primitiveRoots (Complex.isPrimitiveRoot_exp n hne),
@@ -1363,8 +1181,7 @@ namespace Polynomial
 /-- Concrete witness at $n = 5$: $\deg(\mathrm{minpoly}\,\mathbb{Q}\,(2\cos(2\pi/5))) = 2$. -/
 theorem natDegree_minpoly_two_mul_cos_two_pi_div_five :
     (minpoly ℚ (2 * Real.cos (2 * Real.pi / 5))).natDegree = 2 := by
-  have h := natDegree_minpoly_two_mul_cos_two_pi_div (n := 5) (by decide)
-  rw [Nat.totient_prime Nat.prime_five] at h; simpa using h
+  simpa using Real.natDegree_minpoly_rat_two_mul_cos_two_pi_div_five
 
 /-- Concrete witness at $n = 7$: $\deg(\mathrm{minpoly}\,\mathbb{Q}\,(2\cos(2\pi/7))) = 3$. -/
 theorem natDegree_minpoly_two_mul_cos_two_pi_div_seven :

@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.GraphOfGroups.ReducedPath
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.GTree.Basic
+public import TauCeti.GroupTheory.GraphOfGroups.BassSerre.Torsion
 
 /-!
 # The Bass–Serre Universal Covering Tree of a Graph of Groups
@@ -33,7 +34,7 @@ finite-subgroup and torsion corollaries in both `π₁(𝔸, a)` and `π₁(𝔸
   `TauCeti.GraphOfGroups.orbit_bassSerreVertex_eq_iff`,
   `TauCeti.GraphOfGroups.orbit_bassSerreDart_eq_iff`
 * `TauCeti.SerreGraph.IsTree.exists_fixed_vertex_of_finite`,
-  `TauCeti.GraphOfGroups.π₁.exists_le_range_vertexHom_of_finite`,
+  
   `TauCeti.GraphOfGroups.π₁.exists_injective_to_vertexGroup_of_finite`,
   `TauCeti.GraphOfGroups.π₁.isOfFinOrder_iff`,
   `TauCeti.GraphOfGroups.π₁.isMulTorsionFree_of_vertexGroup`,
@@ -920,18 +921,6 @@ end BassSerreAction
 namespace π₁
 section FiniteSubgroups
 variable {Γ : SerreGraph.{u, v}} {𝔸 : GraphOfGroups.{u, v, w, x} Γ} {a : Γ.V}
-
-/-- **Serre's Finite Subgroup Theorem for Graphs of Groups**: every finite subgroup
-`H ≤ π₁(𝔸, a)` is contained in `(π₁.vertexHom p).range` for some vertex `v : Γ.V` and `𝔸`-path
-`p : 𝔸.Path ⟨a⟩ ⟨v⟩`. -/
-theorem exists_le_range_vertexHom_of_finite (H : Subgroup (π₁ 𝔸 a)) [Finite H] :
-    ∃ (v : Γ.V) (p : 𝔸.Path ⟨a⟩ ⟨v⟩), H ≤ (vertexHom p).range := by
-  let ρ : H →* (𝔸.bassSerrePathGraph a).Aut := (𝔸.bassSerreToAut a).comp H.subtype
-  obtain ⟨x, hx⟩ := (𝔸.bassSerreGraph_isTree a).exists_fixed_vertex_of_finite ρ
-    fun h d ↦ 𝔸.bassSerre_no_inversion a h.val d
-  induction x using bassSerreVertex_induction_on with | @h v p =>
-  exact ⟨v, p, fun γ hγ ↦ by
-    rw [← 𝔸.stabilizer_bassSerreVertexMk a p, MulAction.mem_stabilizer_iff]; exact hx ⟨γ, hγ⟩⟩
 
 /-- Every finite subgroup `H ≤ π₁(𝔸, a)` embeds injectively into some vertex group `A_v`. -/
 theorem exists_injective_to_vertexGroup_of_finite (H : Subgroup (π₁ 𝔸 a)) [Finite H] :

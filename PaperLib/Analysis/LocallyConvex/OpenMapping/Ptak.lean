@@ -8,6 +8,7 @@ import Mathlib.Analysis.LocallyConvex.ContinuousOfBounded
 import TauCeti.Analysis.LocallyConvex.Bipolar
 import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.LocallyConvex.WeakDual.Annihilator
+public import TauCeti.Analysis.LocallyConvex.WeakDual.BanachAlaoglu
 
 /-!
 # Pták B-Completeness and the Pták Open Mapping Theorem
@@ -174,43 +175,6 @@ theorem ptakSpace_iff (𝕜 E : Type*) [NormedCommRing 𝕜] [ContinuousAdd 𝕜
 end Definitions
 
 section PtakOpenMapping
-
-/-- **Banach--Alaoglu Theorem for General Topological Vector Spaces**: for any $0$-neighborhood
-$U \subseteq E$ in a topological vector space over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$, the
-polar `WeakDual.polar 𝕜 U` is compact in `WeakDual 𝕜 E`. -/
-theorem WeakDual.isCompact_polar_of_mem_nhds {𝕜 E : Type*} [RCLike 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-    [ContinuousSMul 𝕜 E] {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
-    IsCompact (WeakDual.polar 𝕜 U) := by
-  have hemb : Topology.IsEmbedding ((↑) : WeakDual 𝕜 E → E → 𝕜) :=
-    WeakDual.isWeak.isEmbedding ContinuousLinearMap.coe_injective
-  rw [hemb.isCompact_iff]
-  have habs : Absorbent 𝕜 U := absorbent_nhds_zero hU
-  choose r hr_pos hr using fun x : E ↦ (habs x).exists_pos
-  let K : Set (E → 𝕜) := Set.pi univ fun x ↦ Metric.closedBall (0 : 𝕜) (r x)
-  have hK_cpt : IsCompact K :=
-    isCompact_univ_pi fun x ↦ ProperSpace.isCompact_closedBall (0 : 𝕜) (r x)
-  let S : Set (E → 𝕜) :=
-    Set.range ((↑) : (E →ₗ[𝕜] 𝕜) → E → 𝕜) ∩ {f : E → 𝕜 | ∀ x ∈ U, ‖f x‖ ≤ 1}
-  have hS_closed : IsClosed S := by
-    refine (LinearMap.isClosed_range_coe E 𝕜 (.id 𝕜)).inter ?_
-    have heq : {f : E → 𝕜 | ∀ x ∈ U, ‖f x‖ ≤ 1} = ⋂ x ∈ U, {f : E → 𝕜 | ‖f x‖ ≤ 1} := by ext; simp
-    exact heq ▸ isClosed_biInter fun x _ ↦ isClosed_le (continuous_apply x).norm continuous_const
-  have himg_eq : ((↑) : WeakDual 𝕜 E → E → 𝕜) '' WeakDual.polar 𝕜 U = S := by
-    ext f; simp only [S, mem_image, mem_inter_iff, mem_range, mem_ofPred_eq]
-    refine ⟨fun ⟨φ, hφ, h⟩ ↦ h ▸ ⟨⟨φ.toStrongDual.toLinearMap, rfl⟩, fun x hx ↦ hφ x hx⟩, ?_⟩
-    rintro ⟨⟨g, rfl⟩, hgU⟩
-    exact ⟨StrongDual.toWeakDual (g.clmOfExistsBoundedImage ⟨U, hU,
-      (NormedSpace.isVonNBounded_iff 𝕜).mpr (isBounded_iff_forall_norm_le.mpr
-        ⟨1, forall_mem_image.mpr hgU⟩)⟩), hgU, rfl⟩
-  rw [himg_eq]
-  refine hK_cpt.of_isClosed_subset hS_closed ?_
-  rintro _ ⟨⟨g, rfl⟩, hgU⟩ x -
-  obtain ⟨u, hu, hxu⟩ := hr x (r x) (by simp [abs_of_pos (hr_pos x)]) (mem_singleton x)
-  have hgx : g x = (r x : 𝕜) • g u := (congr_arg g hxu.symm).trans (g.map_smul (r x : 𝕜) u)
-  rw [Metric.mem_closedBall, dist_zero_right, hgx, norm_smul, RCLike.norm_ofReal,
-    abs_of_pos (hr_pos x)]
-  exact mul_le_of_le_one_right (hr_pos x).le (hgU u hu)
 
 /-- Every surjective $\mathbb{K}$-linear map from a locally convex space $E$ onto a barrelled space
 $F$ over $\mathbb{K} \in \{\mathbb{R}, \mathbb{C}\}$ is nearly open. -/

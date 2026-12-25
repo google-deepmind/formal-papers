@@ -305,7 +305,7 @@ private lemma disjoint_cycleSuccArc_Ioo (n : ℕ) {i j : Fin (n + 3)} (hij : i �
 
 private lemma image_Ioo_symm_of_injective {x y : ℂ} {α : _root_.Path x y} (hα : Injective α) :
     α.symm '' Ioo (0 : unitInterval) 1 = α '' Ioo (0 : unitInterval) 1 := by
-  have hαs : Injective α.symm := (_root_.Path.injective_symm_iff α).mpr hα
+  have hαs : Injective α.symm := _root_.Path.injective_symm_iff.mpr hα
   rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hαs,
     ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hα, _root_.Path.symm_range, pair_comm]
 
@@ -332,7 +332,7 @@ theorem isTopologicallyPlanar_cycleGraph (n : ℕ) : (cycleGraph n).IsTopologica
           (TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj).resolve_left hv
         subst hu
         exact ⟨v, Sym2.eq_swap,
-          (_root_.Path.injective_symm_iff _).mpr (injective_cycleSuccArc m v),
+          _root_.Path.injective_symm_iff.mpr (injective_cycleSuccArc m v),
           image_Ioo_symm_of_injective (injective_cycleSuccArc m v)⟩
     refine IsPlanarDrawing.of_unsymmetrized (injective_cycleVertex m) γ
       (fun _ _ hadj ↦ (hγ_arc hadj).choose_spec.2.1) ?_ ?_

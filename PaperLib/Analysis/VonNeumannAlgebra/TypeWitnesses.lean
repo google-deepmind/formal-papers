@@ -149,7 +149,9 @@ theorem isTypeIn_top_euclideanSpace {n : ℕ} (hn : 1 ≤ n) :
 
 /-- For every $n \in \mathbb{N}$, $\mathcal{B}(\mathbb{C}^n) = \top$ is finite. -/
 theorem isFinite_top_euclideanSpace (n : ℕ) :
-    (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))).IsFinite := by
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite
+      (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ
+      (Fin n)))) := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
     refine ⟨.one _, fun q _ _ _ ↦ Subtype.ext ?_⟩

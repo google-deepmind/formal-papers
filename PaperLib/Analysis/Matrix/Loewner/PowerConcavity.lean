@@ -45,7 +45,7 @@ For Hermitian, positive semidefinite, and positive definite matrices over an `RC
   `Matrix.PosDef.rpow_neg_conjTranspose_mul_mul_le`,
   `Matrix.PosSemidef.rpow_conjTranspose_mul_mul_le`,
   `Matrix.PosDef.rpow_conjTranspose_mul_mul_le_of_mem_Icc_neg_one_zero`.
-- `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le`,
+- `PaperLib.Analysis.eigenvalues₀_le_eigenvalues₀_of_le`,
   `Matrix.IsHermitian.eigenvaluesInc_le_eigenvaluesInc_of_le`,
   `Matrix.PosSemidef.eigenvalues₀_rpow_of_nonneg`, `Matrix.PosSemidef.eigenvaluesInc_rpow`,
   `Matrix.PosSemidef.eigenvaluesInc_conjTranspose_mul_rpow_mul_le`.
@@ -255,7 +255,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **Weyl Loewner monotonicity of descending eigenvalues**: if `A` and `B` are Hermitian matrices
 with `A ≤ B` in the Loewner order, then `hA.eigenvalues₀ i ≤ hB.eigenvalues₀ i` for all `i`. -/
-theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le {A B : Matrix n n 𝕜}
+theorem _root_.PaperLib.Analysis.eigenvalues₀_le_eigenvalues₀_of_le {A B : Matrix n n 𝕜}
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hab : A ≤ B) (i : Fin (Fintype.card n)) :
     hA.eigenvalues₀ i ≤ hB.eigenvalues₀ i := by
   have hBA : (B - A).PosSemidef := Matrix.le_iff.mp hab
@@ -277,7 +277,7 @@ theorem IsHermitian.eigenvaluesInc_le_eigenvaluesInc_of_le {A B : Matrix n n �
     (hA : A.IsHermitian) (hB : B.IsHermitian) (hab : A ≤ B) (i : Fin (Fintype.card n)) :
     hA.eigenvaluesInc i ≤ hB.eigenvaluesInc i := by
   rw [hA.eigenvaluesInc_def, hB.eigenvaluesInc_def]
-  exact hA.eigenvalues₀_le_eigenvalues₀_of_le hB hab i.rev
+  exact (PaperLib.Analysis.eigenvalues₀_le_eigenvalues₀_of_le hA) hB hab i.rev
 
 private lemma spectral_rpow_eq {A : Matrix n n 𝕜} (hA : A.PosSemidef) (p : ℝ) :
     A ^ p = (hA.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) *

@@ -80,12 +80,12 @@ open _root_.Computability PaperLib.Computability PaperLib.Computability.PolyComb
 namespace PaperLib.Complexity
 
 /-- Canonical LSB-first binary embedding of natural numbers. -/
-def encNat : ℕ ↪ List Bool where
+def parsimEncNat : ℕ ↪ List Bool where
   toFun := encodeBinaryNat
   inj' := encodeBinaryNat_injective
 
 @[simp]
-theorem encNat_apply (n : ℕ) : encNat n = encodeBinaryNat n := by rfl
+theorem parsimEncNat_apply (n : ℕ) : parsimEncNat n = encodeBinaryNat n := by rfl
 
 private theorem pairFst {α β : Type} (eA : α ↪ List Bool) (eB : β ↪ List Bool) :
     MultiTapePolyTime (Prod.fst : α × β → α) (encPair eA eB) eA :=
@@ -662,9 +662,9 @@ section FinsetEncodings
 /-- Canonical binary encoding of a finite set `T : Finset ℕ` as the framed list of its elements
 sorted in increasing order. -/
 def encFinsetNat : Finset ℕ ↪ List Bool where
-  toFun T := encList encNat (T.sort (· ≤ ·))
+  toFun T := encList parsimEncNat (T.sort (· ≤ ·))
   inj' T₁ T₂ h := by
-    have hsort := (encList encNat).injective h
+    have hsort := (encList parsimEncNat).injective h
     have h₁ : (T₁.sort (· ≤ ·)).toFinset = T₁ := T₁.sort_toFinset (· ≤ ·)
     have h₂ : (T₂.sort (· ≤ ·)).toFinset = T₂ := T₂.sort_toFinset (· ≤ ·)
     rw [← h₁, ← h₂, hsort]
@@ -672,17 +672,17 @@ def encFinsetNat : Finset ℕ ↪ List Bool where
 /-- Evaluating `encFinsetNat` produces the encoded sorted list of `T`. -/
 @[simp]
 theorem encFinsetNat_apply (T : Finset ℕ) :
-    encFinsetNat T = encList encNat (T.sort (· ≤ ·)) := by rfl
+    encFinsetNat T = encList parsimEncNat (T.sort (· ≤ ·)) := by rfl
 
 /-- Reading a `Finset ℕ` as its sorted list `T.sort (· ≤ ·)` is polynomial-time. -/
 theorem computableInPolyTime_finsetNat_sort :
-    MultiTapePolyTime (fun T : Finset ℕ ↦ T.sort (· ≤ ·)) encFinsetNat (encList encNat) :=
+    MultiTapePolyTime (fun T : Finset ℕ ↦ T.sort (· ≤ ·)) encFinsetNat (encList parsimEncNat) :=
   (computableInPolyTime_id (id : List Bool → List Bool)).reencode fun _ ↦ rfl
 
 /-- Converting a polynomial-time computed `List ℕ` into its `Finset ℕ` under `encFinsetNat` is
 polynomial-time. -/
 theorem computableInPolyTime_toFinsetNat {γ : Type} {encIn : γ ↪ List Bool}
-    {l : γ → List ℕ} (hl : MultiTapePolyTime l encIn (encList encNat)) :
+    {l : γ → List ℕ} (hl : MultiTapePolyTime l encIn (encList parsimEncNat)) :
     MultiTapePolyTime (fun x ↦ (l x).toFinset) encIn encFinsetNat :=
   computableInPolyTime_of_encode_eq
     (computableInPolyTime_toFinset_sort (· ≤ ·) (0 : ℕ) hl
@@ -714,9 +714,9 @@ instance instTotalLexNatPair : Std.Total lexNatPair where
 /-- Canonical binary encoding of a finite set `G : Finset (ℕ × ℕ)` as the framed list of its pairs
 sorted in lexicographic order `lexNatPair`. -/
 def encFinsetPairNat : Finset (ℕ × ℕ) ↪ List Bool where
-  toFun G := encList (encPair encNat encNat) (G.sort lexNatPair)
+  toFun G := encList (encPair parsimEncNat parsimEncNat) (G.sort lexNatPair)
   inj' G₁ G₂ h := by
-    have hsort := (encList (encPair encNat encNat)).injective h
+    have hsort := (encList (encPair parsimEncNat parsimEncNat)).injective h
     have h₁ : (G₁.sort lexNatPair).toFinset = G₁ := G₁.sort_toFinset lexNatPair
     have h₂ : (G₂.sort lexNatPair).toFinset = G₂ := G₂.sort_toFinset lexNatPair
     rw [← h₁, ← h₂, hsort]
@@ -724,12 +724,12 @@ def encFinsetPairNat : Finset (ℕ × ℕ) ↪ List Bool where
 /-- Evaluating `encFinsetPairNat` produces the encoded `lexNatPair`-sorted list of `G`. -/
 @[simp]
 theorem encFinsetPairNat_apply (G : Finset (ℕ × ℕ)) :
-    encFinsetPairNat G = encList (encPair encNat encNat) (G.sort lexNatPair) := by rfl
+    encFinsetPairNat G = encList (encPair parsimEncNat parsimEncNat) (G.sort lexNatPair) := by rfl
 
 /-- Reading a `Finset (ℕ × ℕ)` as its `lexNatPair`-sorted list is polynomial-time. -/
 theorem computableInPolyTime_finsetPairNat_sort :
     MultiTapePolyTime (fun G : Finset (ℕ × ℕ) ↦ G.sort lexNatPair)
-      encFinsetPairNat (encList (encPair encNat encNat)) :=
+      encFinsetPairNat (encList (encPair parsimEncNat parsimEncNat)) :=
   (computableInPolyTime_id (id : List Bool → List Bool)).reencode fun _ ↦ rfl
 
 private theorem decide_lexNatPair_eq (p q : ℕ × ℕ) :
@@ -752,17 +752,17 @@ private theorem decide_lexNatPair_eq (p q : ℕ × ℕ) :
 `encFinsetPairNat` is polynomial-time. -/
 theorem computableInPolyTime_toFinsetPairNat {γ : Type} {encIn : γ ↪ List Bool}
     {l : γ → List (ℕ × ℕ)}
-    (hl : MultiTapePolyTime l encIn (encList (encPair encNat encNat))) :
+    (hl : MultiTapePolyTime l encIn (encList (encPair parsimEncNat parsimEncNat))) :
     MultiTapePolyTime (fun x ↦ (l x).toFinset) encIn encFinsetPairNat := by
-  let eP := encodeProdList (encPair encNat encNat) (encPair encNat encNat)
-  have h11 : ComputableInPolyTime eP encNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.1.1) :=
-    pfst.comp (pairFst encNat encNat)
-  have h12 : ComputableInPolyTime eP encNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.1.2) :=
-    pfst.comp (pairSnd encNat encNat)
-  have h21 : ComputableInPolyTime eP encNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.2.1) :=
-    psnd.comp (pairFst encNat encNat)
-  have h22 : ComputableInPolyTime eP encNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.2.2) :=
-    psnd.comp (pairSnd encNat encNat)
+  let eP := encodeProdList (encPair parsimEncNat parsimEncNat) (encPair parsimEncNat parsimEncNat)
+  have h11 : ComputableInPolyTime eP parsimEncNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.1.1) :=
+    pfst.comp (pairFst parsimEncNat parsimEncNat)
+  have h12 : ComputableInPolyTime eP parsimEncNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.1.2) :=
+    pfst.comp (pairSnd parsimEncNat parsimEncNat)
+  have h21 : ComputableInPolyTime eP parsimEncNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.2.1) :=
+    psnd.comp (pairFst parsimEncNat parsimEncNat)
+  have h22 : ComputableInPolyTime eP parsimEncNat (fun q : (ℕ × ℕ) × (ℕ × ℕ) => q.2.2) :=
+    psnd.comp (pairSnd parsimEncNat parsimEncNat)
   have hEqPair : ComputableInPolyTime eP encodeBool
       (fun q : (ℕ × ℕ) × (ℕ × ℕ) => decide (q.1 = q.2)) :=
     (((h11.prodMk h21).comp computableInPolyTime_eq_binNat).and

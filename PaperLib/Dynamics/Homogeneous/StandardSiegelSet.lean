@@ -925,7 +925,8 @@ theorem exists_borel_rightFundamentalDomain_subset_standardSiegelSet {d : ℕ} (
   have _ : DiscreteTopology (specialLinearIntSubgroup d) :=
     discreteTopology_specialLinearIntSubgroup d
   have _ : Countable (specialLinearIntSubgroup d) :=
-    (specialLinearIntSubgroup d).countable_of_discreteTopology
+    (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology
+      (specialLinearIntSubgroup d))
   obtain ⟨FL, hFL_meas, hFL_uniq, -, -, -⟩ :=
     (specialLinearIntSubgroup d).exists_borel_fundamentalDomain_of_discreteTopology
   let F : Set SL(d, ℝ) := Inv.inv ⁻¹' FL

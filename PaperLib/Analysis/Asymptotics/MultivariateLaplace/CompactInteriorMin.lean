@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Calculus.SecondDerivative
+public import TauCeti.Analysis.Calculus.SecondOrderExpansion
 
 /-!
 # Multivariate Laplace's Method at Nondegenerate Interior Minima
@@ -39,7 +40,7 @@ over measurable subsets $A \subseteq \mathbb{R}^d$ (modeled canonically as
 
 ## Main declarations
 
-- `ContDiffAt.isLittleO_sub_taylor_two`, `ContDiffAt.isLittleO_sub_hessianOperator`,
+- `ContDiffAt.isLittleO_sub_hessianOperator`,
   `ContDiffAt.isLittleO_sub_hessianOperator_of_fderiv_eq_zero`: second-order Peano Taylor
   expansion for $C^2$ maps.
 - `LinearMap.IsSymmetric.eigenvalues_pos_of_pos`, `LinearMap.IsSymmetric.det_pos_of_pos`,
@@ -69,57 +70,6 @@ open scoped BigOperators Gradient Topology
 /-! ### 1. Second-Order Peano Taylor Theorem for `C^2` Maps -/
 
 namespace ContDiffAt
-
-/-- **Second-order Peano Taylor theorem for `C^2` maps between real normed spaces.** -/
-theorem isLittleO_sub_taylor_two {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : E → F} {t₀ : E} (hf : ContDiffAt ℝ 2 f t₀) :
-    (fun t ↦ f t - f t₀ - fderiv ℝ f t₀ (t - t₀) -
-        (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ f) t₀ (t - t₀) (t - t₀))
-      =o[𝓝 t₀] fun t ↦ ‖t - t₀‖ ^ 2 := by
-  let S := fderiv ℝ (fderiv ℝ f) t₀
-  have hsymm : ∀ v w, S v w = S w v := hf.isSymmSndFDerivAt (by norm_num)
-  have hD : (fun y ↦ fderiv ℝ f y - fderiv ℝ f t₀ - S (y - t₀)) =o[𝓝 t₀] fun y ↦ y - t₀ := by
-    simpa [sub_sub] using (hf.hasFDerivAt_fderiv le_rfl).isLittleO
-  have hf_diff : ∀ᶠ y in 𝓝 t₀, DifferentiableAt ℝ f y :=
-    ((hf.of_le one_le_two).eventually (by norm_num)).mono fun _ hy ↦
-      hy.differentiableAt one_ne_zero
-  rw [Asymptotics.isLittleO_iff]
-  intro c hc
-  obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := Metric.mem_nhds_iff.mp hf_diff
-  obtain ⟨δ₂, hδ₂_pos, hδ₂⟩ := Metric.mem_nhds_iff.mp (hD.def hc)
-  refine Metric.eventually_nhds_iff.mpr ⟨min δ₁ δ₂, lt_min hδ₁_pos hδ₂_pos, fun t ht ↦ ?_⟩
-  let g : E → F := fun y ↦ f y - f t₀ - fderiv ℝ f t₀ (y - t₀) - (2⁻¹ : ℝ) • S (y - t₀) (y - t₀)
-  let g' : E → E →L[ℝ] F := fun y ↦ fderiv ℝ f y - fderiv ℝ f t₀ - S (y - t₀)
-  have hball_sub : closedBall t₀ ‖t - t₀‖ ⊆ ball t₀ (min δ₁ δ₂) := fun y hy ↦ by
-    rw [mem_ball]
-    exact (mem_closedBall.mp hy).trans_lt (by simpa [dist_eq_norm] using ht)
-  have hg_deriv : ∀ y ∈ closedBall t₀ ‖t - t₀‖, HasFDerivWithinAt g (g' y)
-      (closedBall t₀ ‖t - t₀‖) y := fun y hy ↦ by
-    have hy1 : DifferentiableAt ℝ f y :=
-      hδ₁ (mem_ball.mpr ((mem_ball.mp (hball_sub hy)).trans_le (min_le_left _ _)))
-    have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - t₀) (y - t₀)) (S (y - t₀)) y := by
-      refine (((S.hasFDerivAt_apply_self (y - t₀)).comp y
-        ((hasFDerivAt_id y).sub_const t₀)).const_smul (2⁻¹ : ℝ)).congr_fderiv
-          (ContinuousLinearMap.ext fun v ↦ ?_)
-      simp only [smul_apply, ContinuousLinearMap.comp_apply,
-        add_apply, ContinuousLinearMap.flip_apply,
-        ContinuousLinearMap.id_apply, hsymm v (y - t₀)]
-      module
-    have hlin : HasFDerivAt (fun y ↦ fderiv ℝ f t₀ (y - t₀)) (fderiv ℝ f t₀) y :=
-      (fderiv ℝ f t₀).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const t₀)
-    exact ((((hy1.hasFDerivAt.sub_const (f t₀)).sub hlin).sub hq).congr_fderiv
-      (by ext v; simp [g'])).hasFDerivWithinAt
-  have hg_bnd : ∀ y ∈ closedBall t₀ ‖t - t₀‖, ‖g' y‖ ≤ c * ‖t - t₀‖ := fun y hy ↦ by
-    have hy2 := hδ₂ (mem_ball.mpr ((mem_ball.mp (hball_sub hy)).trans_le (min_le_right _ _)))
-    exact hy2.trans (mul_le_mul_of_nonneg_left (by simpa [dist_eq_norm] using mem_closedBall.mp hy)
-      hc.le)
-  have hmvi := (convex_closedBall t₀ ‖t - t₀‖).norm_image_sub_le_of_norm_hasFDerivWithin_le
-    hg_deriv hg_bnd (mem_closedBall_self (norm_nonneg _))
-    (mem_closedBall.mpr (by rw [dist_eq_norm]))
-  have hg0 : g t₀ = 0 := by simp [g]
-  rw [hg0, sub_zero] at hmvi
-  simpa [g, Real.norm_of_nonneg (sq_nonneg ‖t - t₀‖), sq, mul_assoc] using hmvi
 
 /-- **Second-order Peano Taylor theorem in Hilbert-space gradient / `hessianOperator` form.** -/
 theorem isLittleO_sub_hessianOperator {E : Type*}

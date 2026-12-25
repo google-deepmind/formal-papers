@@ -246,16 +246,22 @@ theorem t2Space_of_isClosed {N : Subgroup G} (hN : IsClosed (N : Set G)) :
   obtain ⟨γ, hγ, rfl⟩ := mk_eq_mk_iff.mp huv.symm
   exact hUV (Set.mk_mem_prod hu hv) (by simpa [mul_assoc] using hγ)
 
-/-- When $G$ is Hausdorff and $N$ is discrete (in particular when `[N.IsUniformLattice]`),
+/-- When $G$ is Hausdorff and $N$ is discrete (in particular when
+`[(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N)]`),
 `Nilmanifold N` is Hausdorff. -/
 instance instT2SpaceOfDiscrete (N : Subgroup G) [T2Space G] [DiscreteTopology N] :
     T2Space (Nilmanifold N) :=
   t2Space_of_isClosed Subgroup.isClosed_of_discreteTopology
 
 /-- When $G$ is Hausdorff and $N$ is a uniform lattice, `Nilmanifold N` is compact. -/
-instance instCompactSpaceOfIsUniformLattice (N : Subgroup G) [T2Space G] [N.IsUniformLattice] :
+instance instCompactSpaceOfIsUniformLattice (N : Subgroup G) [T2Space G]
+  [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N)] :
     CompactSpace (Nilmanifold N) := by
-  have : CompactSpace (G ⧸ N) := (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient N).2
+  have
+    : CompactSpace
+    (G ⧸
+    N) :=
+    (_root_.Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient N).2
   exact (nilmanifoldHomeomorphQuotient N).symm.compactSpace
 
 /-- When $G$ is second countable, `Nilmanifold N` is second countable. -/
@@ -266,7 +272,8 @@ instance instSecondCountableTopology (N : Subgroup G) [SecondCountableTopology G
 /-- When $G$ is Hausdorff and second countable and $N$ is a uniform lattice, `Nilmanifold N` is
 metrizable. -/
 instance instMetrizableSpaceOfIsUniformLattice (N : Subgroup G) [T2Space G]
-    [SecondCountableTopology G] [N.IsUniformLattice] : MetrizableSpace (Nilmanifold N) :=
+    [SecondCountableTopology G] [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N)] :
+      MetrizableSpace (Nilmanifold N) :=
   metrizableSpace_of_t3_secondCountable (Nilmanifold N)
 
 /-- When $G$ is locally compact, Hausdorff, and second countable and $N$ is discrete,

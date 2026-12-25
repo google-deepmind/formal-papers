@@ -74,13 +74,23 @@ giving the unique $r \ge 1$ with $(2r - 1)^2 \le n < (2r + 1)^2$. Only `squareSp
 
 ## References
 
+- M. L. Stein, S. M. Ulam and M. B. Wells, *A Visual Display of Some Properties of the
+  Distribution of Primes*, Amer. Math. Monthly **71** (1964), 516–520, `doi:10.2307/2312588`.
+  Their numbering on p. 516 (Fig. 1 on p. 517) assigns label `n + 1` to `squareSpiral n`.
+  The orientation is unchanged. This module proves inverse laws and box bounds locally.
+
+Background on lattices, the Lee metric and enumeration:
+
 - J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, Springer, 1999,
   `doi:10.1007/978-1-4757-6568-7`.
 - S. W. Golomb and L. R. Welch, *Perfect Codes in the Lee Metric and the Packing of Polyominoes*,
   SIAM J. Appl. Math. **18** (1970), 302–317, `doi:10.1137/0118025`.
-- R. P. Stanley, *Enumerative Combinatorics*, Cambridge University Press, 1997,
+- R. P. Stanley, *Enumerative Combinatorics*, vol. 1, Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511805967`.
-* Pouya Agheli, Hamzeh Beyranvand, Mohammad Javad Emadi, *UAV-Assisted Underwater Sensor
+
+Source attribution:
+
+- Pouya Agheli, Hamzeh Beyranvand, Mohammad Javad Emadi, *UAV-Assisted Underwater Sensor
   Networks using RF and Optical Wireless Links*, arXiv:2104.13236 (2021) (source licensed under
   CC BY 4.0).
 

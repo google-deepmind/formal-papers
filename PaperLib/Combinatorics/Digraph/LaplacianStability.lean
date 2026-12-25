@@ -296,7 +296,8 @@ Hurwitz stable. -/
 theorem isHurwitzStable_neg_reducedOutLaplacian {A : Matrix ι ι ℝ} (hnn : A.IsNonnegWeightMatrix)
     (hbal : A.IsWeightBalanced) (hconn : A.IsStronglyConnected) {R : Matrix ι κ ℝ}
     (hR : IsDisagreementBasis R) : (-(A.reducedOutLaplacian R)).IsHurwitzStable :=
-  (isStrictlyAccretive_reducedOutLaplacian hnn hbal hconn hR).isHurwitzStable_neg
+  (_root_.Matrix.IsStrictlyAccretive.isHurwitzStable_neg
+    (isStrictlyAccretive_reducedOutLaplacian hnn hbal hconn hR))
 
 end SpectralDissipationAndStability
 

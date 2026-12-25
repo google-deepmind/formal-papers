@@ -102,7 +102,7 @@ theorem boxProdTensorFun_mem_eigenspace {V W : Type*} [Fintype V] [DecidableEq V
     (hf₁ : f₁ ∈ G.eigenspace μ₁) (hf₂ : f₂ ∈ H.eigenspace μ₂) :
     boxProdTensorFun f₁ f₂ ∈ (G □ H).eigenspace (μ₁ + μ₂) := by
   rw [mem_eigenspace_iff, adjMatrix_boxProd]
-  exact Matrix.kroneckerSum_mulVec_mul_of_mulVec_eq_smul
+  rw [← Matrix.kroneckerSum_def]; exact Matrix.kroneckerSum_mulVec_mul_of_mulVec_eq_smul
     ((G.mem_eigenspace_iff μ₁ f₁).mp hf₁) ((H.mem_eigenspace_iff μ₂ f₂).mp hf₂)
 
 /-- The Hamming tensor product of `f₁ : (Fin m → Fin q) → ℝ` and `f₂ : (Fin n → Fin q) → ℝ`,

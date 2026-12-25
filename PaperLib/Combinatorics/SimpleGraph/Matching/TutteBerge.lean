@@ -22,7 +22,9 @@ This module develops core finite matching theory on canonical `Mathlib` and `Pap
    `G.relOddComponents A S` counting odd-order components of `G - S` whose vertices all lie in `A`.
 2. **Tutte–Berge minimax formula**: establishes the weak upper bound
    `2 * G.maxMatchingSize + o(G - S) ≤ |V| + |S|` for every `S : Set V`, and constructs an
-   attaining barrier `S : Finset V` (via `G.gallaiEdmondsA Finset.univ`) whose remaining
+   attaining barrier `S : Finset V` (via
+     `gallaiEdmondsA G Finset.univ`) whose
+       remaining
    components are all either odd or admit a perfect matching.
 3. **Relative Tutte saturation criterion**: proves that if `G.relOddComponents A S ≤ S.ncard`
    for all `S : Set V`, then `G` admits a matching `M : G.Subgraph` saturating `A`
@@ -501,7 +503,8 @@ theorem two_mul_maxMatchingSize_add_oddComponents_le [Fintype V] (G : SimpleGrap
   omega
 
 /-- **Tutte–Berge Minimax Theorem**: every finite simple graph `G` admits a vertex subset
-`S : Finset V` (realized by the Gallai–Edmonds barrier `G.gallaiEdmondsA Finset.univ`) achieving
+`S : Finset V` (realized by the Gallai–Edmonds barrier
+  `gallaiEdmondsA G Finset.univ`) achieving
 `2 * G.maxMatchingSize + o(G - S) = Fintype.card V + S.card`, such that every connected component
 of `G - S` has odd cardinality or admits a perfect matching. -/
 theorem exists_tutteBerge_barrier [Fintype V] (G : SimpleGraph V) :

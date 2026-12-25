@@ -5,6 +5,7 @@ public import Mathlib.LinearAlgebra.Matrix.Defs
 public import TauCeti.Combinatorics.Graph.Bipartition
 
 import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Combinatorics.Graph.Regular.Basic
 
 /-!
 # Biadjacency Matrices and Spanning Subgraphs of Bipartite Multigraphs
@@ -21,9 +22,9 @@ constructs the canonical bipartite multigraph `Graph.ofBiadjMatrix A` from an ar
 
 ## Main declarations
 
-* `Graph.IsRegularOfDegree`, `Graph.isRegularOfDegree_def`,
-  `Graph.IsRegularOfDegree.incidenceCount_eq`, `Graph.isRegularOfDegree_iff_incidenceCount_eq`,
-  `Graph.Iso.isRegularOfDegree_iff`, `Graph.isRegularOfDegree_ofSimpleGraph_iff`: `k`-regularity
+* 
+  
+  `Graph.isRegularOfDegree_ofSimpleGraph_iff`: `k`-regularity
   for multigraphs via incidence-set cardinality, isomorphism invariance, and `SimpleGraph` bridge.
 * `Graph.linkEdgeSet`: the set `{e | G.IsLink e x y}` of edges linking `x` and `y` in `G`.
 * `Graph.edgeMultiplicity`: the edge multiplicity `(G.linkEdgeSet x y).ncard` between `x` and `y`.
@@ -68,50 +69,6 @@ section Regular
 
 variable {α : Type u} {β : Type v} {G : Graph α β} {α' : Type u'} {β' : Type v'} {H : Graph α' β'}
 variable {k : ℕ}
-
-/-- A multigraph `G` is `k`-regular if every actual vertex `x ∈ V(G)` has exactly `k` incident
-edges (`(G.incidenceSet x).encard = k`). -/
-def IsRegularOfDegree (G : Graph α β) (k : ℕ) : Prop :=
-  ∀ x ∈ V(G), (G.incidenceSet x).encard = k
-
-/-- Unfolding characterization of `Graph.IsRegularOfDegree`. -/
-theorem isRegularOfDegree_def :
-    G.IsRegularOfDegree k ↔ ∀ x ∈ V(G), (G.incidenceSet x).encard = k := Iff.rfl
-
-/-- Every actual vertex of a `k`-regular multigraph has `incidenceCount` equal to `k`. -/
-theorem IsRegularOfDegree.incidenceCount_eq (h : G.IsRegularOfDegree k) {x : α} (hx : x ∈ V(G)) :
-    G.incidenceCount x = k := by
-  rw [incidenceCount_def, Set.ncard_def, isRegularOfDegree_def.mp h x hx, ENat.toNat_natCast]
-
-/-- On a locally finite multigraph, `k`-regularity is equivalent to every actual vertex having
-`incidenceCount` equal to `k`. -/
-theorem isRegularOfDegree_iff_incidenceCount_eq
-    (hfin : ∀ x ∈ V(G), (G.incidenceSet x).Finite) :
-    G.IsRegularOfDegree k ↔ ∀ x ∈ V(G), G.incidenceCount x = k := by
-  refine ⟨fun h _ hx ↦ h.incidenceCount_eq hx, fun h ↦ isRegularOfDegree_def.mpr fun x hx ↦ ?_⟩
-  rw [← (hfin x hx).cast_ncard_eq, ← incidenceCount_def, h x hx]
-
-/-- Multigraph isomorphisms preserve and reflect `k`-regularity. -/
-theorem Iso.isRegularOfDegree_iff (f : G.Iso H) (k : ℕ) :
-    H.IsRegularOfDegree k ↔ G.IsRegularOfDegree k := by
-  rw [isRegularOfDegree_def, isRegularOfDegree_def]
-  refine ⟨fun h x hx ↦ ?_, fun h y hy ↦ ?_⟩
-  · rw [← f.encard_incidenceSet_vertexEquiv ⟨x, hx⟩]
-    exact h _ (f.vertexEquiv ⟨x, hx⟩).property
-  · have hEq : (f.vertexEquiv (f.vertexEquiv.symm ⟨y, hy⟩)).val = y := by
-      simp
-    rw [← hEq, f.encard_incidenceSet_vertexEquiv]
-    exact h _ (f.vertexEquiv.symm ⟨y, hy⟩).property
-
-/-- For a locally finite simple graph `H`, `Graph.ofSimpleGraph H` is `k`-regular if and only if
-`H` is `k`-regular as a `SimpleGraph`. -/
-theorem isRegularOfDegree_ofSimpleGraph_iff {H : SimpleGraph α} [H.LocallyFinite] :
-    (Graph.ofSimpleGraph H).IsRegularOfDegree k ↔ H.IsRegularOfDegree k := by
-  rw [isRegularOfDegree_def]
-  refine forall_congr' fun x ↦ ?_
-  rw [vertexSet_ofSimpleGraph, incidenceSet_ofSimpleGraph,
-    ← (Set.toFinite (H.incidenceSet x)).cast_ncard_eq, SimpleGraph.ncard_incidenceSet]
-  simp
 
 end Regular
 

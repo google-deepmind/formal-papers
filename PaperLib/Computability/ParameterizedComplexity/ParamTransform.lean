@@ -134,13 +134,13 @@ private lemma computable_poly_eval (p : Polynomial ℕ) :
     exact Primrec.nat_mul.to_comp.comp (Computable.const c) hpow
 
 /-- Self-delimiting bit-string framing used for list encodings. -/
-@[expose] def frameBits : List Bool → List Bool
+@[expose] def paramFrameBits : List Bool → List Bool
   | [] => [false]
-  | b :: bs => true :: b :: frameBits bs
+  | b :: bs => true :: b :: paramFrameBits bs
 
 /-- Prefix-framed binary encoding of lists over an encoded element type `α`. -/
 @[expose] def encodeFramedList {α : Type} (enc : α ↪ List Bool) (l : List α) : List Bool :=
-  l.flatMap fun a ↦ frameBits (enc a)
+  l.flatMap fun a ↦ paramFrameBits (enc a)
 
 /-- Polynomial-time equivalence relation on encoded instances `α` (Bodlaender–Jansen–Kratsch):
 an equivalence relation `r` decidable in polynomial time on pairs whose number of equivalence

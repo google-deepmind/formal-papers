@@ -117,7 +117,7 @@ theorem eval_second_derivative_prod_X_sub_C {K : Type*} [CommRing K] {n : ℕ}
 theorem eval_derivative_prod_X_sub_C_ne_zero {K : Type*} [Field K] {n : ℕ}
     {x : Fin n → K} (hx : Function.Injective x) (j : Fin n) :
     (∏ k : Fin n, (X - C (x k))).derivative.eval (x j) ≠ 0 :=
-  Lagrange.eval_derivative_nodal_ne_zero hx.injOn (Finset.mem_univ j)
+  PaperLib.Algebra.eval_derivative_nodal_ne_zero hx.injOn (Finset.mem_univ j)
 
 /-- **Stieltjes log-derivative identity**: for an injective tuple `x : Fin n → K` over a
 characteristic-zero field and `f = ∏ k, (X - C (x k))`, at every node `x j`,

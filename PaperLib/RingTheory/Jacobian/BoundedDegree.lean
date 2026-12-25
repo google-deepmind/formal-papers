@@ -82,7 +82,7 @@ whose formal Jacobian determinant `(jacobianMatrix P).det` is nonzero is algebra
 over `R`. -/
 theorem algebraicIndependent_of_det_jacobianMatrix_ne_zero
     {R σ : Type*} [CommRing R] [IsDomain R] [CharZero R] [Fintype σ] [DecidableEq σ]
-    {P : σ → MvPolynomial σ R} (hJ : (jacobianMatrix P).det ≠ 0) :
+    {P : σ → MvPolynomial σ R} (hJ : (PaperLib.MvPolynomial.jacobianMatrix P).det ≠ 0) :
     AlgebraicIndependent R P := by
   have hzero : ∀ d : ℕ, ∀ Q : MvPolynomial σ R, Q.totalDegree = d → aeval P Q = 0 → Q = 0 := by
     intro d
@@ -108,15 +108,15 @@ theorem algebraicIndependent_of_det_jacobianMatrix_ne_zero
       let v : σ → MvPolynomial σ R := fun i ↦ aeval P (pderiv i Q)
       have hvi₀ : v i₀ ≠ 0 := fun hv0 ↦
         hp_ne (ih (pderiv i₀ Q).totalDegree hdeg_lt (pderiv i₀ Q) rfl hv0)
-      have hvJ : (jacobianMatrix P)ᵀ *ᵥ v = 0 := by
+      have hvJ : (PaperLib.MvPolynomial.jacobianMatrix P)ᵀ *ᵥ v = 0 := by
         refine _root_.funext fun j ↦ ?_
         have hchain := congrArg (pderiv j) hQ0
         rw [map_zero, pderiv_aeval] at hchain
         simpa [Matrix.mulVec, dotProduct, jacobianMatrix_apply, v, mul_comm] using hchain
-      have hadj := congrArg ((jacobianMatrix P)ᵀ.adjugate *ᵥ ·) hvJ
+      have hadj := congrArg ((PaperLib.MvPolynomial.jacobianMatrix P)ᵀ.adjugate *ᵥ ·) hvJ
       rw [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.det_transpose,
         Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.mulVec_zero] at hadj
-      have hmul0 : (jacobianMatrix P).det * v i₀ = 0 := by
+      have hmul0 : (PaperLib.MvPolynomial.jacobianMatrix P).det * v i₀ = 0 := by
         simpa [Pi.smul_apply, smul_eq_mul] using congrFun hadj i₀
       exact (mul_eq_zero.mp hmul0).elim hJ hvi₀
   exact algebraicIndependent_iff.mpr fun Q hQ ↦ hzero Q.totalDegree Q rfl hQ
@@ -126,7 +126,7 @@ polynomial family `P : σ → MvPolynomial σ R` with unit formal Jacobian deter
 independent over `R`. -/
 theorem algebraicIndependent_of_isUnit_det_jacobianMatrix
     {R σ : Type*} [CommRing R] [IsDomain R] [CharZero R] [Fintype σ] [DecidableEq σ]
-    {P : σ → MvPolynomial σ R} (hJ : IsUnit (jacobianMatrix P).det) :
+    {P : σ → MvPolynomial σ R} (hJ : IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det) :
     AlgebraicIndependent R P :=
   algebraicIndependent_of_det_jacobianMatrix_ne_zero hJ.ne_zero
 
@@ -134,7 +134,7 @@ theorem algebraicIndependent_of_isUnit_det_jacobianMatrix
 `![X 0, X 0] : Fin 2 → MvPolynomial (Fin 2) ℚ` has vanishing formal Jacobian determinant and is
 not algebraically independent over `ℚ`. -/
 theorem not_algebraicIndependent_of_det_eq_zero_fin_two :
-    (jacobianMatrix (![X 0, X 0] : Fin 2 → MvPolynomial (Fin 2) ℚ)).det = 0 ∧
+    (PaperLib.MvPolynomial.jacobianMatrix (![X 0, X 0] : Fin 2 → MvPolynomial (Fin 2) ℚ)).det = 0 ∧
       ¬ AlgebraicIndependent ℚ (![X 0, X 0] : Fin 2 → MvPolynomial (Fin 2) ℚ) := by
   refine ⟨?_, fun halg ↦ ?_⟩
   · rw [Matrix.det_fin_two]
@@ -159,20 +159,26 @@ commutative ring `R`: every polynomial map `P : Fin n → MvPolynomial (Fin n) R
 polynomial inverse `HasPolyInverse P`. -/
 def JacobianConjectureBound (R : Type*) [CommRing R] (n d : ℕ) : Prop :=
   ∀ P : Fin n → MvPolynomial (Fin n) R,
-    (∀ i, (P i).totalDegree ≤ d) → IsUnit (jacobianMatrix P).det → HasPolyInverse P
+    (∀ i,
+      (P i).totalDegree ≤ d) → IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det
+      → HasPolyInverse P
 
 /-- Definitional equality for `MvPolynomial.JacobianConjectureBound`. -/
 theorem jacobianConjectureBound_def (R : Type*) [CommRing R] (n d : ℕ) :
     JacobianConjectureBound R n d =
       ∀ P : Fin n → MvPolynomial (Fin n) R,
-        (∀ i, (P i).totalDegree ≤ d) → IsUnit (jacobianMatrix P).det → HasPolyInverse P := by
+        (∀ i,
+          (P i).totalDegree ≤ d) → IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det
+          → HasPolyInverse P := by
   rfl
 
 @[simp, grind =]
 theorem jacobianConjectureBound_iff (R : Type*) [CommRing R] (n d : ℕ) :
     JacobianConjectureBound R n d ↔
       ∀ P : Fin n → MvPolynomial (Fin n) R,
-        (∀ i, (P i).totalDegree ≤ d) → IsUnit (jacobianMatrix P).det → HasPolyInverse P := by
+        (∀ i,
+          (P i).totalDegree ≤ d) → IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det
+          → HasPolyInverse P := by
   rfl
 
 /-- In fixed dimension `n`, `JacobianConjectureFor R (Fin n)` holds if and only if
@@ -198,14 +204,16 @@ determinant equals `1`. -/
 theorem jacobianConjectureBound_iff_det_eq_one {k : Type*} [Field k] (n d : ℕ) :
     JacobianConjectureBound k n d ↔
       ∀ P : Fin n → MvPolynomial (Fin n) k,
-        (∀ i, (P i).totalDegree ≤ d) → (jacobianMatrix P).det = 1 → HasPolyInverse P := by
+        (∀ i,
+          (P i).totalDegree ≤ d) → (PaperLib.MvPolynomial.jacobianMatrix P).det = 1
+          → HasPolyInverse P := by
   rw [jacobianConjectureBound_iff]
   refine ⟨fun h P hdeg h1 ↦ h P hdeg (h1 ▸ isUnit_one), fun h P hdeg hJ ↦ ?_⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact h P hdeg Matrix.det_isEmpty
   · let i₀ : Fin n := ⟨0, hn⟩
     obtain ⟨hC, hc_unit⟩ := eq_C_of_isUnit hJ
-    set c : k := eval 0 (jacobianMatrix P).det
+    set c : k := eval 0 (PaperLib.MvPolynomial.jacobianMatrix P).det
     have hc_ne : c ≠ 0 := hc_unit.ne_zero
     let D : Fin n → MvPolynomial (Fin n) k := fun i ↦ C (if i = i₀ then c⁻¹ else 1) * X i
     let D_inv : Fin n → MvPolynomial (Fin n) k := fun i ↦ C (if i = i₀ then c else 1) * X i
@@ -219,7 +227,7 @@ theorem jacobianConjectureBound_iff_det_eq_one {k : Type*} [Field k] (n d : ℕ)
         simp only [D, D_inv, map_mul, aeval_C, aeval_X, MvPolynomial.algebraMap_eq]
         rw [← mul_assoc, ← C_mul]
         by_cases hi : i = i₀ <;> simp [hi, mul_inv_cancel₀ hc_ne]
-    have hdet_D : (jacobianMatrix D).det = C c⁻¹ := by
+    have hdet_D : (PaperLib.MvPolynomial.jacobianMatrix D).det = C c⁻¹ := by
       rw [jacobianMatrix_C_mul_X, Matrix.det_diagonal, Finset.prod_eq_single i₀]
       · simp
       · intro j _ hj
@@ -230,7 +238,7 @@ theorem jacobianConjectureBound_iff_det_eq_one {k : Type*} [Field k] (n d : ℕ)
       rw [compPoly_apply]
       simp only [D, map_mul, aeval_C, aeval_X, MvPolynomial.algebraMap_eq]
       exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; exact hdeg i)
-    have hdet_DP : (jacobianMatrix (compPoly D P)).det = 1 := by
+    have hdet_DP : (PaperLib.MvPolynomial.jacobianMatrix (compPoly D P)).det = 1 := by
       rw [det_jacobianMatrix_compPoly, hdet_D, hC, aeval_C, MvPolynomial.algebraMap_eq,
         ← C_mul, inv_mul_cancel₀ hc_ne, map_one]
     have hP_eq : P = compPoly D_inv (compPoly D P) := by
@@ -271,18 +279,20 @@ private lemma totalDegree_stabilizeSuccPoly_le {R : Type*} [CommRing R] {n d : �
 
 private lemma det_jacobianMatrix_stabilizeSuccPoly {R : Type*} [CommRing R] {n : ℕ}
     (P : Fin n → MvPolynomial (Fin n) R) :
-    (jacobianMatrix (stabilizeSuccPoly P)).det =
-      rename Fin.castSucc (jacobianMatrix P).det := by
-  rw [Matrix.det_succ_row (jacobianMatrix (stabilizeSuccPoly P)) (Fin.last n),
+    (PaperLib.MvPolynomial.jacobianMatrix (stabilizeSuccPoly P)).det =
+      rename Fin.castSucc (PaperLib.MvPolynomial.jacobianMatrix P).det := by
+  rw [Matrix.det_succ_row (PaperLib.MvPolynomial.jacobianMatrix (stabilizeSuccPoly P)) (Fin.last n),
     Finset.sum_eq_single (Fin.last n)]
   · have heven : ((-1 : MvPolynomial (Fin (n + 1)) R) ^ ((Fin.last n : ℕ) + (Fin.last n : ℕ))) =
         1 :=
       Even.neg_one_pow ⟨n, rfl⟩
-    have hlast : jacobianMatrix (stabilizeSuccPoly P) (Fin.last n) (Fin.last n) = 1 := by
+    have hlast : PaperLib.MvPolynomial.jacobianMatrix (stabilizeSuccPoly P) (Fin.last n)
+      (Fin.last n) = 1 := by
       simp [jacobianMatrix_apply, stabilizeSuccPoly]
-    have hsub : (jacobianMatrix (stabilizeSuccPoly P)).submatrix
+    have hsub : (PaperLib.MvPolynomial.jacobianMatrix (stabilizeSuccPoly P)).submatrix
         (Fin.last n).succAbove (Fin.last n).succAbove =
-        (rename (Fin.castSucc : Fin n → Fin (n + 1))).toRingHom.mapMatrix (jacobianMatrix P) := by
+        (rename (Fin.castSucc : Fin n → Fin (n + 1))).toRingHom.mapMatrix
+          (PaperLib.MvPolynomial.jacobianMatrix P) := by
       refine Matrix.ext fun i j ↦ ?_
       simp only [Matrix.submatrix_apply, Fin.succAbove_last, jacobianMatrix_apply,
         stabilizeSuccPoly, Fin.snoc_castSucc, RingHom.mapMatrix_apply, Matrix.map_apply,
@@ -291,7 +301,7 @@ private lemma det_jacobianMatrix_stabilizeSuccPoly {R : Type*} [CommRing R] {n :
     rw [heven, hlast, one_mul, one_mul, hsub, ← RingHom.map_det]
     rfl
   · intro j _ hj
-    have h0 : jacobianMatrix (stabilizeSuccPoly P) (Fin.last n) j = 0 := by
+    have h0 : PaperLib.MvPolynomial.jacobianMatrix (stabilizeSuccPoly P) (Fin.last n) j = 0 := by
       rw [jacobianMatrix_apply, stabilizeSuccPoly, Fin.snoc_last, pderiv_X_of_ne hj.symm]
     rw [h0, mul_zero, zero_mul]
   · intro hlast
@@ -338,7 +348,7 @@ private lemma jacobianConjectureBound_of_succ {R : Type*} [CommRing R] {n d : �
     (hd : 1 ≤ d) (h : JacobianConjectureBound R (n + 1) d) :
     JacobianConjectureBound R n d := by
   intro P hdeg hJ
-  have hJ' : IsUnit (jacobianMatrix (stabilizeSuccPoly P)).det := by
+  have hJ' : IsUnit (PaperLib.MvPolynomial.jacobianMatrix (stabilizeSuccPoly P)).det := by
     rw [det_jacobianMatrix_stabilizeSuccPoly]
     exact (rename (Fin.castSucc : Fin n → Fin (n + 1))).toRingHom.isUnit_map hJ
   exact hasPolyInverse_of_stabilizeSuccPoly
@@ -404,7 +414,7 @@ private lemma not_jacobianConjectureBound_zmod_prime_one_self (p : ℕ) [Fact p.
     refine (totalDegree_sub _ _).trans (max_le ((totalDegree_X_le_one 0).trans hp_ge_one) ?_)
     exact (totalDegree_pow _ _).trans
       ((Nat.mul_le_mul_left p (totalDegree_X_le_one (0 : Fin 1))).trans (Nat.mul_one p).le)
-  have hdet : (jacobianMatrix P).det = 1 := by
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix P).det = 1 := by
     rw [Matrix.det_fin_one, jacobianMatrix_apply]
     simp [P, Derivation.leibniz_pow]
   obtain ⟨Q, hQ⟩ := (hasPolyInverse_def P).mp (hJC P hdeg (hdet ▸ isUnit_one))

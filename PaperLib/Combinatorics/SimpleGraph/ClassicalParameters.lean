@@ -344,7 +344,7 @@ theorem HasClassicalParameters.b_ne_zero_of_two_le {V : Type*} [Fintype V] {G : 
   rintro rfl
   rcases hG with ⟨k, arr, hDR, hCl⟩
   have hb1_pos : (0 : ℝ) < (arr.bVal 1 : ℝ) :=
-    Nat.cast_pos.mpr (hDR.bVal_pos (l := 1) (by omega))
+    Nat.cast_pos.mpr ((_root_.SimpleGraph.IsDistanceRegular.bVal_pos (l := 1) hDR) (by omega))
   have hGD : gaussianBinomOne 0 D = 1 := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hD
     rw [show 2 + m = (m + 1) + 1 by omega, gaussianBinomOne_succ', zero_mul, add_zero]
@@ -360,7 +360,7 @@ theorem HasClassicalParameters.b_ne_neg_one_of_two_le {V : Type*} [Fintype V] {G
   rintro rfl
   rcases hG with ⟨k, arr, hDR, hCl⟩
   have hc2_pos : (0 : ℝ) < (arr.cVal 2 : ℝ) :=
-    Nat.cast_pos.mpr (hDR.cVal_pos (l := 2) (by omega) hD)
+    Nat.cast_pos.mpr ((_root_.SimpleGraph.IsDistanceRegular.cVal_pos (l := 2) hDR) (by omega) hD)
   have hc2_zero : (arr.cVal 2 : ℝ) = 0 := by
     rw [hCl.cVal_eq (by omega) hD, classicalIntersectionC_def, gaussianBinomOne_two]; ring
   linarith
@@ -768,7 +768,7 @@ theorem IsDistanceRegular.eval_charpoly_intersectionTridiag_of_mulVec {V : Type*
     rw [hlhs, sum_transpose_intersectionTridiag_mul, hrhs]
     rcases Nat.eq_zero_or_pos m.val with hm0 | hmpos
     · simp only [hm0, ↓reduceIte, zero_add]
-      rw [hDR.distMatrix_zero_mul_adjMatrix]
+      rw [(_root_.SimpleGraph.IsDistanceRegular.distMatrix_zero_mul_adjMatrix hDR)]
       have ha0 : arr.aVal k 0 = 0 := by
         rw [IntersectionArray.aVal_def, hDR.bVal_zero, IntersectionArray.cVal_zero,
           Nat.sub_self, Nat.zero_sub]
@@ -781,7 +781,10 @@ theorem IsDistanceRegular.eval_charpoly_intersectionTridiag_of_mulVec {V : Type*
         simp [f, hbot]
       · rw [hDR.cVal_one hDpos, Nat.cast_one, one_mul]
     · have hm_ne : m.val ≠ 0 := by omega
-      rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hm_ne), hDR.distMatrix_mul_adjMatrix_of_pos hmpos]
+      rw [ite_eq_right_iff.mpr
+        (fun h
+        ↦ absurd h hm_ne), (_root_.SimpleGraph.IsDistanceRegular.distMatrix_mul_adjMatrix_of_pos
+        hDR) hmpos]
       simp [f, Matrix.add_mulVec, Matrix.smul_mulVec]
   rw [← Matrix.charpoly_transpose, Matrix.eval_charpoly]
   refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨y, hy_ne, ?_⟩
@@ -804,7 +807,8 @@ theorem IsDistanceRegular.subset_roots_charpoly_intersectionTridiag {V : Type*} 
     by_contra! hall; apply hproj_ne; ext u w
     simpa [Matrix.mulVec_single_one] using congrFun (hall w) u
   obtain ⟨u₀, hu₀⟩ := hex
-  have heval := hDR.eval_charpoly_intersectionTridiag_of_mulVec hu₀
+  have heval := (_root_.SimpleGraph.IsDistanceRegular.eval_charpoly_intersectionTridiag_of_mulVec
+    hDR) hu₀
     (G.spectralProj_mulVec_eq_smul μ (Pi.single u₀ 1))
   rw [Multiset.mem_toFinset, Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero]
   exact heval
@@ -864,11 +868,12 @@ theorem IsDistanceRegular.card_adjSpectrum_eq {V : Type*} [Fintype V] [Decidable
     {G : SimpleGraph V} [DecidableRel G.Adj] {k D : ℕ} {arr : IntersectionArray D}
     (hDR : G.IsDistanceRegular k D arr) :
     ((G.adjMatrix ℝ).charpoly).roots.toFinset.card = D + 1 := by
-  refine le_antisymm ?_ hDR.le_card_adjSpectrum
+  refine le_antisymm ?_ (_root_.SimpleGraph.IsDistanceRegular.le_card_adjSpectrum hDR)
   calc
     ((G.adjMatrix ℝ).charpoly).roots.toFinset.card
         ≤ ((intersectionTridiag k D arr).charpoly).roots.toFinset.card :=
-          Finset.card_le_card hDR.subset_roots_charpoly_intersectionTridiag
+          Finset.card_le_card
+            (_root_.SimpleGraph.IsDistanceRegular.subset_roots_charpoly_intersectionTridiag hDR)
     _ ≤ Multiset.card ((intersectionTridiag k D arr).charpoly).roots :=
           Multiset.toFinset_card_le _
     _ ≤ ((intersectionTridiag k D arr).charpoly).natDegree := Polynomial.card_roots' _
@@ -881,8 +886,10 @@ theorem IsDistanceRegular.adjSpectrum_eq_roots_intersectionTridiag {V : Type*} [
     {arr : IntersectionArray D} (hDR : G.IsDistanceRegular k D arr) :
     ((G.adjMatrix ℝ).charpoly).roots.toFinset =
       ((intersectionTridiag k D arr).charpoly).roots.toFinset := by
-  refine Finset.eq_of_subset_of_card_le hDR.subset_roots_charpoly_intersectionTridiag ?_
-  rw [hDR.card_adjSpectrum_eq]
+  refine
+    Finset.eq_of_subset_of_card_le
+    (_root_.SimpleGraph.IsDistanceRegular.subset_roots_charpoly_intersectionTridiag hDR) ?_
+  rw [(_root_.SimpleGraph.IsDistanceRegular.card_adjSpectrum_eq hDR)]
   calc
     ((intersectionTridiag k D arr).charpoly).roots.toFinset.card
         ≤ Multiset.card ((intersectionTridiag k D arr).charpoly).roots :=
@@ -1151,7 +1158,7 @@ theorem HasClassicalParameters.adjSpectrum_eq_image {V : Type*} [Fintype V] [Dec
     exact Finset.prod_congr rfl fun i _ ↦ by simp [classicalUpperBidiag]
   have hspec : ((G.adjMatrix ℝ).charpoly).roots.toFinset =
       Finset.univ.image (fun i : Fin (D + 1) ↦ classicalAdjEigenvalue D b α β i.val) := by
-    rw [hDR.adjSpectrum_eq_roots_intersectionTridiag, hchar]
+    rw [(_root_.SimpleGraph.IsDistanceRegular.adjSpectrum_eq_roots_intersectionTridiag hDR), hchar]
     ext θ
     simp only [Multiset.mem_toFinset, Finset.mem_image, Finset.mem_univ, true_and]
     have hmonic : (∏ i : Fin (D + 1),
@@ -1166,7 +1173,8 @@ theorem HasClassicalParameters.adjSpectrum_eq_image {V : Type*} [Fintype V] [Dec
   have hcard : (Finset.univ.image
       (fun i : Fin (D + 1) ↦ classicalAdjEigenvalue D b α β i.val)).card =
       (Finset.univ : Finset (Fin (D + 1))).card := by
-    rw [← hspec, hDR.card_adjSpectrum_eq, Finset.card_univ, Fintype.card_fin]
+    rw [← hspec, (_root_.SimpleGraph.IsDistanceRegular.card_adjSpectrum_eq hDR), Finset.card_univ,
+      Fintype.card_fin]
   have hinjOn := Finset.card_image_iff.mp hcard
   exact fun i j hij ↦ hinjOn (Finset.mem_univ i) (Finset.mem_univ j) hij
 
@@ -1232,7 +1240,8 @@ theorem not_hasClassicalParameters_cycleGraph_six (b α β : ℝ) :
     rw [classicalIntersectionC_def, gaussianBinomOne_two, gaussianBinomOne_one] at hc2
     simp only [m, Int.cast_sub, Int.cast_natCast, Int.cast_one]; linarith
   have hc3_pos : (0 : ℝ) < (arr.cVal 3 : ℝ) :=
-    Nat.cast_pos.mpr (hDR.cVal_pos (l := 3) (by omega) le_rfl)
+    Nat.cast_pos.mpr ((_root_.SimpleGraph.IsDistanceRegular.cVal_pos (l := 3) hDR)
+      (by omega) le_rfl)
   have hc3_eq : (arr.cVal 3 : ℝ) = gaussianBinomOne (z : ℝ) 3 * (1 + (m : ℝ)) := by
     have hc3 := hCl.cVal_eq (i := 3) (by omega) le_rfl
     rw [classicalIntersectionC_def, gaussianBinomOne_two] at hc3

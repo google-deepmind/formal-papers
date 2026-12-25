@@ -9,6 +9,7 @@ public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+public import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Skew Spectral Radius, Variational Characterization, and Strict Edge-Deletion Monotonicity
@@ -32,7 +33,7 @@ connected graphs.
   `Matrix.skewSymmBlockMatrix_def`, `Matrix.isSymm_skewSymmBlockMatrix`,
   `Matrix.skewSymmBlockMatrix_mul_self`, `Matrix.skewSymmBlockMatrix_mulVec_sumElim`,
   `Matrix.sumElim_dotProduct_skewSymmBlockMatrix_mulVec`,
-  `Matrix.dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg`,
+  
   `Matrix.two_mul_dotProduct_mulVec_eq_sum_sub`,
   `Matrix.norm_le_realSpectralRadius_of_isRoot_charpoly`,
   `Matrix.realSpectralRadius_eq_of_charpoly_eq`, `Matrix.realSpectralRadius_neg`,
@@ -147,19 +148,6 @@ theorem sumElim_dotProduct_skewSymmBlockMatrix_mulVec [Fintype V] [CommRing R]
     rw [dotProduct_neg, dotProduct_mulVec, ← mulVec_transpose, hS, Matrix.neg_mulVec,
       neg_dotProduct, neg_neg, dotProduct_comm]
   rw [skewSymmBlockMatrix_mulVec_sumElim, sumElim_dotProduct_sumElim, h2, two_mul]
-
-/-- The quadratic form `x ⬝ᵥ (S *ᵥ x)` of a real skew-symmetric matrix vanishes
-identically. -/
-theorem dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg [Fintype V] {S : Matrix V V ℝ}
-    (hS : Sᵀ = -S) (x : V → ℝ) :
-    x ⬝ᵥ (S *ᵥ x) = 0 := by
-  have h : x ⬝ᵥ (S *ᵥ x) = -(x ⬝ᵥ (S *ᵥ x)) := by
-    calc x ⬝ᵥ (S *ᵥ x)
-        = (x ᵥ* S) ⬝ᵥ x := dotProduct_mulVec x S x
-      _ = (Sᵀ *ᵥ x) ⬝ᵥ x := by rw [mulVec_transpose]
-      _ = (-(S *ᵥ x)) ⬝ᵥ x := by rw [hS, Matrix.neg_mulVec]
-      _ = -(x ⬝ᵥ (S *ᵥ x)) := by rw [neg_dotProduct, dotProduct_comm]
-  linarith
 
 /-- Skew-symmetric bilinear expansion: for `Sᵀ = -S` over a commutative ring,
 `2 * (x ⬝ᵥ (S *ᵥ y)) = ∑ i, ∑ j, S i j * (x i * y j - x j * y i)`. -/

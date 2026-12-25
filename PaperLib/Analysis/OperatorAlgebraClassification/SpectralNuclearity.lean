@@ -318,10 +318,11 @@ instance instIsNuclearCStarAlgebraCStarMatrixOfNuclear {A : Type*} [NonUnitalCSt
       let eFlat : CStarMatrix (Fin n) (Fin n) (CStarMatrix (Fin k) (Fin k) ℂ) ≃⋆ₐ[ℂ]
           CStarMatrix (Fin (n * k)) (Fin (n * k)) ℂ := eBlk.trans rBlk
       let ψn : CStarMatrix (Fin n) (Fin n) A →CP CStarMatrix (Fin (n * k)) (Fin (n * k)) ℂ :=
-        (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.toNonUnitalStarAlgHom).comp
+        PaperLib.Analysis.OperatorAlgebraClassification.comp
+          (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.toNonUnitalStarAlgHom)
           (ψ.mapCStarMatrix (Fin n))
       let ηn : CStarMatrix (Fin (n * k)) (Fin (n * k)) ℂ →CP CStarMatrix (Fin n) (Fin n) A :=
-        (η.mapCStarMatrix (Fin n)).comp
+        PaperLib.Analysis.OperatorAlgebraClassification.comp (η.mapCStarMatrix (Fin n))
           (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.symm.toNonUnitalStarAlgHom)
       refine ⟨n * k, ψn, ηn,
         (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp
@@ -329,7 +330,7 @@ instance instIsNuclearCStarAlgebraCStarMatrixOfNuclear {A : Type*} [NonUnitalCSt
         (isContractive_mapCStarMatrix hη n).comp
           (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _), fun M hM ↦ ?_⟩
       have heval : ηn (ψn M) = M.map (fun a ↦ η (ψ a)) := by
-        simp only [ηn, ψn, CompletelyPositiveMap.comp_apply,
+        simp only [ηn, ψn, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
           CompletelyPositiveMap.ofNonUnitalStarAlgHom_apply,
           CompletelyPositiveMap.mapCStarMatrix_apply]
         change (eFlat.symm (eFlat (M.map ψ))).map η = M.map (fun a ↦ η (ψ a))
@@ -738,7 +739,8 @@ private def compactUpperLeftCP {A : Type*} [NonUnitalCStarAlgebra A]
                 have hZU : 0 ≤ CStarMatrix.mapₙₐ (n := Fin d)
                     (CStarMatrix.mapₙₐ (n := Fin N) ιA) Z :=
                   map_nonneg _ hZ
-                have hconj := (CompletelyPositiveMap.conj P).map_cstarMatrix_nonneg' d _ hZU
+                have hconj := (PaperLib.Analysis.OperatorAlgebraClassification.conj
+                  P).map_cstarMatrix_nonneg' d _ hZU
                 rw [← NonUnitalStarAlgHom.map_le_map_iff (CStarMatrix.mapₙₐ (n := Fin d) emb)
                   hemb_inj, map_zero]
                 refine le_of_le_of_eq hconj ?_
@@ -863,8 +865,9 @@ theorem isSpectralNuclear_compactStabilization_iff.{u} (A : Type u) [NonUnitalCS
   constructor
   · intro _
     let ρ1 : CompactStabilization A →CP A :=
-      (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-        (CStarMatrix.toOneByOne (Fin 1) ℂ A).symm.toNonUnitalStarAlgHom).comp
+      PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+          (CStarMatrix.toOneByOne (Fin 1) ℂ A).symm.toNonUnitalStarAlgHom)
         (compactUpperLeftCP (A := A) 1)
     have hρ1_contr : ρ1.IsContractive := fun x ↦ by
       have h1 : ‖(compactUpperLeftCP (A := A) 1) x‖ ≤ ‖x‖ := by

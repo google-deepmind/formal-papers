@@ -325,9 +325,11 @@ private lemma exists_cp_sum_block_partial {M : VonNeumannAlgebra H} {m : ℕ}
   let e := Fintype.equivFin (Σ i : Fin m, Fin (k i))
   let Φ : M →CP CStarMatrix (Fin N) (Fin N) ℂ :=
     cpSum fun i ↦
-      (CompletelyPositiveMap.ofNonUnitalStarAlgHom (embedBlockHom k e i)).comp (b i).2.1
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CompletelyPositiveMap.ofNonUnitalStarAlgHom (embedBlockHom k e i)) (b i).2.1
   let Ψ : CStarMatrix (Fin N) (Fin N) ℂ →CP M :=
-    cpSum fun i ↦ (b i).2.2.1.comp (projBlockCP k e i)
+    cpSum fun i ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (b i).snd.snd.fst
+      (projBlockCP k e i)
   have hΦ1 : Φ 1 = 1 := by
     rw [cpSum_apply]
     have h1 : (∑ i : Fin m, embedBlockHom k e i ((b i).2.1 1)) = 1 := by
@@ -350,8 +352,9 @@ private lemma exists_cp_sum_block_partial {M : VonNeumannAlgebra H} {m : ℕ}
     change (b i).2.2.1 (projBlockCP k e i (Φ x)) = _
     congr 1
     ext a b'
-    change (cpSum (fun j ↦ (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-      (embedBlockHom k e j)).comp (b j).2.1) x) (e ⟨i, a⟩) (e ⟨i, b'⟩) = ((b i).2.1 x) a b'
+    change (cpSum (fun j ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom (embedBlockHom k e j)) (b j).2.1) x) (e ⟨i, a⟩)
+        (e ⟨i, b'⟩) = ((b i).2.1 x) a b'
     rw [cpSum_apply, CStarMatrix.sum_apply, Finset.sum_eq_single i]
     · exact embedBlockHom_apply_some_some k e i _ a b'
     · intro j _ hji
@@ -629,11 +632,12 @@ theorem hasStrongCPAP_of_central_proj_partition {M : VonNeumannAlgebra H}
       (V.image fun v ↦ (cornerSubspace (p n.val).val).orthogonalProjectionOnto v) hδ
   choose kc φc ψc hφc_c hψc_c hφc_1 hψc_1 happrox_c using hcorner
   let φ_n (n : Fin R) : M →CP CStarMatrix (Fin (kc n)) (Fin (kc n)) ℂ :=
-    (φc n).comp (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (φc n)
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom
       (centralProjHom M (hp_cent n.val)).toNonUnitalStarAlgHom)
   let ψ_n (n : Fin R) : CStarMatrix (Fin (kc n)) (Fin (kc n)) ℂ →CP M :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-      (cornerLiftNonUnitalHom M (hp n.val))).comp (ψc n)
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom (cornerLiftNonUnitalHom M (hp n.val))) (ψc n)
   have hφ_n_1 (n : Fin R) : φ_n n 1 = 1 := by
     change φc n (centralProjHom M (hp_cent n.val) 1) = 1
     rw [map_one, hφc_1 n]

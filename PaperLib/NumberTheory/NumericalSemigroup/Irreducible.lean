@@ -15,7 +15,8 @@ irreducible numerical semigroups on `AddSubmonoid ℕ`.
 
 - `AddSubmonoid.IsNumericalSemigroup.mono`, `AddSubmonoid.numericalConductor_anti`,
   `AddSubmonoid.numericalFrobenius_anti`, `AddSubmonoid.le_numericalFrobenius_of_notMem`,
-  `AddSubmonoid.numericalFrobenius_closure_pair`: monotonicity under semigroup inclusion and
+  `PaperLib.NumberTheory.NumericalSemigroup.numericalFrobenius_closure_pair`: monotonicity under
+  semigroup inclusion and
   Sylvester's formula `F(⟨a, b⟩) = a * b - a - b` for coprime positive `a, b`.
 - `AddSubmonoid.IsPseudoSymmetricNumerical`, `AddSubmonoid.isPseudoSymmetricNumerical_def`,
   `AddSubmonoid.isPseudoSymmetricNumerical_iff`,
@@ -128,7 +129,8 @@ theorem le_numericalFrobenius_of_notMem {S : AddSubmonoid ℕ} (hS : S.IsNumeric
 
 /-- **Sylvester's two-generator Frobenius formula**: for all coprime positive `a, b` (including
 `a = 1` or `b = 1`), the Frobenius number of `⟨a, b⟩` equals `a * b - a - b`. -/
-theorem numericalFrobenius_closure_pair {a b : ℕ} (hab : a.Coprime b) (ha : 0 < a) (hb : 0 < b) :
+theorem _root_.PaperLib.NumberTheory.NumericalSemigroup.numericalFrobenius_closure_pair {a b : ℕ}
+  (hab : a.Coprime b) (ha : 0 < a) (hb : 0 < b) :
     (closure ({a, b} : Set ℕ)).numericalFrobenius = (a : ℤ) * b - a - b := by
   have htop_of_one : 1 ∈ ({a, b} : Set ℕ) → closure ({a, b} : Set ℕ) = ⊤ := fun h1 ↦
     top_unique fun n _ ↦ by simpa [smul_eq_mul] using nsmul_mem (subset_closure h1) n
@@ -415,7 +417,8 @@ theorem isIrreducibleNumerical_closure_two_three :
     (closure ({2, 3} : Set ℕ)).IsIrreducibleNumerical := by
   have hS := (isNumericalSemigroup_closure_pair_iff 2 3).mpr (by decide)
   have hF : (closure ({2, 3} : Set ℕ)).numericalFrobenius = 1 := by
-    simpa using numericalFrobenius_closure_pair (a := 2) (b := 3)
+    simpa using PaperLib.NumberTheory.NumericalSemigroup.numericalFrobenius_closure_pair (a :=
+      2) (b := 3)
       (by decide) (by decide) (by decide)
   have hc1 := numericalFrobenius_add_one (closure ({2, 3} : Set ℕ))
   have hg : (closure ({2, 3} : Set ℕ)).numericalGenus = 1 := by

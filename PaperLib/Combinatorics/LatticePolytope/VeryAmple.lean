@@ -1,7 +1,8 @@
 module
 
+public import PaperLib.Combinatorics.LatticePolytope.ConeOver
 public import PaperLib.Combinatorics.LatticePolytope.SimplicialEhrhart
-public import PaperLib.Combinatorics.LatticePolytope.Unimodular
+public import PaperLib.Combinatorics.LatticePolytope.SymmetricIDP
 public import PaperLib.Combinatorics.MatroidHodge.LogConcave
 public import PaperLib.Order.Monotone.UnimodalSequence
 
@@ -18,12 +19,12 @@ import Mathlib.Tactic.Ring
 This module develops textbook Ehrhart theory for the integer decomposition property (IDP), very
 ampleness, unimodality and log-concavity of $h^*$-vectors, alternating binomial coefficient
 identities, and the open IDP unimodality conjecture over `LatticePolytope` carriers in
-$\mathbb{R}^\iota$:
+$\mathbb{R}^\iota$, factored onto `LatticePolytope.IsIDP` and `LatticePolytope.HasIntegerDecompAt`:
 
-1. **Integer decomposition property and very ampleness**: `HasIntegerDecompAt P k` (every lattice
-   point of $k P$ is a sum of $k$ lattice points in $P$), cone-height characterization
-   `hasIntegerDecompAt_iff_cone`, `HasIDP` (all $k \ge 2$, equivalently $k \ge 1$ or all $k$), and
-   `IsVeryAmple` (all $k \ge N$ for some $N \ge 1$), together with closure under Cartesian products
+1. **Integer decomposition property and very ampleness**: cone-height characterization
+   `hasIntegerDecompAt_iff_cone`, `HasIDP` (lattice polytopes satisfying `IsIDP`, equivalently
+   `HasIntegerDecompAt P k` for all $k \ge 2$, $k \ge 1$, or all $k$), and `IsVeryAmple` (all
+   $k \ge N$ for some $N \ge 1$), together with closure under Cartesian products
    (`HasIDP.prodPolytope`, `IsVeryAmple.prodPolytope`), non-IDP product inheritance
    (`not_hasIDP_prodPolytope_left`, `not_hasIDP_prodPolytope_right`), coordinate reindexing, and
    unimodular affine equivalences.
@@ -39,12 +40,12 @@ $\mathbb{R}^\iota$:
    Van Langenhoven / Ferroni–Higashitani) with its universe-polymorphic equivalence
    `idpUnimodalityConjecture_iff_forall_finite`, positive witnesses on $[0, 1]^2$ and $\{0\}$, and a
    negative witness on the $3$-dimensional parity simplex $\mathrm{conv}\{(0,0,0), (1,1,0),
-   (1,0,1), (0,1,1)\}$ failing both `IsVeryAmple` and `HasIDP`.
+   (1,0,1), (0,1,1)\}$ (`evenSumTetrahedron`) failing both `IsVeryAmple` and `HasIDP`.
 
 ## Main declarations
 
-- `LatticePolytope.HasIntegerDecompAt`, `LatticePolytope.HasIDP`, `LatticePolytope.IsVeryAmple`,
-  `LatticePolytope.hasIntegerDecompAt_iff_cone`.
+- `LatticePolytope.HasIDP`, `LatticePolytope.hasIDP_iff_isIDP`, `LatticePolytope.HasIDP.isIDP`,
+  `LatticePolytope.IsVeryAmple`, `LatticePolytope.hasIntegerDecompAt_iff_cone`.
 - `LatticePolytope.IsLatticePolytope.prodPolytope`, `LatticePolytope.HasIDP.prodPolytope`,
   `LatticePolytope.IsVeryAmple.prodPolytope`, `LatticePolytope.not_hasIDP_prodPolytope_left`,
   `LatticePolytope.not_hasIDP_prodPolytope_right`, `LatticePolytope.HasIDP.image_affineEquiv`,
@@ -61,6 +62,11 @@ $\mathbb{R}^\iota$:
 - `LatticePolytope.unitSquare2D_hasIDP`, `LatticePolytope.unitSquare2D_isVeryAmple`,
   `LatticePolytope.unitSquare2D_hasUnimodalHStar`,
   `LatticePolytope.paritySimplex3D_not_isVeryAmple`.
+
+## References
+
+* Johannes Hofscheier, Vadym Kurylenko, Benjamin Nill, *A very ample lattice polytope with a
+  non-unimodal $h^*$-vector*, arXiv:2608.21507 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,43 +79,6 @@ namespace LatticePolytope
 
 section IntegerDecomposition
 
-/-- Membership in `latticeSet P 1` is equivalent to `intCast z ∈ P`. -/
-theorem mem_latticeSet_one_iff {ι : Type*} {P : Set (ι → ℝ)} {z : ι → ℤ} :
-    z ∈ latticeSet P 1 ↔ intCast z ∈ P := by
-  simp [mem_latticeSet, intCast_def]
-
-/-- A subset $P \subseteq \mathbb{R}^\iota$ has the integer decomposition property at dilation level
-$k \in \mathbb{N}$ if every lattice point $z \in k P \cap \mathbb{Z}^\iota$ is a sum of $k$
-lattice points in $P \cap \mathbb{Z}^\iota$. -/
-def HasIntegerDecompAt {ι : Type*} (P : Set (ι → ℝ)) (k : ℕ) : Prop :=
-  ∀ z ∈ latticeSet P k, ∃ f : Fin k → (ι → ℤ),
-    (∀ j : Fin k, f j ∈ latticeSet P 1) ∧ (∑ j : Fin k, f j) = z
-
-/-- Definitional characterization of `LatticePolytope.HasIntegerDecompAt`. -/
-theorem hasIntegerDecompAt_def {ι : Type*} (P : Set (ι → ℝ)) (k : ℕ) :
-    HasIntegerDecompAt P k =
-      (∀ z ∈ latticeSet P k, ∃ f : Fin k → (ι → ℤ),
-        (∀ j : Fin k, f j ∈ latticeSet P 1) ∧ (∑ j : Fin k, f j) = z) := by rfl
-
-@[simp, grind =] lemma hasIntegerDecompAt_iff {ι : Type*} {P : Set (ι → ℝ)} {k : ℕ} :
-    HasIntegerDecompAt P k ↔
-      ∀ z ∈ latticeSet P k, ∃ f : Fin k → (ι → ℤ),
-        (∀ j : Fin k, f j ∈ latticeSet P 1) ∧ (∑ j : Fin k, f j) = z := Iff.rfl
-
-/-- Every subset $P \subseteq \mathbb{R}^\iota$ satisfies `HasIntegerDecompAt P 0`. -/
-theorem hasIntegerDecompAt_zero {ι : Type*} (P : Set (ι → ℝ)) : HasIntegerDecompAt P 0 := by
-  intro z hz
-  rcases hz with ⟨x, _, h0x⟩
-  have hz0 : z = 0 := funext fun i ↦ by
-    have hi := congrFun h0x i
-    simp only [Nat.cast_zero, zero_smul, Pi.zero_apply] at hi
-    exact Int.cast_eq_zero.mp hi.symm
-  exact ⟨Fin.elim0, fun j ↦ Fin.elim0 j, by simp [hz0]⟩
-
-/-- Every subset $P \subseteq \mathbb{R}^\iota$ satisfies `HasIntegerDecompAt P 1`. -/
-theorem hasIntegerDecompAt_one {ι : Type*} (P : Set (ι → ℝ)) : HasIntegerDecompAt P 1 :=
-  fun z hz ↦ ⟨fun _ ↦ z, fun _ ↦ hz, by simp⟩
-
 /-- Cone-height reformulation of `HasIntegerDecompAt`: a lattice point $(z, k)$ at height $k$
 over $kP$ is a sum of $k$ height-$1$ cone vectors $(f_j, 1)$ with $f_j \in P \cap \mathbb{Z}^\iota$.
 -/
@@ -118,6 +87,7 @@ theorem hasIntegerDecompAt_iff_cone {ι : Type*} {P : Set (ι → ℝ)} {k : ℕ
       ∀ z ∈ latticeSet P k, ∃ f : Fin k → (ι → ℤ),
         (∀ j : Fin k, f j ∈ latticeSet P 1) ∧
           (∑ j : Fin k, simplexConeVec (f j)) = Option.elim' (k : ℤ) z := by
+  rw [hasIntegerDecompAt_iff]
   refine ⟨fun h z hz ↦ ?_, fun h z hz ↦ ?_⟩
   · obtain ⟨f, hfmem, hfsum⟩ := h z hz
     refine ⟨f, hfmem, funext fun o ↦ ?_⟩
@@ -128,21 +98,34 @@ theorem hasIntegerDecompAt_iff_cone {ι : Type*} {P : Set (ι → ℝ)} {k : ℕ
     exact ⟨f, hfmem, funext fun i ↦ by simpa [simplexConeVec_some] using congrFun hfsum (some i)⟩
 
 /-- A subset $P \subseteq \mathbb{R}^\iota$ has the **Integer Decomposition Property** (IDP) if it
-is a lattice polytope and satisfies `HasIntegerDecompAt P k` for every $k \ge 2$. -/
+is a lattice polytope and satisfies `LatticePolytope.IsIDP P` (equivalently,
+`HasIntegerDecompAt P k` for every $k \ge 2$). -/
 def HasIDP {ι : Type*} (P : Set (ι → ℝ)) : Prop :=
-  IsLatticePolytope P ∧ ∀ k : ℕ, 2 ≤ k → HasIntegerDecompAt P k
+  IsLatticePolytope P ∧ IsIDP P
 
 /-- Definitional characterization of `LatticePolytope.HasIDP`. -/
 theorem hasIDP_def {ι : Type*} (P : Set (ι → ℝ)) :
-    HasIDP P = (IsLatticePolytope P ∧ ∀ k : ℕ, 2 ≤ k → HasIntegerDecompAt P k) := by rfl
+    HasIDP P = (IsLatticePolytope P ∧ ∀ k : ℕ, 2 ≤ k → HasIntegerDecompAt P k) :=
+  propext
+    ⟨fun ⟨hL, hI⟩ ↦ ⟨hL, (isIDP_iff_two_le_hasIntegerDecompAt hL.convex).mp hI⟩,
+     fun ⟨hL, h2⟩ ↦ ⟨hL, (isIDP_iff_two_le_hasIntegerDecompAt hL.convex).mpr h2⟩⟩
 
 @[simp, grind =] lemma hasIDP_iff {ι : Type*} {P : Set (ι → ℝ)} :
-    HasIDP P ↔ IsLatticePolytope P ∧ ∀ k : ℕ, 2 ≤ k → HasIntegerDecompAt P k := Iff.rfl
+    HasIDP P ↔ IsLatticePolytope P ∧ ∀ k : ℕ, 2 ≤ k → HasIntegerDecompAt P k :=
+  iff_of_eq (hasIDP_def P)
+
+/-- Equivalence characterization of `HasIDP` in terms of `LatticePolytope.IsIDP`. -/
+theorem hasIDP_iff_isIDP {ι : Type*} {P : Set (ι → ℝ)} :
+    HasIDP P ↔ IsLatticePolytope P ∧ IsIDP P := Iff.rfl
+
+/-- Extracting `LatticePolytope.IsIDP` from `HasIDP`. -/
+theorem HasIDP.isIDP {ι : Type*} {P : Set (ι → ℝ)} (hP : HasIDP P) : IsIDP P := hP.2
 
 /-- `HasIDP` is equivalent to `IsLatticePolytope P` together with `HasIntegerDecompAt P k` for
 all $k \ge 1$. -/
 theorem hasIDP_iff_one_le {ι : Type*} {P : Set (ι → ℝ)} :
     HasIDP P ↔ IsLatticePolytope P ∧ ∀ k : ℕ, 1 ≤ k → HasIntegerDecompAt P k := by
+  rw [hasIDP_iff]
   refine ⟨fun ⟨hL, h2⟩ ↦ ⟨hL, fun k hk ↦ ?_⟩,
     fun ⟨hL, h1⟩ ↦ ⟨hL, fun k hk ↦ h1 k (by omega)⟩⟩
   rcases eq_or_lt_of_le hk with rfl | hgt
@@ -166,7 +149,7 @@ theorem HasIDP.isLatticePolytope {ι : Type*} {P : Set (ι → ℝ)} (hP : HasID
 /-- Extracting `HasIntegerDecompAt` from `HasIDP`. -/
 theorem HasIDP.hasIntegerDecompAt {ι : Type*} {P : Set (ι → ℝ)} (hP : HasIDP P) (k : ℕ) :
     HasIntegerDecompAt P k :=
-  (hasIDP_iff_forall.mp hP).2 k
+  hP.2.hasIntegerDecompAt hP.1.convex k
 
 /-- A subset $P \subseteq \mathbb{R}^\iota$ is **very ample** if it is a lattice polytope and there
 exists a positive integer $N \ge 1$ such that `HasIntegerDecompAt P k` holds for all $k \ge N$. -/
@@ -188,7 +171,7 @@ theorem IsVeryAmple.isLatticePolytope {ι : Type*} {P : Set (ι → ℝ)} (hP : 
 
 /-- Every IDP lattice polytope is very ample (with threshold $N = 2$). -/
 theorem HasIDP.isVeryAmple {ι : Type*} {P : Set (ι → ℝ)} (hP : HasIDP P) : IsVeryAmple P :=
-  ⟨hP.1, 2, by omega, hP.2⟩
+  ⟨hP.1, 2, by omega, (hasIDP_iff.mp hP).2⟩
 
 end IntegerDecomposition
 
@@ -236,147 +219,10 @@ theorem IsLatticePolytope.reindexPolytope {ι κ : Type*} (e : ι ≃ κ) {P : S
   rw [himg]
   exact hP.image_affineEquiv hf
 
-/-- `HasIntegerDecompAt` is preserved by Cartesian products. -/
-theorem HasIntegerDecompAt.prodPolytope {ι κ : Type*} {P : Set (ι → ℝ)} {Q : Set (κ → ℝ)}
-    {k : ℕ} (hP : HasIntegerDecompAt P k) (hQ : HasIntegerDecompAt Q k) :
-    HasIntegerDecompAt (LatticePolytope.prodPolytope P Q) k := by
-  intro z hz
-  rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope] at hz
-  obtain ⟨f₁, hf₁_mem, hf₁_sum⟩ := hP (z ∘ Sum.inl) hz.1
-  obtain ⟨f₂, hf₂_mem, hf₂_sum⟩ := hQ (z ∘ Sum.inr) hz.2
-  refine ⟨fun j ↦ Sum.elim (f₁ j) (f₂ j), fun j ↦ ?_, funext fun t ↦ ?_⟩
-  · rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope]
-    exact ⟨hf₁_mem j, hf₂_mem j⟩
-  · cases t with
-    | inl i => simpa using congrFun hf₁_sum i
-    | inr j => simpa using congrFun hf₂_sum j
-
-/-- If $Q \cap \mathbb{Z}^\kappa$ is nonempty and $P \times Q$ has integer decomposition at $k$,
-then $P$ has integer decomposition at $k$. -/
-theorem HasIntegerDecompAt.of_prodPolytope_left {ι κ : Type*} {P : Set (ι → ℝ)}
-    {Q : Set (κ → ℝ)} {k : ℕ} (hQne : (latticeSet Q 1).Nonempty)
-    (hPQ : HasIntegerDecompAt (LatticePolytope.prodPolytope P Q) k) :
-    HasIntegerDecompAt P k := by
-  rcases hQne with ⟨q₀, hq₀⟩
-  rw [mem_latticeSet_one_iff] at hq₀
-  intro z hz
-  have hmem : Sum.elim z (k • q₀) ∈ latticeSet (LatticePolytope.prodPolytope P Q) k := by
-    rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope]
-    refine ⟨hz, ?_⟩
-    have heq : (fun i ↦ ↑(Sum.elim z (k • q₀) i)) ∘ Sum.inr = (k : ℝ) • intCast q₀ := by
-      ext j; simp [intCast_apply]
-    rw [heq]
-    exact Set.smul_mem_smul_set hq₀
-  obtain ⟨f, hfmem, hfsum⟩ := hPQ _ hmem
-  refine ⟨fun j ↦ f j ∘ Sum.inl, fun j ↦ ?_, funext fun i ↦ ?_⟩
-  · have hfj := hfmem j
-    rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope] at hfj
-    exact mem_latticeSet.mpr hfj.1
-  · simpa using congrFun hfsum (Sum.inl i)
-
-/-- If $P \cap \mathbb{Z}^\iota$ is nonempty and $P \times Q$ has integer decomposition at $k$,
-then $Q$ has integer decomposition at $k$. -/
-theorem HasIntegerDecompAt.of_prodPolytope_right {ι κ : Type*} {P : Set (ι → ℝ)}
-    {Q : Set (κ → ℝ)} {k : ℕ} (hPne : (latticeSet P 1).Nonempty)
-    (hPQ : HasIntegerDecompAt (LatticePolytope.prodPolytope P Q) k) :
-    HasIntegerDecompAt Q k := by
-  rcases hPne with ⟨p₀, hp₀⟩
-  rw [mem_latticeSet_one_iff] at hp₀
-  intro z hz
-  have hmem : Sum.elim (k • p₀) z ∈ latticeSet (LatticePolytope.prodPolytope P Q) k := by
-    rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope]
-    refine ⟨?_, hz⟩
-    have heq : (fun i ↦ ↑(Sum.elim (k • p₀) z i)) ∘ Sum.inl = (k : ℝ) • intCast p₀ := by
-      ext i; simp [intCast_apply]
-    rw [heq]
-    exact Set.smul_mem_smul_set hp₀
-  obtain ⟨f, hfmem, hfsum⟩ := hPQ _ hmem
-  refine ⟨fun j ↦ f j ∘ Sum.inr, fun j ↦ ?_, funext fun i ↦ ?_⟩
-  · have hfj := hfmem j
-    rw [mem_latticeSet, smul_prodPolytope, mem_prodPolytope] at hfj
-    exact mem_latticeSet.mpr hfj.2
-  · simpa using congrFun hfsum (Sum.inr i)
-
-/-- Coordinate reindexing preserves `HasIntegerDecompAt`. -/
-theorem hasIntegerDecompAt_reindexPolytope_iff {ι κ : Type*} (e : ι ≃ κ) (P : Set (ι → ℝ))
-    (k : ℕ) : HasIntegerDecompAt (reindexPolytope e P) k ↔ HasIntegerDecompAt P k := by
-  have h1 : ∀ {n : ℕ} {w : κ → ℤ},
-      w ∈ latticeSet (reindexPolytope e P) n ↔ (w ∘ e) ∈ latticeSet P n := fun {n} {w} ↦ by
-    simp only [mem_latticeSet, Set.mem_smul_set, mem_reindexPolytope]
-    refine ⟨fun ⟨y, hy, hqy⟩ ↦ ⟨y ∘ e, hy, funext fun i ↦ congrFun hqy (e i)⟩,
-      fun ⟨x, hx, hqx⟩ ↦ ⟨x ∘ e.symm, by simpa [Function.comp_def] using hx,
-        funext fun j ↦ by simpa [intCast_apply] using congrFun hqx (e.symm j)⟩⟩
-  constructor
-  · intro h z hz
-    have hz' : z ∘ e.symm ∈ latticeSet (reindexPolytope e P) k := by
-      rw [h1]; simpa [Function.comp_def] using hz
-    obtain ⟨f, hfmem, hfsum⟩ := h _ hz'
-    refine ⟨fun j ↦ f j ∘ e, fun j ↦ (h1.mp (hfmem j)), funext fun i ↦ ?_⟩
-    simpa [Function.comp_def] using congrFun hfsum (e i)
-  · intro h w hw
-    obtain ⟨f, hfmem, hfsum⟩ := h (w ∘ e) (h1.mp hw)
-    refine ⟨fun j ↦ f j ∘ e.symm, fun j ↦ ?_, funext fun y ↦ ?_⟩
-    · rw [h1]; simpa [Function.comp_def] using hfmem j
-    · simpa [Function.comp_def] using congrFun hfsum (e.symm y)
-
-/-- Unimodular affine equivalences preserve `HasIntegerDecompAt`. -/
-theorem HasIntegerDecompAt.image_affineEquiv {ι κ : Type*} {f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ)}
-    (hf : IsUnimodularAffineEquiv f) {P : Set (ι → ℝ)} {k : ℕ}
-    (hP : HasIntegerDecompAt P k) : HasIntegerDecompAt (f '' P) k := by
-  have hlin : ∀ z : ι → ℤ, f.linear (intCast z) = f (intCast z) - f 0 := fun z ↦ by
-    have h := f.toAffineMap.linear_apply_vsub (intCast z) 0
-    rw [AffineEquiv.linear_toAffineMap] at h
-    simpa only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_toLinearMap, vsub_eq_sub,
-      sub_zero] using h
-  have hlin_symm : ∀ w : κ → ℤ, f.symm.linear (intCast w) = f.symm (intCast w) - f.symm 0 :=
-    fun w ↦ by
-      have h := f.symm.toAffineMap.linear_apply_vsub (intCast w) 0
-      rw [AffineEquiv.linear_toAffineMap] at h
-      simpa only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_toLinearMap, vsub_eq_sub,
-        sub_zero] using h
-  have hlin_symm_int : ∀ w : κ → ℤ, ∃ z : ι → ℤ, f.symm.linear (intCast w) = intCast z :=
-    fun w ↦ by
-      obtain ⟨z₁, hz₁⟩ := hf.2 w
-      obtain ⟨z₀, hz₀⟩ := hf.2 0
-      refine ⟨z₁ - z₀, ?_⟩
-      rw [hlin_symm w, hz₁, show f.symm 0 = intCast z₀ by simpa [intCast_zero] using hz₀,
-        intCast_sub]
-  have happly_eq : ∀ x : ι → ℝ, f x = f.linear x + f 0 := fun x ↦ by
-    have h := f.toAffineMap.linear_apply_vsub x 0
-    rw [AffineEquiv.linear_toAffineMap] at h
-    simp only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_toLinearMap, vsub_eq_sub, sub_zero] at h
-    exact sub_eq_iff_eq_add.mp h.symm
-  intro w hw
-  rcases hw with ⟨y, ⟨x, hxP, rfl⟩, hky⟩
-  have hky' : (k : ℝ) • f x = intCast w := by simpa [intCast_def] using hky
-  obtain ⟨z₀, hz₀⟩ := hf.1 0
-  have hf0 : f 0 = intCast z₀ := by simpa [intCast_zero] using hz₀
-  obtain ⟨z, hz⟩ := hlin_symm_int (w - k • z₀)
-  have hyk : (k : ℝ) • f x = f.linear ((k : ℝ) • x) + (k : ℝ) • f 0 := by
-    rw [happly_eq x, smul_add, map_smul]
-  have hkxz : (k : ℝ) • x = intCast z := by
-    have hdiff : intCast (w - k • z₀) = f.linear ((k : ℝ) • x) := by
-      rw [intCast_sub, intCast_smul_nat, ← hf0, ← hky', hyk, add_sub_cancel_right]
-    rw [← hz, hdiff]
-    simp
-  have hzP : z ∈ latticeSet P k := ⟨x, hxP, hkxz⟩
-  obtain ⟨g, hgmem, hgsum⟩ := hP z hzP
-  choose phi hphi using hf.1
-  refine ⟨fun j ↦ phi (g j), fun j ↦ ?_, ?_⟩
-  · rw [mem_latticeSet_one_iff, ← hphi (g j)]
-    exact Set.mem_image_of_mem f (mem_latticeSet_one_iff.mp (hgmem j))
-  · apply intCast_injective
-    rw [intCast_sum]
-    have hterm : ∀ j : Fin k, intCast (phi (g j)) = f.linear (intCast (g j)) + intCast z₀ :=
-      fun j ↦ by rw [← hphi (g j), happly_eq, hf0]
-    simp_rw [hterm, Finset.sum_add_distrib, ← map_sum, ← intCast_sum, hgsum, Finset.sum_const,
-      Finset.card_fin, ← hkxz]
-    rw [intCast_smul_nat, ← hf0, ← hyk, hky']
-
 /-- Cartesian products preserve `HasIDP`. -/
 theorem HasIDP.prodPolytope {ι κ : Type*} {P : Set (ι → ℝ)} {Q : Set (κ → ℝ)}
     (hP : HasIDP P) (hQ : HasIDP Q) : HasIDP (LatticePolytope.prodPolytope P Q) :=
-  ⟨hP.1.prodPolytope hQ.1, fun k hk ↦ (hP.2 k hk).prodPolytope (hQ.2 k hk)⟩
+  ⟨hP.1.prodPolytope hQ.1, hP.2.prodPolytope hP.1.convex hQ.1.convex hQ.2⟩
 
 /-- If $Q$ is a lattice polytope with at least one lattice point and $P$ is a lattice polytope that
 is not IDP, then $P \times Q$ is not IDP. -/
@@ -384,7 +230,8 @@ theorem not_hasIDP_prodPolytope_left {ι κ : Type*} {P : Set (ι → ℝ)} {Q :
     (hQne : (latticeSet Q 1).Nonempty) (hPlat : IsLatticePolytope P) (hNot : ¬ HasIDP P) :
     ¬ HasIDP (prodPolytope P Q) := by
   intro hPQ
-  exact hNot ⟨hPlat, fun k _ ↦ (hPQ.hasIntegerDecompAt k).of_prodPolytope_left hQne⟩
+  exact hNot (hasIDP_iff.mpr
+    ⟨hPlat, fun k _ ↦ (hPQ.hasIntegerDecompAt k).of_prodPolytope_left hQne⟩)
 
 /-- If $P$ is a lattice polytope with at least one lattice point and $Q$ is a lattice polytope that
 is not IDP, then $P \times Q$ is not IDP. -/
@@ -392,7 +239,8 @@ theorem not_hasIDP_prodPolytope_right {ι κ : Type*} {P : Set (ι → ℝ)} {Q 
     (hPne : (latticeSet P 1).Nonempty) (hQlat : IsLatticePolytope Q) (hNot : ¬ HasIDP Q) :
     ¬ HasIDP (prodPolytope P Q) := by
   intro hPQ
-  exact hNot ⟨hQlat, fun k _ ↦ (hPQ.hasIntegerDecompAt k).of_prodPolytope_right hPne⟩
+  exact hNot (hasIDP_iff.mpr
+    ⟨hQlat, fun k _ ↦ (hPQ.hasIntegerDecompAt k).of_prodPolytope_right hPne⟩)
 
 /-- Cartesian products preserve `IsVeryAmple`. -/
 theorem IsVeryAmple.prodPolytope {ι κ : Type*} {P : Set (ι → ℝ)} {Q : Set (κ → ℝ)}
@@ -407,8 +255,7 @@ theorem IsVeryAmple.prodPolytope {ι κ : Type*} {P : Set (ι → ℝ)} {Q : Set
 /-- Coordinate reindexing preserves `HasIDP`. -/
 theorem HasIDP.reindexPolytope {ι κ : Type*} (e : ι ≃ κ) {P : Set (ι → ℝ)} (hP : HasIDP P) :
     HasIDP (LatticePolytope.reindexPolytope e P) :=
-  ⟨hP.1.reindexPolytope e,
-    fun k hk ↦ (hasIntegerDecompAt_reindexPolytope_iff e P k).mpr (hP.2 k hk)⟩
+  ⟨hP.1.reindexPolytope e, hP.2.reindexPolytope e⟩
 
 /-- Coordinate reindexing equivalence for `HasIDP`. -/
 theorem hasIDP_reindexPolytope_iff {ι κ : Type*} (e : ι ≃ κ) {P : Set (ι → ℝ)} :
@@ -428,7 +275,7 @@ theorem IsVeryAmple.reindexPolytope {ι κ : Type*} (e : ι ≃ κ) {P : Set (ι
 /-- Unimodular affine equivalences preserve `HasIDP`. -/
 theorem HasIDP.image_affineEquiv {ι κ : Type*} {f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ)}
     (hf : IsUnimodularAffineEquiv f) {P : Set (ι → ℝ)} (hP : HasIDP P) : HasIDP (f '' P) :=
-  ⟨hP.1.image_affineEquiv hf, fun k hk ↦ (hP.2 k hk).image_affineEquiv hf⟩
+  ⟨hP.1.image_affineEquiv hf, hP.2.image_affineEquiv hf⟩
 
 /-- Unimodular affine equivalences preserve `IsVeryAmple`. -/
 theorem IsVeryAmple.image_affineEquiv {ι κ : Type*} {f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ)}
@@ -957,40 +804,8 @@ theorem isLatticePolytope_unitSquare2D : IsLatticePolytope unitSquare2D :=
   ⟨unitSquare2DVerts, unitSquare2D_eq_latticePolytope⟩
 
 /-- Positive witness: `unitSquare2D` has the integer decomposition property (`HasIDP`). -/
-theorem unitSquare2D_hasIDP : HasIDP unitSquare2D := by
-  refine ⟨isLatticePolytope_unitSquare2D, fun k hk z hz ↦ ?_⟩
-  have hmem : ∀ i : Fin 2, 0 ≤ z i ∧ z i ≤ (k : ℤ) := fun i ↦ by
-    rcases hz with ⟨x, hx, hkx⟩
-    have hi : (z i : ℝ) = (k : ℝ) * x i := (congrFun hkx i).symm
-    have hlo : (0 : ℝ) ≤ (z i : ℝ) := hi ▸ mul_nonneg (Nat.cast_nonneg k) (hx i).1
-    have hhi : (z i : ℝ) ≤ (k : ℝ) :=
-      hi ▸ (mul_le_of_le_one_right (Nat.cast_nonneg k) (hx i).2)
-    exact ⟨by exact_mod_cast hlo, by exact_mod_cast hhi⟩
-  let g : ℤ → Fin k → ℤ := fun m j ↦ if (j.val : ℤ) < m then 1 else 0
-  have hg_mem : ∀ (m : ℤ) (j : Fin k), g m j = 0 ∨ g m j = 1 := fun m j ↦ by
-    dsimp only [g]; split_ifs <;> [exact Or.inr rfl; exact Or.inl rfl]
-  have hg_sum : ∀ m : ℤ, 0 ≤ m → m ≤ (k : ℤ) → ∑ j : Fin k, g m j = m := fun m hm0 hmk ↦ by
-    let mNat : ℕ := m.toNat
-    have hmNat : (mNat : ℤ) = m := Int.toNat_of_nonneg hm0
-    have hmle : mNat ≤ k := by omega
-    have hcond : ∀ j : Fin k, ((j.val : ℤ) < m ↔ j.val < mNat) := fun j ↦ by
-      rw [← hmNat, Int.ofNat_lt]
-    have heq :
-        (∑ j : Fin k, g m j) = ((Finset.univ.filter (fun j : Fin k ↦ j.val < mNat)).card : ℤ) := by
-      simp only [g, Finset.sum_boole, hcond]
-    have hcard : (Finset.univ.filter (fun j : Fin k ↦ j.val < mNat)).card = mNat := by
-      have hbi : (Finset.univ.filter (fun j : Fin k ↦ j.val < mNat)) =
-          (Finset.attachFin (Finset.range mNat) (fun x hx ↦
-            (Finset.mem_range.mp hx).trans_le hmle)) := by
-        ext ⟨j, hj⟩; simp
-      rw [hbi, Finset.card_attachFin, Finset.card_range]
-    rw [heq, hcard, hmNat]
-  refine ⟨fun j i ↦ g (z i) j, fun j ↦ ?_, funext fun i ↦ ?_⟩
-  · rw [mem_latticeSet_one_iff, mem_unitSquare2D_iff]
-    intro i
-    rcases hg_mem (z i) j with h | h <;> simp [intCast_apply, h]
-  · simp only [Finset.sum_apply]
-    exact hg_sum (z i) (hmem i).1 (hmem i).2
+theorem unitSquare2D_hasIDP : HasIDP unitSquare2D :=
+  ⟨isLatticePolytope_unitSquare2D, by rw [unitSquare2D_def]; exact isIDP_unitCube⟩
 
 /-- Positive witness: `unitSquare2D` is very ample. -/
 theorem unitSquare2D_isVeryAmple : IsVeryAmple unitSquare2D := unitSquare2D_hasIDP.isVeryAmple
@@ -1113,17 +928,9 @@ def singletonZero1D : Set (Fin 1 → ℝ) := {0}
 theorem singletonZero1D_def : singletonZero1D = ({0} : Set (Fin 1 → ℝ)) := by rfl
 
 /-- Base-case witness: `singletonZero1D` has the integer decomposition property (`HasIDP`). -/
-theorem singletonZero1D_hasIDP : HasIDP singletonZero1D := by
-  refine ⟨⟨{0}, by simp [singletonZero1D_def, intCast_zero]⟩, fun k _ z hz ↦ ?_⟩
-  rcases hz with ⟨x, hx, hkx⟩
-  rw [singletonZero1D_def, Set.mem_singleton_iff] at hx
-  subst hx
-  have hz0 : z = 0 := funext fun i ↦ by
-    have hi := congrFun hkx i
-    simp only [smul_zero, Pi.zero_apply] at hi
-    exact Int.cast_eq_zero.mp hi.symm
-  refine ⟨fun _ ↦ 0, fun _ ↦ ?_, by simp [hz0]⟩
-  rw [mem_latticeSet_one_iff, singletonZero1D_def, Set.mem_singleton_iff, intCast_zero]
+theorem singletonZero1D_hasIDP : HasIDP singletonZero1D :=
+  ⟨⟨{0}, by simp [singletonZero1D_def, intCast_zero]⟩,
+    by simpa [singletonZero1D_def, intCast_zero] using isIDP_singleton_intCast (0 : Fin 1 → ℤ)⟩
 
 /-- Base-case witness: `singletonZero1D` has a unimodal $h^*$-vector. -/
 theorem singletonZero1D_hasUnimodalHStar : HasUnimodalHStar singletonZero1D := by
@@ -1143,159 +950,36 @@ theorem singletonZero1D_hasUnimodalHStar : HasUnimodalHStar singletonZero1D := b
 
 /-- Vertex set of the $3$-dimensional parity simplex
 $\mathrm{conv}\{(0,0,0), (1,1,0), (1,0,1), (0,1,1)\} \subseteq \mathbb{R}^3$. -/
-def paritySimplex3DVerts : Finset (Fin 3 → ℤ) :=
-  {![0, 0, 0], ![1, 1, 0], ![1, 0, 1], ![0, 1, 1]}
+@[expose] def paritySimplex3DVerts : Finset (Fin 3 → ℤ) :=
+  evenSumTetrahedronVertices
+
+/-- Definitional characterization of `paritySimplex3DVerts`. -/
+theorem paritySimplex3DVerts_def :
+    paritySimplex3DVerts = evenSumTetrahedronVertices := by rfl
 
 /-- The $3$-dimensional parity simplex
 $\mathrm{conv}\{(0,0,0), (1,1,0), (1,0,1), (0,1,1)\} \subseteq \mathbb{R}^3$ (an empty
 lattice tetrahedron of normalized volume $2$ containing $(1,1,1)$ in its double). -/
-def paritySimplex3D : Set (Fin 3 → ℝ) := latticePolytope paritySimplex3DVerts
+@[expose] def paritySimplex3D : Set (Fin 3 → ℝ) := evenSumTetrahedron
+
+/-- Bridge identifying `paritySimplex3D` with `LatticePolytope.evenSumTetrahedron`. -/
+theorem paritySimplex3D_eq_evenSumTetrahedron :
+    paritySimplex3D = evenSumTetrahedron := by rfl
 
 /-- Definitional characterization of `paritySimplex3D`. -/
-theorem paritySimplex3D_def : paritySimplex3D = latticePolytope paritySimplex3DVerts := by rfl
+theorem paritySimplex3D_def : paritySimplex3D = latticePolytope paritySimplex3DVerts := by
+  rw [paritySimplex3D, paritySimplex3DVerts, evenSumTetrahedron_def, latticePolytope_def]
 
 /-- `paritySimplex3D` is a lattice polytope. -/
 theorem isLatticePolytope_paritySimplex3D : IsLatticePolytope paritySimplex3D :=
-  ⟨paritySimplex3DVerts, paritySimplex3D_def⟩
+  isLatticePolytope_evenSumTetrahedron
 
 /-- Negative/sharpness witness: `paritySimplex3D` fails `HasIntegerDecompAt` at every dilation
 $k \ge 2$, because $(1, 1, 1) \in k P \cap \mathbb{Z}^3$ has odd coordinate sum while every
 lattice point in $P$ has even coordinate sum. -/
 theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
-    ¬ HasIntegerDecompAt paritySimplex3D k := by
-  intro hdecomp
-  let zStar : Fin 3 → ℤ := ![1, 1, 1]
-  have hzStar : zStar ∈ latticeSet paritySimplex3D k := by
-    have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
-    have hk2 : (2 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-    let xStar : Fin 3 → ℝ := fun _ ↦ (k : ℝ)⁻¹
-    have hxStar : xStar ∈ paritySimplex3D := by
-      rw [paritySimplex3D_def, mem_latticePolytope_iff_exists_weights]
-      let v0 : paritySimplex3DVerts := ⟨![0, 0, 0], by simp [paritySimplex3DVerts]⟩
-      let v1 : paritySimplex3DVerts := ⟨![1, 1, 0], by simp [paritySimplex3DVerts]⟩
-      let v2 : paritySimplex3DVerts := ⟨![1, 0, 1], by simp [paritySimplex3DVerts]⟩
-      let v3 : paritySimplex3DVerts := ⟨![0, 1, 1], by simp [paritySimplex3DVerts]⟩
-      have huniv : (Finset.univ : Finset paritySimplex3DVerts) = {v0, v1, v2, v3} := by
-        ext ⟨z, hz⟩
-        simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hz
-        rcases hz with rfl | rfl | rfl | rfl <;> simp [v0, v1, v2, v3]
-      have hne01 : v0 ≠ v1 := fun h ↦ (by decide : (![0, 0, 0] : Fin 3 → ℤ) ≠ ![1, 1, 0])
-        (congrArg (·.val) h)
-      have hne02 : v0 ≠ v2 := fun h ↦ (by decide : (![0, 0, 0] : Fin 3 → ℤ) ≠ ![1, 0, 1])
-        (congrArg (·.val) h)
-      have hne03 : v0 ≠ v3 := fun h ↦ (by decide : (![0, 0, 0] : Fin 3 → ℤ) ≠ ![0, 1, 1])
-        (congrArg (·.val) h)
-      have hne12 : v1 ≠ v2 := fun h ↦ (by decide : (![1, 1, 0] : Fin 3 → ℤ) ≠ ![1, 0, 1])
-        (congrArg (·.val) h)
-      have hne13 : v1 ≠ v3 := fun h ↦ (by decide : (![1, 1, 0] : Fin 3 → ℤ) ≠ ![0, 1, 1])
-        (congrArg (·.val) h)
-      have hne23 : v2 ≠ v3 := fun h ↦ (by decide : (![1, 0, 1] : Fin 3 → ℤ) ≠ ![0, 1, 1])
-        (congrArg (·.val) h)
-      let c : paritySimplex3DVerts → ℝ := fun v ↦
-        if v = v0 then 1 - 3 / (2 * (k : ℝ)) else 1 / (2 * (k : ℝ))
-      refine ⟨c, fun v ↦ ?_, ?_, funext fun i ↦ ?_⟩
-      · dsimp only [c]; split_ifs
-        · rw [sub_nonneg, div_le_one (by positivity)]; linarith
-        · positivity
-      · rw [huniv, Finset.sum_insert (by simp [hne01, hne02, hne03]),
-          Finset.sum_insert (by simp [hne12, hne13]), Finset.sum_insert (by simp [hne23]),
-          Finset.sum_singleton]
-        simp only [c, hne01.symm, hne02.symm, hne03.symm, ↓reduceIte]
-        ring
-      · rw [Finset.sum_apply, huniv, Finset.sum_insert (by simp [hne01, hne02, hne03]),
-          Finset.sum_insert (by simp [hne12, hne13]), Finset.sum_insert (by simp [hne23]),
-          Finset.sum_singleton]
-        simp only [Pi.smul_apply, smul_eq_mul, c, hne01.symm, hne02.symm, hne03.symm, ↓reduceIte,
-          intCast_apply, v0, v1, v2, v3]
-        fin_cases i <;> simp [xStar] <;> field_simp [hkpos.ne'] <;> ring
-    refine ⟨xStar, hxStar, funext fun i ↦ ?_⟩
-    fin_cases i <;> simp [xStar, zStar, mul_inv_cancel₀ hkpos.ne']
-  obtain ⟨f, hfmem, hfsum⟩ := hdecomp zStar hzStar
-  have heven : ∀ z : Fin 3 → ℤ, z ∈ latticeSet paritySimplex3D 1 → Even (z 0 + z 1 + z 2) := by
-    intro z hz
-    rw [mem_latticeSet_one_iff, paritySimplex3D_def, mem_latticePolytope_iff_exists_weights] at hz
-    rcases hz with ⟨c, hc0, hcsum, hzeq⟩
-    have hz_ge0 : ∀ i : Fin 3, 0 ≤ z i := fun i ↦ by
-      have hi : (z i : ℝ) = ∑ v : paritySimplex3DVerts, c v * (v.val i : ℝ) := by
-        simpa [intCast_apply] using congrFun hzeq i
-      have hnn : (0 : ℝ) ≤ (z i : ℝ) := hi ▸ Finset.sum_nonneg fun ⟨v, hv⟩ _ ↦ by
-        refine mul_nonneg (hc0 ⟨v, hv⟩) ?_
-        simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
-        rcases hv with rfl | rfl | rfl | rfl <;> fin_cases i <;> norm_num
-      exact_mod_cast hnn
-    have hz_sum_le : z 0 + z 1 + z 2 ≤ 2 := by
-      have hstep : ∀ v : paritySimplex3DVerts,
-          (v.val 0 : ℝ) + (v.val 1 : ℝ) + (v.val 2 : ℝ) ≤ 2 := fun ⟨v, hv⟩ ↦ by
-        simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
-        rcases hv with rfl | rfl | rfl | rfl <;> norm_num
-      have hreal : (z 0 : ℝ) + (z 1 : ℝ) + (z 2 : ℝ) ≤ 2 := by
-        have h0 := congrFun hzeq 0; have h1 := congrFun hzeq 1; have h2 := congrFun hzeq 2
-        simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
-        calc (z 0 : ℝ) + (z 1 : ℝ) + (z 2 : ℝ)
-            = ∑ v : paritySimplex3DVerts,
-                c v * ((v.val 0 : ℝ) + (v.val 1 : ℝ) + (v.val 2 : ℝ)) := by
-              rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-              exact Finset.sum_congr rfl fun v _ ↦ by ring
-          _ ≤ ∑ v : paritySimplex3DVerts, c v * 2 :=
-              Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left (hstep v) (hc0 v)
-          _ = 2 := by rw [← Finset.sum_mul, hcsum, one_mul]
-      exact_mod_cast hreal
-    have htri0 : 0 ≤ z 1 + z 2 - z 0 := by
-      have hstep : ∀ v : paritySimplex3DVerts,
-          (0 : ℝ) ≤ (v.val 1 : ℝ) + (v.val 2 : ℝ) - (v.val 0 : ℝ) := fun ⟨v, hv⟩ ↦ by
-        simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
-        rcases hv with rfl | rfl | rfl | rfl <;> norm_num
-      have hreal : (0 : ℝ) ≤ (z 1 : ℝ) + (z 2 : ℝ) - (z 0 : ℝ) := by
-        have h0 := congrFun hzeq 0; have h1 := congrFun hzeq 1; have h2 := congrFun hzeq 2
-        simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
-        rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-        exact Finset.sum_nonneg fun v _ ↦ by
-          rw [show c v * (v.val 1 : ℝ) + c v * (v.val 2 : ℝ) - c v * (v.val 0 : ℝ) =
-            c v * ((v.val 1 : ℝ) + (v.val 2 : ℝ) - (v.val 0 : ℝ)) by ring]
-          exact mul_nonneg (hc0 v) (hstep v)
-      exact_mod_cast hreal
-    have htri1 : 0 ≤ z 0 + z 2 - z 1 := by
-      have hstep : ∀ v : paritySimplex3DVerts,
-          (0 : ℝ) ≤ (v.val 0 : ℝ) + (v.val 2 : ℝ) - (v.val 1 : ℝ) := fun ⟨v, hv⟩ ↦ by
-        simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
-        rcases hv with rfl | rfl | rfl | rfl <;> norm_num
-      have hreal : (0 : ℝ) ≤ (z 0 : ℝ) + (z 2 : ℝ) - (z 1 : ℝ) := by
-        have h0 := congrFun hzeq 0; have h1 := congrFun hzeq 1; have h2 := congrFun hzeq 2
-        simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
-        rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-        exact Finset.sum_nonneg fun v _ ↦ by
-          rw [show c v * (v.val 0 : ℝ) + c v * (v.val 2 : ℝ) - c v * (v.val 1 : ℝ) =
-            c v * ((v.val 0 : ℝ) + (v.val 2 : ℝ) - (v.val 1 : ℝ)) by ring]
-          exact mul_nonneg (hc0 v) (hstep v)
-      exact_mod_cast hreal
-    have htri2 : 0 ≤ z 0 + z 1 - z 2 := by
-      have hstep : ∀ v : paritySimplex3DVerts,
-          (0 : ℝ) ≤ (v.val 0 : ℝ) + (v.val 1 : ℝ) - (v.val 2 : ℝ) := fun ⟨v, hv⟩ ↦ by
-        simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
-        rcases hv with rfl | rfl | rfl | rfl <;> norm_num
-      have hreal : (0 : ℝ) ≤ (z 0 : ℝ) + (z 1 : ℝ) - (z 2 : ℝ) := by
-        have h0 := congrFun hzeq 0; have h1 := congrFun hzeq 1; have h2 := congrFun hzeq 2
-        simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
-        rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-        exact Finset.sum_nonneg fun v _ ↦ by
-          rw [show c v * (v.val 0 : ℝ) + c v * (v.val 1 : ℝ) - c v * (v.val 2 : ℝ) =
-            c v * ((v.val 0 : ℝ) + (v.val 1 : ℝ) - (v.val 2 : ℝ)) by ring]
-          exact mul_nonneg (hc0 v) (hstep v)
-      exact_mod_cast hreal
-    have hz0 := hz_ge0 0; have hz1 := hz_ge0 1; have hz2 := hz_ge0 2
-    have hsum_even : z 0 + z 1 + z 2 = 0 ∨ z 0 + z 1 + z 2 = 2 := by omega
-    rcases hsum_even with h0 | h2
-    · rw [h0]; exact ⟨0, rfl⟩
-    · rw [h2]; exact ⟨1, rfl⟩
-  have hsum_even : Even (zStar 0 + zStar 1 + zStar 2) := by
-    have h0 := congrFun hfsum 0; have h1 := congrFun hfsum 1; have h2 := congrFun hfsum 2
-    simp only [Finset.sum_apply] at h0 h1 h2
-    rw [← h0, ← h1, ← h2, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    exact Finset.sum_induction (fun j ↦ f j 0 + f j 1 + f j 2) Even
-      (fun a b ha hb ↦ ha.add hb) ⟨0, rfl⟩ (fun j _ ↦ heven (f j) (hfmem j))
-  have hodd : zStar 0 + zStar 1 + zStar 2 = 3 := by decide
-  rcases hsum_even with ⟨m, hm⟩
-  omega
+    ¬ HasIntegerDecompAt paritySimplex3D k :=
+  evenSumTetrahedron_not_hasIntegerDecompAt hk
 
 /-- Negative witness: `paritySimplex3D` is not very ample. -/
 theorem paritySimplex3D_not_isVeryAmple : ¬ IsVeryAmple paritySimplex3D := by
@@ -1305,7 +989,7 @@ theorem paritySimplex3D_not_isVeryAmple : ¬ IsVeryAmple paritySimplex3D := by
 
 /-- Negative witness: `paritySimplex3D` does not have the integer decomposition property. -/
 theorem paritySimplex3D_not_hasIDP : ¬ HasIDP paritySimplex3D :=
-  fun h ↦ paritySimplex3D_not_isVeryAmple h.isVeryAmple
+  fun h ↦ not_isIDP_evenSumTetrahedron h.isIDP
 
 end Witnesses
 

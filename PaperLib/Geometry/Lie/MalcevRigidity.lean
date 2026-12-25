@@ -121,7 +121,7 @@ theorem exists_malcevBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G] [SecondCountableTopology G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [N.IsUniformLattice] :
+    (N : Subgroup G) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] :
     ∃ X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G),
       (∀ i : ℕ, ∃ j ≤ d,
         (_root_.LieAlgebra.lowerCentralFiltration ℝ
@@ -163,7 +163,7 @@ theorem existsUnique_malcev_hom_extension (d₁ d₂ : ℕ) (G₁ G₂ : Type*)
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) [N₁.IsUniformLattice] (φ : N₁ →* G₂) :
+    (N₁ : Subgroup G₁) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₁] (φ : N₁ →* G₂) :
     ∃ Φ : G₁ →* G₂, (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ Φ ∧ ∀ x : N₁, Φ x.val = φ x) ∧
       ∀ Ψ : G₁ →* G₂, Continuous Ψ → (∀ x : N₁, Ψ x.val = φ x) → Ψ = Φ := by
   obtain ⟨X₁, -, ⟨hstrict₁, -⟩, ⟨ψ₁, hψ₁_s, hψ₁_l, hψ₁_r⟩, hN₁_eq, -⟩ :=
@@ -221,7 +221,7 @@ theorem fg_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G] [SecondCountableTopology G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [N.IsUniformLattice] :
+    (N : Subgroup G) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] :
     Group.FG N := by
   obtain ⟨X, -, -, -, hN_eq, -⟩ := exists_malcevBasis_of_isUniformLattice d G N
   let gen : Fin d → N := fun r ↦ ⟨lieExp (I := 𝓡 d) (X r), lieExp_basis_mem_of_eq hN_eq r⟩
@@ -260,7 +260,8 @@ theorem existsUnique_malcev_mulEquiv_extension (d₁ d₂ : ℕ) (G₁ G₂ : Ty
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) [N₁.IsUniformLattice] (N₂ : Subgroup G₂) [N₂.IsUniformLattice]
+    (N₁ : Subgroup G₁) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₁]
+      (N₂ : Subgroup G₂) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₂]
     (e : N₁ ≃* N₂) :
     ∃ E : G₁ ≃* G₂,
       (ContMDiff (𝓡 d₁) (𝓡 d₂) ∞ E ∧ ContMDiff (𝓡 d₂) (𝓡 d₁) ∞ E.symm ∧
@@ -293,7 +294,8 @@ theorem surjective_malcev_extension_of_surjective (d₁ d₂ : ℕ) (G₁ G₂ :
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) (N₂ : Subgroup G₂) [N₂.IsUniformLattice]
+    (N₁ : Subgroup G₁) (N₂ : Subgroup G₂) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      N₂]
     (φ : N₁ →* N₂) (hφ_surj : Function.Surjective φ)
     (Φ : G₁ →* G₂) (hΦ_cont : Continuous Φ) (hΦ_ext : ∀ x : N₁, Φ x.val = (φ x).val) :
     Function.Surjective Φ := by
@@ -382,7 +384,8 @@ theorem injective_malcev_extension_of_injective (d₁ d₂ : ℕ) (G₁ G₂ : T
     [Group G₂] [TopologicalSpace G₂] [T2Space G₂] [SecondCountableTopology G₂]
     [ChartedSpace (EuclideanSpace ℝ (Fin d₂)) G₂] [LieGroup (𝓡 d₂) ∞ G₂]
     [SimplyConnectedSpace G₂] [Group.IsNilpotent G₂]
-    (N₁ : Subgroup G₁) [N₁.IsUniformLattice] (N₂ : Subgroup G₂) [N₂.IsUniformLattice]
+    (N₁ : Subgroup G₁) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₁]
+      (N₂ : Subgroup G₂) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N₂]
     (φ : N₁ →* N₂) (hφ_inj : Function.Injective φ)
     (Φ : G₁ →* G₂) (hΦ_cont : Continuous Φ) (hΦ_ext : ∀ x : N₁, Φ x.val = (φ x).val) :
     Function.Injective Φ := by
@@ -778,7 +781,8 @@ theorem not_injective_lieExp_circle :
 /-- **Sharpness of simple connectedness (non-unique extensions from `⊥ ≤ Circle`)** under
 standard Lean axioms. -/
 theorem not_unique_extension_circle_bot :
-    ¬ SimplyConnectedSpace Circle ∧ (⊥ : Subgroup Circle).IsUniformLattice ∧
+    ¬ SimplyConnectedSpace Circle ∧ (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      (⊥ : Subgroup Circle)) ∧
       ∃ (φ : (⊥ : Subgroup Circle) →* Circle) (Φ₁ Φ₂ : Circle →* Circle),
         Continuous Φ₁ ∧ Continuous Φ₂ ∧
           (∀ x, Φ₁ x.val = φ x) ∧ (∀ x, Φ₂ x.val = φ x) ∧ Φ₁ ≠ Φ₂ := by
@@ -792,7 +796,8 @@ theorem not_unique_extension_circle_bot :
 /-- **Sharpness of cocompactness (non-unique extensions from `⊥ ≤ ℝ`)** under standard Lean
 axioms. -/
 theorem not_unique_extension_euclidean_bot :
-    ¬ (⊥ : Subgroup (Multiplicative (EuclideanSpace ℝ (Fin 1)))).IsUniformLattice ∧
+    ¬ (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (⊥ : Subgroup (Multiplicative
+      (EuclideanSpace ℝ (Fin 1))))) ∧
       ∃ (φ : (⊥ : Subgroup (Multiplicative (EuclideanSpace ℝ (Fin 1)))) →*
           Multiplicative (EuclideanSpace ℝ (Fin 1)))
         (Φ₁ Φ₂ : Multiplicative (EuclideanSpace ℝ (Fin 1)) →*

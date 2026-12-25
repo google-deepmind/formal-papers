@@ -460,7 +460,8 @@ end Group
 /-- A subgroup `Γ ≤ G` of a topological group `G` is a compact `s`-step nilmanifold lattice if `G`
 has lower central filtration degree `≤ s` (`G_(s + 1) = ⊥`) and `Γ` is a uniform lattice in `G`. -/
 class Subgroup.IsNilmanifoldLattice {G : Type*} [Group G] [TopologicalSpace G]
-    (s : ℕ) (Γ : Subgroup G) : Prop extends Γ.IsUniformLattice where
+    (s : ℕ) (Γ : Subgroup G) : Prop extends PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      Γ where
   /-- Ambient lower central filtration degree `≤ s`. -/
   hasFiltrationDegree : Group.HasFiltrationDegree (Group.lowerCentralFiltration G) s
 
@@ -471,33 +472,38 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- Definitional propositional equality unfolding `Subgroup.IsNilmanifoldLattice`. -/
 theorem isNilmanifoldLattice_def (s : ℕ) (Γ : Subgroup G) :
-    Γ.IsNilmanifoldLattice s =
-      (Group.HasFiltrationDegree (Group.lowerCentralFiltration G) s ∧ Γ.IsUniformLattice) :=
+    (_root_.Subgroup.IsNilmanifoldLattice s Γ) =
+      (Group.HasFiltrationDegree (Group.lowerCentralFiltration G) s ∧
+        (_root_.PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ)) :=
   propext ⟨fun h ↦ ⟨h.hasFiltrationDegree, h.toIsUniformLattice⟩,
     fun ⟨hd, hu⟩ ↦ { toIsUniformLattice := hu, hasFiltrationDegree := hd }⟩
 
 /-- Characterization of `Subgroup.IsNilmanifoldLattice` via filtration degree and latticehood. -/
 @[simp, grind =] theorem isNilmanifoldLattice_iff (s : ℕ) (Γ : Subgroup G) :
-    Γ.IsNilmanifoldLattice s ↔
-      Group.HasFiltrationDegree (Group.lowerCentralFiltration G) s ∧ Γ.IsUniformLattice :=
+    (_root_.Subgroup.IsNilmanifoldLattice s Γ) ↔
+      Group.HasFiltrationDegree (Group.lowerCentralFiltration G) s ∧
+        (_root_.PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ) :=
   ⟨fun h ↦ ⟨h.hasFiltrationDegree, h.toIsUniformLattice⟩,
     fun ⟨hd, hu⟩ ↦ { toIsUniformLattice := hu, hasFiltrationDegree := hd }⟩
 
 /-- Ambient nilpotency and nilpotency class bound `≤ s` for a group admitting a compact `s`-step
 nilmanifold lattice. -/
 theorem IsNilmanifoldLattice.isNilpotent_and_nilpotencyClass_le {s : ℕ} (Γ : Subgroup G)
-    [h : Γ.IsNilmanifoldLattice s] : Group.IsNilpotent G ∧ Group.nilpotencyClass G ≤ s :=
+    [h : (_root_.Subgroup.IsNilmanifoldLattice s Γ)] : Group.IsNilpotent G ∧ Group.nilpotencyClass G
+      ≤ s :=
   (Group.hasFiltrationDegree_lowerCentralFiltration_iff_isNilpotent s).mp h.hasFiltrationDegree
 
 /-- Every uniform lattice `Γ` in a Hausdorff topological group `G` is closed in `G`. -/
 theorem IsUniformLattice.isClosed [IsTopologicalGroup G] [T2Space G] (Γ : Subgroup G)
-    [h : Γ.IsUniformLattice] : IsClosed (Γ : Set G) :=
+    [h : (_root_.PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ)] : IsClosed (Γ : Set G)
+      :=
   @Subgroup.isClosed_of_discreteTopology G _ _ _ _ Γ h.discreteTopology
 
 /-- For any uniform lattice `Γ` in a Hausdorff topological group `G`, `G ⧸ Γ` is compact
 Hausdorff. -/
 theorem IsUniformLattice.t2Space_and_compactSpace_quotient [IsTopologicalGroup G] [T2Space G]
-    (Γ : Subgroup G) [Γ.IsUniformLattice] : T2Space (G ⧸ Γ) ∧ CompactSpace (G ⧸ Γ) :=
+    (Γ : Subgroup G) [(_root_.PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ)] : T2Space
+      (G ⧸ Γ) ∧ CompactSpace (G ⧸ Γ) :=
   ⟨inferInstance, inferInstance⟩
 
 end NilmanifoldLattice
@@ -649,11 +655,12 @@ instance instIsCocompactIntLattice : intLattice.IsCocompact := ⟨inferInstance�
 
 /-- `Heis_3(ℤ)` (`TauCeti.HeisenbergGroup.intLattice`) is a discrete cocompact subgroup
 (uniform lattice) in `Heis_3(ℝ)`. -/
-instance instIsUniformLatticeIntLattice : intLattice.IsUniformLattice := ⟨inferInstance⟩
+instance instIsUniformLatticeIntLattice :
+    _root_.PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice intLattice := ⟨inferInstance⟩
 
 /-- `Heis_3(ℤ)` (`TauCeti.HeisenbergGroup.intLattice`) is a compact `2`-step nilmanifold lattice
 in `Heis_3(ℝ)`. -/
-instance instIsNilmanifoldLatticeIntLattice : intLattice.IsNilmanifoldLattice 2 :=
+instance instIsNilmanifoldLatticeIntLattice : (_root_.Subgroup.IsNilmanifoldLattice 2 intLattice) :=
   ⟨hasFiltrationDegree_lowerCentralFiltration⟩
 
 end RealNilmanifold
@@ -762,8 +769,9 @@ namespace Subgroup
 `TauCeti.HeisenbergGroup ℝ`. -/
 theorem exists_nontrivial_isNilmanifoldLattice_witnesses :
     Nontrivial (TauCeti.HeisenbergGroup ℝ) ∧
-      (∃ Γ : Subgroup (TauCeti.HeisenbergGroup ℝ), Γ.IsNilmanifoldLattice 2) ∧
-      (∃ Γ : Subgroup (TauCeti.HeisenbergGroup ℝ), ¬ Γ.IsNilmanifoldLattice 2) := by
+      (∃ Γ : Subgroup (TauCeti.HeisenbergGroup ℝ), (_root_.Subgroup.IsNilmanifoldLattice 2 Γ)) ∧
+      (∃ Γ : Subgroup (TauCeti.HeisenbergGroup ℝ), ¬ (_root_.Subgroup.IsNilmanifoldLattice 2 Γ)) :=
+        by
   refine ⟨TauCeti.HeisenbergGroup.equivProd.nontrivial,
     ⟨TauCeti.HeisenbergGroup.intLattice, inferInstance⟩, ⟨⊥, fun h ↦ ?_⟩⟩
   have : CompactSpace (TauCeti.HeisenbergGroup ℝ) :=

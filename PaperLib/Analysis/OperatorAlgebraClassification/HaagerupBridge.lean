@@ -404,7 +404,10 @@ theorem haagerup_subalg_injective_and_isAFD [SeparableSpace K]
       (N_seq n).subtype.toNonUnitalStarAlgHom
   let Φ : (HaagerupSpace K →L[ℂ] HaagerupSpace K) →CP
       (HaagerupSpace K →L[ℂ] HaagerupSpace K) :=
-    incl_n.comp (E_seq.comp (E_tilde.toCompletelyPositiveMap.comp toTopCP))
+    PaperLib.Analysis.OperatorAlgebraClassification.comp incl_n
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp E_seq
+        (PaperLib.Analysis.OperatorAlgebraClassification.comp E_tilde.toCompletelyPositiveMap
+          toTopCP))
   have hNseq_inj : (N_seq n).IsInjective := by
     refine PaperLib.VonNeumannAlgebra.isInjective_of_ucp_projection Φ
       (fun T ↦ (E_seq (E_tilde (toTopHom T))).property)

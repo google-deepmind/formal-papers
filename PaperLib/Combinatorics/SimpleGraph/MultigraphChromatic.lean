@@ -21,7 +21,8 @@ This module develops proper vertex colourings of multigraphs (`Graph.Coloring`),
 chromatic polynomial (`Graph.chromaticPoly`) on arbitrary multigraphs via the graphic cycle matroid
 `G.cycleMatroid`, its Tutte specialization, spanning-subgraph subset expansion, natural-number
 colouring-count evaluation, deletion--contraction recurrence (including bridges), disjoint-union
-multiplicativity, compatibility with `SimpleGraph.chromaticPolynomial` on `Graph.ofSimpleGraph`,
+multiplicativity, compatibility with `PaperLib.Combinatorics.chromaticPolynomial` on
+`Graph.ofSimpleGraph`,
 and multigraph edge-colouring polynomials (`Graph.edgeChromaticPoly`) via line graphs.
 
 ## Main declarations
@@ -37,7 +38,7 @@ and multigraph edge-colouring polynomials (`Graph.edgeChromaticPoly`) via line g
   `Graph.chromaticPoly_deleteEdges_sub_contractEdges`, `Graph.disjointUnion_chromaticPoly`,
   `Graph.chromaticPoly_ofSimpleGraph`: loop vanishing, edgeless formula, uniform
   deletion--contraction for non-loop edges, disjoint-union multiplicativity, and agreement with
-  `SimpleGraph.chromaticPolynomial`.
+  `PaperLib.Combinatorics.chromaticPolynomial`.
 * `Graph.edgeChromaticPoly`, `Graph.Iso.edgeChromaticPoly_eq`,
   `Graph.eval_natCast_edgeChromaticPoly`, `Graph.lineGraph_eq_bot_iff`,
   `Graph.edgeChromaticPoly_of_forall_ncard_incidenceSet_le_one`,
@@ -675,7 +676,7 @@ theorem disjointUnion_chromaticPoly {V₁ E₁ V₂ E₂ : Type*}
 /-- For every simple graph `H` on a finite vertex type `V`, Birkhoff's chromatic polynomial of the
 underlying multigraph `Graph.ofSimpleGraph H` coincides with `H.chromaticPolynomial`. -/
 theorem chromaticPoly_ofSimpleGraph {V : Type*} [Finite V] (H : SimpleGraph V) :
-    (Graph.ofSimpleGraph H).chromaticPoly = H.chromaticPolynomial := by
+    (Graph.ofSimpleGraph H).chromaticPoly = (PaperLib.Combinatorics.chromaticPolynomial H) := by
   have _ : Finite V(Graph.ofSimpleGraph H) := by
     simp only [Graph.vertexSet_ofSimpleGraph]; infer_instance
   have _ : Finite E(Graph.ofSimpleGraph H) := inferInstance
@@ -695,17 +696,17 @@ variable {α : Type u} {β : Type v} {α' : Type u'} {β' : Type v'}
 /-- The **edge-colouring polynomial** (edge chromatic polynomial)
 $P'(G; X) = P(L(G); X) \in \mathbb{Z}[X]$ of a finite-edge multigraph `G : Graph α β`. -/
 noncomputable def edgeChromaticPoly (G : Graph α β) [Finite E(G)] : Polynomial ℤ :=
-  G.lineGraph.chromaticPolynomial
+  (PaperLib.Combinatorics.chromaticPolynomial G.lineGraph)
 
 /-- Unfolded definition of `Graph.edgeChromaticPoly`. -/
 theorem edgeChromaticPoly_def (G : Graph α β) [Finite E(G)] :
-    G.edgeChromaticPoly = G.lineGraph.chromaticPolynomial := by rfl
+    G.edgeChromaticPoly = (PaperLib.Combinatorics.chromaticPolynomial G.lineGraph) := by rfl
 
 /-- Isomorphic finite-edge multigraphs have equal edge-colouring polynomials. -/
 theorem Iso.edgeChromaticPoly_eq {G : Graph α β} {G' : Graph α' β'}
     [Finite E(G)] [Finite E(G')] (φ : G.Iso G') :
     G.edgeChromaticPoly = G'.edgeChromaticPoly :=
-  SimpleGraph.Iso.chromaticPolynomial_eq φ.lineGraph
+  PaperLib.Combinatorics.chromaticPolynomial_eq φ.lineGraph
 
 /-- For any finite-edge multigraph `G` and `q : ℕ`, evaluating `G.edgeChromaticPoly` at `(q : ℤ)`
 counts the proper `(Fin q)`-edge-colourings `G.EdgeColoring (Fin q)`. -/

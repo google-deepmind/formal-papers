@@ -325,7 +325,9 @@ instance isCocompact_translationSubgroup {E : Type*} [NormedAddCommGroup E] [Pro
 /-- If `A` is a uniform lattice in a proper normed additive group `E`, then `translationSubgroup A`
 is a uniform lattice in `E ≃ᵢ E`. -/
 instance isUniformLattice_translationSubgroup {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
-    (A : AddSubgroup E) [A.IsUniformLattice] : (translationSubgroup A).IsUniformLattice where
+    (A :
+      AddSubgroup E) [A.IsUniformLattice] : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      (translationSubgroup A)) where
   toIsCocompact := isCocompact_translationSubgroup A
   discreteTopology := discreteTopology_translationSubgroup A
 
@@ -333,7 +335,8 @@ instance isUniformLattice_translationSubgroup {E : Type*} [NormedAddCommGroup E]
 as a uniform lattice `translationSubgroup L.toAddSubgroup` in `E ≃ᵢ E`. -/
 theorem isUniformLattice_translationSubgroup_of_isZLattice {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (L : Submodule ℤ E) [DiscreteTopology L]
-    [IsZLattice ℝ L] : (translationSubgroup L.toAddSubgroup).IsUniformLattice := by
+    [IsZLattice ℝ L] : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+      (translationSubgroup L.toAddSubgroup)) := by
   have : ProperSpace E := FiniteDimensional.proper_real E
   have : L.toAddSubgroup.IsUniformLattice :=
     AddSubgroup.isUniformLattice_toAddSubgroup_of_isZLattice L
@@ -944,7 +947,8 @@ theorem exists_nontrivial_euclideanLattice_fin_two :
       ZLattice.successiveMinNat (stdIntLattice 2)
         (ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))) 0 = 1 ∧
       basisRadius (stdIntBasis 2) = 1 ∧ shortestGenRadius (stdIntLattice 2) = 1 ∧
-      (translationSubgroup (stdIntLattice 2).toAddSubgroup).IsUniformLattice ∧
+      (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice (translationSubgroup
+        (stdIntLattice 2).toAddSubgroup)) ∧
       ¬ IsZLattice ℝ (⊥ : Submodule ℤ (EuclideanSpace ℝ (Fin 2))) :=
   ⟨inferInstance, successiveMinNat_zero_stdIntLattice two_pos, basisRadius_stdIntBasis two_pos,
     shortestGenRadius_stdIntLattice two_pos,

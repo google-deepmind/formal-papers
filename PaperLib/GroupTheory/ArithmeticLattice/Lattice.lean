@@ -16,12 +16,14 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain
 # Lattices in Locally Compact Groups, Weil's Theorem, and Ambient Unimodularity
 
 A subgroup $\Gamma \le G$ of a topological measurable group $(G, \mu)$ is a *lattice*
-(`Subgroup.IsLattice`, additive counterpart `AddSubgroup.IsLattice`) if $\Gamma$ carries the
+(`PaperLib.GroupTheory.ArithmeticLattice.IsLattice`, additive counterpart `AddSubgroup.IsLattice`)
+if $\Gamma$ carries the
 discrete subspace topology, admits a measurable fundamental domain for left translation
 (`HasFundamentalDomain`), and has finite covolume (`covolume Γ G μ < ⊤`), guarding against
 Mathlib's fallback `covolume = 0` when no measurable fundamental domain exists.
 
-This module develops: (1) `Subgroup.IsLattice`, `AddSubgroup.IsLattice`, covolume positivity, and
+This module develops: (1) `PaperLib.GroupTheory.ArithmeticLattice.IsLattice`,
+`AddSubgroup.IsLattice`, covolume positivity, and
 boundary subgroups; (2) strict freeness, compact transporter finiteness, explicit Borel
 partitioning fundamental domains on second-countable Borel groups, and Haar independence; (3) the
 set-cover covolume bound and Weil's theorem (`IsUniformLattice.isLattice`); (4) the
@@ -33,13 +35,16 @@ Mathlib's `IsZLattice` (`AddSubgroup.isLattice_of_isZLattice`,
 
 ## Main declarations
 
-* `Subgroup.IsLattice`, `AddSubgroup.IsLattice`, `Subgroup.isLattice_def`, `Subgroup.isLattice_iff`,
-  `Subgroup.IsLattice.covolume_ne_top`, `Subgroup.IsLattice.covolume_pos`,
+* `PaperLib.GroupTheory.ArithmeticLattice.IsLattice`, `AddSubgroup.IsLattice`,
+  `Subgroup.isLattice_def`, `Subgroup.isLattice_iff`,
+  `PaperLib.GroupTheory.ArithmeticLattice.IsLattice.covolume_ne_top`,
+  `PaperLib.GroupTheory.ArithmeticLattice.IsLattice.covolume_pos`,
   `MeasureTheory.covolume_of_subsingleton`, `Subgroup.isLattice_bot_iff`.
 * `Subgroup.smul_eq_self_iff`, `Subgroup.transporter_eq_preimage_mul_inv`,
   `Subgroup.discreteTopology_coe_inter_mul_inv`, `Subgroup.isCompact_coe_inter_mul_inv`,
   `Subgroup.isCompact_transporter`, `Subgroup.finite_transporter`,
-  `Subgroup.finite_coe_inter_mul_inv`, `Subgroup.countable_of_discreteTopology`,
+  `Subgroup.finite_coe_inter_mul_inv`,
+  `PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology`,
   `Subgroup.exists_borel_fundamentalDomain_of_discreteTopology`,
   `Subgroup.instHasFundamentalDomainOfDiscreteTopology`,
   `Subgroup.isLattice_iff_of_isHaarMeasure_of_regular`, `Subgroup.isLattice_iff_of_isHaarMeasure`.
@@ -56,14 +61,15 @@ Mathlib's `IsZLattice` (`AddSubgroup.isLattice_of_isZLattice`,
   `Subgroup.covolume_mulAut_conj_smul_eq_modularCharacter_smul_of_regular`,
   `Subgroup.modularCharacter_eq_one_of_covolume_lt_top_of_regular`,
   `Subgroup.isMulRightInvariant_of_covolume_lt_top_of_regular`,
-  `Subgroup.IsLattice.modularCharacter_eq_one`, `Subgroup.IsLattice.isMulRightInvariant`.
+  `PaperLib.GroupTheory.ArithmeticLattice.IsLattice.modularCharacter_eq_one`,
+  `PaperLib.GroupTheory.ArithmeticLattice.IsLattice.isMulRightInvariant`.
 * `Subgroup.covolume_eq_relIndex_mul_covolume`, `Subgroup.Commensurable.inf_relIndex_mul_covolume`,
   `Subgroup.Commensurable.isLattice_iff_of_hasFundamentalDomain`,
   `Subgroup.Commensurable.isLattice_iff`, `Subgroup.isLattice_iff_of_isFiniteRelIndex`,
   `Subgroup.Commensurable.covolume_toReal_div_eq_commensurableIndex`,
-  `Subgroup.IsLattice.commensuratorIndexHom_eq_one`,
-  `Subgroup.IsLattice.commensurableIndex_mulAut_conj_smul_eq_one`,
-  `Subgroup.IsLattice.commensuratorIndexHom_eq_one_of_secondCountable`,
+  `PaperLib.GroupTheory.ArithmeticLattice.IsLattice.commensuratorIndexHom_eq_one`,
+  `PaperLib.GroupTheory.ArithmeticLattice.IsLattice.commensurableIndex_mulAut_conj_smul_eq_one`,
+  `IsLattice.commensuratorIndexHom_eq_one_of_secondCountable`,
   `AddSubgroup.addCovolume_zmultiples_abs_real`, `AddSubgroup.instIsLatticeZMultiplesOneReal`,
   `AddSubgroup.isLattice_and_addCovolume_zmultiples_one_real`,
   `AddSubgroup.isLattice_and_addCovolume_zmultiples_natCast_real`,
@@ -103,8 +109,9 @@ class AddSubgroup.IsLattice {G : Type*} [AddGroup G] [TopologicalSpace G] [Measu
 /-- A subgroup `Γ` of a topological measurable group `G` is a *lattice* with respect to `μ` if `Γ`
 is discrete, admits a measurable fundamental domain on `(G, μ)`, and has finite covolume
 (`covolume Γ G μ < ⊤`). -/
-@[to_additive]
-class Subgroup.IsLattice {G : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
+@[to_additive _root_.AddSubgroup.IsLattice]
+class _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice {G : Type*} [Group G]
+  [TopologicalSpace G] [MeasurableSpace G]
     (Γ : Subgroup G) (μ : Measure G := by volume_tac) : Prop where
   /-- The subgroup `Γ` carries the discrete subspace topology. -/
   discreteTopology : DiscreteTopology Γ
@@ -113,7 +120,7 @@ class Subgroup.IsLattice {G : Type*} [Group G] [TopologicalSpace G] [MeasurableS
   /-- The covolume of `Γ` in `(G, μ)` is strictly less than `⊤`. -/
   covolume_lt_top : covolume Γ G μ < ⊤
 
-attribute [instance] Subgroup.IsLattice.hasFundamentalDomain
+attribute [instance] PaperLib.GroupTheory.ArithmeticLattice.IsLattice.hasFundamentalDomain
   AddSubgroup.IsLattice.hasAddFundamentalDomain
 
 namespace MeasureTheory
@@ -173,47 +180,56 @@ private theorem covolume_pos_of_ne_zero {G : Type*} [Group G] [MeasurableSpace G
 section Basic
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
 
-/-- Propositional equality unfolding `Subgroup.IsLattice`. -/
+/-- Propositional equality unfolding `PaperLib.GroupTheory.ArithmeticLattice.IsLattice`. -/
 @[to_additive /-- Propositional equality unfolding `AddSubgroup.IsLattice`. -/]
 theorem isLattice_def (Γ : Subgroup G) (μ : Measure G) :
-    Γ.IsLattice μ = (DiscreteTopology Γ ∧ HasFundamentalDomain Γ G μ ∧ covolume Γ G μ < ⊤) :=
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) = (DiscreteTopology Γ
+      ∧ HasFundamentalDomain Γ G μ ∧ covolume Γ G μ < ⊤) :=
   propext ⟨fun h ↦ ⟨h.discreteTopology, h.hasFundamentalDomain, h.covolume_lt_top⟩,
     fun ⟨hd, hf, hc⟩ ↦ ⟨hd, hf, hc⟩⟩
 
-/-- Logical characterization of `Subgroup.IsLattice`. -/
+/-- Logical characterization of `PaperLib.GroupTheory.ArithmeticLattice.IsLattice`. -/
 @[to_additive (attr := simp, grind =) /-- Logical characterization of `AddSubgroup.IsLattice`. -/]
 theorem isLattice_iff (Γ : Subgroup G) (μ : Measure G) :
-    Γ.IsLattice μ ↔ DiscreteTopology Γ ∧ HasFundamentalDomain Γ G μ ∧ covolume Γ G μ < ⊤ :=
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) ↔ DiscreteTopology Γ
+      ∧ HasFundamentalDomain Γ G μ ∧ covolume Γ G μ < ⊤ :=
   ⟨fun h ↦ ⟨h.discreteTopology, h.hasFundamentalDomain, h.covolume_lt_top⟩,
     fun ⟨hd, hf, hc⟩ ↦ ⟨hd, hf, hc⟩⟩
 
 /-- Every lattice has finite (`≠ ⊤`) covolume. -/
 @[to_additive AddSubgroup.IsLattice.addCovolume_ne_top /-- Every additive lattice has finite
 (`≠ ⊤`) additive covolume. -/]
-theorem IsLattice.covolume_ne_top (Γ : Subgroup G) (μ : Measure G) [h : Γ.IsLattice μ] :
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.covolume_ne_top (Γ : Subgroup G)
+  (μ : Measure G) [h : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)] :
     covolume Γ G μ ≠ ⊤ :=
   h.covolume_lt_top.ne
 
 /-- A countable lattice in `(G, μ)` has strictly positive covolume when `μ ≠ 0` is `Γ`-invariant. -/
 @[to_additive AddSubgroup.IsLattice.addCovolume_pos /-- A countable additive lattice in `(G, μ)`
 has strictly positive additive covolume when `μ ≠ 0` is `Γ`-invariant. -/]
-theorem IsLattice.covolume_pos (Γ : Subgroup G) (μ : Measure G) [Countable Γ]
-    [MeasurableConstSMul Γ G] [SMulInvariantMeasure Γ G μ] [Γ.IsLattice μ] (hμ : μ ≠ 0) :
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.covolume_pos (Γ : Subgroup G)
+  (μ : Measure G) [Countable Γ]
+    [MeasurableConstSMul
+      Γ G] [SMulInvariantMeasure Γ G μ] [(PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)]
+      (hμ : μ ≠ 0) :
     0 < covolume Γ G μ :=
   covolume_pos_of_ne_zero Γ μ hμ
 
 /-- In a `T₁` topological group, every lattice is closed in `G`. -/
 @[to_additive /-- In a `T₁` additive topological group, every additive lattice is closed in `G`. -/]
-theorem IsLattice.isClosed [IsTopologicalGroup G] [T1Space G] (Γ : Subgroup G) (μ : Measure G)
-    [h : Γ.IsLattice μ] : IsClosed (Γ : Set G) :=
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.isClosed [IsTopologicalGroup G]
+  [T1Space G] (Γ : Subgroup G) (μ : Measure G)
+    [h : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)] : IsClosed (Γ : Set G) :=
   have := h.discreteTopology
   Subgroup.isClosed_of_discreteTopology
 
 /-- In a `T₁` topological group, every lattice acts properly discontinuously on `G`. -/
 @[to_additive /-- In a `T₁` additive topological group, every additive lattice acts properly
 discontinuously on `G`. -/]
-theorem IsLattice.properlyDiscontinuousSMul [IsTopologicalGroup G] [T1Space G] (Γ : Subgroup G)
-    (μ : Measure G) [h : Γ.IsLattice μ] : ProperlyDiscontinuousSMul Γ G :=
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.properlyDiscontinuousSMul
+  [IsTopologicalGroup G] [T1Space G] (Γ : Subgroup G)
+    (μ : Measure G) [h : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)] :
+      ProperlyDiscontinuousSMul Γ G :=
   have := h.discreteTopology
   Γ.properlyDiscontinuousSMul_of_tendsto_cofinite <|
     (Subgroup.isClosed_of_discreteTopology (U := Γ)).tendsto_coe_cofinite_of_isDiscrete <|
@@ -222,7 +238,8 @@ theorem IsLattice.properlyDiscontinuousSMul [IsTopologicalGroup G] [T1Space G] (
 /-- The trivial subgroup `⊥ : Subgroup G` is a lattice in `(G, μ)` iff `μ Set.univ < ⊤`. -/
 @[to_additive (attr := grind =) /-- The trivial additive subgroup `⊥ : AddSubgroup G` is an
 additive lattice in `(G, μ)` iff `μ Set.univ < ⊤`. -/]
-theorem isLattice_bot_iff (μ : Measure G) : (⊥ : Subgroup G).IsLattice μ ↔ μ Set.univ < ⊤ := by
+theorem isLattice_bot_iff (μ : Measure G) : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice
+  (⊥ : Subgroup G) μ) ↔ μ Set.univ < ⊤ := by
   rw [isLattice_iff, covolume_of_subsingleton,
     and_iff_right (inferInstance : DiscreteTopology (⊥ : Subgroup G)),
     and_iff_right (inferInstance : HasFundamentalDomain (⊥ : Subgroup G) G μ)]
@@ -231,7 +248,7 @@ theorem isLattice_bot_iff (μ : Measure G) : (⊥ : Subgroup G).IsLattice μ ↔
 @[to_additive /-- When `μ Set.univ = ⊤`, the trivial additive subgroup `⊥` has infinite additive
 covolume and is not an additive lattice. -/]
 theorem not_isLattice_bot_of_measure_univ_eq_top {μ : Measure G} (hμ : μ Set.univ = ⊤) :
-    ¬ (⊥ : Subgroup G).IsLattice μ := by
+    ¬ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice (⊥ : Subgroup G) μ) := by
   rw [isLattice_bot_iff, hμ]
   exact lt_irrefl ⊤
 end Basic
@@ -315,9 +332,11 @@ theorem finite_coe_inter_mul_inv (Γ : Subgroup G) [DiscreteTopology Γ] {K L : 
 end TopologicalTransporter
 section BorelFundamentalDomain
 /-- Every discrete subgroup of a second-countable topological group is countable. -/
-@[to_additive /-- Every discrete additive subgroup of a second-countable additive topological group
+@[to_additive _root_.AddSubgroup.countable_of_discreteTopology
+/-- Every discrete additive subgroup of a second-countable additive topological group
 is countable. -/]
-theorem countable_of_discreteTopology {G : Type*} [Group G] [TopologicalSpace G]
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology {G : Type*}
+  [Group G] [TopologicalSpace G]
     [SecondCountableTopology G] (Γ : Subgroup G) [DiscreteTopology Γ] : Countable Γ :=
   TopologicalSpace.separableSpace_iff_countable.mp inferInstance
 
@@ -337,7 +356,7 @@ theorem exists_borel_fundamentalDomain_of_discreteTopology (Γ : Subgroup G) [Di
       Pairwise (fun γ₁ γ₂ : Γ ↦ Disjoint (γ₁ • F) (γ₂ • F)) ∧
       (⋃ γ : Γ, γ • F) = Set.univ ∧
       ∀ μ : Measure G, IsFundamentalDomain Γ F μ := by
-  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
   obtain ⟨W, hW_open, hW_pre⟩ := isOpen_induced_iff.mp (isOpen_discrete ({(1 : Γ)} : Set Γ))
   have h1W : (1 : G) ∈ W := show (1 : Γ) ∈ Subtype.val ⁻¹' W from hW_pre ▸ Set.mem_singleton 1
   have hmul_open : IsOpen ((fun p : G × G ↦ p.1 * p.2⁻¹) ⁻¹' W) :=
@@ -416,7 +435,8 @@ section HaarIndependence
 private theorem isLattice_smul_measure_iff {G : Type*} [Group G] [TopologicalSpace G]
     [MeasurableSpace G] (Γ : Subgroup G) [Countable Γ] [MeasurableConstSMul Γ G] (μ : Measure G)
     [SMulInvariantMeasure Γ G μ] {c : ℝ≥0} (hc : c ≠ 0) :
-    Γ.IsLattice (c • μ) ↔ Γ.IsLattice μ := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ (c • μ)) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) := by
   rw [isLattice_iff, isLattice_iff, MeasureTheory.hasFundamentalDomain_smul_measure_iff hc,
     ENNReal.smul_def (c := c) (x := μ), covolume_smul_measure (c : ℝ≥0∞),
     mul_lt_top_iff_of_ne_zero_of_ne_top (ENNReal.coe_ne_zero.mpr hc) ENNReal.coe_ne_top]
@@ -431,7 +451,8 @@ For countable `Γ ≤ G` and any two regular left additive Haar measures `μ, ν
 `Γ.IsLattice μ ↔ Γ.IsLattice ν`. -/]
 theorem isLattice_iff_of_isHaarMeasure_of_regular (Γ : Subgroup G) [Countable Γ]
     (μ ν : Measure G) [IsHaarMeasure μ] [Regular μ] [IsHaarMeasure ν] [Regular ν] :
-    Γ.IsLattice μ ↔ Γ.IsLattice ν := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice
+      Γ μ) ↔ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ ν) := by
   have hν : ν = haarScalarFactor ν μ • μ := isMulLeftInvariant_eq_smul_of_regular ν μ
   have hc : haarScalarFactor ν μ ≠ 0 := (haarScalarFactor_pos_of_isHaarMeasure ν μ).ne'
   conv_rhs => rw [hν]
@@ -444,13 +465,14 @@ additive groups).** Any two left additive Haar measures `μ` and `ν` on `G` def
 additive lattices. -/]
 theorem isLattice_iff_of_isHaarMeasure [SecondCountableTopology G] (Γ : Subgroup G)
     (μ ν : Measure G) [IsHaarMeasure μ] [IsHaarMeasure ν] :
-    Γ.IsLattice μ ↔ Γ.IsLattice ν := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice
+      Γ μ) ↔ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ ν) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have := h.discreteTopology
-    have : Countable Γ := Γ.countable_of_discreteTopology
+    have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
     exact (Γ.isLattice_iff_of_isHaarMeasure_of_regular μ ν).mp h
   · have := h.discreteTopology
-    have : Countable Γ := Γ.countable_of_discreteTopology
+    have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
     exact (Γ.isLattice_iff_of_isHaarMeasure_of_regular ν μ).mp h
 end HaarIndependence
 
@@ -501,10 +523,12 @@ with a locally finite left-invariant measure `μ`, every uniform lattice `Γ ≤
 @[to_additive /-- **Weil's theorem.** In a second-countable locally compact Borel additive
 topological group `G` equipped with a locally finite left-invariant measure `μ`, every additive
 uniform lattice `Γ ≤ G` is an additive lattice. -/]
-theorem IsUniformLattice.isLattice (Γ : Subgroup G) [Γ.IsUniformLattice]
+theorem
+  IsUniformLattice.isLattice
+  (Γ : Subgroup G) [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice Γ)]
     (μ : Measure G := by volume_tac) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] :
-    Γ.IsLattice μ := by
-  have : Countable Γ := Γ.countable_of_discreteTopology
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) := by
+  have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
   obtain ⟨K, hK_comp, hK_univ⟩ := IsCocompact.exists_isCompact_coe_mul_eq_univ Γ
   exact ⟨inferInstance, inferInstance,
     (Γ.covolume_le_of_coe_mul_eq_univ μ hK_univ).trans_lt hK_comp.measure_lt_top⟩
@@ -516,8 +540,12 @@ lattice with respect to any locally finite left-invariant measure `μ`. -/
 @[to_additive /-- In a second-countable locally compact Borel additive topological group `G`, every
 additive uniform lattice is an additive lattice with respect to any locally finite left-invariant
 measure `μ`. -/]
-instance (priority := 100) instIsLattice (Γ : Subgroup G) [Γ.IsUniformLattice]
-    (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] : Γ.IsLattice μ :=
+instance
+  (priority
+  := 100) instIsLattice (Γ : Subgroup G) [(PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice
+  Γ)]
+    (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] :
+      (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) :=
   isLattice Γ μ
 
 end IsUniformLattice
@@ -626,11 +654,13 @@ theorem covolume_mulAut_conj_smul (Γ : Subgroup G) [Countable Γ] (μ : Measure
     covolume (MulAut.conj g • Γ : Subgroup G) G μ = covolume Γ G μ :=
   covolume_conjAct_smul Γ g
 
-/-- Inner conjugation by `g : G` preserves `Subgroup.IsLattice` for countable subgroups under any
+/-- Inner conjugation by `g : G` preserves `PaperLib.GroupTheory.ArithmeticLattice.IsLattice` for
+countable subgroups under any
 left-invariant Borel measure `μ`. -/
 theorem isLattice_mulAut_conj_smul_iff (Γ : Subgroup G) [Countable Γ] (μ : Measure G)
     [μ.IsMulLeftInvariant] (g : G) :
-    (MulAut.conj g • Γ : Subgroup G).IsLattice μ ↔ Γ.IsLattice μ := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice (MulAut.conj g • Γ : Subgroup G) μ) ↔
+      (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) := by
   have : Countable (MulAut.conj g • Γ : Subgroup G) :=
     (Subgroup.equivSMul (MulAut.conj g) Γ).symm.injective.countable
   have hfd_iff : HasFundamentalDomain (MulAut.conj g • Γ : Subgroup G) G μ ↔
@@ -695,19 +725,22 @@ theorem isMulRightInvariant_of_covolume_lt_top_of_regular (Γ : Subgroup G) [Cou
 
 /-- **Borel–Raghunathan ambient unimodularity theorem (second-countable groups).** Any
 second-countable locally compact Borel group `G` admitting a lattice has `modularCharacter = 1`. -/
-theorem IsLattice.modularCharacter_eq_one [SecondCountableTopology G] (Γ : Subgroup G)
-    (μ : Measure G) [IsHaarMeasure μ] [h : Γ.IsLattice μ] :
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.modularCharacter_eq_one
+  [SecondCountableTopology G] (Γ : Subgroup G)
+    (μ : Measure G) [IsHaarMeasure μ] [h : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)] :
     modularCharacter (G := G) = 1 := by
   have := h.discreteTopology
-  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
   exact modularCharacter_eq_one_of_covolume_lt_top_of_regular Γ μ h.covolume_lt_top
 
 /-- In a second-countable locally compact Borel group `G`, any left Haar measure `μ` admitting a
 lattice `Γ` is also right-invariant. -/
-theorem IsLattice.isMulRightInvariant [SecondCountableTopology G] (Γ : Subgroup G)
-    (μ : Measure G) [IsHaarMeasure μ] [h : Γ.IsLattice μ] : μ.IsMulRightInvariant := by
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.isMulRightInvariant
+  [SecondCountableTopology G] (Γ : Subgroup G)
+    (μ : Measure G) [IsHaarMeasure μ] [h : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)] :
+      μ.IsMulRightInvariant := by
   have := h.discreteTopology
-  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
   exact isMulRightInvariant_of_covolume_lt_top_of_regular Γ μ h.covolume_lt_top
 
 end LocallyCompactUnimodularity
@@ -792,7 +825,8 @@ are simultaneously additive lattices. -/]
 theorem Commensurable.isLattice_iff_of_hasFundamentalDomain [T2Space G] [MeasurableConstSMul G G]
     {Γ₁ Γ₂ : Subgroup G} (h : Γ₁.Commensurable Γ₂) [Countable Γ₁] [Countable Γ₂] (μ : Measure G)
     [SMulInvariantMeasure G G μ] [HasFundamentalDomain Γ₁ G μ] [HasFundamentalDomain Γ₂ G μ] :
-    Γ₁.IsLattice μ ↔ Γ₂.IsLattice μ := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice
+      Γ₁ μ) ↔ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ₂ μ) := by
   have hrel : Γ₂.relIndex Γ₁ * covolume Γ₁ G μ = Γ₁.relIndex Γ₂ * covolume Γ₂ G μ := by
     simpa only [inf_relIndex_left, inf_relIndex_right] using h.inf_relIndex_mul_covolume μ
   have hcov_iff : covolume Γ₁ G μ < ⊤ ↔ covolume Γ₂ G μ < ⊤ := by
@@ -812,17 +846,18 @@ Borel additive groups).** Under any left-invariant measure `μ`, commensurable a
 `Γ₁, Γ₂ ≤ G` satisfy `Γ₁.IsLattice μ ↔ Γ₂.IsLattice μ`. -/]
 theorem Commensurable.isLattice_iff [T2Space G] [SecondCountableTopology G] {Γ₁ Γ₂ : Subgroup G}
     (h : Γ₁.Commensurable Γ₂) (μ : Measure G) [μ.IsMulLeftInvariant] :
-    Γ₁.IsLattice μ ↔ Γ₂.IsLattice μ := by
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice
+      Γ₁ μ) ↔ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ₂ μ) := by
   refine ⟨fun h₁ ↦ ?_, fun h₂ ↦ ?_⟩
   · have : DiscreteTopology Γ₁ := h₁.discreteTopology
     have : DiscreteTopology Γ₂ := h.discreteTopology_iff.mp this
-    have : Countable Γ₁ := Γ₁.countable_of_discreteTopology
-    have : Countable Γ₂ := Γ₂.countable_of_discreteTopology
+    have : Countable Γ₁ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ₁)
+    have : Countable Γ₂ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ₂)
     exact (h.isLattice_iff_of_hasFundamentalDomain μ).mp h₁
   · have : DiscreteTopology Γ₂ := h₂.discreteTopology
     have : DiscreteTopology Γ₁ := h.discreteTopology_iff.mpr this
-    have : Countable Γ₁ := Γ₁.countable_of_discreteTopology
-    have : Countable Γ₂ := Γ₂.countable_of_discreteTopology
+    have : Countable Γ₁ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ₁)
+    have : Countable Γ₂ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ₂)
     exact (h.symm.isLattice_iff_of_hasFundamentalDomain μ).mp h₂
 
 /-- **Finite-index invariance of lattices.** In a second-countable Hausdorff Borel topological group
@@ -833,7 +868,8 @@ Borel additive topological group `G` with left-invariant `μ`, if `Λ ≤ Γ` ha
 then `Λ.IsLattice μ ↔ Γ.IsLattice μ`. -/]
 theorem isLattice_iff_of_isFiniteRelIndex [T2Space G] [SecondCountableTopology G]
     {Λ Γ : Subgroup G} (h : Λ ≤ Γ) [Λ.IsFiniteRelIndex Γ] (μ : Measure G) [μ.IsMulLeftInvariant] :
-    Λ.IsLattice μ ↔ Γ.IsLattice μ :=
+    (PaperLib.GroupTheory.ArithmeticLattice.IsLattice
+      Λ μ) ↔ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ) :=
   Commensurable.isLattice_iff ⟨inferInstance, ⟨by rw [relIndex_eq_one.mpr h]; decide⟩⟩ μ
 
 /-- **Exact covolume ratio and rational commensurability index.** For commensurable countable
@@ -872,37 +908,50 @@ theorem Commensurable.covolume_toReal_div_eq_commensurableIndex {Γ₁ Γ₂ : S
 /-- **Commensurator unimodularity (left Haar measure).** For every countable lattice `Γ ≤ G` in a
 Borel topological group `G` with left Haar measure `μ` and every
 `g : Commensurable.commensurator Γ`, `Commensurable.commensuratorIndexHom Γ g = 1`. -/
-theorem IsLattice.commensuratorIndexHom_eq_one (Γ : Subgroup G) [Countable Γ] (μ : Measure G)
-    [IsHaarMeasure μ] [hΓ : Γ.IsLattice μ] (g : Commensurable.commensurator Γ) :
+theorem _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.commensuratorIndexHom_eq_one
+  (Γ : Subgroup G) [Countable Γ] (μ : Measure G)
+    [IsHaarMeasure μ] [hΓ : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)]
+      (g : Commensurable.commensurator Γ) :
     Commensurable.commensuratorIndexHom Γ g = 1 := by
   rw [Commensurable.commensuratorIndexHom_eq_one_iff]
   set Γ' : Subgroup G := MulAut.conj (g : G) • Γ
   have : Countable Γ' := (Subgroup.equivSMul (MulAut.conj (g : G)) Γ).symm.injective.countable
-  have hΓ' : Γ'.IsLattice μ := (isLattice_mulAut_conj_smul_iff Γ μ (g : G)).mpr hΓ
+  have hΓ' : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ' μ) :=
+    (isLattice_mulAut_conj_smul_iff Γ μ (g : G)).mpr hΓ
   have hrel : Γ.relIndex Γ' * covolume Γ' G μ = Γ'.relIndex Γ * covolume Γ G μ := by
     simpa only [inf_relIndex_left, inf_relIndex_right] using g.property.inf_relIndex_mul_covolume μ
   rw [covolume_mulAut_conj_smul Γ μ (g : G)] at hrel
   exact Nat.cast_injective (R := ℝ≥0∞)
-    ((ENNReal.mul_left_inj (IsLattice.covolume_pos Γ μ (NeZero.ne μ)).ne'
-      (IsLattice.covolume_ne_top Γ μ)).mp hrel)
+    ((ENNReal.mul_left_inj (PaperLib.GroupTheory.ArithmeticLattice.IsLattice.covolume_pos Γ μ
+      (NeZero.ne μ)).ne'
+      (PaperLib.GroupTheory.ArithmeticLattice.IsLattice.covolume_ne_top Γ μ)).mp hrel)
 
 /-- Rational commensurability index form of commensurator unimodularity:
 `(MulAut.conj (g : G) • Γ).commensurableIndex Γ = 1`. -/
-theorem IsLattice.commensurableIndex_mulAut_conj_smul_eq_one (Γ : Subgroup G) [Countable Γ]
-    (μ : Measure G) [IsHaarMeasure μ] [Γ.IsLattice μ] (g : Commensurable.commensurator Γ) :
+theorem
+  _root_.PaperLib.GroupTheory.ArithmeticLattice.IsLattice.commensurableIndex_mulAut_conj_smul_eq_one
+  (Γ : Subgroup G) [Countable Γ]
+    (μ : Measure G) [IsHaarMeasure μ] [(PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ μ)]
+      (g : Commensurable.commensurator Γ) :
     (MulAut.conj (g : G) • Γ).commensurableIndex Γ = 1 := by
   rw [← Commensurable.coe_commensuratorIndexHom Γ g,
-    IsLattice.commensuratorIndexHom_eq_one Γ μ g, Units.val_one]
+    PaperLib.GroupTheory.ArithmeticLattice.IsLattice.commensuratorIndexHom_eq_one Γ μ g,
+      Units.val_one]
 
 /-- **Commensurator unimodularity in second-countable groups.** For any lattice `Γ ≤ G` in a
 second-countable Borel topological group `G` with left Haar measure `μ` and any
 `g : Commensurable.commensurator Γ`, `Commensurable.commensuratorIndexHom Γ g = 1`. -/
-theorem IsLattice.commensuratorIndexHom_eq_one_of_secondCountable [SecondCountableTopology G]
-    (Γ : Subgroup G) (μ : Measure G) [IsHaarMeasure μ] [hΓ : Γ.IsLattice μ]
+theorem
+  PaperLib.GroupTheory.ArithmeticLattice.IsLattice.commensuratorIndexHom_eq_one_of_secondCountable
+  [SecondCountableTopology G]
+    (Γ :
+      Subgroup
+      G) (μ : Measure G) [IsHaarMeasure μ] [hΓ : (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ
+        μ)]
     (g : Commensurable.commensurator Γ) : Commensurable.commensuratorIndexHom Γ g = 1 := by
   have := hΓ.discreteTopology
-  have : Countable Γ := Γ.countable_of_discreteTopology
-  exact IsLattice.commensuratorIndexHom_eq_one Γ μ g
+  have : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
+  exact PaperLib.GroupTheory.ArithmeticLattice.IsLattice.commensuratorIndexHom_eq_one Γ μ g
 
 end TopologicalCommensurable
 
@@ -912,10 +961,12 @@ end TopologicalCommensurable
 measure. -/
 theorem exists_isLattice_multiplicative_real :
     Nontrivial (Multiplicative ℝ) ∧
-      ∃ Γ : Subgroup (Multiplicative ℝ), Γ.IsLattice (volume : Measure ℝ) := by
+      ∃ Γ : Subgroup (Multiplicative ℝ), (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ
+        (volume : Measure ℝ)) := by
   let μ : Measure (Multiplicative ℝ) := (volume : Measure ℝ)
   obtain ⟨Γ, hΓ⟩ := exists_isUniformLattice_multiplicative_real
-  exact ⟨inferInstance, Γ, @IsUniformLattice.isLattice (Multiplicative ℝ) _ _ _ _ _ _ _ Γ hΓ
+  exact ⟨inferInstance, Γ, @Subgroup.IsUniformLattice.isLattice
+    (Multiplicative ℝ) _ _ _ _ _ _ _ Γ hΓ
     μ inferInstance inferInstance⟩
 
 /-- Separation witness on `Multiplicative ℝ`: `{1}` is discrete with a measurable fundamental domain
@@ -925,7 +976,7 @@ theorem exists_not_isLattice_multiplicative_real :
       ∃ Γ : Subgroup (Multiplicative ℝ),
         DiscreteTopology Γ ∧
           HasFundamentalDomain Γ (Multiplicative ℝ) (volume : Measure ℝ) ∧
-          ¬ Γ.IsLattice (volume : Measure ℝ) := by
+          ¬ (PaperLib.GroupTheory.ArithmeticLattice.IsLattice Γ (volume : Measure ℝ)) := by
   let μ : Measure (Multiplicative ℝ) := (volume : Measure ℝ)
   exact ⟨inferInstance, ⊥, inferInstance,
     MeasureTheory.instHasFundamentalDomainOfSubsingleton μ,
@@ -941,7 +992,7 @@ namespace AddSubgroup
 private theorem addCovolume_zmultiples_pos_real {T : ℝ} (hT : 0 < T) :
     addCovolume (AddSubgroup.zmultiples T) ℝ volume = ENNReal.ofReal T := by
   have : Countable (AddSubgroup.zmultiples T) :=
-    (AddSubgroup.zmultiples T).countable_of_discreteTopology
+    (AddSubgroup.countable_of_discreteTopology (AddSubgroup.zmultiples T))
   rw [(isAddFundamentalDomain_Ioc hT 0 volume).covolume_eq_volume, Real.volume_Ioc, zero_add,
     sub_zero]
 

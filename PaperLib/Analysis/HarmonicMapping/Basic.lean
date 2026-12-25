@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Complex.DiskSpace.DiskBMO
 public import PaperLib.Analysis.CoronaCauchyBeltrami.WirtingerCalculus
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 
@@ -10,7 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
-# Planar Harmonic Mappings: Stretch Moduli, Decomposition, Schlicht Disks, and Bloch Seminorm
+# Planar Harmonic Mappings: Stretch Moduli, Decomposition, Schlicht Disks, and Bloch Bounds
 
 This module develops the core local and geometric API for planar harmonic mappings `f : ℂ → ℂ`
 on top of `Mathlib`'s harmonic-function theory (`InnerProductSpace.HarmonicAt`,
@@ -36,12 +37,18 @@ on top of `Mathlib`'s harmonic-function theory (`InnerProductSpace.HarmonicAt`,
   mappings and local univalence at points of nonvanishing complex Jacobian.
 * `Complex.IsSchlichtDisk`, `Complex.HasSchlichtDisk`: schlicht disks in the image of the unit ball
   `Metric.ball (0 : ℂ) 1` together with congruence, inclusion, and positive/negative witnesses.
-* `Complex.blochSeminorm`, `Complex.IsBlochBoundedBy`: the analytic Bloch seminorm
-  $\sup_{z \in B(0,1)} (1 - |z|^2)|h'(z)|$ and bounded-Bloch predicate with derivative estimates
-  on the unit disk and on `Metric.closedBall (0 : ℂ) (1 / 2)`.
+* `Complex.IsBlochBoundedBy`: explicit-bound Bloch predicate factored onto
+  `Complex.eBlochSeminorm`, `Complex.SatisfiesBlochBound`, and `Complex.blochSeminorm` from
+  `PaperLib.Analysis.Complex.DiskSpace.DiskBMO`, with derivative estimates on the unit disk and
+  on `Metric.closedBall (0 : ℂ) (1 / 2)`.
+
+## References
+
+* Rahim Kargar, Hesam Mahzoon, *Notes on the starlike log--harmonic mappings of order alpha*,
+  arXiv:1711.00896 (2017) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Complex
 
@@ -54,7 +61,7 @@ section DirectionalStretch
 
 /-- The maximal directional stretch modulus
 $\Lambda_f(z) = |\partial_z f(z)| + |\partial_{\bar z} f(z)|$ of `f : ℂ → ℂ` at `z`. -/
-noncomputable def maxDirectionalStretch (f : ℂ → ℂ) (z : ℂ) : ℝ :=
+@[expose] noncomputable def maxDirectionalStretch (f : ℂ → ℂ) (z : ℂ) : ℝ :=
   ‖planarWirtingerDeriv f z‖ + ‖planarWirtingerDerivBar f z‖
 
 /-- Function-level unfolding of `Complex.maxDirectionalStretch`. -/
@@ -75,7 +82,7 @@ lemma maxDirectionalStretch_nonneg (f : ℂ → ℂ) (z : ℂ) : 0 ≤ maxDirect
 
 /-- The minimal directional stretch modulus
 $\lambda_f(z) = \big||\partial_z f(z)| - |\partial_{\bar z} f(z)|\big|$ of `f : ℂ → ℂ` at `z`. -/
-noncomputable def minDirectionalStretch (f : ℂ → ℂ) (z : ℂ) : ℝ :=
+@[expose] noncomputable def minDirectionalStretch (f : ℂ → ℂ) (z : ℂ) : ℝ :=
   |‖planarWirtingerDeriv f z‖ - ‖planarWirtingerDerivBar f z‖|
 
 /-- Function-level unfolding of `Complex.minDirectionalStretch`. -/
@@ -440,7 +447,7 @@ section SensePreserving
 
 /-- A planar map `f : ℂ → ℂ` is *sense-preserving* on `U : Set ℂ` if
 `‖∂_{\bar z} f(z)‖ < ‖∂_z f(z)‖` at every `z ∈ U`. -/
-def IsSensePreservingOn (f : ℂ → ℂ) (U : Set ℂ) : Prop :=
+@[expose] def IsSensePreservingOn (f : ℂ → ℂ) (U : Set ℂ) : Prop :=
   ∀ z ∈ U, ‖planarWirtingerDerivBar f z‖ < ‖planarWirtingerDeriv f z‖
 
 /-- Pointwise characterization of `Complex.IsSensePreservingOn`. -/
@@ -552,12 +559,12 @@ section SchlichtDisk
 /-- `Metric.ball w₀ R` is a *schlicht disk* of `f : ℂ → ℂ` (on the unit ball `Metric.ball 0 1`) if
 `0 < R` and there exists a connected open subset `Ω ⊆ Metric.ball (0 : ℂ) 1` on which `f` is
 injective with `f '' Ω = Metric.ball w₀ R`. -/
-def IsSchlichtDisk (f : ℂ → ℂ) (w₀ : ℂ) (R : ℝ) : Prop :=
+@[expose] def IsSchlichtDisk (f : ℂ → ℂ) (w₀ : ℂ) (R : ℝ) : Prop :=
   0 < R ∧ ∃ Ω ⊆ ball (0 : ℂ) 1, IsOpen Ω ∧ IsConnected Ω ∧ Set.InjOn f Ω ∧ f '' Ω = ball w₀ R
 
 /-- `f : ℂ → ℂ` *has a schlicht disk of radius `R`* if there exists `w₀ : ℂ` such that
 `IsSchlichtDisk f w₀ R`. -/
-def HasSchlichtDisk (f : ℂ → ℂ) (R : ℝ) : Prop :=
+@[expose] def HasSchlichtDisk (f : ℂ → ℂ) (R : ℝ) : Prop :=
   ∃ w₀ : ℂ, IsSchlichtDisk f w₀ R
 
 /-- Definitional characterization of `Complex.IsSchlichtDisk`. -/
@@ -641,33 +648,71 @@ theorem not_hasSchlichtDisk_const (c : ℂ) (R : ℝ) :
 
 end SchlichtDisk
 
-/-! ### Analytic Bloch seminorm -/
+/-! ### Explicit Bloch bounds via `Complex.eBlochSeminorm` -/
 
 section BlochSeminorm
 
-/-- The analytic Bloch seminorm $\beta(h) = \sup_{z \in B(0,1)} (1 - |z|^2)|h'(z)|$ on the unit
-ball `Metric.ball (0 : ℂ) 1`. -/
-noncomputable def blochSeminorm (h : ℂ → ℂ) : ℝ :=
-  sSup ((fun z : ℂ ↦ (1 - ‖z‖ ^ 2) * ‖deriv h z‖) '' ball (0 : ℂ) 1)
+open scoped ENNReal
 
-/-- Definitional formula for `Complex.blochSeminorm`. -/
-lemma blochSeminorm_def (h : ℂ → ℂ) :
-    blochSeminorm h = sSup ((fun z : ℂ ↦ (1 - ‖z‖ ^ 2) * ‖deriv h z‖) '' ball (0 : ℂ) 1) := rfl
+/-- `h : ℂ → ℂ` has Bloch seminorm bounded by `A : ℝ` on the unit ball `Metric.ball (0 : ℂ) 1`
+if `0 ≤ A` and `Complex.eBlochSeminorm h ≤ ENNReal.ofReal A` (equivalently,
+`(1 - ‖z‖^2) * ‖deriv h z‖ ≤ A` for every `z ∈ Metric.ball (0 : ℂ) 1`). -/
+@[expose] def IsBlochBoundedBy (h : ℂ → ℂ) (A : ℝ) : Prop :=
+  0 ≤ A ∧ eBlochSeminorm h ≤ ENNReal.ofReal A
 
-/-- `h : ℂ → ℂ` has Bloch seminorm bounded by `A : ℝ` on the unit ball `Metric.ball (0 : ℂ) 1` if
-`(1 - ‖z‖^2) * ‖deriv h z‖ ≤ A` for every `z ∈ Metric.ball (0 : ℂ) 1`. -/
-def IsBlochBoundedBy (h : ℂ → ℂ) (A : ℝ) : Prop :=
-  ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv h z‖ ≤ A
+/-- Extended-real Bloch seminorm characterization of `Complex.IsBlochBoundedBy`. -/
+theorem isBlochBoundedBy_iff_eBlochSeminorm_le {h : ℂ → ℂ} {A : ℝ} :
+    IsBlochBoundedBy h A ↔ 0 ≤ A ∧ eBlochSeminorm h ≤ ENNReal.ofReal A :=
+  Iff.rfl
 
 /-- Definitional characterization of `Complex.IsBlochBoundedBy`. -/
 @[simp, grind =]
 lemma isBlochBoundedBy_iff {h : ℂ → ℂ} {A : ℝ} :
-    IsBlochBoundedBy h A ↔ ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv h z‖ ≤ A := Iff.rfl
+    IsBlochBoundedBy h A ↔ ∀ z ∈ ball (0 : ℂ) 1, (1 - ‖z‖ ^ 2) * ‖deriv h z‖ ≤ A := by
+  constructor
+  · rintro ⟨hA, hle⟩ z hz
+    have hz_le : ENNReal.ofReal ((1 - ‖z‖ ^ 2) * ‖deriv h z‖) ≤ ENNReal.ofReal A := by
+      refine (le_iSup (fun w : ball (0 : ℂ) 1 ↦
+        ENNReal.ofReal ((1 - ‖(w : ℂ)‖ ^ 2) * ‖deriv h w‖)) ⟨z, hz⟩).trans ?_
+      simpa [eBlochSeminorm_def] using hle
+    exact (ENNReal.ofReal_le_ofReal_iff hA).mp hz_le
+  · intro hbd
+    have h0 := hbd 0 (mem_ball_self one_pos)
+    have hA : 0 ≤ A := (norm_nonneg (deriv h 0)).trans (by simpa using h0)
+    refine ⟨hA, ?_⟩
+    rw [eBlochSeminorm_def]
+    exact iSup_le fun z ↦ ENNReal.ofReal_le_ofReal (hbd z.val z.property)
+
+/-- `Complex.IsBlochBoundedBy h A` holds if and only if `Complex.SatisfiesBlochBound h` and
+`Complex.blochSeminorm h ≤ A`. -/
+theorem isBlochBoundedBy_iff_satisfiesBlochBound_and_blochSeminorm_le {h : ℂ → ℂ} {A : ℝ} :
+    IsBlochBoundedBy h A ↔ SatisfiesBlochBound h ∧ blochSeminorm h ≤ A := by
+  constructor
+  · rintro ⟨hA, hle⟩
+    have hlt : eBlochSeminorm h < ⊤ := hle.trans_lt ENNReal.ofReal_lt_top
+    refine ⟨(eBlochSeminorm_lt_top_iff_satisfiesBlochBound h).mp hlt, ?_⟩
+    rw [blochSeminorm_eq_toReal_eBlochSeminorm]
+    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hle).trans_eq (ENNReal.toReal_ofReal hA)
+  · rintro ⟨hsat, hle⟩
+    have hA : 0 ≤ A := (blochSeminorm_nonneg h).trans hle
+    refine ⟨hA, ?_⟩
+    rw [eBlochSeminorm_eq_ofReal_blochSeminorm hsat]
+    exact ENNReal.ofReal_le_ofReal hle
+
+/-- Any `Complex.IsBlochBoundedBy h A` implies `Complex.SatisfiesBlochBound h`. -/
+lemma IsBlochBoundedBy.satisfiesBlochBound {h : ℂ → ℂ} {A : ℝ} (hA : IsBlochBoundedBy h A) :
+    SatisfiesBlochBound h :=
+  (isBlochBoundedBy_iff_satisfiesBlochBound_and_blochSeminorm_le.mp hA).1
+
+/-- `Complex.SatisfiesBlochBound h` holds if and only if `Complex.IsBlochBoundedBy h A` holds
+for some `A : ℝ`. -/
+theorem satisfiesBlochBound_iff_exists_isBlochBoundedBy {h : ℂ → ℂ} :
+    SatisfiesBlochBound h ↔ ∃ A : ℝ, IsBlochBoundedBy h A :=
+  ⟨fun ⟨C, hC⟩ ↦ ⟨C, isBlochBoundedBy_iff.mpr hC⟩, fun ⟨_, hA⟩ ↦ hA.satisfiesBlochBound⟩
 
 /-- Any Bloch bound `A` is nonnegative (evaluating at the origin `0 ∈ Metric.ball (0 : ℂ) 1`). -/
-lemma IsBlochBoundedBy.nonneg {h : ℂ → ℂ} {A : ℝ} (hA : IsBlochBoundedBy h A) : 0 ≤ A := by
-  have h0 := hA 0 (mem_ball_self one_pos)
-  simpa using (norm_nonneg (deriv h 0)).trans (by simpa using h0)
+lemma IsBlochBoundedBy.nonneg {h : ℂ → ℂ} {A : ℝ} (hA : IsBlochBoundedBy h A) : 0 ≤ A :=
+  hA.1
 
 /-- `IsBlochBoundedBy h A` holds if and only if the Bloch weight image on `Metric.ball (0 : ℂ) 1`
 is bounded above and `blochSeminorm h ≤ A`. -/
@@ -675,17 +720,10 @@ theorem isBlochBoundedBy_iff_bddAbove_and_blochSeminorm_le {h : ℂ → ℂ} {A 
     IsBlochBoundedBy h A ↔
       BddAbove ((fun z : ℂ ↦ (1 - ‖z‖ ^ 2) * ‖deriv h z‖) '' ball (0 : ℂ) 1) ∧
         blochSeminorm h ≤ A := by
-  have hne : ((fun z : ℂ ↦ (1 - ‖z‖ ^ 2) * ‖deriv h z‖) '' ball (0 : ℂ) 1).Nonempty :=
-    ⟨(1 - ‖(0 : ℂ)‖ ^ 2) * ‖deriv h 0‖, 0, mem_ball_self one_pos, rfl⟩
-  constructor
-  · intro hA
-    have hbdd : BddAbove ((fun z : ℂ ↦ (1 - ‖z‖ ^ 2) * ‖deriv h z‖) '' ball (0 : ℂ) 1) :=
-      ⟨A, by rintro _ ⟨z, hz, rfl⟩; exact hA z hz⟩
-    refine ⟨hbdd, csSup_le hne ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    exact hA z hz
-  · rintro ⟨hbdd, hle⟩ z hz
-    exact (le_csSup hbdd ⟨z, hz, rfl⟩).trans hle
+  rw [isBlochBoundedBy_iff_satisfiesBlochBound_and_blochSeminorm_le]
+  refine and_congr_left fun _ ↦ ⟨?_, fun ⟨C, hC⟩ ↦ ⟨C, fun z hz ↦ hC ⟨z, hz, rfl⟩⟩⟩
+  rintro ⟨C, hC⟩
+  exact ⟨C, by rintro _ ⟨z, hz, rfl⟩; exact hC z hz⟩
 
 /-- Pointwise derivative growth bound `‖deriv h z‖ ≤ A / (1 - ‖z‖^2)` on `Metric.ball (0 : ℂ) 1`
 from `IsBlochBoundedBy h A`. -/
@@ -695,7 +733,7 @@ theorem IsBlochBoundedBy.norm_deriv_le {h : ℂ → ℂ} {A : ℝ} (hA : IsBloch
   have hnorm : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   have hden : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
   rw [le_div_iff₀ hden, mul_comm]
-  exact hA z hz
+  exact isBlochBoundedBy_iff.mp hA z hz
 
 /-- Uniform derivative bound `‖deriv h z‖ ≤ 4 * A / 3` on `Metric.closedBall (0 : ℂ) (1 / 2)`
 from `IsBlochBoundedBy h A`. -/
@@ -706,7 +744,7 @@ theorem IsBlochBoundedBy.norm_deriv_le_four_thirds {h : ℂ → ℂ} {A : ℝ} (
   have hball : z ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.mpr (by linarith)
   have hden : (3 : ℝ) / 4 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
   have hmul : (3 / 4 : ℝ) * ‖deriv h z‖ ≤ A :=
-    (mul_le_mul_of_nonneg_right hden (norm_nonneg _)).trans (hA z hball)
+    (mul_le_mul_of_nonneg_right hden (norm_nonneg _)).trans (isBlochBoundedBy_iff.mp hA z hball)
   linarith
 
 /-- Constructing `IsBlochBoundedBy h A` from the pointwise bound
@@ -714,31 +752,20 @@ theorem IsBlochBoundedBy.norm_deriv_le_four_thirds {h : ℂ → ℂ} {A : ℝ} (
 theorem IsBlochBoundedBy.of_norm_deriv_le {h : ℂ → ℂ} {A : ℝ}
     (hle : ∀ z ∈ ball (0 : ℂ) 1, ‖deriv h z‖ ≤ A / (1 - ‖z‖ ^ 2)) :
     IsBlochBoundedBy h A := by
-  intro z hz
+  refine isBlochBoundedBy_iff.mpr fun z hz ↦ ?_
   have hnorm : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   have hden : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
   rw [mul_comm]
   exact (le_div_iff₀ hden).mp (hle z hz)
 
 /-- Positive witness: the identity map satisfies `IsBlochBoundedBy id 1`. -/
-theorem isBlochBoundedBy_id : IsBlochBoundedBy id 1 := by
-  intro z _
-  rw [deriv_id, norm_one, mul_one]
-  nlinarith [norm_nonneg z]
-
-/-- Exact value: the analytic Bloch seminorm of the identity map equals `1`. -/
-theorem blochSeminorm_id : blochSeminorm id = 1 := by
-  apply le_antisymm
-  · exact (isBlochBoundedBy_iff_bddAbove_and_blochSeminorm_le.mp isBlochBoundedBy_id).2
-  · have hbdd := (isBlochBoundedBy_iff_bddAbove_and_blochSeminorm_le.mp isBlochBoundedBy_id).1
-    have hmem : (1 : ℝ) ∈ (fun z : ℂ ↦ (1 - ‖z‖ ^ 2) * ‖deriv id z‖) '' ball (0 : ℂ) 1 :=
-      ⟨0, mem_ball_self one_pos, by simp⟩
-    exact le_csSup hbdd hmem
+theorem isBlochBoundedBy_id : IsBlochBoundedBy id 1 :=
+  ⟨zero_le_one, by rw [eBlochSeminorm_id, ENNReal.ofReal_one]⟩
 
 /-- Negative witness: `z ↦ 2 * z` does not satisfy `IsBlochBoundedBy _ 1`. -/
 theorem not_isBlochBoundedBy_two_mul_id : ¬ IsBlochBoundedBy (fun z : ℂ ↦ 2 * z) 1 := by
   intro h
-  have h0 := h 0 (mem_ball_self one_pos)
+  have h0 := isBlochBoundedBy_iff.mp h 0 (mem_ball_self one_pos)
   have hd : deriv (fun z : ℂ ↦ (2 : ℂ) * z) 0 = 2 := by
     have hderiv : HasDerivAt (fun z : ℂ ↦ (2 : ℂ) * z) (2 * 1) 0 :=
       (hasDerivAt_id (0 : ℂ)).const_mul (2 : ℂ)

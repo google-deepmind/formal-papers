@@ -7,10 +7,10 @@ public import PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial
 
 This module develops Stanley's compatible-pair polynomial enumeration for finite simple graphs and
 its chromatic reciprocity theorem (Stanley, 1973 / 2006 Theorem 1.2), building on
-`SimpleGraph.chromaticPolynomial` and `SimpleGraph.acyclicOrientationCount` from
+`PaperLib.Combinatorics.chromaticPolynomial` and `SimpleGraph.acyclicOrientationCount` from
 `PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial`:
 
-1. **Disjoint-sum and singleton laws for `SimpleGraph.chromaticPolynomial`**:
+1. **Disjoint-sum and singleton laws for `PaperLib.Combinatorics.chromaticPolynomial`**:
    Proves `G.chromaticPolynomial = X` on `[Unique V]` and multiplicativity
    `(G.sum H).chromaticPolynomial = G.chromaticPolynomial * H.chromaticPolynomial` under disjoint
    graph sums `G ⊕g H`.
@@ -33,7 +33,7 @@ its chromatic reciprocity theorem (Stanley, 1973 / 2006 Theorem 1.2), building o
 
 ## Main declarations
 
-- `SimpleGraph.chromaticPolynomial_of_unique`, `SimpleGraph.chromaticPolynomial_sum`
+- `SimpleGraph.chromaticPolynomial_of_unique`, `PaperLib.Combinatorics.chromaticPolynomial_sum`
 - `SimpleGraph.AcyclicOrientation.IsCompatibleMap`,
   `SimpleGraph.AcyclicOrientation.isCompatibleMap_def`,
   `SimpleGraph.AcyclicOrientation.isCompatibleMap_iff`,
@@ -66,14 +66,17 @@ section ChromaticSum
 
 /-- On a `Unique` vertex type, the chromatic polynomial of any simple graph is `Polynomial.X`. -/
 theorem chromaticPolynomial_of_unique {V : Type*} [Unique V] (G : SimpleGraph V) :
-    G.chromaticPolynomial = Polynomial.X := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) = Polynomial.X := by
   have hbot : G = ⊥ := Subsingleton.elim G ⊥
-  rw [hbot, chromaticPolynomial_bot, Fintype.card_unique, pow_one]
+  rw [hbot, PaperLib.Combinatorics.chromaticPolynomial_bot, Fintype.card_unique, pow_one]
 
-/-- Multiplicativity of `SimpleGraph.chromaticPolynomial` under disjoint graph sums `G.sum H`. -/
-theorem chromaticPolynomial_sum {V W : Type*} [Finite V] [Finite W]
+/-- Multiplicativity of `PaperLib.Combinatorics.chromaticPolynomial` under disjoint graph sums
+`G.sum H`. -/
+theorem _root_.PaperLib.Combinatorics.chromaticPolynomial_sum {V W : Type*} [Finite V] [Finite W]
     (G : SimpleGraph V) (H : SimpleGraph W) :
-    (G.sum H).chromaticPolynomial = G.chromaticPolynomial * H.chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial
+      (G.sum H)) = (PaperLib.Combinatorics.chromaticPolynomial G) *
+      (PaperLib.Combinatorics.chromaticPolynomial H) := by
   symm
   refine eq_chromaticPolynomial_of_eval_natCast_natCard fun k ↦ ?_
   have heq : (G.sum H).Coloring (Fin k) ≃ G.Coloring (Fin k) × H.Coloring (Fin k) :=
@@ -962,13 +965,15 @@ private lemma stanleyCompatCount_rec_aux (m : ℕ) :
     ∀ {V : Type*} [Fintype V] (G : SimpleGraph V) (x : ℕ),
       G.edgeSet.ncard = m →
       (G.stanleyCompatCount x : ℤ) =
-        (-1 : ℤ) ^ Fintype.card V * G.chromaticPolynomial.eval (-(x : ℤ)) := by
+        (-1 : ℤ) ^ Fintype.card V * (PaperLib.Combinatorics.chromaticPolynomial G).eval (-(x : ℤ))
+          := by
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     intro V _ G x hm
     by_cases hbot : G = ⊥
     · subst hbot
-      rw [stanleyCompatCount_bot, chromaticPolynomial_bot, eval_pow, eval_X, Nat.cast_pow,
+      rw [stanleyCompatCount_bot, PaperLib.Combinatorics.chromaticPolynomial_bot, eval_pow, eval_X,
+        Nat.cast_pow,
         ← mul_pow]
       simp
     · obtain ⟨u, v, hadj⟩ := ne_bot_iff_exists_adj.mp hbot
@@ -1006,7 +1011,7 @@ private lemma stanleyCompatCount_rec_aux (m : ℕ) :
 theorem stanleyCompatCount_eq_neg_one_pow_mul_eval_chromaticPolynomial {V : Type*} [Fintype V]
     (G : SimpleGraph V) (x : ℕ) :
     (G.stanleyCompatCount x : ℤ) =
-      (-1 : ℤ) ^ Fintype.card V * G.chromaticPolynomial.eval (-(x : ℤ)) :=
+      (-1 : ℤ) ^ Fintype.card V * (PaperLib.Combinatorics.chromaticPolynomial G).eval (-(x : ℤ)) :=
   stanleyCompatCount_rec_aux G.edgeSet.ncard G x rfl
 
 /-- At `x = 1`, `G.stanleyCompatCount 1` equals `G.acyclicOrientationCount`. -/
@@ -1029,7 +1034,8 @@ theorem stanleyCompatCount_one {V : Type*} (G : SimpleGraph V) :
 theorem stanleyCompatCount_top (V : Type*) [Fintype V] (x : ℕ) :
     (⊤ : SimpleGraph V).stanleyCompatCount x = x.ascFactorial (Fintype.card V) := by
   refine Nat.cast_injective (R := ℤ) ?_
-  rw [stanleyCompatCount_eq_neg_one_pow_mul_eval_chromaticPolynomial, chromaticPolynomial_top]
+  rw [stanleyCompatCount_eq_neg_one_pow_mul_eval_chromaticPolynomial,
+    PaperLib.Combinatorics.chromaticPolynomial_top]
   have hneg := ascPochhammer_eval_neg_eq_descPochhammer ℤ (-(x : ℤ)) (Fintype.card V)
   rw [neg_neg] at hneg
   have hcast : ((x.ascFactorial (Fintype.card V) : ℕ) : ℤ) =

@@ -1,11 +1,11 @@
 module
 
-
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 public import PaperLib.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+public import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
 
 /-!
 # Adjacency Eigenspaces, Bipartite Spectral Symmetry, and Bridge-Join Characteristic Polynomials
@@ -276,14 +276,6 @@ theorem charpoly_adjMatrix_pathGraph_two (R : Type*) [CommRing R] :
   rw [charpoly_adjMatrix_pathGraph_add_two R 0, charpoly_adjMatrix_pathGraph_one,
     charpoly_adjMatrix_pathGraph_zero]
   ring
-
-/-- Over any commutative ring `R`, the monic adjacency characteristic polynomial of the disjoint
-sum `G ⊕g H` factors as `(G.adjMatrix R).charpoly * (H.adjMatrix R).charpoly`. -/
-theorem charpoly_adjMatrix_sum {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W]
-    [DecidableEq W] (G : SimpleGraph V) (H : SimpleGraph W) (R : Type*) [CommRing R]
-    [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    ((G ⊕g H).adjMatrix R).charpoly = (G.adjMatrix R).charpoly * (H.adjMatrix R).charpoly := by
-  rw [adjMatrix_sum, Matrix.charpoly_fromBlocks_zero₁₂]
 
 end ElementaryCharpoly
 

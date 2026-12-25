@@ -42,8 +42,8 @@ quotient of $\ell^1$.
 ## Main declarations
 
 - `ContinuousLinearMap.IsMetricSurjection.ball_subset`,
-  `ContinuousLinearMap.IsMetricSurjection.surjective`,
-  `ContinuousLinearMap.IsMetricSurjection.opNorm_le_one`,
+  `PaperLib.ContinuousLinearMap.IsMetricSurjection.surjective`,
+  `PaperLib.ContinuousLinearMap.IsMetricSurjection.opNorm_le_one`,
   `ContinuousLinearMap.IsMetricSurjection.isometry_precomp`,
   `ContinuousLinearMap.isMetricSurjection_iff_ball_subset`,
   `ContinuousLinearMap.isMetricSurjection_of_opNorm_le_one_of_norm_le_precomp`,
@@ -92,7 +92,8 @@ theorem IsMetricSurjection.ball_subset {T : E →SL[σ] F} (hT : T.IsMetricSurje
   exact ⟨x, mem_ball_zero_iff.mpr (by linarith), rfl⟩
 
 /-- Every metric surjection is surjective. -/
-theorem IsMetricSurjection.surjective {T : E →SL[σ] F} (hT : T.IsMetricSurjection) :
+theorem _root_.PaperLib.ContinuousLinearMap.IsMetricSurjection.surjective {T : E →SL[σ] F}
+  (hT : T.IsMetricSurjection) :
     Function.Surjective T := fun y ↦
   let ⟨x, hx, _⟩ := hT.norm_lift y zero_lt_one
   ⟨x, hx⟩
@@ -106,7 +107,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- A metric surjection has operator norm at most $1$. -/
-theorem IsMetricSurjection.opNorm_le_one {T : E →L[𝕜] F} (hT : T.IsMetricSurjection) :
+theorem _root_.PaperLib.ContinuousLinearMap.IsMetricSurjection.opNorm_le_one {T : E →L[𝕜] F}
+  (hT : T.IsMetricSurjection) :
     ‖T‖ ≤ 1 :=
   opNorm_le_bound T zero_le_one fun x ↦ by simpa using hT.norm_le x
 
@@ -133,7 +135,7 @@ noncomputable def IsMetricSurjection.quotientIso {T : E →L[𝕜] F} (hT : T.Is
     (LinearMap.ker (T : E →ₗ[𝕜] F)).liftQL T le_rfl
   have hTq_norm : ‖Tq‖ ≤ 1 := by
     rw [(LinearMap.ker (T : E →ₗ[𝕜] F)).norm_liftQL T le_rfl]
-    exact hT.opNorm_le_one
+    exact (PaperLib.ContinuousLinearMap.IsMetricSurjection.opNorm_le_one hT)
   have hnorm_eq : ∀ q : E ⧸ LinearMap.ker (T : E →ₗ[𝕜] F), ‖Tq q‖ = ‖q‖ := by
     intro q
     refine le_antisymm ?_ ?_
@@ -152,7 +154,7 @@ noncomputable def IsMetricSurjection.quotientIso {T : E →L[𝕜] F} (hT : T.Is
         _ ≤ ‖x‖ := Submodule.Quotient.norm_mk_le (LinearMap.ker (T : E →ₗ[𝕜] F)) x
         _ ≤ ‖Tq q‖ + r := hx_lt.le
   have hsurj : Function.Surjective Tq := fun y ↦
-    let ⟨x, hx⟩ := hT.surjective y
+    let ⟨x, hx⟩ := (PaperLib.ContinuousLinearMap.IsMetricSurjection.surjective hT) y
     ⟨(LinearMap.ker (T : E →ₗ[𝕜] F)).mkQ x, hx⟩
   exact LinearIsometryEquiv.ofSurjective
     ({ toLinearMap := Tq.toLinearMap
@@ -206,7 +208,8 @@ metric surjection if and only if $\|T\| \le 1$ and $T$ maps the open unit ball o
 open unit ball of $F$. -/
 theorem isMetricSurjection_iff_ball_subset (T : E →L[𝕜] F) :
     T.IsMetricSurjection ↔ Metric.ball (0 : F) 1 ⊆ T '' Metric.ball (0 : E) 1 ∧ ‖T‖ ≤ 1 := by
-  refine ⟨fun hT ↦ ⟨hT.ball_subset, hT.opNorm_le_one⟩, ?_⟩
+  refine ⟨fun hT ↦ ⟨hT.ball_subset, (PaperLib.ContinuousLinearMap.IsMetricSurjection.opNorm_le_one
+    hT)⟩, ?_⟩
   rintro ⟨hball, hnorm⟩
   refine ⟨fun x ↦
     (T.le_opNorm x).trans (by simpa using mul_le_of_le_one_left (norm_nonneg x) hnorm),

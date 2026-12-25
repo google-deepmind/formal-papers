@@ -538,7 +538,7 @@ theorem heckeTate_master_proof.{u, v} :
     stark_effective_siegel_bound.{u} heckeTate_strong,
     fun hβ0 hβ1 hzL hsimple ↦ heilbronnStark_quadratic_subfield_descent_univ.{u, v}
       (fun K _ _ ↦ analyticOnNhd_dedekindZetaC_compl_one (K := K))
-      (fun K _ _ _ hs ↦ dedekindZetaC_eq_dedekindZeta hs)
+      (fun K _ _ _ hs ↦ dedekindZetaC_eq_dedekindZeta K hs)
       (fun hχ ↦ differentiable_heckeLFunctionC hχ)
       (fun χ _ hs ↦ heckeLFunctionC_eq_LSeries χ hs) hβ0 hβ1 hzL hsimple⟩
   obtain ⟨C_LO, c_ZFR, hC_LO, hc_ZFR, hZFR⟩ :=

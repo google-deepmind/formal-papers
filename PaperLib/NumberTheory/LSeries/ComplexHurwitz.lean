@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+public import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
 
 /-!
 # Complex-Shift Hurwitz Zeta Function and Bilateral Shifted Integer Series
@@ -44,7 +45,7 @@ non-positive integers via Bernoulli polynomials, and bilateral shifted integer s
   at $s = 1$, termwise logarithmic $s$-derivative on $\mathrm{Re}(s) > 1$, bridge to
   `HurwitzZeta.hurwitzZeta` on $(0, 1]$, specialization at $a = 1$, and shift identity.
 - `HurwitzZeta.complexHurwitzZeta_neg_nat`, `HurwitzZeta.complexHurwitzZeta_zero_left`,
-  `HurwitzZeta.hurwitzZeta_neg_nat_of_mem_Ioc`, `HurwitzZeta.hurwitzZeta_zero_of_mem_Ioc`,
+  `HurwitzZeta.hurwitzZeta_zero_of_mem_Ioc`,
   `HurwitzZeta.complexHurwitzZeta_neg_nat_one_sub`,
   `HurwitzZeta.complexHurwitzZeta_intCast_one_sub`: exact Bernoulli-polynomial evaluations and
   reflection symmetry at non-positive integers for all $a \in \mathbb{C}$ (and on $(0, 1]$ for
@@ -1069,18 +1070,6 @@ theorem complexHurwitzZeta_neg_nat_add_one (k : ℕ) (a : ℂ) :
   have hk_ne : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
   field_simp [hk_ne]
   ring
-
-/-- **Values of Mathlib's `HurwitzZeta.hurwitzZeta` at all non-positive integers (including
-$k = 0$) on $(0, 1]$**: for every $k \in \mathbb{N}$ and $x \in (0, 1]$,
-`hurwitzZeta x (-k) = -1 / (k + 1) * B_{k+1}(x)`. -/
-theorem hurwitzZeta_neg_nat_of_mem_Ioc (k : ℕ) {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    HurwitzZeta.hurwitzZeta (x : UnitAddCircle) (-(k : ℂ)) =
-      -1 / ((k : ℂ) + 1) * ((Polynomial.bernoulli (k + 1)).map (algebraMap ℚ ℂ)).eval (x : ℂ) := by
-  have hs_ne : -(k : ℂ) ≠ 1 := fun h ↦ by
-    have hre : (-(k : ℂ)).re = (1 : ℂ).re := congr_arg Complex.re h
-    simp only [neg_re, natCast_re, one_re] at hre
-    linarith [Nat.cast_nonneg (α := ℝ) k]
-  rw [← complexHurwitzZeta_ofReal_eq_hurwitzZeta hx hs_ne, complexHurwitzZeta_neg_nat]
 
 /-- **Value of Mathlib's `HurwitzZeta.hurwitzZeta` at $s = 0$ on $(0, 1]$**:
 `hurwitzZeta x 0 = 1 / 2 - x`. -/

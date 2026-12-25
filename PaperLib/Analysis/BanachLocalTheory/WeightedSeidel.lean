@@ -56,15 +56,18 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- The **weighted Seidel matrix** `M(G, w) = diag(w) * (1 + S(G)) * diag(w)` of a simple graph
 `G` with real vertex weights `w : V → ℝ`. -/
 noncomputable def weightedSeidelMatrix (G : SimpleGraph V) (w : V → ℝ) : Matrix V V ℝ :=
-  Matrix.diagonal w * (1 + @SimpleGraph.seidelMatrix V G (Classical.decRel G.Adj) ℝ _ _) *
+  Matrix.diagonal w * (1 + @PaperLib.Combinatorics.SpectralGraph.seidelMatrix V G
+    (Classical.decRel G.Adj) ℝ _ _) *
     Matrix.diagonal w
 
 /-- Definitional expansion of `SimpleGraph.weightedSeidelMatrix` given `[DecidableRel G.Adj]`. -/
 theorem weightedSeidelMatrix_def (G : SimpleGraph V) [DecidableRel G.Adj] (w : V → ℝ) :
-    G.weightedSeidelMatrix w = Matrix.diagonal w * (1 + G.seidelMatrix ℝ) * Matrix.diagonal w := by
+    G.weightedSeidelMatrix
+      w = Matrix.diagonal w * (1 + (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) ℝ)
+      * Matrix.diagonal w := by
   ext i j
   simp only [weightedSeidelMatrix, Matrix.diagonal_mul, Matrix.mul_diagonal,
-    Matrix.add_apply, Matrix.one_apply, seidelMatrix_apply]
+    Matrix.add_apply, Matrix.one_apply, PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply]
   by_cases hij : i = j <;> by_cases hadj : G.Adj i j <;> simp [hij, hadj]
 
 /-- Entrywise formula for `SimpleGraph.weightedSeidelMatrix`. -/
@@ -73,7 +76,9 @@ theorem weightedSeidelMatrix_apply (G : SimpleGraph V) [DecidableRel G.Adj] (w :
     G.weightedSeidelMatrix w i j =
       w i * w j * (if i = j then 1 else if G.Adj i j then -1 else 1) := by
   rw [weightedSeidelMatrix_def, Matrix.mul_assoc, Matrix.diagonal_mul, Matrix.mul_diagonal]
-  simp only [Matrix.add_apply, Matrix.one_apply, seidelMatrix_apply]
+  simp
+    only
+    [Matrix.add_apply, Matrix.one_apply, PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply]
   split_ifs <;> ring
 
 /-- Diagonal entries of `SimpleGraph.weightedSeidelMatrix` equal `w i ^ 2`. -/

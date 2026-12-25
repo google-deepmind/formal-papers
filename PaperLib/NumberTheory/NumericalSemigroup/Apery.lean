@@ -3,6 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.Singularity.WeierstrassSemigroup
 public import PaperLib.NumberTheory.NumericalSemigroup.HilbertSeries
 public import TauCeti.NumberTheory.NumericalSemigroup.Apery
+public import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
 
 /-!
 # Apéry Sets, Small Examples, and Fel Coefficient Formulas for Numerical Semigroups
@@ -34,7 +35,7 @@ and computes `Ap(⟨a, b⟩, a)` together with Sylvester's genus formula.
   explicit gap polynomials, Apéry sets, and Hilbert numerators for `⟨2, 3⟩` and `⟨3, 4, 5⟩`.
 - `AddSubmonoid.felSyzygyCoeff_eq`, `AddSubmonoid.felSyzygyCoeff_zero_eq_gapPowerSum_add`:
   series formula for `K_p(S)` and explicit evaluation `K_0(S) = G_0(S) + (∑ d_i - 1) / 2`.
-- `AddSubmonoid.aperySet_closure_pair`, `AddSubmonoid.gapPowerSum_zero_closure_pair`,
+- `AddSubmonoid.gapPowerSum_zero_closure_pair`,
   `AddSubmonoid.numericalGenus_closure_pair`: `Ap(⟨a, b⟩, a)` and Sylvester's genus formula.
 
 ## References
@@ -702,60 +703,6 @@ theorem felSyzygyCoeff_zero_eq_numericalGenus {S : AddSubmonoid ℕ} (hS : S.IsN
 end FelCoefficients
 
 section TwoGeneratorAperyAndSylvester
-
-/-- For coprime `a, b : ℕ`, the Apéry set of `⟨a, b⟩` with respect to `a` is
-`{0, b, 2 * b, ..., (a - 1) * b}`. -/
-theorem aperySet_closure_pair {a b : ℕ} (hab : a.Coprime b) :
-    (closure ({a, b} : Set ℕ)).aperySet a = (fun k ↦ k * b) '' Set.Iio a := by
-  rcases Nat.eq_zero_or_pos a with rfl | ha
-  · simp
-  rcases Nat.eq_zero_or_pos b with rfl | hb
-  · have ha1 : a = 1 := by simpa using hab
-    subst ha1
-    have htop : closure ({1, 0} : Set ℕ) = ⊤ := eq_top_iff.mpr fun n _ ↦ by
-      simpa using nsmul_mem (subset_closure (by simp : (1 : ℕ) ∈ ({1, 0} : Set ℕ))) n
-    rw [htop, aperySet_top]; ext s; simp
-  ext n
-  simp only [mem_aperySet_iff_sub, mem_closure_pair, smul_eq_mul, Set.mem_image, Set.mem_Iio]
-  constructor
-  · rintro ⟨⟨x, y, rfl⟩, hsub⟩
-    have hx0 : x = 0 := by
-      by_contra hx
-      have hle : a ≤ x * a + y * b :=
-        le_trans (by simpa using Nat.mul_le_mul_right a (Nat.pos_of_ne_zero hx))
-          (Nat.le_add_right _ _)
-      apply hsub hle
-      refine ⟨x - 1, y, ?_⟩
-      have hx1 : 1 ≤ x := Nat.pos_of_ne_zero hx
-      have hxa : (x - 1) * a + a = x * a := by rw [← add_one_mul, Nat.sub_add_cancel hx1]
-      omega
-    subst hx0
-    rw [zero_mul, zero_add] at hsub ⊢
-    refine ⟨y, ?_, rfl⟩
-    by_contra! hya
-    have hle : a ≤ y * b := (Nat.le_mul_of_pos_right a hb).trans (Nat.mul_le_mul_right b hya)
-    apply hsub hle
-    refine ⟨b - 1, y - a, ?_⟩
-    have hb1 : 1 ≤ b := hb
-    have h2 : (b - 1) * a + a = a * b := by
-      rw [mul_comm (b - 1) a, ← mul_add_one, Nat.sub_add_cancel hb1]
-    have h3 : a * b + (y - a) * b = y * b := by rw [← add_mul, Nat.add_sub_cancel' hya]
-    omega
-  · rintro ⟨k, hk, rfl⟩
-    refine ⟨⟨0, k, by simp⟩, fun hle ⟨x, y, hxy⟩ ↦ ?_⟩
-    have heq : (x + 1) * a + y * b = k * b := by rw [add_mul, one_mul]; omega
-    have hmod : y * b ≡ k * b [MOD a] := by
-      rw [← heq, Nat.ModEq, Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod]
-    have hyk : y ≡ k [MOD a] := by
-      rw [mul_comm y b, mul_comm k b] at hmod
-      exact Nat.ModEq.cancel_left_of_coprime hab hmod
-    have hle_ky : k ≤ y := by
-      calc k = k % a := (Nat.mod_eq_of_lt hk).symm
-        _ = y % a := hyk.symm
-        _ ≤ y := Nat.mod_le y a
-    have hkb : k * b ≤ y * b := Nat.mul_le_mul_right b hle_ky
-    have hpos : 0 < (x + 1) * a := Nat.mul_pos (Nat.succ_pos x) ha
-    omega
 
 /-- Finset form of `aperySet_closure_pair` when
 `hS : (closure ({a, b} : Set ℕ)).IsNumericalSemigroup` (i.e. when `a.Coprime b`). -/

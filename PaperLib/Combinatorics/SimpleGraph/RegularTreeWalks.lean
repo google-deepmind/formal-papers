@@ -1228,7 +1228,7 @@ theorem cycleCount_four_completeBipartiteGraph_fin_three_three :
   have htr := trace_adjMatrix_pow_egirth_eq
     (isRegularOfDegree_completeBipartiteGraph_fin_three_three _)
     egirth_completeBipartiteGraph_fin_three_three
-  rw [trace_adjMatrix_pow_four_completeBipartiteGraph_fin_three_three (Classical.decRel _),
+  rw [trace_adjMatrix_pow_four_completeBipartiteGraph_fin_three_three _,
     cycleFreeClosedWalkCount_four_real, Fintype.card_sum, Fintype.card_fin] at htr
   norm_num at htr
   have hreal : ((completeBipartiteGraph (Fin 3) (Fin 3)).cycleCount 4 : ℝ) = 9 := by linarith

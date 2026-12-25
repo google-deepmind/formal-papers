@@ -28,7 +28,8 @@ and Stegun, *Handbook of Mathematical Functions*, 1972, Chapter 8).
 
 ## Main declarations
 
-* `Complex.regularizedGaussHGFun_eq_tsum`, `Complex.regularizedGaussHGFun_zero`,
+* `Complex.regularizedGaussHGFun_eq_tsum`,
+  `PaperLib.Analysis.SpecialFunctions.regularizedGaussHGFun_zero`,
   `Complex.hasSum_regularizedGaussHGFun`, `Complex.hasDerivAt_regularizedGaussHGFun`,
   `Complex.regularizedGaussHGFun_ode`: unit-disk series, derivative, and Gauss ODE.
 * `Complex.associatedLegendreP`, `Complex.olverLegendreQ`, `Complex.associatedLegendreQ`:
@@ -71,7 +72,7 @@ theorem regularizedGaussHGFun_eq_tsum (a b c z : ℂ) :
   exact tsum_congr (regularizedGaussHGFunSeries_apply a b c z)
 
 /-- At `z = 0`, `regularizedGaussHGFun a b c 0 = (Gamma c)⁻¹` unconditionally for `a, b, c : ℂ`. -/
-theorem regularizedGaussHGFun_zero (a b c : ℂ) :
+theorem _root_.PaperLib.Analysis.SpecialFunctions.regularizedGaussHGFun_zero (a b c : ℂ) :
     regularizedGaussHGFun a b c 0 = (Gamma c)⁻¹ := by
   rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun, regularizedHGFun_zero]
   simp [regularizedHGFunCoeff]
@@ -117,7 +118,8 @@ private theorem analyticOnNhd_regularizedGaussHGFun (a b c : ℂ) :
     (by simpa [Metric.mem_ball, dist_zero_right] using hz)
 
 /-- `regularizedGaussHGFun a b c` is complex-analytic at every `z` with `‖z‖ < 1`. -/
-theorem analyticAt_regularizedGaussHGFun (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+theorem _root_.PaperLib.Analysis.SpecialFunctions.analyticAt_regularizedGaussHGFun (a b c : ℂ)
+  {z : ℂ} (hz : ‖z‖ < 1) :
     AnalyticAt ℂ (regularizedGaussHGFun a b c) z :=
   analyticOnNhd_regularizedGaussHGFun a b c z (by simpa [Metric.mem_ball, dist_zero_right] using hz)
 
@@ -404,7 +406,8 @@ theorem analyticOnNhd_associatedLegendreP (ν μ : ℂ) :
     (analyticAt_id.sub analyticAt_const).div (analyticAt_id.add analyticAt_const) hza
   exact ((hq.cpow analyticAt_const (add_one_div_sub_one_mem_slitPlane hz)).mul
     (hr.cpow analyticAt_const (add_one_div_two_mem_slitPlane hz))).mul
-    (AnalyticAt.comp (analyticAt_regularizedGaussHGFun (-ν) (-ν - μ) (1 - μ)
+    (AnalyticAt.comp (PaperLib.Analysis.SpecialFunctions.analyticAt_regularizedGaussHGFun (-ν)
+      (-ν - μ) (1 - μ)
       (norm_sub_one_div_add_one_lt_one (by linarith))) hu)
 
 /-- `olverLegendreQ ν μ` is complex-analytic on `{z : ℂ | 1 < z.re}` for all `ν, μ : ℂ`. -/
@@ -421,7 +424,8 @@ theorem analyticOnNhd_olverLegendreQ (ν μ : ℂ) :
   have hv : AnalyticAt ℂ (fun w : ℂ ↦ 1 / w ^ 2) z :=
     analyticAt_const.div (analyticAt_id.pow 2) (pow_ne_zero 2 hz0)
   exact (hnum.div hden hden_ne).mul
-    (AnalyticAt.comp (analyticAt_regularizedGaussHGFun _ _ _ (norm_one_div_sq_lt_one hz)) hv)
+    (AnalyticAt.comp (PaperLib.Analysis.SpecialFunctions.analyticAt_regularizedGaussHGFun _ _ _
+      (norm_one_div_sq_lt_one hz)) hv)
 
 /-- `associatedLegendreQ ν μ` is complex-analytic on `{z : ℂ | 1 < z.re}` for all `ν, μ : ℂ`. -/
 theorem analyticOnNhd_associatedLegendreQ (ν μ : ℂ) :

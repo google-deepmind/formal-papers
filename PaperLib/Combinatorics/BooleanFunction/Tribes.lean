@@ -82,7 +82,7 @@ This module develops Boolean function analysis under standard Lean axioms (`prop
 
 public section
 
-namespace PaperLib.BooleanFunction
+namespace PaperLib.BooleanFunction.Tribes
 
 open _root_.MvPolynomial
 open _root_.BooleanFunction (sensitiveCoords pointwiseSensitivity booleanSensitivity
@@ -982,12 +982,12 @@ theorem two_mul_sign_mul_topCoeff_multilinearExtension {n : ℕ} (hn : 1 ≤ n)
 
 end CFGSTribes
 
-end PaperLib.BooleanFunction
+end PaperLib.BooleanFunction.Tribes
 
 namespace PaperLib.SimpleGraph
 
 open _root_.SimpleGraph
-open PaperLib.BooleanFunction
+open PaperLib.BooleanFunction.Tribes
 open _root_.BooleanFunction (sensitiveCoords pointwiseSensitivity booleanSensitivity
   mem_sensitiveCoords_iff pointwiseSensitivity_le_booleanSensitivity flipCoord parity
   parity_flipCoord)

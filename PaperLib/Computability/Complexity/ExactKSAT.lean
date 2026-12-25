@@ -118,12 +118,12 @@ private theorem CNF.eval_flatMap_eq_true_iff {α V : Type*} (σ : V → Bool) (l
   2 * l.1 + if l.2 then 2 else 1
 
 /-- Token list of a clause: literal tokens terminated by `0`. -/
-@[expose] def clauseTokens (c : Clause ℕ) : List ℕ :=
+@[expose] def exactClauseTokens (c : Clause ℕ) : List ℕ :=
   c.map litToken ++ [0]
 
-/-- Token list of a CNF formula: concatenation of `clauseTokens` for each clause. -/
+/-- Token list of a CNF formula: concatenation of `exactClauseTokens` for each clause. -/
 @[expose] def cnfTokens (φ : CNF ℕ) : List ℕ :=
-  φ.flatMap clauseTokens
+  φ.flatMap exactClauseTokens
 
 private lemma litToken_ne_zero (l : Literal ℕ) : litToken l ≠ 0 := by
   unfold litToken; split_ifs <;> omega
@@ -143,18 +143,18 @@ private lemma litToken_pol (l : Literal ℕ) : decide (litToken l % 2 = 0) = l.2
 
 private lemma clauseTokens_append_inj :
     ∀ {c₁ c₂ : Clause ℕ} {r₁ r₂ : List ℕ},
-      clauseTokens c₁ ++ r₁ = clauseTokens c₂ ++ r₂ → c₁ = c₂ ∧ r₁ = r₂
-  | [], [], _, _, h => ⟨rfl, by simpa [clauseTokens] using h⟩
+      exactClauseTokens c₁ ++ r₁ = exactClauseTokens c₂ ++ r₂ → c₁ = c₂ ∧ r₁ = r₂
+  | [], [], _, _, h => ⟨rfl, by simpa [exactClauseTokens] using h⟩
   | [], l₂ :: _, _, _, h => by
-    simp only [clauseTokens, List.map_nil, List.nil_append, List.map_cons, List.cons_append,
+    simp only [exactClauseTokens, List.map_nil, List.nil_append, List.map_cons, List.cons_append,
       List.cons.injEq] at h
     exact absurd h.1.symm (litToken_ne_zero l₂)
   | l₁ :: _, [], _, _, h => by
-    simp only [clauseTokens, List.map_nil, List.nil_append, List.map_cons, List.cons_append,
+    simp only [exactClauseTokens, List.map_nil, List.nil_append, List.map_cons, List.cons_append,
       List.cons.injEq] at h
     exact absurd h.1 (litToken_ne_zero l₁)
   | l₁ :: cs₁, l₂ :: cs₂, r₁, r₂, h => by
-    simp only [clauseTokens, List.map_cons, List.cons_append, List.cons.injEq] at h
+    simp only [exactClauseTokens, List.map_cons, List.cons_append, List.cons.injEq] at h
     have ⟨hcs, hr⟩ := clauseTokens_append_inj (c₁ := cs₁) (c₂ := cs₂) h.2
     exact ⟨congrArg₂ List.cons (litToken_injective h.1) hcs, hr⟩
 
@@ -168,13 +168,13 @@ theorem cnfTokens_injective : Function.Injective cnfTokens := by
     | nil => rfl
     | cons c _ =>
       have hlen := congrArg List.length h
-      simp [cnfTokens, clauseTokens] at hlen
+      simp [cnfTokens, exactClauseTokens] at hlen
   | cons c₁ ψ₁ ih =>
     intro φ₂ h
     cases φ₂ with
     | nil =>
       have hlen := congrArg List.length h
-      simp [cnfTokens, clauseTokens] at hlen
+      simp [cnfTokens, exactClauseTokens] at hlen
     | cons c₂ ψ₂ =>
       simp only [cnfTokens, List.flatMap_cons] at h
       have ⟨hc, hψ⟩ := clauseTokens_append_inj h
@@ -243,18 +243,18 @@ theorem exactKSATSyntaxCheck_iff (k : ℕ) (φ : CNF ℕ) :
 private def isClauseStart (ts : List ℕ) (i : ℕ) : Bool :=
   decide (i = 0) || decide (ts.getD (i - 1) 0 = 0)
 
-private lemma clauseTokens_length (c : Clause ℕ) : (clauseTokens c).length = c.length + 1 := by
-  simp [clauseTokens]
+private lemma clauseTokens_length (c : Clause ℕ) : (exactClauseTokens c).length = c.length + 1 := by
+  simp [exactClauseTokens]
 
 private lemma clauseTokens_getD_lt (c : Clause ℕ) {r : ℕ} (hr : r < c.length) :
-    (clauseTokens c).getD r 0 = litToken (c[r]'hr) := by
-  rw [clauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_left (by simp [hr]),
+    (exactClauseTokens c).getD r 0 = litToken (c[r]'hr) := by
+  rw [exactClauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_left (by simp [hr]),
     List.getElem?_map, List.getElem?_eq_getElem hr]
   rfl
 
 private lemma clauseTokens_getD_end (c : Clause ℕ) :
-    (clauseTokens c).getD c.length 0 = 0 := by
-  rw [clauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]
+    (exactClauseTokens c).getD c.length 0 = 0 := by
+  rw [exactClauseTokens, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp)]
   simp
 
 private lemma getD_append_left {α : Type*} (l₁ l₂ : List α) (d : α) {i : ℕ} (hi : i < l₁.length) :
@@ -266,22 +266,25 @@ private lemma getD_append_right {α : Type*} (l₁ l₂ : List α) (d : α) {i :
   simp [List.getD_eq_getElem?_getD, List.getElem?_append_right hi]
 
 private lemma cnfTokens_getD_seg (p : CNF ℕ) (c : Clause ℕ) (q : CNF ℕ) {r : ℕ}
-    (hr : r < (clauseTokens c).length) :
-    (cnfTokens (p ++ c :: q)).getD ((cnfTokens p).length + r) 0 = (clauseTokens c).getD r 0 := by
+    (hr : r < (exactClauseTokens c).length) :
+    (cnfTokens (p ++ c :: q)).getD ((cnfTokens p).length + r) 0 = (exactClauseTokens c).getD r 0 :=
+      by
   simp only [cnfTokens, List.flatMap_append, List.flatMap_cons]
   rw [getD_append_right _ _ _ (by omega),
-    show (p.flatMap clauseTokens).length + r - (p.flatMap clauseTokens).length = r by omega,
+    show (p.flatMap exactClauseTokens).length + r - (p.flatMap exactClauseTokens).length = r by
+      omega,
     getD_append_left _ _ _ hr]
 
 private lemma cnfTokens_getD_decompose (φ : CNF ℕ) {i : ℕ} (hi : i < (cnfTokens φ).length) :
-    ∃ p c q r, φ = p ++ c :: q ∧ r < (clauseTokens c).length ∧ i = (cnfTokens p).length + r := by
+    ∃ p c q r, φ = p ++ c :: q ∧ r < (exactClauseTokens c).length ∧ i = (cnfTokens p).length + r :=
+      by
   induction φ generalizing i with
   | nil => simp [cnfTokens] at hi
   | cons c ψ ih =>
-    by_cases hlt : i < (clauseTokens c).length
+    by_cases hlt : i < (exactClauseTokens c).length
     · exact ⟨[], c, ψ, i, rfl, hlt, by simp [cnfTokens]⟩
-    · have hge : (clauseTokens c).length ≤ i := Nat.le_of_not_lt hlt
-      have hi' : i - (clauseTokens c).length < (cnfTokens ψ).length := by
+    · have hge : (exactClauseTokens c).length ≤ i := Nat.le_of_not_lt hlt
+      have hi' : i - (exactClauseTokens c).length < (cnfTokens ψ).length := by
         simp only [cnfTokens, List.flatMap_cons, List.length_append] at hi ⊢; omega
       obtain ⟨p, c', q, r, rfl, hr, heq⟩ := ih hi'
       refine ⟨c :: p, c', q, r, rfl, hr, ?_⟩
@@ -337,7 +340,7 @@ private lemma flatMap_cnfTokens_clause_starts (F : List ℕ → ℕ → List ℕ
     | nil => intro _; simp [cnfTokens]
     | cons c ψ ih =>
       intro hm
-      set L := (clauseTokens c).length
+      set L := (exactClauseTokens c).length
       have hL : 0 < L := by simp [L, clauseTokens_length]
       have hlen_split : (cnfTokens (c :: ψ)).length = L + (cnfTokens ψ).length := by
         simp [L, cnfTokens]
@@ -810,12 +813,12 @@ private lemma litToken_shift (d : ℕ) (l : Literal ℕ) :
   unfold litToken; cases l.2 <;> simp <;> omega
 
 private def tokExpand3 (d : ℕ) (t₀ t₁ t₂ : ℕ) : List ℕ :=
-  (padSignCombos d).flatMap fun p ↦ t₀ :: t₁ :: t₂ :: clauseTokens p
+  (padSignCombos d).flatMap fun p ↦ t₀ :: t₁ :: t₂ :: exactClauseTokens p
 
 private lemma tokExpand3_eq (d : ℕ) (a b c : Literal ℕ) :
     tokExpand3 d (litToken a + 2 * d) (litToken b + 2 * d) (litToken c + 2 * d) =
       cnfTokens (expandClauseToK d [a, b, c]) := by
-  simp only [tokExpand3, cnfTokens, expandClauseToK, List.flatMap_map, clauseTokens,
+  simp only [tokExpand3, cnfTokens, expandClauseToK, List.flatMap_map, exactClauseTokens,
     List.map_cons, List.map_nil, List.cons_append, List.nil_append, litToken_shift]
 
 private def tokToExactKSAT (k : ℕ) (ts : List ℕ) : List ℕ :=
@@ -837,7 +840,7 @@ private lemma tokToExactKSAT_cnfTokens (k : ℕ) (φ : CNF ℕ) :
     refine flatMap_cnfTokens_clause_starts
       (fun s i ↦ tokExpand3 (k - 3) (s.getD i 0 + 2 * (k - 3))
         (s.getD (i + 1) 0 + 2 * (k - 3)) (s.getD (i + 2) 0 + 2 * (k - 3)))
-      (fun c ↦ (expandClauseToK (k - 3) c).flatMap clauseTokens) φ fun p c q heq ↦ ?_
+      (fun c ↦ (expandClauseToK (k - 3) c).flatMap exactClauseTokens) φ fun p c q heq ↦ ?_
     have hclen := (h3 c (by rw [heq]; simp)).1
     rcases c with _ | ⟨a, _ | ⟨b, _ | ⟨d₀, _ | _⟩⟩⟩
     · simp at hclen
@@ -864,15 +867,15 @@ private lemma computableInPolyTime_cons_list {α αΓ : Type} [Finite αΓ] {ea 
 private lemma computableInPolyTime_padList {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
     {f : α → List ℕ} (hf : ComputableInPolyTime ea encodeBinaryNatList f) (d : ℕ) :
     ComputableInPolyTime ea encodeBinaryNatList
-      (fun x ↦ (padSignCombos d).flatMap fun p ↦ f x ++ clauseTokens p) := by
+      (fun x ↦ (padSignCombos d).flatMap fun p ↦ f x ++ exactClauseTokens p) := by
   have haux : ∀ ps : List (Clause ℕ), ComputableInPolyTime ea encodeBinaryNatList
-      (fun x ↦ ps.flatMap fun p ↦ f x ++ clauseTokens p) := by
+      (fun x ↦ ps.flatMap fun p ↦ f x ++ exactClauseTokens p) := by
     intro ps
     induction ps with
     | nil => exact computableInPolyTime_const ea encodeBinaryNatList []
     | cons p ps ih =>
       have hone := (hf.prodMk (computableInPolyTime_const ea encodeBinaryNatList
-        (clauseTokens p))).comp computableInPolyTime_append_binNatList
+        (exactClauseTokens p))).comp computableInPolyTime_append_binNatList
       exact (hone.prodMk ih).comp computableInPolyTime_append_binNatList
   exact haux (padSignCombos d)
 
@@ -1094,19 +1097,19 @@ private lemma computableInPolyTime_threeSATToEUThree :
       else if b.1 = c.1 then
         if b.2 = c.2 then cnfTokens (padClause2 a b) else []
       else [litToken (a.1 + 3, a.2), litToken (b.1 + 3, b.2), litToken (c.1 + 3, c.2), 0]) =
-      (padThreeLits a b c).flatMap clauseTokens := by
+      (padThreeLits a b c).flatMap exactClauseTokens := by
     intro a b c
     unfold padThreeLits
-    split_ifs <;> simp [cnfTokens, clauseTokens]
+    split_ifs <;> simp [cnfTokens, exactClauseTokens]
   have hflat : (List.range Φ.clauses.length).flatMap (fun j ↦
       (padThreeLits ((Φ.clauses[j]?.map fun c ↦ c.1.1.val).getD 0,
           (Φ.clauses[j]?.map fun c ↦ c.1.2).getD false)
         ((Φ.clauses[j]?.map fun c ↦ c.2.1.1.val).getD 0,
           (Φ.clauses[j]?.map fun c ↦ c.2.1.2).getD false)
         ((Φ.clauses[j]?.map fun c ↦ c.2.2.1.val).getD 0,
-          (Φ.clauses[j]?.map fun c ↦ c.2.2.2).getD false)).flatMap clauseTokens) =
+          (Φ.clauses[j]?.map fun c ↦ c.2.2.2).getD false)).flatMap exactClauseTokens) =
       Φ.clauses.flatMap (fun c ↦ (padThreeLits (c.1.1.val, c.1.2) (c.2.1.1.val, c.2.1.2)
-        (c.2.2.1.val, c.2.2.2)).flatMap clauseTokens) := by
+        (c.2.2.1.val, c.2.2.2)).flatMap exactClauseTokens) := by
     have hmap : Φ.clauses = (List.finRange Φ.clauses.length).map fun j ↦ Φ.clauses[j.val] :=
       List.ext_getElem (by simp) fun j hj _ ↦ by simp
     conv_rhs => rw [hmap, List.flatMap_map]
@@ -1123,7 +1126,7 @@ private lemma computableInPolyTime_threeSATToEUThree :
     List.getElem?_eq_getElem hlt, Option.map_some, Option.getD_some,
     decide_eq_true_eq, beq_iff_eq]
   rw [← hstep]
-  simp only [cnfTokens, padClause1, padClause2, List.flatMap_map, clauseTokens,
+  simp only [cnfTokens, padClause1, padClause2, List.flatMap_map, exactClauseTokens,
     List.map_cons, List.cons_append, List.nil_append, litToken]
 
 /-- `ExactKSAT k` is unconditionally `NP`-hard for all `k ≥ 3`. -/

@@ -3,6 +3,7 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
+public import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
 
 /-!
 # The regular locus of commutative rings and schemes
@@ -34,11 +35,11 @@ closed-point criteria for global regularity on Jacobson and quasi-compact scheme
   reducedness without Noetherian hypotheses.
 * `AlgebraicGeometry.Scheme.regularLocus`: the set of points `x : X` with `IsRegularLocalRing`
   stalk `𝒪_{X,x}`.
-* `AlgebraicGeometry.Scheme.regularLocus_Spec`,
+* 
   `AlgebraicGeometry.Scheme.preimage_fromSpec_regularLocus`, and
   `AlgebraicGeometry.Scheme.mem_regularLocus_iff_primeIdealOf_mem`: compatibility with `Spec` and
   affine opens.
-* `AlgebraicGeometry.Scheme.regularLocus_eq_univ_iff`,
+* 
   `AlgebraicGeometry.Scheme.isRegular_opens_iff_subset_regularLocus`, and
   `AlgebraicGeometry.Scheme.isRegular_of_isOpen_regularLocus`: global and open-subscheme regularity
   on locally Noetherian schemes.
@@ -175,36 +176,15 @@ open CategoryTheory TopologicalSpace
 
 section Basic
 
-/-- The *regular locus* of a scheme `X`: the set of points `x : X` whose local ring `𝒪_{X,x}` is a
-regular local ring. -/
-@[expose]
-def regularLocus (X : Scheme.{u}) : Set X :=
-  {x : X | IsRegularLocalRing (X.presheaf.stalk x)}
-
 /-- Explicit set-builder characterization of `AlgebraicGeometry.Scheme.regularLocus`. -/
 theorem regularLocus_def (X : Scheme.{u}) :
-    X.regularLocus = {x : X | IsRegularLocalRing (X.presheaf.stalk x)} :=
-  rfl
-
-@[simp, grind =]
-theorem mem_regularLocus {X : Scheme.{u}} {x : X} :
-    x ∈ X.regularLocus ↔ IsRegularLocalRing (X.presheaf.stalk x) :=
-  Iff.rfl
+    X.regularLocus = {x : X | IsRegularLocalRing (X.presheaf.stalk x)} := by
+  ext x; exact mem_regularLocus
 
 /-- An empty scheme has empty regular locus. -/
 @[simp]
 theorem regularLocus_eq_empty_of_isEmpty (X : Scheme.{u}) [IsEmpty X] : X.regularLocus = ∅ :=
   Set.eq_empty_of_isEmpty _
-
-/-- On an affine scheme `Spec R`, the scheme-theoretic regular locus agrees with the ring-theoretic
-regular locus `TauCeti.Excellence.regularLocus R`. -/
-@[simp]
-theorem regularLocus_Spec (R : CommRingCat.{u}) :
-    (Spec R).regularLocus = TauCeti.Excellence.regularLocus R := by
-  ext x
-  exact (mem_regularLocus (X := Spec R)).trans
-    ((TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_Spec_iff R x).trans
-      TauCeti.Excellence.mem_regularLocus.symm)
 
 /-- For an affine open `U` of a scheme `X`, pulling back `X.regularLocus` along `hU.fromSpec`
 recovers the ring-theoretic regular locus of `Γ(X, U)`. -/
@@ -225,12 +205,6 @@ theorem mem_regularLocus_iff_primeIdealOf_mem {X : Scheme.{u}} {U : X.Opens} (hU
   rw [← hU.fromSpec_primeIdealOf ⟨x, hx⟩]
   exact Set.ext_iff.mp (preimage_fromSpec_regularLocus hU) (hU.primeIdealOf ⟨x, hx⟩)
 
-/-- Every point of a regular scheme lies in its regular locus. -/
-@[simp]
-theorem regularLocus_eq_univ (X : Scheme.{u}) [TauCeti.AlgebraicGeometry.IsRegular X] :
-    X.regularLocus = Set.univ :=
-  Set.eq_univ_of_forall fun _ ↦ mem_regularLocus.mpr inferInstance
-
 /-- Any scheme whose regular locus is the entire underlying space is reduced. -/
 theorem isReduced_of_regularLocus_eq_univ {X : Scheme.{u}} (h : X.regularLocus = Set.univ) :
     IsReduced X := by
@@ -246,20 +220,15 @@ section LocallyNoetherian
 
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 
-/-- A locally Noetherian scheme has regular locus equal to `Set.univ` if and only if it is a
-regular scheme. -/
-theorem regularLocus_eq_univ_iff :
-    X.regularLocus = Set.univ ↔ TauCeti.AlgebraicGeometry.IsRegular X := by
-  rw [TauCeti.AlgebraicGeometry.isRegular_iff_forall_stalk, Set.eq_univ_iff_forall]
-  exact ⟨fun h ↦ ⟨inferInstance, fun x ↦ mem_regularLocus.mp (h x)⟩,
-    fun ⟨_, h⟩ x ↦ mem_regularLocus.mpr (h x)⟩
-
 /-- On a locally Noetherian scheme `X`, an open subscheme `U` is regular if and only if its
 underlying set is contained in `X.regularLocus`. -/
 theorem isRegular_opens_iff_subset_regularLocus (U : X.Opens) :
     TauCeti.AlgebraicGeometry.IsRegular (U : Scheme.{u}) ↔ (U : Set X) ⊆ X.regularLocus := by
   have : IsLocallyNoetherian (U : Scheme.{u}) := isLocallyNoetherian_of_isOpenImmersion U.ι
-  rw [← regularLocus_eq_univ_iff, Set.eq_univ_iff_forall]
+  rw [show TauCeti.AlgebraicGeometry.IsRegular (U : Scheme.{u}) ↔
+      (U : Scheme.{u}).regularLocus = Set.univ from
+    ⟨fun _ ↦ regularLocus_eq_univ, fun h ↦ ⟨fun x ↦ (mem_regularLocus).mp (h ▸ trivial)⟩⟩,
+    Set.eq_univ_iff_forall]
   refine ⟨fun h x hx ↦ ?_, fun h x ↦ ?_⟩
   · have hU :=
       (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_iff_of_isOpenImmersion U.ι ⟨x, hx⟩).mpr
@@ -333,14 +302,18 @@ regular locus. -/
 theorem isRegular_iff_closedPoints_of_jacobsonSpace {X : Scheme.{u}} [IsLocallyNoetherian X]
     [JacobsonSpace X] :
     TauCeti.AlgebraicGeometry.IsRegular X ↔ closedPoints X ⊆ X.regularLocus := by
-  rw [← regularLocus_eq_univ_iff, regularLocus_eq_univ_iff_closedPoints_subset_of_jacobsonSpace]
+  rw [show TauCeti.AlgebraicGeometry.IsRegular X ↔ X.regularLocus = Set.univ from
+    ⟨fun _ ↦ regularLocus_eq_univ, fun h ↦ ⟨fun x ↦ (mem_regularLocus).mp (h ▸ trivial)⟩⟩,
+    regularLocus_eq_univ_iff_closedPoints_subset_of_jacobsonSpace]
 
 /-- A locally Noetherian quasi-compact scheme is regular if and only if every closed point lies in
 its regular locus. -/
 theorem isRegular_iff_closedPoints_of_compactSpace {X : Scheme.{u}} [IsLocallyNoetherian X]
     [CompactSpace X] :
     TauCeti.AlgebraicGeometry.IsRegular X ↔ closedPoints X ⊆ X.regularLocus := by
-  rw [← regularLocus_eq_univ_iff, regularLocus_eq_univ_iff_closedPoints_subset_of_compactSpace]
+  rw [show TauCeti.AlgebraicGeometry.IsRegular X ↔ X.regularLocus = Set.univ from
+    ⟨fun _ ↦ regularLocus_eq_univ, fun h ↦ ⟨fun x ↦ (mem_regularLocus).mp (h ▸ trivial)⟩⟩,
+    regularLocus_eq_univ_iff_closedPoints_subset_of_compactSpace]
 
 end GenerizationAndClosedPoints
 

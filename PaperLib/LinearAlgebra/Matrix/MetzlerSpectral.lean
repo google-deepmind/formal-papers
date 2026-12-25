@@ -552,14 +552,16 @@ theorem IsMetzler.re_lt_spectralBound_of_isBlockIrreducible {A : Matrix ι ι �
     (hA : A.IsMetzler) (hirr : A.IsBlockIrreducible) {μ : ℂ}
     (hμ : μ ∈ spectrum ℂ (A.map Complex.ofReal)) (hne : μ ≠ (spectralBound A : ℂ)) :
     μ.re < spectralBound A :=
-  (hA.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible hirr).1.2 μ hμ hne
+  ((_root_.Matrix.IsMetzler.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible hA)
+    hirr).1.2 μ hμ hne
 
 /-- `spectralBound A` is a simple root of `A.charpoly` (and `(A.map Complex.ofReal).charpoly`)
 for every block-irreducible Metzler matrix `A`. -/
 theorem IsMetzler.rootMultiplicity_spectralBound_eq_one_of_isBlockIrreducible
     {A : Matrix ι ι ℝ} (hA : A.IsMetzler) (hirr : A.IsBlockIrreducible) :
     A.charpoly.rootMultiplicity (spectralBound A) = 1 := by
-  have h := (hA.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible hirr).2.1
+  have h := ((_root_.Matrix.IsMetzler.exists_pos_mulVec_eq_smul_spectralBound_of_isBlockIrreducible
+    hA) hirr).2.1
   rwa [isSimpleEigenvalue_iff, rootMultiplicity_charpoly_ofReal] at h
 
 /-- The `spectralBound A`-eigenspace of a block-irreducible Metzler matrix is spanned by its
@@ -595,7 +597,7 @@ theorem IsMetzler.isDominantEigenvalue_spectralBound [Nonempty ι] {A : Matrix �
   have hsb_eq : spectralBound A + c = perronRoot B := by
     rw [← spectralBound_add_smul_one A c, hsbB]
   have hmemA : (spectralBound A : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) :=
-    hA.exists_mulVec_eq_smul_spectralBound.1.1
+    (_root_.Matrix.IsMetzler.exists_mulVec_eq_smul_spectralBound hA).1.1
   refine ⟨hmemA, fun μ hμ hne ↦ ?_⟩
   have hμB : μ + (c : ℂ) ∈ spectrum ℂ (B.map Complex.ofReal) := by
     rw [spectrum_add_smul_one_eq]; exact ⟨μ, hμ, rfl⟩

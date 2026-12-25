@@ -509,16 +509,19 @@ theorem exists_isCompleteContraction_extension_cstar {A H : Type*} [CStarAlgebra
         OperatorSpace.matrixNorm ℂ m n (x.map ψL) ≤ OperatorSpace.matrixNorm ℂ m n x := by
       let X := x.map fun a ↦ CStarMatrix.twoByTwo 0 a 0 0
       have h1 : OperatorSpace.matrixNorm ℂ m n (x.map ψL) ≤
-          OperatorSpace.matrixNorm ℂ m n (X.map Ψ.toContinuousLinearMap) := by
+          OperatorSpace.matrixNorm
+            ℂ m n (X.map (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ)) := by
         change OperatorSpace.matrixNorm ℂ m n
-          ((X.map Ψ.toContinuousLinearMap).map fun M ↦ M 0 1) ≤ _
+          ((X.map (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ)).map fun M ↦ M 0 1) ≤ _
         rw [CStarAlgebra.cstar_matrixNorm_eq, CStarAlgebra.cstar_matrixNorm_eq]
-        exact paulsen_corner_output_norm_le (X.map Ψ.toContinuousLinearMap)
+        exact
+          paulsen_corner_output_norm_le
+          (X.map (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ))
       have h3 : OperatorSpace.matrixNorm ℂ m n X ≤ OperatorSpace.matrixNorm ℂ m n x := by
         rw [CStarAlgebra.cstar_matrixNorm_eq, CStarAlgebra.cstar_matrixNorm_eq]
         exact paulsen_corner_input_norm_le x
       exact h1.trans (((ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le
-        Ψ.toContinuousLinearMap).mp hΨ_cc m n X).trans h3)
+        (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Ψ)).mp hΨ_cc m n X).trans h3)
     let ψ : A →L[ℂ] (H →L[ℂ] H) := ψL.mkContinuous 1 fun a ↦ by
       have h11 := hψ_matrix_le 1 1 (Matrix.of fun _ _ ↦ a)
       change OperatorSpace.matrixNorm ℂ 1 1 (Matrix.of fun _ _ ↦ ψL a) ≤

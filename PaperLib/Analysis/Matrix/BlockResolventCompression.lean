@@ -597,7 +597,7 @@ theorem PosDef.re_trace_neg_fromBlocks_add_smul_one_inv₁₂_mul_le {𝕜 n : T
   have hW'_eig_ge (k : Fin (Fintype.card n)) :
       (1 + hD.isHermitian.eigenvalues₀ k) ^ 2 ≤ hW'.eigenvalues₀ k :=
     (PosDef.eigenvalues₀_inv_add_mul_add_ge hR_t hD.posSemidef k).trans
-      (hW₀.eigenvalues₀_le_eigenvalues₀_of_le hW' hW₀_le_W' k)
+      ((PaperLib.Analysis.eigenvalues₀_le_eigenvalues₀_of_le hW₀) hW' hW₀_le_W' k)
   have hW'sub_pd : (W' - (t ^ 2) • (1 : Matrix n n 𝕜)).PosDef := by
     have hH := hW'.sub (isHermitian_real_smul (t ^ 2) isHermitian_one)
     rw [hH.posDef_iff_eigenvalues_pos]; intro i

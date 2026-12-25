@@ -664,7 +664,7 @@ private lemma disjoint_cycleSuccArc_Ioo (n : ℕ) {i j : Fin (n + 3)} (hij : i �
 
 private lemma image_Ioo_symm_of_injective {x y : ℂ} {α : _root_.Path x y} (hα : Injective α) :
     α.symm '' Ioo (0 : unitInterval) 1 = α '' Ioo (0 : unitInterval) 1 := by
-  have hαs : Injective α.symm := (_root_.Path.injective_symm_iff α).mpr hα
+  have hαs : Injective α.symm := _root_.Path.injective_symm_iff.mpr hα
   rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hαs,
     ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hα, _root_.Path.symm_range, pair_comm]
 
@@ -748,7 +748,7 @@ theorem isOuterplanar_cycleGraph (n : ℕ) : IsOuterplanar (cycleGraph n) := by
           exact ⟨injective_cycleSuccArc m u, Or.inr ⟨u, rfl, rfl⟩⟩
         · have hu : u = w + 1 := (eq_add_one_or_eq_add_one_cycle hadj).resolve_left hv
           subst hu
-          exact ⟨(_root_.Path.injective_symm_iff _).mpr (injective_cycleSuccArc m w),
+          exact ⟨_root_.Path.injective_symm_iff.mpr (injective_cycleSuccArc m w),
             Or.inr ⟨w, Sym2.eq_swap, image_Ioo_symm_of_injective (injective_cycleSuccArc m w)⟩⟩
     refine IsPlanarDrawing.of_unsymmetrized hν γ (fun _ _ h ↦ (hγ_class h).1) ?_ ?_
     · intro x y h w hz

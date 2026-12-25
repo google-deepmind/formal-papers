@@ -14,6 +14,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Full
 public import TauCeti.Analysis.CStarAlgebra.Quotient
+public import Mathlib.Algebra.Star.ULift
 
 /-!
 # Simple, Purely Infinite, Kirchberg, Jiang--Su Stable, and UCT Bootstrap $C^*$-Algebras
@@ -34,7 +35,7 @@ $\mathbb{R}$-crossed products, finite-dimensional membership, and concrete non-s
 non-nuclear cone counterexamples.
 
 ## Main declarations
-- `ULift.instStar`, `ULift.instStarRing`, `ULift.instStarModule`, `ULift.instCStarRing`,
+- `ULift.instCStarRing`,
   `ULift.instNonUnitalCStarAlgebra`, `ULift.instCStarAlgebra`, `ULift.starAlgEquiv`
 - `CStarAlgebra.IsSimpleCStarAlgebra`, `StarAlgEquiv.isSimpleCStarAlgebra_iff`,
   `CStarAlgebra.isSimpleCStarAlgebra_complex`, `CStarAlgebra.isSimpleCStarAlgebra_cstarMatrix`,
@@ -89,26 +90,6 @@ open scoped CStarAlgebra ComplexOrder ENNReal Matrix Topology
 /-! ### Universe-Lifted $C^*$-Algebra Instances on `ULift` -/
 namespace ULift
 section CStarInstances
-/-- Involution on `ULift A` lifted from `A`. -/
-instance instStar {A : Type*} [Star A] : Star (ULift A) where star x := .up (star x.down)
-
-/-- The star involution on `ULift A` commutes with `ULift.down`. -/
-@[simp] theorem down_star {A : Type*} [Star A] (x : ULift A) : (star x).down = star x.down := rfl
-
-/-- `ULift.up` commutes with the star involution. -/
-@[simp] theorem up_star {A : Type*} [Star A] (a : A) : up (star a) = star (up a) := rfl
-
-/-- Star-ring structure on `ULift A`. -/
-instance instStarRing {A : Type*} [NonUnitalNonAssocSemiring A] [StarRing A] :
-    StarRing (ULift A) where
-  star_involutive x := ULift.ext (star_star x.down)
-  star_mul x y := ULift.ext (star_mul x.down y.down)
-  star_add x y := ULift.ext (star_add x.down y.down)
-
-/-- Star-module structure on `ULift A`. -/
-instance instStarModule {R A : Type*} [Star R] [Star A] [SMul R A] [StarModule R A] :
-    StarModule R (ULift A) where
-  star_smul r x := ULift.ext (star_smul r x.down)
 
 /-- $C^*$-ring structure on `ULift A`. -/
 instance instCStarRing {A : Type*} [NonUnitalNormedRing A] [StarRing A] [CStarRing A] :
@@ -846,7 +827,6 @@ theorem hasSemisplitQuotient_of_starAlgHom_section (σ : (A ⧸ I) →⋆ₙₐ[
     CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom σ, hσ⟩
 end Semisplit
 
-
 /-- The Rosenberg--Schochet bootstrap / UCT class $\mathcal{N}$: the smallest class of separable
 **nuclear** non-unital $C^*$-algebras containing $\mathbb{C}$ and closed under $*$-isomorphisms,
 $KK$-equivalence among separable nuclear $C^*$-algebras (which includes homotopy equivalence,
@@ -1064,7 +1044,6 @@ theorem InBootstrapClass.of_semisplit_ambient_ideal.{u} {A : Type u} [NonUnitalC
     (hA : InBootstrapClass A) (hI : InBootstrapClass I) : InBootstrapClass (A ⧸ I) :=
   .of_extension_ambient_ideal I hQ_nuc hA hI
 
-
 /-- The bootstrap class $\mathcal{N}$ is closed under compact stabilization
 $A \mapsto A \otimes \mathcal{K}$. -/
 theorem InBootstrapClass.compactStabilization.{u} {A : Type u} [NonUnitalCStarAlgebra A]
@@ -1108,7 +1087,6 @@ theorem InBootstrapClass.of_stablyIso.{u} {A B : Type u} [NonUnitalCStarAlgebra 
     [NonUnitalCStarAlgebra B] (e : CompactStabilization A ≃⋆ₐ[ℂ] CompactStabilization B)
     (hA : InBootstrapClass A) : InBootstrapClass B :=
   of_compactStabilization (.of_equiv e (compactStabilization hA))
-
 
 /-- The bootstrap class $\mathcal{N}$ is closed under finite matrix amplifications
 $A \mapsto \mathrm{M}_n(A)$ ($n > 0$). -/

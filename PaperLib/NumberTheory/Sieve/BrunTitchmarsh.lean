@@ -8,6 +8,7 @@ public import Mathlib.NumberTheory.PrimeCounting
 
 import PaperLib.NumberTheory.Sieve.LinearFormSieve
 import Mathlib.NumberTheory.Harmonic.Bounds
+public import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
 # The Brun–Titchmarsh Inequality, Progression Prime Sums, and Iterated Carmichael Divisibility
@@ -356,10 +357,6 @@ theorem half_le_log_two : (1 / 2 : ℝ) ≤ Real.log 2 := by
   have hexp_pos : 0 < Real.exp (1 / 2 : ℝ) := Real.exp_pos _
   simpa [Real.log_exp] using Real.log_le_log hexp_pos
     (by nlinarith [mul_le_mul_of_nonneg_left h1 hexp_pos.le] : Real.exp (1 / 2 : ℝ) ≤ 2)
-
-/-- Elementary upper bound $\log 2 \le 1$ on the natural logarithm of $2$. -/
-theorem log_two_le_one : Real.log 2 ≤ 1 := by
-  linarith [Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < 2)]
 
 /-- For every real $z > e^e$, the iterated logarithm satisfies $\log(\log z) > 1$. -/
 theorem one_lt_log_log_of_exp_exp_lt {z : ℝ} (hz : Real.exp (Real.exp 1) < z) :

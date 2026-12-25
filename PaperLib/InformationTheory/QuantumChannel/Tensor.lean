@@ -15,7 +15,8 @@ Tensor-product infrastructure for finite-dimensional quantum channels on matrix 
 
 1. **Partial trace maps**: `CStarMatrix.partialTraceRightLinearMap`,
    `CStarMatrix.partialTraceRightCP`, `CStarMatrix.partialTraceLeftLinearMap`, and
-   `CStarMatrix.partialTraceLeftCP`, proved completely positive via explicit Kraus families and
+   `CStarMatrix.partialTraceLeftCP`, proved completely positive via explicit Kraus
+     families and
    equipped with trace, Kronecker, identity, and Heisenberg-dual identities.
 2. **Kronecker tensor product of CP maps**: `CompletelyPositiveMap.kroneckerLinearMap` and
    `CompletelyPositiveMap.kronecker`, proved completely positive via tensor-product Kraus
@@ -37,9 +38,9 @@ Tensor-product infrastructure for finite-dimensional quantum channels on matrix 
   `CStarMatrix.dual_one_eq_of_forall_isDensityMatrix_partialTraceRight`,
   `CStarMatrix.dual_one_eq_of_forall_isDensityMatrix_partialTraceLeft`.
 - `CompletelyPositiveMap.kroneckerLinearMap`, `CompletelyPositiveMap.kronecker`,
-  `CompletelyPositiveMap.kronecker_comp`, `CompletelyPositiveMap.kronecker_id_id`,
-  `CompletelyPositiveMap.partialTraceRightCP_comp_kronecker_of_isTracePreserving`,
-  `CompletelyPositiveMap.partialTraceLeftCP_comp_kronecker_of_isTracePreserving`.
+  `kronecker_comp`, `CompletelyPositiveMap.kronecker_id_id`,
+  `_root_.CompletelyPositiveMap.partialTraceRightCP_comp_kronecker_of_isTracePreserving`,
+  `_root_.CompletelyPositiveMap.partialTraceLeftCP_comp_kronecker_of_isTracePreserving`.
 - `QuantumInformation.QuantumChannel.partialTraceRight`,
   `QuantumInformation.QuantumChannel.partialTraceLeft`,
   `QuantumInformation.QuantumChannel.kronecker`, `QuantumInformation.AreCompatibleChannels`,
@@ -273,30 +274,40 @@ theorem partialTraceLeftCP_def (m n : Type*) [Fintype m] [Fintype n]
   rw [partialTraceLeftCP_def]
   exact congrArg ofMatrix (Matrix.partialTraceLeft_one (R := ℂ) (m := m) (n := n))
 
-/-- The Heisenberg dual of `(partialTraceRightCP k₁ k₂).comp Γ` at `1` equals `Γ.dual 1`. -/
+/-- The Heisenberg dual of `_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+  (partialTraceRightCP k₁ k₂) Γ` at `1` equals `Γ.dual 1`. -/
 @[simp] theorem partialTraceRightCP_comp_dual_one {n k₁ k₂ : Type*} [Fintype n] [Fintype k₁]
     [Fintype k₂] [DecidableEq k₁] [DecidableEq k₂]
     (Γ : CStarMatrix n n ℂ →CP CStarMatrix (k₁ × k₂) (k₁ × k₂) ℂ) :
-    ((partialTraceRightCP k₁ k₂).comp Γ).dual 1 = Γ.dual 1 := by
+    (_root_.CompletelyPositiveMap.dual
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (partialTraceRightCP k₁ k₂) Γ))
+        1 = Γ.dual 1 := by
   rw [ext_iff_trace_mul_left]
   intro ρ
-  calc trace (ρ * ((partialTraceRightCP k₁ k₂).comp Γ).dual 1)
-      = trace (((partialTraceRightCP k₁ k₂).comp Γ) ρ * 1) :=
+  calc trace (ρ * (_root_.CompletelyPositiveMap.dual
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (partialTraceRightCP k₁ k₂) Γ)) 1)
+      = trace ((_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (partialTraceRightCP k₁
+        k₂) Γ) ρ * 1) :=
         CompletelyPositiveMap.trace_mul_dual _ ρ 1
     _ = trace (partialTraceRightCP k₁ k₂ (Γ ρ)) := by rw [mul_one]; rfl
     _ = trace (Γ ρ) := trace_partialTraceRightCP k₁ k₂ (Γ ρ)
     _ = trace (Γ ρ * 1) := by rw [mul_one]
     _ = trace (ρ * Γ.dual 1) := (CompletelyPositiveMap.trace_mul_dual Γ ρ 1).symm
 
-/-- The Heisenberg dual of `(partialTraceLeftCP k₁ k₂).comp Γ` at `1` equals `Γ.dual 1`. -/
+/-- The Heisenberg dual of `_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+  (partialTraceLeftCP k₁ k₂) Γ` at `1` equals `Γ.dual 1`. -/
 @[simp] theorem partialTraceLeftCP_comp_dual_one {n k₁ k₂ : Type*} [Fintype n] [Fintype k₁]
     [Fintype k₂] [DecidableEq k₁] [DecidableEq k₂]
     (Γ : CStarMatrix n n ℂ →CP CStarMatrix (k₁ × k₂) (k₁ × k₂) ℂ) :
-    ((partialTraceLeftCP k₁ k₂).comp Γ).dual 1 = Γ.dual 1 := by
+    (_root_.CompletelyPositiveMap.dual
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (partialTraceLeftCP k₁ k₂) Γ)) 1
+        = Γ.dual 1 := by
   rw [ext_iff_trace_mul_left]
   intro ρ
-  calc trace (ρ * ((partialTraceLeftCP k₁ k₂).comp Γ).dual 1)
-      = trace (((partialTraceLeftCP k₁ k₂).comp Γ) ρ * 1) :=
+  calc trace (ρ * (_root_.CompletelyPositiveMap.dual
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (partialTraceLeftCP k₁ k₂) Γ)) 1)
+      = trace ((_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (partialTraceLeftCP k₁
+        k₂) Γ) ρ * 1) :=
         CompletelyPositiveMap.trace_mul_dual _ ρ 1
     _ = trace (partialTraceLeftCP k₁ k₂ (Γ ρ)) := by rw [mul_one]; rfl
     _ = trace (Γ ρ) := trace_partialTraceLeftCP k₁ k₂ (Γ ρ)
@@ -575,7 +586,7 @@ private lemma ext_kronecker {n₁ n₂ M : Type*} [Fintype n₁] [Fintype n₂]
       Φ (CStarMatrix.ofMatrix (A₁ ⊗ₖ A₂)) = Ψ (CStarMatrix.ofMatrix (A₁ ⊗ₖ A₂))) :
     Φ = Ψ := by
   classical
-  refine CompletelyPositiveMap.ext fun X ↦ ?_
+  refine _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦ ?_
   rw [CStarMatrix.matrix_eq_sum_stdBasis X, map_sum, map_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [map_sum, map_sum]
@@ -590,9 +601,10 @@ private lemma ext_kronecker {n₁ n₂ M : Type*} [Fintype n₁] [Fintype n₂]
 
 /-- Kronecker product of identity CP maps is the identity CP map. -/
 theorem kronecker_id_id (n₁ n₂ : Type*) [Fintype n₁] [Fintype n₂] :
-    (CompletelyPositiveMap.id (CStarMatrix n₁ n₁ ℂ)).kronecker
-        (CompletelyPositiveMap.id (CStarMatrix n₂ n₂ ℂ)) =
-      CompletelyPositiveMap.id (CStarMatrix (n₁ × n₂) (n₁ × n₂) ℂ) := by
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.id (CStarMatrix n₁ n₁ ℂ)).kronecker
+        (_root_.PaperLib.Analysis.OperatorAlgebraClassification.id (CStarMatrix n₂ n₂ ℂ)) =
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.id (CStarMatrix (n₁ × n₂) (n₁ × n₂) ℂ)
+        := by
   refine ext_kronecker fun A₁ A₂ ↦ ?_
   simp
 
@@ -603,7 +615,10 @@ theorem kronecker_comp {n₁ k₁ m₁ n₂ k₂ m₂ : Type*}
     (Φ₁ : CStarMatrix n₁ n₁ ℂ →CP CStarMatrix k₁ k₁ ℂ)
     (Ψ₂ : CStarMatrix k₂ k₂ ℂ →CP CStarMatrix m₂ m₂ ℂ)
     (Φ₂ : CStarMatrix n₂ n₂ ℂ →CP CStarMatrix k₂ k₂ ℂ) :
-    (Ψ₁.comp Φ₁).kronecker (Ψ₂.comp Φ₂) = (Ψ₁.kronecker Ψ₂).comp (Φ₁.kronecker Φ₂) := by
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp Ψ₁ Φ₁).kronecker
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp Ψ₂ Φ₂) =
+        _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (Ψ₁.kronecker Ψ₂) (Φ₁.kronecker
+          Φ₂) := by
   refine ext_kronecker fun A₁ A₂ ↦ ?_
   simp
 
@@ -663,11 +678,11 @@ theorem kronecker_sumCP_left {ι n₁ k₁ n₂ k₂ : Type*}
       rw [Matrix.zero_kronecker, CStarMatrix.of_zero]
   | insert a s ha ih =>
       have h1 : sumCP (insert a s) f = addCP (f a) (sumCP s f) := by
-        refine CompletelyPositiveMap.ext fun X ↦ ?_
+        refine _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦ ?_
         simp [Finset.sum_insert ha]
       have h2 : sumCP (insert a s) (fun i ↦ (f i).kronecker Φ₂) =
           addCP ((f a).kronecker Φ₂) (sumCP s fun i ↦ (f i).kronecker Φ₂) := by
-        refine CompletelyPositiveMap.ext fun X ↦ ?_
+        refine _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦ ?_
         simp [Finset.sum_insert ha]
       rw [h1, h2, kronecker_addCP_left, ih]
 
@@ -687,44 +702,52 @@ theorem kronecker_sumCP_right {ι n₁ k₁ n₂ k₂ : Type*}
       rw [Matrix.kronecker_zero, CStarMatrix.of_zero]
   | insert a s ha ih =>
       have h1 : sumCP (insert a s) f = addCP (f a) (sumCP s f) := by
-        refine CompletelyPositiveMap.ext fun X ↦ ?_
+        refine _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦ ?_
         simp [Finset.sum_insert ha]
       have h2 : sumCP (insert a s) (fun i ↦ Φ₁.kronecker (f i)) =
           addCP (Φ₁.kronecker (f a)) (sumCP s fun i ↦ Φ₁.kronecker (f i)) := by
-        refine CompletelyPositiveMap.ext fun X ↦ ?_
+        refine _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦ ?_
         simp [Finset.sum_insert ha]
       rw [h1, h2, kronecker_addCP_right, ih]
 
 /-- Right partial trace intertwines `Φ₁.kronecker Φ₂` with `Φ₁` whenever `Φ₂` is
 trace-preserving. -/
-theorem partialTraceRightCP_comp_kronecker_of_isTracePreserving {n₁ k₁ n₂ k₂ : Type*}
+theorem _root_.CompletelyPositiveMap.partialTraceRightCP_comp_kronecker_of_isTracePreserving {n₁ k₁
+  n₂ k₂ : Type*}
     [Fintype n₁] [Fintype k₁] [Fintype n₂] [Fintype k₂]
     (Φ₁ : CStarMatrix n₁ n₁ ℂ →CP CStarMatrix k₁ k₁ ℂ)
     {Φ₂ : CStarMatrix n₂ n₂ ℂ →CP CStarMatrix k₂ k₂ ℂ}
     (hΦ₂ : QuantumInformation.IsTracePreserving Φ₂.toLinearMap) :
-    (CStarMatrix.partialTraceRightCP k₁ k₂).comp (Φ₁.kronecker Φ₂) =
-      Φ₁.comp (CStarMatrix.partialTraceRightCP n₁ n₂) := by
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (CStarMatrix.partialTraceRightCP k₁
+      k₂) (Φ₁.kronecker Φ₂) =
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp Φ₁
+        (CStarMatrix.partialTraceRightCP n₁ n₂) := by
   refine ext_kronecker fun A₁ A₂ ↦ ?_
   have htr : (CStarMatrix.ofMatrix.symm (Φ₂ (CStarMatrix.ofMatrix A₂))).trace = A₂.trace :=
     hΦ₂ (CStarMatrix.ofMatrix A₂)
-  simp only [comp_apply, kronecker_ofMatrix_kronecker,
+  simp only [_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+    kronecker_ofMatrix_kronecker,
     CStarMatrix.partialTraceRightCP_ofMatrix_kronecker, htr]
   change A₂.trace • Φ₁ (CStarMatrix.ofMatrix A₁) = Φ₁ (A₂.trace • CStarMatrix.ofMatrix A₁)
   exact (map_smul Φ₁ A₂.trace (CStarMatrix.ofMatrix A₁)).symm
 
 /-- Left partial trace intertwines `Φ₁.kronecker Φ₂` with `Φ₂` whenever `Φ₁` is
 trace-preserving. -/
-theorem partialTraceLeftCP_comp_kronecker_of_isTracePreserving {n₁ k₁ n₂ k₂ : Type*}
+theorem _root_.CompletelyPositiveMap.partialTraceLeftCP_comp_kronecker_of_isTracePreserving {n₁ k₁
+  n₂ k₂ : Type*}
     [Fintype n₁] [Fintype k₁] [Fintype n₂] [Fintype k₂]
     {Φ₁ : CStarMatrix n₁ n₁ ℂ →CP CStarMatrix k₁ k₁ ℂ}
     (hΦ₁ : QuantumInformation.IsTracePreserving Φ₁.toLinearMap)
     (Φ₂ : CStarMatrix n₂ n₂ ℂ →CP CStarMatrix k₂ k₂ ℂ) :
-    (CStarMatrix.partialTraceLeftCP k₁ k₂).comp (Φ₁.kronecker Φ₂) =
-      Φ₂.comp (CStarMatrix.partialTraceLeftCP n₁ n₂) := by
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (CStarMatrix.partialTraceLeftCP k₁
+      k₂) (Φ₁.kronecker Φ₂) =
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp Φ₂
+        (CStarMatrix.partialTraceLeftCP n₁ n₂) := by
   refine ext_kronecker fun A₁ A₂ ↦ ?_
   have htr : (CStarMatrix.ofMatrix.symm (Φ₁ (CStarMatrix.ofMatrix A₁))).trace = A₁.trace :=
     hΦ₁ (CStarMatrix.ofMatrix A₁)
-  simp only [comp_apply, kronecker_ofMatrix_kronecker,
+  simp only [_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+    kronecker_ofMatrix_kronecker,
     CStarMatrix.partialTraceLeftCP_ofMatrix_kronecker, htr]
   change A₁.trace • Φ₂ (CStarMatrix.ofMatrix A₂) = Φ₂ (A₁.trace • CStarMatrix.ofMatrix A₂)
   exact (map_smul Φ₂ A₁.trace (CStarMatrix.ofMatrix A₂)).symm
@@ -775,15 +798,17 @@ def QuantumChannel.kronecker {n₁ k₁ n₂ k₂ : Type*}
     QuantumChannel (n₁ × n₂) (k₁ × k₂) :=
   ⟨Φ₁.toCP.kronecker Φ₂.toCP, fun X ↦ by
     have hcomp :=
-      CompletelyPositiveMap.partialTraceRightCP_comp_kronecker_of_isTracePreserving
+      _root_.CompletelyPositiveMap.partialTraceRightCP_comp_kronecker_of_isTracePreserving
         Φ₁.toCP Φ₂.isTracePreserving
     calc CStarMatrix.trace ((Φ₁.toCP.kronecker Φ₂.toCP) X)
         = CStarMatrix.trace (CStarMatrix.partialTraceRightCP k₁ k₂
             ((Φ₁.toCP.kronecker Φ₂.toCP) X)) :=
           (CStarMatrix.trace_partialTraceRightCP k₁ k₂ _).symm
-      _ = CStarMatrix.trace (((CStarMatrix.partialTraceRightCP k₁ k₂).comp
+      _ = CStarMatrix.trace ((_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CStarMatrix.partialTraceRightCP k₁ k₂)
             (Φ₁.toCP.kronecker Φ₂.toCP)) X) := rfl
-      _ = CStarMatrix.trace ((Φ₁.toCP.comp (CStarMatrix.partialTraceRightCP n₁ n₂)) X) := by
+      _ = CStarMatrix.trace ((_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp Φ₁.toCP
+        (CStarMatrix.partialTraceRightCP n₁ n₂)) X) := by
           rw [hcomp]
       _ = CStarMatrix.trace (Φ₁ (CStarMatrix.partialTraceRightCP n₁ n₂ X)) := rfl
       _ = CStarMatrix.trace (CStarMatrix.partialTraceRightCP n₁ n₂ X) := Φ₁.trace_map _
@@ -810,7 +835,9 @@ theorem QuantumChannel.kronecker_comp {n₁ k₁ m₁ n₂ k₂ m₂ : Type*}
     [Fintype n₁] [Fintype k₁] [Fintype m₁] [Fintype n₂] [Fintype k₂] [Fintype m₂]
     (Ψ₁ : QuantumChannel k₁ m₁) (Φ₁ : QuantumChannel n₁ k₁)
     (Ψ₂ : QuantumChannel k₂ m₂) (Φ₂ : QuantumChannel n₂ k₂) :
-    (Ψ₁.comp Φ₁).kronecker (Ψ₂.comp Φ₂) = (Ψ₁.kronecker Ψ₂).comp (Φ₁.kronecker Φ₂) :=
+    (Ψ₁.comp Φ₁).kronecker
+      (Ψ₂.comp Φ₂) =
+        (Ψ₁.kronecker Ψ₂).comp (Φ₁.kronecker Φ₂) :=
   QuantumChannel.toCP_injective
     (CompletelyPositiveMap.kronecker_comp Ψ₁.toCP Φ₁.toCP Ψ₂.toCP Φ₂.toCP)
 
@@ -824,9 +851,10 @@ theorem QuantumChannel.partialTraceRight_comp_kronecker {n₁ k₁ n₂ k₂ : T
     [Fintype n₁] [Fintype k₁] [Fintype n₂] [Fintype k₂]
     (Φ₁ : QuantumChannel n₁ k₁) (Φ₂ : QuantumChannel n₂ k₂) :
     (QuantumChannel.partialTraceRight k₁ k₂).comp (Φ₁.kronecker Φ₂) =
-      Φ₁.comp (QuantumChannel.partialTraceRight n₁ n₂) :=
+      Φ₁.comp
+        (QuantumChannel.partialTraceRight n₁ n₂) :=
   QuantumChannel.toCP_injective
-    (CompletelyPositiveMap.partialTraceRightCP_comp_kronecker_of_isTracePreserving
+    (_root_.CompletelyPositiveMap.partialTraceRightCP_comp_kronecker_of_isTracePreserving
       Φ₁.toCP Φ₂.isTracePreserving)
 
 /-- Left partial trace intertwines `Φ₁.kronecker Φ₂` with `Φ₂`. -/
@@ -834,9 +862,10 @@ theorem QuantumChannel.partialTraceLeft_comp_kronecker {n₁ k₁ n₂ k₂ : Ty
     [Fintype n₁] [Fintype k₁] [Fintype n₂] [Fintype k₂]
     (Φ₁ : QuantumChannel n₁ k₁) (Φ₂ : QuantumChannel n₂ k₂) :
     (QuantumChannel.partialTraceLeft k₁ k₂).comp (Φ₁.kronecker Φ₂) =
-      Φ₂.comp (QuantumChannel.partialTraceLeft n₁ n₂) :=
+      Φ₂.comp
+        (QuantumChannel.partialTraceLeft n₁ n₂) :=
   QuantumChannel.toCP_injective
-    (CompletelyPositiveMap.partialTraceLeftCP_comp_kronecker_of_isTracePreserving
+    (_root_.CompletelyPositiveMap.partialTraceLeftCP_comp_kronecker_of_isTracePreserving
       Φ₁.isTracePreserving Φ₂.toCP)
 
 /-- Right partial trace is invariant under post-processing the second subsystem of a bipartite
@@ -879,7 +908,6 @@ def AreCompatibleChannels {n k₁ k₂ : Type*} [Fintype n] [Fintype k₁] [Fint
   ∃ Λ : QuantumChannel n (k₁ × k₂),
     (QuantumChannel.partialTraceRight k₁ k₂).comp Λ = Λ₁ ∧
       (QuantumChannel.partialTraceLeft k₁ k₂).comp Λ = Λ₂
-
 /-- Definitional unfolding of `QuantumInformation.AreCompatibleChannels`. -/
 theorem areCompatibleChannels_def {n k₁ k₂ : Type*} [Fintype n] [Fintype k₁] [Fintype k₂]
     (Λ₁ : QuantumChannel n k₁) (Λ₂ : QuantumChannel n k₂) :
@@ -888,7 +916,6 @@ theorem areCompatibleChannels_def {n k₁ k₂ : Type*} [Fintype n] [Fintype k�
         (QuantumChannel.partialTraceRight k₁ k₂).comp Λ = Λ₁ ∧
           (QuantumChannel.partialTraceLeft k₁ k₂).comp Λ = Λ₂ :=
   rfl
-
 /-- Characterization of `QuantumInformation.AreCompatibleChannels`. -/
 theorem areCompatibleChannels_iff {n k₁ k₂ : Type*} [Fintype n] [Fintype k₁] [Fintype k₂]
     (Λ₁ : QuantumChannel n k₁) (Λ₂ : QuantumChannel n k₂) :
@@ -897,7 +924,6 @@ theorem areCompatibleChannels_iff {n k₁ k₂ : Type*} [Fintype n] [Fintype k�
         (QuantumChannel.partialTraceRight k₁ k₂).comp Λ = Λ₁ ∧
           (QuantumChannel.partialTraceLeft k₁ k₂).comp Λ = Λ₂ :=
   Iff.rfl
-
 /-- Density-matrix characterization of channel compatibility: `Λ₁` and `Λ₂` are compatible iff a
 joint channel `Λ` recovers `Λ₁ ρ` and `Λ₂ ρ` on every density matrix `ρ`. -/
 theorem areCompatibleChannels_iff_forall_isDensityMatrix {n k₁ k₂ : Type*}
@@ -912,19 +938,19 @@ theorem areCompatibleChannels_iff_forall_isDensityMatrix {n k₁ k₂ : Type*}
   refine ⟨fun ⟨Λ, h₁, h₂⟩ ↦ ⟨Λ, fun ρ _ ↦ by rw [← h₁]; rfl,
       fun ρ _ ↦ by rw [← h₂]; rfl⟩,
     fun ⟨Λ, h₁, h₂⟩ ↦ ⟨Λ, ?_, ?_⟩⟩
-  · refine QuantumChannel.toCP_injective (CompletelyPositiveMap.ext fun X ↦
+  · exact QuantumChannel.toCP_injective
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦
       DFunLike.congr_fun (CStarMatrix.linearMap_eq_of_forall_isDensityMatrix_apply_eq
-        (f := ((QuantumChannel.partialTraceRight k₁ k₂).comp Λ).toCP.toLinearMap)
-        (g := Λ₁.toCP.toLinearMap) h₁) X)
-  · refine QuantumChannel.toCP_injective (CompletelyPositiveMap.ext fun X ↦
+        (f := ((QuantumChannel.partialTraceRight k₁ k₂).comp Λ).toCP.toLinearMap) (g :=
+          Λ₁.toCP.toLinearMap) h₁) X)
+  · exact QuantumChannel.toCP_injective
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.ext fun X ↦
       DFunLike.congr_fun (CStarMatrix.linearMap_eq_of_forall_isDensityMatrix_apply_eq
         (f := ((QuantumChannel.partialTraceLeft k₁ k₂).comp Λ).toCP.toLinearMap)
         (g := Λ₂.toCP.toLinearMap) h₂) X)
-
 private def swapMatrix (k₁ k₂ : Type*) [DecidableEq k₁] [DecidableEq k₂] :
     CStarMatrix (k₂ × k₁) (k₁ × k₂) ℂ :=
   CStarMatrix.ofMatrix (Matrix.of fun p q ↦ if p = (q.2, q.1) then (1 : ℂ) else 0)
-
 private lemma swapMatrix_conj_apply {k₁ k₂ : Type*} [Fintype k₁] [Fintype k₂]
     [DecidableEq k₁] [DecidableEq k₂] (Y : CStarMatrix (k₁ × k₂) (k₁ × k₂) ℂ)
     (b : k₂) (a : k₁) (b' : k₂) (a' : k₁) :
@@ -952,7 +978,6 @@ private lemma swapMatrix_conj_apply {k₁ k₂ : Type*} [Fintype k₁] [Fintype 
     change Y (a, b) r * star (if (b', a') = (r.2, r.1) then (1 : ℂ) else 0) = 0
     simp [hne]
   · intro hm; exact absurd (Finset.mem_univ (a', b')) hm
-
 private def swapChannel (k₁ k₂ : Type*) [Fintype k₁] [Fintype k₂]
     [DecidableEq k₁] [DecidableEq k₂] :
     QuantumChannel (k₁ × k₂) (k₂ × k₁) :=
@@ -964,7 +989,6 @@ private def swapChannel (k₁ k₂ : Type*) [Fintype k₁] [Fintype k₂]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
       swapMatrix_conj_apply X b a b a⟩
-
 /-- Symmetry of channel compatibility: if `Λ₁` and `Λ₂` are compatible, then `Λ₂` and `Λ₁` are
 compatible. -/
 theorem AreCompatibleChannels.symm {n k₁ k₂ : Type*} [Fintype n] [Fintype k₁] [Fintype k₂]
@@ -1001,13 +1025,13 @@ theorem AreCompatibleChannels.symm {n k₁ k₂ : Type*} [Fintype n] [Fintype k�
       _ = ((QuantumChannel.partialTraceRight k₁ k₂).comp Λ) X a a' := by
           simp [QuantumChannel.comp_apply, QuantumChannel.partialTraceRight_apply]
       _ = Λ₁ X a a' := by rw [h₁]
-
 /-- Post-processing the first channel preserves compatibility. -/
 theorem AreCompatibleChannels.comp_left {n k₁ k₂ m₁ : Type*}
     [Fintype n] [Fintype k₁] [Fintype k₂] [Fintype m₁]
     {Λ₁ : QuantumChannel n k₁} {Λ₂ : QuantumChannel n k₂}
     (h : AreCompatibleChannels Λ₁ Λ₂) (Ψ : QuantumChannel k₁ m₁) :
-    AreCompatibleChannels (Ψ.comp Λ₁) Λ₂ := by
+    AreCompatibleChannels (Ψ.comp Λ₁) Λ₂ :=
+      by
   obtain ⟨Λ, h₁, h₂⟩ := h
   refine ⟨(Ψ.kronecker (QuantumChannel.id k₂)).comp Λ, ?_, ?_⟩
   · refine QuantumChannel.ext fun X ↦ ?_
@@ -1015,13 +1039,13 @@ theorem AreCompatibleChannels.comp_left {n k₁ k₂ m₁ : Type*}
       (QuantumChannel.partialTraceRight_comp_kronecker Ψ (QuantumChannel.id k₂))
     simpa [QuantumChannel.comp_apply, ← h₁] using hint
   · rw [QuantumChannel.partialTraceLeft_comp_kronecker_id_comp Ψ Λ, h₂]
-
 /-- Post-processing the second channel preserves compatibility. -/
 theorem AreCompatibleChannels.comp_right {n k₁ k₂ m₂ : Type*}
     [Fintype n] [Fintype k₁] [Fintype k₂] [Fintype m₂]
     {Λ₁ : QuantumChannel n k₁} {Λ₂ : QuantumChannel n k₂}
     (h : AreCompatibleChannels Λ₁ Λ₂) (Ψ : QuantumChannel k₂ m₂) :
-    AreCompatibleChannels Λ₁ (Ψ.comp Λ₂) := by
+    AreCompatibleChannels Λ₁ (Ψ.comp Λ₂) :=
+      by
   obtain ⟨Λ, h₁, h₂⟩ := h
   refine ⟨((QuantumChannel.id k₁).kronecker Ψ).comp Λ, ?_, ?_⟩
   · rw [QuantumChannel.partialTraceRight_comp_id_kronecker_comp Ψ Λ, h₁]
@@ -1029,13 +1053,9 @@ theorem AreCompatibleChannels.comp_right {n k₁ k₂ m₂ : Type*}
     have hint := congrArg (fun Γ : QuantumChannel (k₁ × k₂) m₂ ↦ Γ (Λ X))
       (QuantumChannel.partialTraceLeft_comp_kronecker (QuantumChannel.id k₁) Ψ)
     simpa [QuantumChannel.comp_apply, ← h₂] using hint
-
 end Compatibility
-
 /-! ### No-cloning theorem and `Fin 2` witnesses -/
-
 section NoCloning
-
 private lemma eq_zero_of_trace_star_mul_self_eq_zero {m : Type*} [Fintype m]
     {A : CStarMatrix m m ℂ} (hA : CStarMatrix.trace (star A * A) = 0) : A = 0 := by
   have hre : (CStarMatrix.trace (star A * A)).re = 0 := by rw [hA]; rfl
@@ -1056,7 +1076,6 @@ private lemma eq_zero_of_trace_star_mul_self_eq_zero {m : Type*} [Fintype m]
       Complex.normSq_nonneg (A l j)).mp houter i hi
   ext i j
   exact Complex.normSq_eq_zero.mp (hall j (Finset.mem_univ j) i (Finset.mem_univ i))
-
 private lemma proj_mul_eq_self_of_trace_compl_eq_zero {m : Type*} [Fintype m] [DecidableEq m]
     {M P Q : CStarMatrix m m ℂ} (hM : 0 ≤ M) (hPQ : P + Q = 1) (hQstar : star Q = Q)
     (hQsq : Q * Q = Q) (htr : CStarMatrix.trace (Q * M) = 0) :
@@ -1092,7 +1111,6 @@ private lemma proj_mul_eq_self_of_trace_compl_eq_zero {m : Type*} [Fintype m] [D
   · calc M * P = M * P + M * Q := by rw [hMQ, add_zero]
       _ = M * (P + Q) := (mul_add M P Q).symm
       _ = M := by rw [hPQ, mul_one]
-
 private lemma eq_kronecker_pureState_of_partialTrace {n : Type*} [Fintype n]
     {v : n → ℂ} (hv : ∑ i, v i * star (v i) = 1)
     {M : CStarMatrix (n × n) (n × n) ℂ} (hM : 0 ≤ M)
@@ -1274,7 +1292,6 @@ private lemma eq_kronecker_pureState_of_partialTrace {n : Type*} [Fintype n]
     rw [← hMc, htrM, htrPP, mul_one] at htr
     exact htr.symm
   rw [hMc, hc, one_smul]
-
 private lemma inv_sqrt_two_mul_star_self :
     ((Real.sqrt 2 : ℂ)⁻¹) * star ((Real.sqrt 2 : ℂ)⁻¹) = (1 / 2 : ℂ) := by
   have hstar : star ((Real.sqrt 2 : ℂ)⁻¹) = (Real.sqrt 2 : ℂ)⁻¹ := by
@@ -1282,7 +1299,6 @@ private lemma inv_sqrt_two_mul_star_self :
   have hsq : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 := by
     exact_mod_cast Real.mul_self_sqrt (by norm_num)
   rw [hstar, ← mul_inv, hsq, one_div]
-
 /-- **Quantum No-Cloning Theorem**: on any nontrivial finite-dimensional quantum system, the
 identity channel is incompatible with itself (`¬ AreCompatibleChannels (id n) (id n)`). -/
 theorem not_areCompatibleChannels_id_self (n : Type*) [Fintype n] [Nontrivial n] :
@@ -1369,31 +1385,25 @@ theorem not_areCompatibleChannels_id_self (n : Type*) [Fintype n] [Nontrivial n]
     norm_num
   rw [hlhs, hrhs] at hentry
   norm_num at hentry
-
 /-- The Pauli-X unitary matrix on `Fin 2`. -/
 def pauliXMatrix : CStarMatrix (Fin 2) (Fin 2) ℂ :=
   CStarMatrix.ofMatrix (Matrix.of fun i j ↦ if i ≠ j then (1 : ℂ) else 0)
-
 private lemma pauliXMatrix_conjTranspose : pauliXMatrix.conjTranspose = pauliXMatrix := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [pauliXMatrix]
-
 private lemma pauliXMatrix_mul_self : pauliXMatrix * pauliXMatrix = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [pauliXMatrix, CStarMatrix.mul_apply]
-
 /-- The Pauli-X unitary conjugation channel `X ↦ pauliXMatrix * X * pauliXMatrix` on `Fin 2`. -/
 def QuantumChannel.pauliXConj : QuantumChannel (Fin 2) (Fin 2) :=
   QuantumChannel.ofSchrodingerKraus (fun _ : Unit ↦ pauliXMatrix) (by
     rw [Fintype.sum_unique, pauliXMatrix_conjTranspose, pauliXMatrix_mul_self])
-
 /-- Pointwise evaluation of `QuantumChannel.pauliXConj`. -/
 @[simp, grind =] theorem QuantumChannel.pauliXConj_apply
     (X : CStarMatrix (Fin 2) (Fin 2) ℂ) :
     QuantumChannel.pauliXConj X = pauliXMatrix * X * pauliXMatrix := by
   change (∑ _ : Unit, pauliXMatrix * X * pauliXMatrix.conjTranspose) = _
   rw [Fintype.sum_unique, pauliXMatrix_conjTranspose]
-
 /-- The Pauli-X conjugation channel is involutive: `pauliXConj.comp pauliXConj = id (Fin 2)`. -/
 @[simp] theorem QuantumChannel.pauliXConj_comp_pauliXConj :
     QuantumChannel.pauliXConj.comp QuantumChannel.pauliXConj = QuantumChannel.id (Fin 2) := by
@@ -1403,7 +1413,6 @@ def QuantumChannel.pauliXConj : QuantumChannel (Fin 2) (Fin 2) :=
       = (pauliXMatrix * pauliXMatrix) * X * (pauliXMatrix * pauliXMatrix) := by noncomm_ring
     _ = 1 * X * 1 := by rw [pauliXMatrix_mul_self]
     _ = X := by rw [one_mul, mul_one]
-
 /-- `QuantumChannel.pauliXConj` is distinct from `QuantumChannel.id (Fin 2)`. -/
 theorem QuantumChannel.pauliXConj_ne_id :
     QuantumChannel.pauliXConj ≠ QuantumChannel.id (Fin 2) := by
@@ -1416,7 +1425,6 @@ theorem QuantumChannel.pauliXConj_ne_id :
     simp
   rw [hL, hR] at hval
   exact zero_ne_one hval
-
 /-- Non-vacuity witness on `Fin 2`: existence of two distinct compatible qubit channels. -/
 theorem exists_compatibleChannels_fin_two :
     ∃ Φ₁ Φ₂ : QuantumChannel (Fin 2) (Fin 2),
@@ -1464,7 +1472,6 @@ theorem exists_compatibleChannels_fin_two :
         (CStarMatrix.trace X • CStarMatrix.stdBasis ((0 : Fin 2), (1 : Fin 2)) (0, 1)) =
       CStarMatrix.trace X • CStarMatrix.stdBasis (1 : Fin 2) 1
     rw [map_smul, hpt]
-
 /-- Non-vacuity and sharpness witness on `Fin 2`: existence of two distinct incompatible qubit
 channels (the identity channel and the Pauli-X conjugation channel). -/
 theorem exists_distinct_incompatibleChannels_fin_two :
@@ -1475,7 +1482,5 @@ theorem exists_distinct_incompatibleChannels_fin_two :
   have hid := h.comp_right QuantumChannel.pauliXConj
   rw [QuantumChannel.pauliXConj_comp_pauliXConj] at hid
   exact not_areCompatibleChannels_id_self (Fin 2) hid
-
 end NoCloning
-
 end QuantumInformation

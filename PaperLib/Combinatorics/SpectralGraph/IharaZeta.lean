@@ -1358,7 +1358,7 @@ theorem isEmpty_primeReducedCycleClass_completeGraph_fin_two :
     exact (isEmpty_closedReducedDartWalk_completeGraph_fin_two p.1.val).false p.2.val
 
 /-- The Hashimoto matrix of `K_2` (`⊤ : SimpleGraph (Fin 2)`) vanishes identically. -/
-theorem hashimotoMatrix_completeGraph_fin_two (R : Type*) [Ring R] :
+theorem _root_.PaperLib.SimpleGraph.hashimotoMatrix_completeGraph_fin_two (R : Type*) [Ring R] :
     (⊤ : SimpleGraph (Fin 2)).hashimotoMatrix R = 0 := by
   ext e f; simp only [hashimotoMatrix_apply, Matrix.zero_apply, ite_eq_right_iff]
   rintro ⟨hsf, hne⟩; exact absurd (Dart.ext _ _ (Prod.ext hsf.symm
@@ -1367,7 +1367,8 @@ theorem hashimotoMatrix_completeGraph_fin_two (R : Type*) [Ring R] :
 /-- For `K_2` (`⊤ : SimpleGraph (Fin 2)`), `det(I - u T) = 1` over every commutative ring `R`. -/
 theorem det_one_sub_smul_hashimotoMatrix_completeGraph_fin_two (R : Type*) [CommRing R] (u : R) :
     (1 - u • (⊤ : SimpleGraph (Fin 2)).hashimotoMatrix R).det = 1 := by
-  rw [hashimotoMatrix_completeGraph_fin_two, smul_zero, sub_zero, Matrix.det_one]
+  rw [PaperLib.SimpleGraph.hashimotoMatrix_completeGraph_fin_two, smul_zero, sub_zero,
+    Matrix.det_one]
 
 /-- The Ihara–Selberg zeta series of `K_2` (`⊤ : SimpleGraph (Fin 2)`) is `1` over every
 commutative ring `R`. -/

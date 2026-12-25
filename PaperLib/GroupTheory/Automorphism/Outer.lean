@@ -5,6 +5,7 @@ public import Mathlib.GroupTheory.Abelianization.Defs
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 
 import TauCeti.Algebra.Group.Subgroup.Conjugates
+public import TauCeti.Algebra.Group.End
 
 /-!
 # Outer Automorphisms, Characteristic Quotients, Outer Isomorphism Torsors, and Mapping Classes
@@ -20,7 +21,7 @@ mapping class subgroups, extending `TauCeti.GroupTheory.QuotientGroup.MulAut`,
 
 - `MulAut.mapQuotient_symm_mk`, `MulAut.mapQuotient_symm`,
   `MulAut.mem_ker_mapQuotient_iff_inv_mul_mem`: inverse evaluation and kernel of `mapQuotient`.
-- `MulAut.mul_conj_mul_inv`, `MulAut.ker_conj_eq_center`,
+- `MulAut.ker_conj_eq_center`,
   `MulAut.quotientCenterMulEquivInnerAut`, `MulAut.outAutMk`, `MulAut.outAutMk_eq_iff`,
   `MulAut.outAutMulEquivOfCommGroup`, `MulAut.abelianizationHom`: exact sequence and abelian case.
 - `MulAut.OutAut.congr`, `MulAut.OutAut.toCenterAut`, `MulAut.OutAut.toAbelianizationAut`,
@@ -77,10 +78,6 @@ end CharacteristicQuotient
 /-! ### 2. Exact sequence and induced actions of `MulAut.innerAut` and `MulAut.OutAut` -/
 
 section ExactSequence
-
-/-- Conjugating `MulAut.conj g` by `φ : MulAut G` in `MulAut G` yields `MulAut.conj (φ g)`. -/
-theorem mul_conj_mul_inv {G : Type*} [Group G] (φ : MulAut G) (g : G) :
-    φ * MulAut.conj g * φ⁻¹ = MulAut.conj (φ g) := by ext x; simp
 
 /-- The kernel of `MulAut.conj : G →* MulAut G` is the center `Subgroup.center G`. -/
 @[simp]

@@ -16,13 +16,14 @@ models $Y = \mu + \sigma U$ on finite-dimensional real inner product spaces.
 
 ## Main declarations
 
-- `Submodule.IsOrtho.starProjection_sup`, `Submodule.starProjection_eq_add_inf_orthogonal`,
+- `PaperLib.Statistics.LinearModel.starProjection_sup`,
+  `Submodule.starProjection_eq_add_inf_orthogonal`,
   `Submodule.norm_starProjection_le_of_le`, `Submodule.starProjection_sup_span_singleton`,
   `Submodule.starProjection_orthogonal_sup_span_singleton`,
   `Submodule.norm_sq_starProjection_orthogonal_sup_span_singleton`,
   `Submodule.norm_starProjection_orthogonal_sup_le`: orthogonal direct-sum projection additivity
   and unconditional rank-one subspace projection updates.
-- `ProbabilityTheory.HasLaw.fisherSnedecor_starProjection_ratio`,
+- `PaperLib.Statistics.LinearModel.fisherSnedecor_starProjection_ratio`,
   `ProbabilityTheory.HasLaw.fisherSnedecor_starProjection_linearModel`: Fisher--Snedecor
   $F_{d_1, d_2}$ variance-ratio laws for nested subspaces $V_1 \le V_2$.
 - `ProbabilityTheory.sphereDirection_smul_of_pos_left`,
@@ -69,7 +70,8 @@ private theorem starProjection_congr {U W : Submodule ℝ E} (h : U = W) :
 
 /-- For orthogonal subspaces `U ⟂ W`, the orthogonal projector onto `U ⊔ W` is the sum of the
 individual orthogonal projectors. -/
-theorem IsOrtho.starProjection_sup {U W : Submodule ℝ E} (hUW : U ⟂ W) :
+theorem _root_.PaperLib.Statistics.LinearModel.starProjection_sup {U W : Submodule ℝ E}
+  (hUW : U ⟂ W) :
     (U ⊔ W).starProjection = U.starProjection + W.starProjection := by
   ext x
   simp only [FunLike.coe_add, Pi.add_apply]
@@ -103,7 +105,9 @@ theorem starProjection_eq_add_inf_orthogonal {V₁ V₂ : Submodule ℝ E} (hV :
     exact add_mem (mem_sup_left hmem1) (mem_sup_right hmem2)
   have hortho : V₁ ⟂ (V₂ ⊓ V₁ᗮ) :=
     fun u hu w hw ↦ real_inner_comm w u ▸ (mem_orthogonal V₁ w).mp hw.2 u hu
-  exact (starProjection_congr hsup).symm.trans hortho.starProjection_sup
+  exact
+    (starProjection_congr hsup).symm.trans (PaperLib.Statistics.LinearModel.starProjection_sup
+    hortho)
 
 /-- Monotonicity of orthogonal projection norms along nested subspaces `V₁ ≤ V₂`. -/
 theorem norm_starProjection_le_of_le {V₁ V₂ : Submodule ℝ E} (hV : V₁ ≤ V₂) (x : E) :
@@ -139,7 +143,8 @@ theorem starProjection_sup_span_singleton (V : Submodule ℝ E) (u : E) :
     obtain ⟨c, rfl⟩ := mem_span_singleton.mp hz
     rw [real_inner_smul_left, real_inner_comm,
       (mem_orthogonal V w).mp (starProjection_apply_mem Vᗮ u) v hv, mul_zero]
-  exact (starProjection_congr hsup).trans hortho.starProjection_sup
+  exact
+    (starProjection_congr hsup).trans (PaperLib.Statistics.LinearModel.starProjection_sup hortho)
 
 /-- Unconditional rank-one residual projection update: the orthogonal projector onto
 `(V ⊔ ℝ ∙ u)ᗮ` subtracts `(ℝ ∙ Vᗮ.starProjection u).starProjection` from `Vᗮ.starProjection`. -/
@@ -192,7 +197,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `finrank (V₂ ⊓ V₁ᗮ) > 0` and `finrank V₂ᗮ > 0`, the mean-square projection ratio onto `V₂ ⊓ V₁ᗮ`
 and `V₂ᗮ` follows the Fisher--Snedecor law
 `fisherSnedecorMeasure (finrank (V₂ ⊓ V₁ᗮ)) (finrank V₂ᗮ)`. -/
-theorem HasLaw.fisherSnedecor_starProjection_ratio
+theorem _root_.PaperLib.Statistics.LinearModel.fisherSnedecor_starProjection_ratio
     (hU : HasLaw U (stdGaussian E) P) {V₁ V₂ : Submodule ℝ E}
     (hd₁ : 0 < Module.finrank ℝ ↥(V₂ ⊓ V₁ᗮ)) (hd₂ : 0 < Module.finrank ℝ ↥(V₂ᗮ)) :
     HasLaw
@@ -255,7 +260,7 @@ theorem HasLaw.fisherSnedecor_starProjection_linearModel
       mul_div_assoc (σ ^ 2) _ (Module.finrank ℝ ↥V₂ᗮ : ℝ),
       mul_div_mul_left _ _ (pow_ne_zero 2 hσ)]
   rw [heq]
-  exact hU.fisherSnedecor_starProjection_ratio hd₁ hd₂
+  exact (PaperLib.Statistics.LinearModel.fisherSnedecor_starProjection_ratio hU) hd₁ hd₂
 
 end NestedFLaw
 

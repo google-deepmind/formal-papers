@@ -176,7 +176,7 @@ theorem finiteIndex_of_normal_fg_not_isEllipticSubgroup (N : Subgroup G) [N.Norm
   have hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S :=
     fun g _ hv ↦ T.smul_mem_hyperbolicCore_restrictSubgroup N g hv
   have hS_conv : T.IsConvex S := T_N.isConvex_hyperbolicCore
-  let M : GTree.{u, v} N := T_N.minimalSubtree hhyp
+  let M : GTree.{u, v} N := (PaperLib.GroupTheory.BassSerre.minimalSubtree T_N) hhyp
   have hfinE : Finite (M.toSerreGraph.quotientGraph N).E :=
     (T_N.minimalSubtree_isMinimal hhyp).finite_quotientGraph_E
   obtain ⟨n₀, hn₀⟩ := hhyp

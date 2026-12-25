@@ -8,6 +8,7 @@ import PaperLib.Combinatorics.SimpleGraph.Kneser
 import PaperLib.RingTheory.GradedResolution.PowersOfVars
 import Mathlib.Algebra.Field.ULift
 import TauCeti.Algebra.Homology.Ext.Equivalence
+public import PaperLib.Combinatorics.SimpleGraph.ChordalMetric
 
 /-! # Bouquets, Kimura's Projective Dimension Theorem, and Chordal Graph Edge Rings
 
@@ -43,7 +44,7 @@ simplicial-vertex deletion.
   `SimpleGraph.IsChordal.edgeRingProjDim_eq_max_of_adj_isSimplicial`,
   `SimpleGraph.IsChordal.edgeRingDepth_eq_min_of_adj_isSimplicial`,
   `SimpleGraph.IsPerfectElimination.isSimplicial_zero`.
-- `SimpleGraph.isPerfectElimination_pathGraph_four`, `SimpleGraph.isChordal_pathGraph_four`,
+- `SimpleGraph.isPerfectElimination_pathGraph_four`, 
   `SimpleGraph.isSimplicial_pathGraph_four_zero`, `SimpleGraph.edgeRingProjDim_pathGraph_four`,
   `SimpleGraph.edgeRingDepth_pathGraph_four`,
   `SimpleGraph.edgeRingProjDim_pathGraph_four_deleteZero`,
@@ -818,8 +819,9 @@ private lemma kimura_chordal_strong_ind (k : Type v) [Field k] :
         exact fun hadj ↦ hemp ⟨⟨a, b, hadj⟩⟩
       obtain ⟨v₀, hv₀_simp⟩ := (hG.induce S).exists_isSimplicial
       let v : W := v₀.val; obtain ⟨w, hvw⟩ := v₀.property
-      have hv_simp : G.IsSimplicial v := fun x hx y hy hne ↦
-        hv₀_simp (x := ⟨x, v, hx.symm⟩) hx (y := ⟨y, v, hy.symm⟩) hy (Subtype.coe_ne_coe.mp hne)
+      have hv_simp : G.IsSimplicial v := isSimplicial_iff.mpr fun x hx y hy hne ↦
+        isSimplicial_iff.mp hv₀_simp (x := ⟨x, v, hx.symm⟩) hx (y := ⟨y, v, hy.symm⟩) hy
+          (Subtype.coe_ne_coe.mp hne)
       let U₁ : Set W := {u : W | u ≠ w ∧ ¬ G.Adj w u}
       let U₂ : Set W := {u : W | u ≠ w}
       have hlt_of_notMem : ∀ {T : Set W}, w ∉ T → Nat.card ↥T < n := fun {T} hwT ↦ by
@@ -887,7 +889,8 @@ private lemma kimura_chordal_strong_ind (k : Type v) [Field k] :
         · obtain ⟨B₀, hB₀, hrv⟩ := hcase12
           have hadj_rw : G.Adj B₀.root w :=
             hrv.elim (· ▸ hvw) fun hv_adj ↦
-              hv_simp hv_adj hvw fun hrw ↦ hw_not_verts B₀ hB₀ (hrw ▸ B₀.root_mem_verts)
+              SimpleGraph.isSimplicial_iff.mp hv_simp hv_adj hvw fun hrw ↦
+                hw_not_verts B₀ hB₀ (hrw ▸ B₀.root_mem_verts)
           obtain ⟨ℬ', hℬ', hcard'⟩ :=
             adjoin_flower_isSemiStronglyDisjoint hℬ₂' hw_not_verts hB₀ hadj_rw
           exact ⟨ℬ', hℬ', by omega⟩
@@ -1077,7 +1080,8 @@ theorem IsSimplicial.indepNum_eq_deleteClosedNbr_add_one [Finite V] {G : SimpleG
       ext y; simp only [T, f, Set.mem_insert_iff, Set.mem_image, Finset.mem_coe]
       refine ⟨fun h ↦ h.elim (· ▸ hx₀) fun ⟨u, hu, huy⟩ ↦ huy ▸ hu, fun hys ↦ ?_⟩
       exact (em (y = x₀)).imp id fun hyx₀ ↦ ⟨⟨y.val, y.property, fun hvy ↦ hs.isIndepSet hx₀ hys
-        (Ne.symm hyx₀) (hv hvx₀ hvy (Subtype.coe_ne_coe.mpr (Ne.symm hyx₀)))⟩, hys, rfl⟩
+        (Ne.symm hyx₀) (SimpleGraph.isSimplicial_iff.mp hv hvx₀ hvy (Subtype.coe_ne_coe.mpr
+          (Ne.symm hyx₀)))⟩, hys, rfl⟩
     have hx₀_not : x₀ ∉ f '' T := by
       rintro ⟨u, -, hux₀⟩; exact u.property.2 ((congrArg (Subtype.val : ↥U₂ → V) hux₀) ▸ hvx₀)
     have hcard : (s : Set ↥U₂).ncard = T.ncard + 1 := by
@@ -1246,7 +1250,8 @@ theorem IsChordal.edgeRingProjDim_eq_max_of_adj_isSimplicial (k : Type v) [Field
             · exact (hC₂.isVertexCover hab).imp (fun h ↦ ⟨h, hav⟩) (fun h ↦ ⟨h, hbv⟩)
         exact ((isMinimalVertexCover_iff.mp hC₂).2 hcov' Set.sdiff_subset hv₂C).2 rfl
       obtain ⟨u₂, hu₂_notC, hvu₂⟩ := hex_u
-      obtain ⟨u₂', hu₂'C, hu₂'_eq⟩ := hsub (hv hadj hvu₂ u₂.property.symm)
+      obtain ⟨u₂', hu₂'C, hu₂'_eq⟩ := hsub (SimpleGraph.isSimplicial_iff.mp hv hadj hvu₂
+        u₂.property.symm)
       exact hu₂_notC ((Subtype.val_injective hu₂'_eq) ▸ hu₂'C)
     obtain ⟨z₀, hz₀_nbr, hz₀_notMem⟩ := Set.not_subset.mp hnot_sub
     let C : Set V := insert w (Subtype.val '' C₂)
@@ -1299,6 +1304,7 @@ theorem IsChordal.edgeRingDepth_eq_min_of_adj_isSimplicial (k : Type v) [Field k
 simplicial in `G`. -/
 theorem IsPerfectElimination.isSimplicial_zero {G : SimpleGraph V} {n : ℕ} {σ : Fin (n + 1) ≃ V}
     (hσ : G.IsPerfectElimination σ) : G.IsSimplicial (σ 0) := by
+  rw [isSimplicial_def]
   intro x hx y hy hne
   let j : Fin (n + 1) := σ.symm x
   let k : Fin (n + 1) := σ.symm y
@@ -1324,11 +1330,6 @@ theorem isPerfectElimination_pathGraph_four :
   rw [isPerfectElimination_iff]
   intro i j k hij hik hjk hadj_j hadj_k
   fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all [pathGraph_adj]
-
-/-- `pathGraph 4` is chordal. -/
-theorem isChordal_pathGraph_four : (pathGraph 4).IsChordal :=
-  isChordal_iff_exists_isPerfectElimination.mpr
-    ⟨Equiv.refl (Fin 4), isPerfectElimination_pathGraph_four⟩
 
 /-- Endpoint `0 : Fin 4` is simplicial in `pathGraph 4`. -/
 theorem isSimplicial_pathGraph_four_zero : (pathGraph 4).IsSimplicial 0 :=

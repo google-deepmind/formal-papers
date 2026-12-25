@@ -156,7 +156,7 @@ lemma seqPrefix_baireProdHomeomorph (x y : ℕ → ℕ) (n : ℕ) :
 
 lemma not_isWellFounded_fiberTree_iff (T : tree ℕ) (x : ℕ → ℕ) :
     ¬ Tree.IsWellFounded (fiberTree T x) ↔
-      ∃ y : ℕ → ℕ, baireProdHomeomorph (x, y) ∈ Tree.body T := by
+      ∃ y : ℕ → ℕ, baireProdHomeomorph (x, y) ∈ PaperLib.SetTheory.Descriptive.body T := by
   rw [Tree.not_isWellFounded_iff_nonempty_body]
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, fun n ↦ ?_⟩, fun ⟨y, hy⟩ ↦ ⟨y, fun n ↦ ?_⟩⟩
   · rw [seqPrefix_baireProdHomeomorph]
@@ -373,7 +373,8 @@ theorem isWellFounded_iff_wellFounded_kbLT (S : tree ℕ) :
       rcases hpref_agree (i + 1) k hik with ⟨t, ht⟩
       have hi_len : i < (pref (i + 1)).length := by rw [hpref_len]; exact Nat.lt_succ_self i
       simp [← ht, List.getElem_append_left hi_len]
-    have hbody : f ∈ Tree.body S := fun k ↦ by rw [hseq k]; exact hpref_mem k
+    have hbody : f ∈ PaperLib.SetTheory.Descriptive.body S := fun k ↦ by
+      rw [hseq k]; exact hpref_mem k
     exact (Tree.not_isWellFounded_iff_nonempty_body.mpr ⟨f, hbody⟩) hS
   · rw [Tree.isWellFounded_iff]
     refine Subrelation.wf (r := fun u v : S ↦ kbLT u.val v.val) ?_ hwf

@@ -90,7 +90,7 @@ semireflexivity class `LocallyConvex.IsSemiReflexive` from
   `MontelSpace.tendstoUniformlyOn_of_isVonNBounded`,
   `BarrelledSpace.isEquicontinuous_of_isVonNBounded_weakDual`,
   `BarrelledSpace.isVonNBounded_strongDual_iff_isEquicontinuous`
-- `StrongDual.injective_applyₗ_iff`, `StrongDual.injective_applyₗ`,
+- `StrongDual.injective_applyₗ_iff`, `PaperLib.StrongDual.injective_applyₗ`,
   `StrongDual.isOpenMap_applyₗ_of_bijective`,
   `SemiReflexiveSpace`, `SemiReflexiveSpace.bidualEquiv`,
   `ReflexiveSpace`, `ReflexiveSpace.bidualStrongDualEquiv`
@@ -415,7 +415,7 @@ theorem StrongDual.injective_applyₗ_iff :
 
 /-- When `SeparatingDual 𝕜 E` holds, canonical bidual evaluation
 `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` is injective. -/
-theorem StrongDual.injective_applyₗ [SeparatingDual 𝕜 E] :
+theorem _root_.PaperLib.StrongDual.injective_applyₗ [SeparatingDual 𝕜 E] :
     Function.Injective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
       E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
   StrongDual.injective_applyₗ_iff.mpr inferInstance
@@ -432,7 +432,7 @@ theorem StrongDual.injective_applyₗ_of_locallyConvex {𝕜 E : Type*} [RCLike 
     [LocallyConvexSpace ℝ E] [T1Space E] :
     Function.Injective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
       E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
-  StrongDual.injective_applyₗ
+  PaperLib.StrongDual.injective_applyₗ
 
 /-- In any locally convex space `E` over `[RCLike 𝕜]`, if canonical bidual evaluation
 `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` is bijective, then it is an open mapping onto
@@ -582,7 +582,7 @@ space with separating dual. -/
 noncomputable def SemiReflexiveSpace.bidualEquiv [SeparatingDual 𝕜 E] [SemiReflexiveSpace 𝕜 E] :
     E ≃ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
   LinearEquiv.ofBijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜))
-    ⟨StrongDual.injective_applyₗ, SemiReflexiveSpace.surjective_canonicalEval⟩
+    ⟨PaperLib.StrongDual.injective_applyₗ, SemiReflexiveSpace.surjective_canonicalEval⟩
 
 /-- Canonical topological linear isomorphism `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` for a
 reflexive space. -/
@@ -615,7 +615,7 @@ variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
 theorem SemiReflexiveSpace.canonicalEval_bijective [SeparatingDual 𝕜 E] [SemiReflexiveSpace 𝕜 E] :
     Function.Bijective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
       E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) :=
-  ⟨StrongDual.injective_applyₗ, SemiReflexiveSpace.surjective_canonicalEval⟩
+  ⟨PaperLib.StrongDual.injective_applyₗ, SemiReflexiveSpace.surjective_canonicalEval⟩
 
 /-- Application of `SemiReflexiveSpace.bidualEquiv`. -/
 @[simp, grind =]

@@ -1170,7 +1170,9 @@ theorem norm_coset_pullback_malcevMul_sub_le
   have hlip1 := hX.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   have _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞
   have _ : Γ.IsNilmanifoldLattice s := hX.2.2.2.2.2.2.2.1
-  have hΓ_closed : IsClosed (Γ : Set G) := Subgroup.IsUniformLattice.isClosed Γ
+  have
+    hΓ_closed
+    : IsClosed (Γ : Set G) := _root_.Subgroup.IsUniformLattice.isClosed Γ
   have hdist : dist (malcevCoordInv X (malcevMul (malcevStructConst X) ε x))
       (malcevCoordInv X x) ≤ ∑ r : Fin d, |ε r| := by
     rw [malcevCoordInv_malcevMul X hstrict]
@@ -1209,7 +1211,12 @@ theorem integral_quotient_eq_unitCubeMeasure
     fun i j r h ↦ (hcomp.2.2.2 i j r).1 h
   let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞
   let _ : Γ.IsNilmanifoldLattice s := hX.2.2.2.2.2.2.2.1
-  let _ : CompactSpace (G ⧸ Γ) := (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
+  let
+    _ :
+    CompactSpace
+    (G ⧸
+    Γ) :=
+    (_root_.Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
   let _ : SecondCountableTopology G :=
     (malcevHomeomorph hX hstrict).isInducing.secondCountableTopology
   let _ : BorelSpace ((G ⧸ Γ) × (Fin d → ℝ)) := Prod.borelSpace

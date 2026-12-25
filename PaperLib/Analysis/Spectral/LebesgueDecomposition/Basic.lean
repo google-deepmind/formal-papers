@@ -4,6 +4,7 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Additivity
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
 
 /-!
 # Spectral Subspaces, Projections, and Basic PVM Identities
@@ -61,12 +62,6 @@ section GeneralPVM
 
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-/-- A diagonal scalar measure assigns zero mass to a measurable set `B` if and only if the
-corresponding spectral projection vanishes on the vector. -/
-theorem diag_apply_eq_zero_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
-    (ψ : H) : P.diag ψ B = 0 ↔ P.proj B hB ψ = 0 := by
-  rw [← P.enorm_sq_proj_apply B hB ψ, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero]
 
 private lemma diag_add_apply_eq_zero (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
     {ψ φ : H} (hψ : P.diag ψ B = 0) (hφ : P.diag φ B = 0) : P.diag (ψ + φ) B = 0 := by

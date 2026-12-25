@@ -51,23 +51,26 @@ open scoped Finset
 namespace Composition
 
 /-- A composition of `n` is uniquely determined by its boundary finset in `Fin (n + 1)`. -/
-theorem boundaries_injective (n : ℕ) : Function.Injective (Composition.boundaries (n := n)) :=
+theorem _root_.PaperLib.Combinatorics.Enumerative.boundaries_injective (n : ℕ) : Function.Injective
+  (Composition.boundaries (n := n)) :=
   fun _ _ h ↦ (compositionEquiv n).injective (CompositionAsSet.ext h)
 
 /-- Two compositions of `n` have the same boundary finset if and only if they are equal. -/
 @[simp]
 theorem boundaries_inj {n : ℕ} {c₁ c₂ : Composition n} :
     c₁.boundaries = c₂.boundaries ↔ c₁ = c₂ :=
-  (boundaries_injective n).eq_iff
+  (PaperLib.Combinatorics.Enumerative.boundaries_injective n).eq_iff
 
 /-- Zero is always a boundary point of a composition `c` of `n`. -/
 @[simp]
-theorem zero_mem_boundaries {n : ℕ} (c : Composition n) : (0 : Fin (n + 1)) ∈ c.boundaries :=
+theorem _root_.PaperLib.Combinatorics.Enumerative.zero_mem_boundaries {n : ℕ} (c : Composition n) :
+  (0 : Fin (n + 1)) ∈ c.boundaries :=
   c.toCompositionAsSet.zero_mem
 
 /-- The endpoint `Fin.last n` is always a boundary point of a composition `c` of `n`. -/
 @[simp]
-theorem last_mem_boundaries {n : ℕ} (c : Composition n) : Fin.last n ∈ c.boundaries :=
+theorem _root_.PaperLib.Combinatorics.Enumerative.last_mem_boundaries {n : ℕ}
+  (c : Composition n) : Fin.last n ∈ c.boundaries :=
   c.toCompositionAsSet.getLast_mem
 
 /-- The refinement partial order on compositions of `n`: `c₁ ≤ c₂` holds when `c₁` refines `c₂`,
@@ -76,7 +79,8 @@ instance instPartialOrder (n : ℕ) : PartialOrder (Composition n) where
   le c₁ c₂ := c₂.boundaries ⊆ c₁.boundaries
   le_refl _ := Finset.Subset.refl _
   le_trans _ _ _ h₁ h₂ := Finset.Subset.trans h₂ h₁
-  le_antisymm _ _ h₁ h₂ := boundaries_injective n (Finset.Subset.antisymm h₂ h₁)
+  le_antisymm _ _ h₁ h₂ := PaperLib.Combinatorics.Enumerative.boundaries_injective n
+    (Finset.Subset.antisymm h₂ h₁)
 
 /-- Decidability of the refinement relation on `Composition n`. -/
 instance instDecidableLE (n : ℕ) : DecidableLE (Composition n) :=
@@ -152,16 +156,21 @@ boundary sets. -/
 instance instMax (n : ℕ) : Max (Composition n) where
   max c₁ c₂ := CompositionAsSet.toComposition
     { boundaries := c₁.boundaries ∩ c₂.boundaries
-      zero_mem := Finset.mem_inter.mpr ⟨c₁.zero_mem_boundaries, c₂.zero_mem_boundaries⟩
-      getLast_mem := Finset.mem_inter.mpr ⟨c₁.last_mem_boundaries, c₂.last_mem_boundaries⟩ }
+      zero_mem := Finset.mem_inter.mpr ⟨(PaperLib.Combinatorics.Enumerative.zero_mem_boundaries c₁),
+        (PaperLib.Combinatorics.Enumerative.zero_mem_boundaries c₂)⟩
+      getLast_mem
+        := Finset.mem_inter.mpr ⟨(PaperLib.Combinatorics.Enumerative.last_mem_boundaries c₁),
+        (PaperLib.Combinatorics.Enumerative.last_mem_boundaries c₂)⟩ }
 
 /-- Meet (coarsest common refinement) of two compositions of `n`, formed by taking the union of
 their boundary sets. -/
 instance instMin (n : ℕ) : Min (Composition n) where
   min c₁ c₂ := CompositionAsSet.toComposition
     { boundaries := c₁.boundaries ∪ c₂.boundaries
-      zero_mem := Finset.mem_union_left _ c₁.zero_mem_boundaries
-      getLast_mem := Finset.mem_union_left _ c₁.last_mem_boundaries }
+      zero_mem
+        := Finset.mem_union_left _ (PaperLib.Combinatorics.Enumerative.zero_mem_boundaries c₁)
+      getLast_mem
+        := Finset.mem_union_left _ (PaperLib.Combinatorics.Enumerative.last_mem_boundaries c₁) }
 
 /-- Greatest (coarsest) element of `Composition n`, whose only boundaries are `0` and `n`. -/
 instance instTop (n : ℕ) : Top (Composition n) where
@@ -210,7 +219,8 @@ theorem bot_eq_ones (n : ℕ) : (⊥ : Composition n) = Composition.ones n :=
 /-- Every point of `Fin (n + 1)` is a boundary point of the all-ones composition
 `Composition.ones n`. -/
 @[simp]
-theorem boundaries_ones (n : ℕ) : (Composition.ones n).boundaries = Finset.univ := by
+theorem _root_.PaperLib.Combinatorics.Enumerative.boundaries_ones (n : ℕ) :
+  (Composition.ones n).boundaries = Finset.univ := by
   ext ⟨k, hk⟩
   simp only [boundaries, Finset.mem_map, Finset.mem_univ, true_and, iff_true]
   refine ⟨⟨k, by simpa using hk⟩, ?_⟩
@@ -227,7 +237,8 @@ theorem boundaries_compl {n : ℕ} (c : Composition n) :
 instance instDistribLattice (n : ℕ) : DistribLattice (Composition n) :=
   Function.Injective.distribLattice
     (fun c : Composition n ↦ OrderDual.toDual c.boundaries)
-    (fun _ _ h ↦ boundaries_injective n (OrderDual.ofDual_inj.mp h))
+    (fun _ _ h ↦ PaperLib.Combinatorics.Enumerative.boundaries_injective n
+      (OrderDual.ofDual_inj.mp h))
     (fun {_ _} ↦ Iff.rfl)
     (fun {_ _} ↦ lt_iff_boundaries_ssubset.symm)
     (fun a b ↦ OrderDual.toDual_inj.mpr (boundaries_sup a b))
@@ -237,7 +248,8 @@ instance instDistribLattice (n : ℕ) : DistribLattice (Composition n) :=
 `BoundedOrder (Composition n)` and `DistribLattice (Composition n)`. -/
 instance instBooleanAlgebra (n : ℕ) : BooleanAlgebra (Composition n) where
   inf_compl_le_bot c := by
-    rw [le_iff_boundaries_subset, bot_eq_ones, boundaries_ones, boundaries_inf, boundaries_compl]
+    rw [le_iff_boundaries_subset, bot_eq_ones, PaperLib.Combinatorics.Enumerative.boundaries_ones,
+      boundaries_inf, boundaries_compl]
     intro x _
     by_cases hx : x ∈ c.boundaries
     · exact Finset.mem_union_left _ hx
@@ -256,16 +268,16 @@ instance instBooleanAlgebra (n : ℕ) : BooleanAlgebra (Composition n) where
     intro x hx
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl
-    · exact c.zero_mem_boundaries
-    · exact c.last_mem_boundaries
+    · exact (PaperLib.Combinatorics.Enumerative.zero_mem_boundaries c)
+    · exact (PaperLib.Combinatorics.Enumerative.last_mem_boundaries c)
   bot_le _ := by
-    rw [le_iff_boundaries_subset, bot_eq_ones, boundaries_ones]
+    rw [le_iff_boundaries_subset, bot_eq_ones, PaperLib.Combinatorics.Enumerative.boundaries_ones]
     exact Finset.subset_univ _
 
 /-- For positive `n`, the boundary finset of the single-block composition `Composition.single n hn`
 is `{0, Fin.last n}`. -/
 @[simp]
-theorem boundaries_single {n : ℕ} (hn : 0 < n) :
+theorem _root_.PaperLib.Combinatorics.Enumerative.boundaries_single {n : ℕ} (hn : 0 < n) :
     (Composition.single n hn).boundaries = {0, Fin.last n} := by
   ext x
   simp only [boundaries, Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_insert,
@@ -284,7 +296,8 @@ theorem boundaries_single {n : ℕ} (hn : 0 < n) :
 /-- For positive `n`, the greatest element of `Composition n` in the refinement order is the
 single-block composition `Composition.single n hn`. -/
 theorem top_eq_single {n : ℕ} (hn : 0 < n) : (⊤ : Composition n) = Composition.single n hn :=
-  boundaries_injective n (by rw [boundaries_top, boundaries_single hn])
+  PaperLib.Combinatorics.Enumerative.boundaries_injective n
+    (by rw [boundaries_top, PaperLib.Combinatorics.Enumerative.boundaries_single hn])
 
 /-- Finer compositions have at least as many blocks: `Composition.length` is antitone with respect
 to refinement. -/
@@ -303,7 +316,8 @@ theorem length_strictAnti {n : ℕ} : StrictAnti (Composition.length (n := n)) :
   omega
 
 /-- Reversing the blocks of a composition preserves its length. -/
-theorem length_reverse {n : ℕ} (c : Composition n) : c.reverse.length = c.length := by
+theorem _root_.PaperLib.Combinatorics.Enumerative.length_reverse {n : ℕ}
+  (c : Composition n) : c.reverse.length = c.length := by
   dsimp [length]
   rw [c.reverse_blocks, List.length_reverse]
 
@@ -324,7 +338,7 @@ boundary of `c`. -/
 @[simp, grind =]
 theorem mem_boundaries_reverse_iff {n : ℕ} {c : Composition n} {b : Fin (n + 1)} :
     b ∈ c.reverse.boundaries ↔ b.rev ∈ c.boundaries := by
-  have hlen : c.reverse.length = c.length := c.length_reverse
+  have hlen : c.reverse.length = c.length := (PaperLib.Combinatorics.Enumerative.length_reverse c)
   simp only [boundaries, Finset.mem_map, Finset.mem_univ, true_and, Fin.ext_iff, boundary,
     Fin.val_rev]
   constructor

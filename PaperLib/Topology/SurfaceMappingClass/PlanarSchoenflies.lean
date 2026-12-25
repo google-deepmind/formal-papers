@@ -754,7 +754,7 @@ theorem exists_jordan_arcs_of_ne {X : Type*} [TopologicalSpace X] {J : Set X} (h
       (jordanParam_apply_apply e hp).symm (jordanParam_apply_apply e hq).symm
   have hα₁ : Injective α₁ := (jordanParam_injective e).comp (Circle.path_injective_of_ne hzw)
   have hα₂ : Injective α₂ := (jordanParam_injective e).comp
-    ((Path.injective_symm_iff _).mpr (Circle.path_injective_of_ne hzw.symm))
+    (Path.injective_symm_iff.mpr (Circle.path_injective_of_ne hzw.symm))
   have hr₁ : range α₁ = jordanParam e '' range (Circle.path z w) := by
     change range (jordanParam e ∘ Circle.path z w) = _; exact range_comp _ _
   have hr₂ : range α₂ = jordanParam e '' range (Circle.path w z) := by

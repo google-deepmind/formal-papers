@@ -26,12 +26,10 @@ import PaperLib.Computability.Complexity.PolynomialTime.SignedBinaryArithmetic
 
 /-!
 # Centered Convex Bodies, Weak Validity, and Weak Membership Oracles
-
 Following Grötschel, Lovász, and Schrijver (*Geometric Algorithms and Combinatorial Optimization*,
 Chapters 2 and 4), this module defines the geometric carriers and oracle query specifications for
 weak optimization / weak validity (`WVAL`) and weak membership (`WMEM`) on well-bounded centered
 convex bodies `K ⊆ EuclideanSpace ℝ (Fin m)`:
-
 1. **Inner and outer parallel bodies** (`outerParallel K ε` = `S(K, ε)` and
    `innerParallel K ε` = `S(K, -ε)`) and **well-bounded centered convex bodies**
    (`IsWellBoundedCenteredBody K a₀ r R`, requiring compactness, convexity, `0 < r ≤ R`, and
@@ -46,9 +44,7 @@ convex bodies `K ⊆ EuclideanSpace ℝ (Fin m)`:
    and `1`-dimensional reductions (`validWmemReply_dim_zero`, `validWmemReply_dim_one_of_two_wval`),
    and hypothesis-sharpness counterexamples (`not_isWellBoundedCenteredBody_of_r_gt_R`,
    `nonconvex_counterexample_dim_one`).
-
 ## Main definitions
-
 - `PaperLib.Complexity.ratListToEuclid`: rational coordinate list embedded in
   `EuclideanSpace ℝ (Fin m)`.
 - `PaperLib.Complexity.outerParallel`, `PaperLib.Complexity.innerParallel`: Euclidean parallel
@@ -60,9 +56,7 @@ convex bodies `K ⊆ EuclideanSpace ℝ (Fin m)`:
   oracle queries and centered weak-membership inputs.
 - `PaperLib.Complexity.ValidWvalReply`, `PaperLib.Complexity.ValidWmemReply`,
   `PaperLib.Complexity.IsWvalOracleFor`: weak-validity and weak-membership specifications.
-
 ## Main results
-
 - `PaperLib.Complexity.isWellBoundedCenteredBody_closedBall`,
   `PaperLib.Complexity.not_isWellBoundedCenteredBody_of_r_gt_R`: positive and negative witnesses.
 - `PaperLib.Complexity.exists_wvalOracleFor`: every nonempty compact set admits a valid `WVAL`
@@ -74,43 +68,39 @@ convex bodies `K ⊆ EuclideanSpace ℝ (Fin m)`:
   and `1`.
 - `PaperLib.Complexity.nonconvex_counterexample_dim_one`: dropping convexity invalidates the
   weak-validity-to-weak-membership implication even in dimension `1`.
-
 ## References
-
 * M. Grötschel, L. Lovász, and A. Schrijver, *Geometric Algorithms and Combinatorial Optimization*,
   Algorithms and Combinatorics 2, Springer-Verlag, Berlin, 1988 (2nd corrected ed., 1993),
   Definitions 2.1.1, 2.1.4, 2.1.16 and Chapter 4. doi:10.1007/978-3-642-78240-4
 -/
-
 public section
 
 namespace PaperLib.Complexity
-
 open scoped RealInnerProductSpace
 
 /-- Prefix-free 2-bit framing of a bitstring: escapes each bit `b` as `[true, b]` and terminates
 with `[false, false]`. -/
-@[expose] def frameBits : List Bool → List Bool
+@[expose] def convexFrameBits : List Bool → List Bool
   | [] => [false, false]
-  | b :: bs => true :: b :: frameBits bs
+  | b :: bs => true :: b :: convexFrameBits bs
 
 private lemma frameBits_append_inj :
-    ∀ {a b r₁ r₂ : List Bool}, frameBits a ++ r₁ = frameBits b ++ r₂ → a = b ∧ r₁ = r₂
+    ∀ {a b r₁ r₂ : List Bool}, convexFrameBits a ++ r₁ = convexFrameBits b ++ r₂ → a = b ∧ r₁ = r₂
   | [], [], _, _, h => by
-    simp only [frameBits, List.cons_append, List.nil_append, List.cons.injEq, true_and] at h
+    simp only [convexFrameBits, List.cons_append, List.nil_append, List.cons.injEq, true_and] at h
     exact ⟨rfl, h⟩
-  | [], _ :: _, _, _, h => by simp [frameBits] at h
-  | _ :: _, [], _, _, h => by simp [frameBits] at h
+  | [], _ :: _, _, _, h => by simp [convexFrameBits] at h
+  | _ :: _, [], _, _, h => by simp [convexFrameBits] at h
   | a :: as, b :: bs, r₁, r₂, h => by
-    simp only [frameBits, List.cons_append, List.cons.injEq, true_and] at h
+    simp only [convexFrameBits, List.cons_append, List.cons.injEq, true_and] at h
     rcases h with ⟨rfl, hrest⟩
     rcases frameBits_append_inj hrest with ⟨rfl, rfl⟩
     exact ⟨rfl, rfl⟩
 
-/-- Prefix-free pair embedding `frameBits (e₁ p.1) ++ e₂ p.2`. -/
+/-- Prefix-free pair embedding `convexFrameBits (e₁ p.1) ++ e₂ p.2`. -/
 @[expose] def encPair {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) :
     α × β ↪ List Bool where
-  toFun p := frameBits (e₁ p.1) ++ e₂ p.2
+  toFun p := convexFrameBits (e₁ p.1) ++ e₂ p.2
   inj' p q h := by
     rcases frameBits_append_inj h with ⟨h1, h2⟩
     exact Prod.ext (e₁.injective h1) (e₂.injective h2)
@@ -118,7 +108,7 @@ private lemma frameBits_append_inj :
 /-- Recursive helper implementing the prefix-free list embedding `encList`. -/
 @[expose] def encListAux {α : Type*} (e : α ↪ List Bool) : List α → List Bool
   | [] => [false]
-  | a :: as => true :: frameBits (e a) ++ encListAux e as
+  | a :: as => true :: convexFrameBits (e a) ++ encListAux e as
 
 private lemma encListAux_inj {α : Type*} (e : α ↪ List Bool) :
     Function.Injective (encListAux e) := by
@@ -157,7 +147,7 @@ private lemma ofBits_bits (n : ℕ) : ofBits n.bits = n := by
       cases b <;> simp
 
 /-- LSB-first binary embedding of natural numbers (`Nat.bits`). -/
-@[expose] def encNat : ℕ ↪ List Bool where
+@[expose] def convexEncNat : ℕ ↪ List Bool where
   toFun := Nat.bits
   inj' a b h := by simpa [ofBits_bits] using congrArg ofBits h
 
@@ -169,14 +159,14 @@ private lemma ofBits_bits (n : ℕ) : ofBits n.bits = n := by
   inj' a b h := by
     cases a <;> cases b <;> simp only [List.cons.injEq, Bool.false_eq_true, Bool.true_eq_false,
       false_and, true_and] at h
-    · exact congrArg Int.ofNat (encNat.injective h)
-    · exact congrArg Int.negSucc (encNat.injective h)
+    · exact congrArg Int.ofNat (convexEncNat.injective h)
+    · exact congrArg Int.negSucc (convexEncNat.injective h)
 
-/-- Binary embedding of reduced rationals via `encPair encInt encNat (q.num, q.den)`. -/
-@[expose] def encRat : ℚ ↪ List Bool where
-  toFun q := encPair encInt encNat (q.num, q.den)
+/-- Binary embedding of reduced rationals via `encPair encInt convexEncNat (q.num, q.den)`. -/
+@[expose] def convexEncRat : ℚ ↪ List Bool where
+  toFun q := encPair encInt convexEncNat (q.num, q.den)
   inj' p q h := by
-    have hpq := (encPair encInt encNat).injective h
+    have hpq := (encPair encInt convexEncNat).injective h
     exact Rat.ext (congrArg Prod.fst hpq) (congrArg Prod.snd hpq)
 
 /-- Embed a rational list `v : List ℚ` into `EuclideanSpace ℝ (Fin m)`, padding missing entries with
@@ -261,9 +251,10 @@ structure WvalQuery where
 
 /-- Framed binary encoding of `WvalQuery`. -/
 @[expose] def encWvalQuery : WvalQuery ↪ List Bool where
-  toFun w := encPair (encList encRat) (encPair encRat encRat) (w.coeffs, w.rhs, w.tol)
+  toFun w := encPair (encList convexEncRat) (encPair convexEncRat convexEncRat) (w.coeffs, w.rhs,
+    w.tol)
   inj' a b h := by
-    have hab := (encPair (encList encRat) (encPair encRat encRat)).injective h
+    have hab := (encPair (encList convexEncRat) (encPair convexEncRat convexEncRat)).injective h
     cases a; cases b
     simp only [Prod.mk.injEq] at hab
     rcases hab with ⟨rfl, rfl, rfl⟩
@@ -288,13 +279,14 @@ structure CenteredWmemInput where
 /-- Framed binary encoding of `CenteredWmemInput`. -/
 @[expose] def encCenteredWmemInput : CenteredWmemInput ↪ List Bool where
   toFun x :=
-    encPair (encList encRat)
-      (encPair encRat (encPair encRat (encPair (encList encRat) encRat)))
+    encPair (encList convexEncRat)
+      (encPair convexEncRat (encPair convexEncRat (encPair (encList convexEncRat) convexEncRat)))
       (x.center, x.r, x.R, x.point, x.tol)
   inj' a b h := by
     have hab :=
-      (encPair (encList encRat)
-        (encPair encRat (encPair encRat (encPair (encList encRat) encRat)))).injective h
+      (encPair (encList convexEncRat)
+        (encPair convexEncRat (encPair convexEncRat (encPair (encList convexEncRat)
+          convexEncRat)))).injective h
     cases a; cases b
     simp only [Prod.mk.injEq] at hab
     rcases hab with ⟨rfl, rfl, rfl, rfl, rfl⟩
@@ -523,35 +515,37 @@ private abbrev reenc := @computableInPolyTime_reencode_along
 private abbrev pite := @ComputableInPolyTime.ite
 
 theorem encPair_apply {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) (p : α × β) :
-    encPair e₁ e₂ p = frameBits (e₁ p.1) ++ e₂ p.2 := rfl
+    encPair e₁ e₂ p = convexFrameBits (e₁ p.1) ++ e₂ p.2 := rfl
 theorem encList_nil {α : Type*} (e : α ↪ List Bool) : encList e [] = [false] := rfl
 theorem encList_cons {α : Type*} (e : α ↪ List Bool) (a : α) (as : List α) :
-    encList e (a :: as) = true :: frameBits (e a) ++ encList e as := rfl
-theorem encNat_apply (n : ℕ) : encNat n = Nat.bits n := rfl
+    encList e (a :: as) = true :: convexFrameBits (e a) ++ encList e as := rfl
+theorem convexEncNat_apply (n : ℕ) : convexEncNat n = Nat.bits n := rfl
 theorem encInt_ofNat (n : ℕ) : encInt (n : ℤ) = false :: n.bits := rfl
 theorem encInt_negSucc (n : ℕ) : encInt (Int.negSucc n) = true :: n.bits := rfl
-theorem encRat_apply (q : ℚ) : encRat q = encPair encInt encNat (q.num, q.den) := rfl
+theorem encRat_apply (q : ℚ) : convexEncRat q = encPair encInt convexEncNat (q.num, q.den) := rfl
 theorem encWvalQuery_apply (w : WvalQuery) :
     encWvalQuery w =
-      encPair (encList encRat) (encPair encRat encRat) (w.coeffs, w.rhs, w.tol) := rfl
+      encPair (encList convexEncRat) (encPair convexEncRat convexEncRat) (w.coeffs, w.rhs, w.tol)
+        := rfl
 theorem encCenteredWmemInput_apply (x : CenteredWmemInput) :
     encCenteredWmemInput x =
-      encPair (encList encRat) (encPair encRat (encPair encRat (encPair (encList encRat) encRat)))
+      encPair (encList convexEncRat) (encPair convexEncRat (encPair convexEncRat (encPair (encList
+        convexEncRat) convexEncRat)))
         (x.center, x.r, x.R, x.point, x.tol) := rfl
 theorem frameBits_eq_flatMap (w : List Bool) :
-    frameBits w = w.flatMap (fun b ↦ [true, b]) ++ [false, false] := by
-  induction w with | nil => rfl | cons b bs ih => simp [frameBits, ih]
-theorem length_frameBits (w : List Bool) : (frameBits w).length = 2 * w.length + 2 := by
+    convexFrameBits w = w.flatMap (fun b ↦ [true, b]) ++ [false, false] := by
+  induction w with | nil => rfl | cons b bs ih => simp [convexFrameBits, ih]
+theorem length_convexFrameBits (w : List Bool) : (convexFrameBits w).length = 2 * w.length + 2 := by
   rw [frameBits_eq_flatMap]; simp [Nat.mul_comm]
 theorem length_encPair {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) (p : α × β) :
     (encPair e₁ e₂ p).length = 2 * (e₁ p.1).length + 2 + (e₂ p.2).length := by
-  simp [encPair_apply, length_frameBits]
+  simp [encPair_apply, length_convexFrameBits]
 theorem length_le_encPair_left {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool)
     (p : α × β) : (e₁ p.1).length ≤ (encPair e₁ e₂ p).length := by rw [length_encPair]; omega
 theorem length_le_encPair_right {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool)
     (p : α × β) : (e₂ p.2).length ≤ (encPair e₁ e₂ p).length := by rw [length_encPair]; omega
-theorem length_encNat (n : ℕ) : (encNat n).length = n.size := by
-  rw [encNat_apply, Nat.size_eq_bits_len]
+theorem length_encNat (n : ℕ) : (convexEncNat n).length = n.size := by
+  rw [convexEncNat_apply, Nat.size_eq_bits_len]
 theorem length_encInt_le (z : ℤ) : (encInt z).length ≤ z.natAbs.size + 1 := by
   cases z with
   | ofNat n =>
@@ -571,12 +565,12 @@ theorem size_natAbs_le_length_encInt (z : ℤ) : z.natAbs.size ≤ (encInt z).le
           Nat.pow_lt_pow_right (by omega) (by omega); omega)
       rw [encInt_negSucc, List.length_cons, Nat.size_eq_bits_len, Int.natAbs_negSucc]; omega
 theorem length_encRat_le_size (q : ℚ) :
-    (encRat q).length ≤ 2 * q.num.natAbs.size + q.den.size + 4 := by
+    (convexEncRat q).length ≤ 2 * q.num.natAbs.size + q.den.size + 4 := by
   rw [encRat_apply, length_encPair]; dsimp only; rw [length_encNat]
   have := length_encInt_le q.num; omega
-theorem length_encRat_num_le (q : ℚ) : (encInt q.num).length ≤ (encRat q).length := by
+theorem length_encRat_num_le (q : ℚ) : (encInt q.num).length ≤ (convexEncRat q).length := by
   rw [encRat_apply, length_encPair]; dsimp only; omega
-theorem length_encRat_den_le (q : ℚ) : q.den.size ≤ (encRat q).length := by
+theorem length_encRat_den_le (q : ℚ) : q.den.size ≤ (convexEncRat q).length := by
   rw [encRat_apply, length_encPair]; dsimp only; rw [length_encNat]; omega
 theorem size_mul_le_add (a b : ℕ) : (a * b).size ≤ a.size + b.size :=
   Nat.size_le.mpr (by
@@ -590,9 +584,9 @@ theorem size_add_le_max (a b : ℕ) : (a + b).size ≤ max a.size b.size + 1 :=
       (Nat.pow_le_pow_right (by omega) (le_max_right a.size _))
     rw [pow_succ]; omega)
 theorem length_encRat_divInt_le (n d : ℤ) :
-    (encRat (Rat.divInt n d)).length ≤ 2 * n.natAbs.size + d.natAbs.size + 5 := by
+    (convexEncRat (Rat.divInt n d)).length ≤ 2 * n.natAbs.size + d.natAbs.size + 5 := by
   by_cases hd : d = 0
-  · simp only [hd, Rat.divInt_zero]; have : (encRat 0).length ≤ 5 := by decide
+  · simp only [hd, Rat.divInt_zero]; have : (convexEncRat 0).length ≤ 5 := by decide
     omega
   · have hprod : (Rat.divInt n d).num.natAbs * d.natAbs = n.natAbs * (Rat.divInt n d).den := by
       have hq : ((Rat.divInt n d).num : ℚ) / ((Rat.divInt n d).den : ℚ) = (n : ℚ) / (d : ℚ) := by
@@ -613,7 +607,8 @@ theorem length_encRat_divInt_le (n d : ℤ) :
     have hle := length_encRat_le_size (Rat.divInt n d)
     have := Nat.size_le_size hnum; have := Nat.size_le_size hden; omega
 theorem length_encRat_add_le (p q : ℚ) :
-    (encRat (p + q)).length ≤ 3 * (encRat p).length + 3 * (encRat q).length + 7 := by
+    (convexEncRat (p + q)).length ≤ 3 * (convexEncRat p).length + 3 * (convexEncRat q).length + 7
+      := by
   have hadd : p + q = Rat.divInt (p.num * (q.den : ℤ) + q.num * (p.den : ℤ))
       ((p.den : ℤ) * (q.den : ℤ)) := by
     rw [Rat.divInt_eq_div]; push_cast
@@ -636,7 +631,7 @@ theorem length_encRat_add_le (p q : ℚ) :
   omega
 theorem length_encList_cons {α : Type*} (e : α ↪ List Bool) (a : α) (as : List α) :
     (encList e (a :: as)).length = 2 * (e a).length + 3 + (encList e as).length := by
-  simp [encList_cons, length_frameBits]; omega
+  simp [encList_cons, length_convexFrameBits]; omega
 theorem length_encList_elem_le {α : Type*} (e : α ↪ List Bool) (xs : List α) {x : α}
     (hx : x ∈ xs) : (e x).length ≤ (encList e xs).length := by
   induction xs with
@@ -660,9 +655,9 @@ theorem length_encList_le {α : Type*} (e : α ↪ List Bool) (xs : List α) {b 
       have ha := hb a List.mem_cons_self
       have has := ih fun x hx ↦ hb x (List.mem_cons_of_mem a hx); nlinarith
 theorem encCenteredWmemInput_center_length_le (x : CenteredWmemInput) :
-    (encList encRat x.center).length ≤ (encCenteredWmemInput x).length := by
+    (encList convexEncRat x.center).length ≤ (encCenteredWmemInput x).length := by
   rw [encCenteredWmemInput_apply]
-  exact length_le_encPair_left (encList encRat) _ (x.center, x.r, x.R, x.point, x.tol)
+  exact length_le_encPair_left (encList convexEncRat) _ (x.center, x.r, x.R, x.point, x.tol)
 
 theorem exists_total_raw_of_polyTime {α β : Type} {eA : α ↪ List Bool} {eB : β ↪ List Bool}
     {f : α → β} (hf : MultiTapePolyTime f eA eB) :
@@ -679,9 +674,9 @@ theorem exists_total_raw_of_polyTime {α β : Type} {eA : α ↪ List Bool} {eB 
     have h1 := hFeq (eA a) ⟨a, rfl⟩; dsimp only [g] at h1
     rw [h1, eA.injective (Classical.choose_spec (⟨a, rfl⟩ : Q (eA a)))]⟩
 theorem rawExtractBits_frameBits_zero (u v : List Bool) :
-    rawExtractBits (frameBits u ++ v) 0 = u := by
-  have hg : ∀ p < u.length, (frameBits u ++ v).getD (2 * p) false = true ∧
-      (frameBits u ++ v).getD (2 * p + 1) false = u.getD p false := by
+    rawExtractBits (convexFrameBits u ++ v) 0 = u := by
+  have hg : ∀ p < u.length, (convexFrameBits u ++ v).getD (2 * p) false = true ∧
+      (convexFrameBits u ++ v).getD (2 * p + 1) false = u.getD p false := by
     have hfm : ∀ (w : List Bool) (p : ℕ), p < w.length →
         (w.flatMap fun b ↦ [true, b]).getD (2 * p) false = true ∧
         (w.flatMap fun b ↦ [true, b]).getD (2 * p + 1) false = w.getD p false := fun w ↦ by
@@ -694,17 +689,19 @@ theorem rawExtractBits_frameBits_zero (u v : List Bool) :
     intro p hp; rw [frameBits_eq_flatMap, List.append_assoc,
       List.getD_append _ _ _ _ (by simp; omega), List.getD_append _ _ _ _ (by simp; omega)]
     exact hfm u p hp
-  have hg0 : (frameBits u ++ v).getD (2 * u.length) false = false := by
+  have hg0 : (convexFrameBits u ++ v).getD (2 * u.length) false = false := by
     rw [frameBits_eq_flatMap, List.append_assoc, List.getD_append_right _ _ _ _ (by simp; omega),
       show (u.flatMap fun b ↦ [true, b]).length = 2 * u.length by simp [Nat.mul_comm],
       Nat.sub_self]; rfl
-  have hd0 : ∀ p ≤ u.length, rawDelimCount (frameBits u ++ v) p = 0 := fun p hp ↦ by
+  have hd0 : ∀ p ≤ u.length, rawDelimCount (convexFrameBits u ++ v) p = 0 := fun p hp ↦ by
     rw [rawDelimCount_def, List.length_eq_zero_iff, List.filter_eq_nil_iff]
     intro i hi; rw [(hg i (by have := List.mem_range.mp hi; omega)).1]; decide
-  rw [rawExtractBits_def, show (frameBits u ++ v).length / 2 = u.length + (1 + v.length / 2) by
-    rw [List.length_append, length_frameBits]; omega, List.range_add, List.flatMap_append,
-    show ((List.range u.length).flatMap fun p ↦ if ((frameBits u ++ v).getD (2 * p) false &&
-      decide (rawDelimCount (frameBits u ++ v) p = 0)) then [(frameBits u ++ v).getD (2 * p + 1)
+  rw [rawExtractBits_def, show (convexFrameBits u ++ v).length / 2 = u.length + (1 + v.length / 2)
+    by
+    rw [List.length_append, length_convexFrameBits]; omega, List.range_add, List.flatMap_append,
+    show ((List.range u.length).flatMap fun p ↦ if ((convexFrameBits u ++ v).getD (2 * p) false &&
+      decide (rawDelimCount (convexFrameBits u ++ v) p = 0)) then [(convexFrameBits u ++ v).getD (2
+        * p + 1)
         false] else []) = u by
       rw [List.flatMap_congr (g := fun p ↦ [u.getD p false]) fun p hp ↦ by
         have hp' := List.mem_range.mp hp; rw [(hg p hp').1, (hg p hp').2, hd0 p hp'.le]; rfl,
@@ -717,12 +714,12 @@ theorem rawExtractBits_frameBits_zero (u v : List Bool) :
       obtain ⟨j, _, rfl⟩ := List.mem_map.mp hp; cases j with
       | zero => rw [Nat.add_zero, hg0]; rfl
       | succ q =>
-          have hpos : 1 ≤ rawDelimCount (frameBits u ++ v) (u.length + (q + 1)) := by
+          have hpos : 1 ≤ rawDelimCount (convexFrameBits u ++ v) (u.length + (q + 1)) := by
             rw [rawDelimCount_def]; exact List.length_pos_of_mem (a := u.length)
               (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega), by rw [hg0]; rfl⟩)
-          simp [show rawDelimCount (frameBits u ++ v) (u.length + (q + 1)) ≠ 0 by omega],
+          simp [show rawDelimCount (convexFrameBits u ++ v) (u.length + (q + 1)) ≠ 0 by omega],
     List.append_nil]
-theorem ptFrameBits : ComputableInPolyTime (id : List Bool → List Bool) id frameBits := by
+theorem ptFrameBits : ComputableInPolyTime (id : List Bool → List Bool) id convexFrameBits := by
   have hfm : ∀ w : List Bool, (List.range w.length).flatMap (fun i ↦ [true, w.getD i false]) =
       w.flatMap fun b ↦ [true, b] := fun w ↦ by
     induction w with
@@ -760,7 +757,8 @@ theorem ptPairSnd {α β : Type} (e₁ : α ↪ List Bool) (e₂ : β ↪ List B
     (computableInPolyTime_id RawB).reencode fun _ ↦ rfl
   have hlen : PT (encPair e₁ e₂) U1 (fun p ↦ 2 * (e₁ p.1).length + 2) :=
     padd (pmul (pconst 2) (plen (ofEnc (ec := RawB) (ptPairFst e₁ e₂) fun _ ↦ rfl))) (pconst 2)
-  exact ofEnc (polyTime_list_drop hid hlen) fun p ↦ by simp [encPair_apply, ← length_frameBits]
+  exact ofEnc (polyTime_list_drop hid hlen) fun p ↦ by simp [encPair_apply, ←
+    length_convexFrameBits]
 
 theorem ptUnaryToU1 : ComputableInPolyTime encUnary unaryUnit id :=
   instHasCslibEncodingUnary.of_cslib
@@ -769,9 +767,9 @@ theorem ptU1ToUnary : ComputableInPolyTime unaryUnit encUnary id :=
 theorem ptToU1 {α αΓ : Type} {ea : α → List αΓ} {f : α → ℕ}
     (hf : ComputableInPolyTime ea encUnary f) : ComputableInPolyTime ea unaryUnit f :=
   (hf.comp ptUnaryToU1).of_eq fun _ ↦ rfl
-private lemma ptNatToBin : PT encNat encodeBinaryNat id :=
-  ofEnc (computableInPolyTime_id encNat) fun n ↦ encodeBinaryNat_def n
-private lemma ptBinToNat : PT encodeBinaryNat encNat id :=
+private lemma ptNatToBin : PT convexEncNat encodeBinaryNat id :=
+  ofEnc (computableInPolyTime_id convexEncNat) fun n ↦ encodeBinaryNat_def n
+private lemma ptBinToNat : PT encodeBinaryNat convexEncNat id :=
   ofEnc (computableInPolyTime_id encodeBinaryNat) fun n ↦ (encodeBinaryNat_def n).symm
 theorem ptUnaryAdd {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℕ}
     (hf : ComputableInPolyTime ea encUnary f) (hg : ComputableInPolyTime ea encUnary g) :
@@ -807,26 +805,26 @@ theorem ptUnaryLog2 : ComputableInPolyTime encUnary encUnary (Nat.log 2) := by
           have h2 : Nat.log 2 (k + 1) < (k + 1).size := Nat.lt_size.mpr hlo
           omega
         omega).comp ptU1ToUnary
-theorem ptBinSize : ComputableInPolyTime encNat encUnary Nat.size :=
-  ((computableInPolyTime_length encNat).of_eq (g := Nat.size) length_encNat).comp ptU1ToUnary
-theorem ptTwoPowNat : ComputableInPolyTime encUnary encNat (fun n ↦ 2 ^ n) :=
+theorem ptBinSize : ComputableInPolyTime convexEncNat encUnary Nat.size :=
+  ((computableInPolyTime_length convexEncNat).of_eq (g := Nat.size) length_encNat).comp ptU1ToUnary
+theorem ptTwoPowNat : ComputableInPolyTime encUnary convexEncNat (fun n ↦ 2 ^ n) :=
   (ptUnaryToU1.comp computableInPolyTime_two_pow_unary_to_binary).comp ptBinToNat
-theorem ptPow4Nat : ComputableInPolyTime encUnary encNat (fun n ↦ 4 ^ n) :=
+theorem ptPow4Nat : ComputableInPolyTime encUnary convexEncNat (fun n ↦ 4 ^ n) :=
   ((ptUnaryMul (pconst 2) (computableInPolyTime_id encUnary)).comp ptTwoPowNat).of_eq fun n ↦ by
     simp only [Function.comp_apply, id_eq]; rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul]
 theorem ptBinAdd {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℕ}
-    (hf : ComputableInPolyTime ea encNat f) (hg : ComputableInPolyTime ea encNat g) :
-    ComputableInPolyTime ea encNat (fun x ↦ f x + g x) :=
+    (hf : ComputableInPolyTime ea convexEncNat f) (hg : ComputableInPolyTime ea convexEncNat g) :
+    ComputableInPolyTime ea convexEncNat (fun x ↦ f x + g x) :=
   (((hf.comp ptNatToBin).prodMk (hg.comp ptNatToBin)).comp
     computableInPolyTime_add_nat_binary).comp ptBinToNat
 theorem ptBinMul {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℕ}
-    (hf : ComputableInPolyTime ea encNat f) (hg : ComputableInPolyTime ea encNat g) :
-    ComputableInPolyTime ea encNat (fun x ↦ f x * g x) :=
+    (hf : ComputableInPolyTime ea convexEncNat f) (hg : ComputableInPolyTime ea convexEncNat g) :
+    ComputableInPolyTime ea convexEncNat (fun x ↦ f x * g x) :=
   (((hf.comp ptNatToBin).prodMk (hg.comp ptNatToBin)).comp
     computableInPolyTime_mul_nat_binary).comp ptBinToNat
 theorem ptBinDiv {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℕ}
-    (hf : ComputableInPolyTime ea encNat f) (hg : ComputableInPolyTime ea encNat g) :
-    ComputableInPolyTime ea encNat (fun x ↦ f x / g x) :=
+    (hf : ComputableInPolyTime ea convexEncNat f) (hg : ComputableInPolyTime ea convexEncNat g) :
+    ComputableInPolyTime ea convexEncNat (fun x ↦ f x / g x) :=
   (((hf.comp ptNatToBin).prodMk (hg.comp ptNatToBin)).comp
     computableInPolyTime_div_nat_binary).comp ptBinToNat
 
@@ -886,14 +884,14 @@ private lemma ptBinaryToInt : PT encodeBinaryInt encInt id := by
             List.tail_cons, ↓reduceIte, ofBinaryBits_encodeBinaryNat]
           rw [Int.negSucc_eq]; omega).comp ptSignedToInt
 
-theorem ptIntNatCast : ComputableInPolyTime encNat encInt (fun n : ℕ ↦ (n : ℤ)) :=
+theorem ptIntNatCast : ComputableInPolyTime convexEncNat encInt (fun n : ℕ ↦ (n : ℤ)) :=
   (ptNatToBin.comp computableInPolyTime_natCast_int).comp ptSignedToInt
 theorem ptIntUnaryCast : ComputableInPolyTime encUnary encInt (fun n : ℕ ↦ (n : ℤ)) :=
   ((ptUnaryToU1.comp computableInPolyTime_unary_to_binary).comp
     computableInPolyTime_natCast_int).comp ptSignedToInt
-theorem ptIntToNat : ComputableInPolyTime encInt encNat Int.toNat :=
+theorem ptIntToNat : ComputableInPolyTime encInt convexEncNat Int.toNat :=
   (ptIntToSigned.comp computableInPolyTime_toNat_int).comp ptBinToNat
-theorem ptIntNatAbs : ComputableInPolyTime encInt encNat Int.natAbs :=
+theorem ptIntNatAbs : ComputableInPolyTime encInt convexEncNat Int.natAbs :=
   (ptIntToSigned.comp computableInPolyTime_natAbs_int).comp ptBinToNat
 theorem ptIntNeg : ComputableInPolyTime encInt encInt Neg.neg :=
   (ptIntToSigned.comp computableInPolyTime_neg_int).comp ptSignedToInt
@@ -934,10 +932,10 @@ theorem ptIntMax {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℤ}
     · simp [h]
     · simp [h, le_of_not_ge h]
 
-theorem ptRatNum : ComputableInPolyTime encRat encInt Rat.num :=
-  reenc (ptPairFst encInt encNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
-theorem ptRatDen : ComputableInPolyTime encRat encNat Rat.den :=
-  reenc (ptPairSnd encInt encNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
+theorem ptRatNum : ComputableInPolyTime convexEncRat encInt Rat.num :=
+  reenc (ptPairFst encInt convexEncNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
+theorem ptRatDen : ComputableInPolyTime convexEncRat convexEncNat Rat.den :=
+  reenc (ptPairSnd encInt convexEncNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 private lemma rat_divInt_num_den_pos (a : ℤ) {b : ℕ} (hb : b ≠ 0) :
     (Rat.divInt a (b : ℤ)).num = a.ediv (Nat.gcd a.natAbs b : ℤ) ∧
@@ -963,7 +961,7 @@ private lemma rat_divInt_num_den_pos (a : ℤ) {b : ℕ} (hb : b ≠ 0) :
 
 theorem ptRatDivInt {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {fn fd : α → ℤ}
     (hfn : ComputableInPolyTime ea encInt fn) (hfd : ComputableInPolyTime ea encInt fd) :
-    ComputableInPolyTime ea encRat (fun x ↦ Rat.divInt (fn x) (fd x)) := by
+    ComputableInPolyTime ea convexEncRat (fun x ↦ Rat.divInt (fn x) (fd x)) := by
   have hfnS := hfn.comp ptIntToSigned; have hfdS := hfd.comp ptIntToSigned
   have hd0 := (hfdS.prodMk (pconst (0 : ℤ))).comp computableInPolyTime_eq_int
   have hdNeg := (hfdS.prodMk (pconst (0 : ℤ))).comp computableInPolyTime_lt_int
@@ -993,10 +991,10 @@ theorem ptRatDivInt {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {fn f
         rw [show ((fd x).toNat : ℤ) = fd x by omega]]
       simp only [h0, hlt, decide_false, Bool.false_eq_true, ↓reduceIte, h1, h2]; rfl
 
-private lemma ptRatDenZ : PT encRat encInt (fun q ↦ (q.den : ℤ)) := ptRatDen.comp ptIntNatCast
+private lemma ptRatDenZ : PT convexEncRat encInt (fun q ↦ (q.den : ℤ)) := ptRatDen.comp ptIntNatCast
 theorem ptRatAdd {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : α → ℚ}
-    (hf : ComputableInPolyTime ea encRat f) (hg : ComputableInPolyTime ea encRat g) :
-    ComputableInPolyTime ea encRat (fun x ↦ f x + g x) :=
+    (hf : ComputableInPolyTime ea convexEncRat f) (hg : ComputableInPolyTime ea convexEncRat g) :
+    ComputableInPolyTime ea convexEncRat (fun x ↦ f x + g x) :=
   (ptRatDivInt (ptIntAdd (ptIntMul (hf.comp ptRatNum) (hg.comp ptRatDenZ))
       (ptIntMul (hg.comp ptRatNum) (hf.comp ptRatDenZ)))
     (ptIntMul (hf.comp ptRatDenZ) (hg.comp ptRatDenZ))).of_eq fun x ↦ by
@@ -1006,8 +1004,8 @@ theorem ptRatAdd {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : �
         mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr (f x).den_pos.ne'),
         Rat.num_div_den, Rat.num_div_den]
 theorem ptRatSub {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : α → ℚ}
-    (hf : ComputableInPolyTime ea encRat f) (hg : ComputableInPolyTime ea encRat g) :
-    ComputableInPolyTime ea encRat (fun x ↦ f x - g x) :=
+    (hf : ComputableInPolyTime ea convexEncRat f) (hg : ComputableInPolyTime ea convexEncRat g) :
+    ComputableInPolyTime ea convexEncRat (fun x ↦ f x - g x) :=
   (ptRatDivInt (ptIntSub (ptIntMul (hf.comp ptRatNum) (hg.comp ptRatDenZ))
       (ptIntMul (hg.comp ptRatNum) (hf.comp ptRatDenZ)))
     (ptIntMul (hf.comp ptRatDenZ) (hg.comp ptRatDenZ))).of_eq fun x ↦ by
@@ -1017,15 +1015,15 @@ theorem ptRatSub {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : �
         mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr (f x).den_pos.ne'),
         Rat.num_div_den, Rat.num_div_den]
 theorem ptRatMul {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : α → ℚ}
-    (hf : ComputableInPolyTime ea encRat f) (hg : ComputableInPolyTime ea encRat g) :
-    ComputableInPolyTime ea encRat (fun x ↦ f x * g x) :=
+    (hf : ComputableInPolyTime ea convexEncRat f) (hg : ComputableInPolyTime ea convexEncRat g) :
+    ComputableInPolyTime ea convexEncRat (fun x ↦ f x * g x) :=
   (ptRatDivInt (ptIntMul (hf.comp ptRatNum) (hg.comp ptRatNum))
     (ptIntMul (hf.comp ptRatDenZ) (hg.comp ptRatDenZ))).of_eq fun _ ↦ by
       simp only [Function.comp_apply, Rat.divInt_eq_div]; push_cast
       rw [mul_div_mul_comm, Rat.num_div_den, Rat.num_div_den]
 theorem ptRatDiv {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : α → ℚ}
-    (hf : ComputableInPolyTime ea encRat f) (hg : ComputableInPolyTime ea encRat g) :
-    ComputableInPolyTime ea encRat (fun x ↦ f x / g x) :=
+    (hf : ComputableInPolyTime ea convexEncRat f) (hg : ComputableInPolyTime ea convexEncRat g) :
+    ComputableInPolyTime ea convexEncRat (fun x ↦ f x / g x) :=
   (ptRatDivInt (ptIntMul (hf.comp ptRatNum) (hg.comp ptRatDenZ))
     (ptIntMul (hf.comp ptRatDenZ) (hg.comp ptRatNum))).of_eq fun x ↦ by
       simp only [Function.comp_apply, Rat.divInt_eq_div]; push_cast
@@ -1034,7 +1032,7 @@ theorem ptRatDiv {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f g : �
       · conv_rhs => rw [← Rat.num_div_den (f x), ← Rat.num_div_den (g x)]
         rw [div_div_div_eq, mul_comm ((f x).den : ℚ) ((g x).num : ℚ)]
 theorem ptRatLe {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℚ}
-    (hf : ComputableInPolyTime ea encRat f) (hg : ComputableInPolyTime ea encRat g) :
+    (hf : ComputableInPolyTime ea convexEncRat f) (hg : ComputableInPolyTime ea convexEncRat g) :
     ComputableInPolyTime ea encBool (fun x ↦ decide (f x ≤ g x)) :=
   (ptIntLe (ptIntMul (hf.comp ptRatNum) (hg.comp ptRatDenZ))
     (ptIntMul (hg.comp ptRatNum) (hf.comp ptRatDenZ))).of_eq fun x ↦ by
@@ -1042,7 +1040,7 @@ theorem ptRatLe {α αΓ : Type} {ea : α → List αΓ} {f g : α → ℚ}
       have hiff := div_le_div_iff₀ (a := ((f x).num : ℚ)) (c := ((g x).num : ℚ))
         (Nat.cast_pos.mpr (f x).den_pos) (Nat.cast_pos.mpr (g x).den_pos)
       rw [Rat.num_div_den, Rat.num_div_den] at hiff; rw [hiff]; exact_mod_cast Iff.rfl
-theorem ptRatFloor : ComputableInPolyTime encRat encInt Rat.floor :=
+theorem ptRatFloor : ComputableInPolyTime convexEncRat encInt Rat.floor :=
   (((ptRatNum.comp ptIntToSigned).prodMk
     ((ptRatDen.comp ptNatToBin).comp computableInPolyTime_natCast_int)).comp
     computableInPolyTime_ediv_int |>.of_eq fun q ↦ by
@@ -1100,15 +1098,15 @@ private lemma iterUnary_unframeListStep_shift (u v init : List Bool) (k : ℕ) :
           Nat.add_sub_cancel_left]
       simp only [unframeListStep, hg]
 private lemma iterUnary_unframeListStep_frame (bs acc : List Bool) :
-    iterUnary unframeListStep (fun _ ↦ false :: false :: true :: acc) (frameBits bs)
-        (frameBits bs).length =
-      false :: false :: false :: ((frameBits bs).reverse ++ acc) := by
+    iterUnary unframeListStep (fun _ ↦ false :: false :: true :: acc) (convexFrameBits bs)
+        (convexFrameBits bs).length =
+      false :: false :: false :: ((convexFrameBits bs).reverse ++ acc) := by
   induction bs generalizing acc with
   | nil =>
       change iterUnary unframeListStep (fun _ ↦ false :: false :: true :: acc) [false, false] 2 = _
-      simp [iterUnary_succ, iterUnary_zero, unframeListStep, frameBits]
+      simp [iterUnary_succ, iterUnary_zero, unframeListStep, convexFrameBits]
   | cons b bs ih =>
-      have hsplit : frameBits (b :: bs) = [true, b] ++ frameBits bs := rfl
+      have hsplit : convexFrameBits (b :: bs) = [true, b] ++ convexFrameBits bs := rfl
       rw [hsplit, List.length_append, iterUnary_unframeListStep_shift]
       have h2 : iterUnary unframeListStep (fun _ ↦ false :: false :: true :: acc) [true, b] 2 =
           false :: false :: true :: b :: true :: acc := by
@@ -1123,8 +1121,8 @@ private lemma iterUnary_unframeListStep_encList {α : Type} (e : α ↪ List Boo
   | nil => rw [encList_nil]; simp [iterUnary_succ, iterUnary_zero, unframeListStep]
   | cons a as ih =>
       rw [encList_cons]
-      have hsplit : true :: frameBits (e a) ++ encList e as =
-          ([true] ++ frameBits (e a)) ++ encList e as := by simp
+      have hsplit : true :: convexFrameBits (e a) ++ encList e as =
+          ([true] ++ convexFrameBits (e a)) ++ encList e as := by simp
       rw [hsplit, List.length_append, iterUnary_unframeListStep_shift,
         List.length_append, iterUnary_unframeListStep_shift]
       have h1 : iterUnary unframeListStep (fun _ ↦ false :: false :: false :: acc) [true] 1 =
@@ -1135,7 +1133,7 @@ private lemma iterUnary_unframeListStep_encList {α : Type} (e : α ↪ List Boo
 private def unframeListRaw (w : List Bool) : List Bool :=
   ((iterUnary unframeListStep (fun _ ↦ [false, false, false]) w w.length).drop 3).reverse
 private lemma encList_eq_flatMap {α : Type} (e : α ↪ List Bool) (xs : List α) :
-    encList e xs = (xs.flatMap fun a ↦ true :: frameBits (e a)) ++ [false] := by
+    encList e xs = (xs.flatMap fun a ↦ true :: convexFrameBits (e a)) ++ [false] := by
   induction xs with | nil => simp [encList_nil] | cons a as ih => simp [encList_cons, ih]
 private lemma ptUnframeListRaw : PT RawB RawB unframeListRaw := by
   have hstep : PT (PL (PL RawB U1) RawB) RawB unframeListStep := by
@@ -1178,8 +1176,9 @@ private lemma ptFramedToList {α : Type} (e : α ↪ List Bool) :
   have hfm := hlen.build_flatMap_bool (polyTime_list_cons (pconst true) (hget.comp ptFrameBits))
   refine ofEnc (polyTime_list_append hfm (pconst [false])) fun xs ↦ ?_
   rw [encList_eq_flatMap]; congr 1
-  have hrange : (List.range xs.length).flatMap (fun i ↦ true :: frameBits ((xs.map e).getD i [])) =
-      xs.flatMap fun a ↦ true :: frameBits (e a) := by
+  have hrange : (List.range xs.length).flatMap (fun i ↦ true :: convexFrameBits ((xs.map e).getD i
+    [])) =
+      xs.flatMap fun a ↦ true :: convexFrameBits (e a) := by
     induction xs with
     | nil => rfl
     | cons a as ih =>
@@ -1264,9 +1263,9 @@ theorem ptListZipIdx {α : Type} (eA : α ↪ List Bool) (dA : α) :
     refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
     have hi' : i < xs.length := by simpa using hi
     simp [List.getD_eq_getElem?_getD, hi']
-theorem ptBinListSum : ComputableInPolyTime (encList encNat) encNat List.sum := by
-  have hto : PT (encList encNat) encodeBinaryNatList id :=
-    ofEnc (ptListToFramed encNat) fun xs ↦ by
+theorem ptBinListSum : ComputableInPolyTime (encList convexEncNat) convexEncNat List.sum := by
+  have hto : PT (encList convexEncNat) encodeBinaryNatList id :=
+    ofEnc (ptListToFramed convexEncNat) fun xs ↦ by
       rw [encodeBinaryNatList_eq_encodeFramedBoolLists]
       congr 1; exact List.map_congr_left fun n _ ↦ encodeBinaryNat_def n
   exact (hto.comp computableInPolyTime_sum_binNatList).comp ptBinToNat
@@ -1285,30 +1284,35 @@ theorem ptIntListProd : ComputableInPolyTime (encList encInt) encInt List.prod :
 private abbrev cwiTuple (x : CenteredWmemInput) := (x.center, x.r, x.R, x.point, x.tol)
 theorem encWvalQuery_mk_polyTime {α αΓ : Type} {ea : α → List αΓ}
     {c : α → List ℚ} {γ ε : α → ℚ}
-    (hc : ComputableInPolyTime ea (encList encRat) c) (hγ : ComputableInPolyTime ea encRat γ)
-    (hε : ComputableInPolyTime ea encRat ε) :
+    (hc : ComputableInPolyTime ea (encList convexEncRat) c) (hγ : ComputableInPolyTime ea
+      convexEncRat γ)
+    (hε : ComputableInPolyTime ea convexEncRat ε) :
     ComputableInPolyTime ea encWvalQuery (fun x ↦ ⟨c x, γ x, ε x⟩) :=
   ofEnc (ptPairMk hc (ptPairMk hγ hε)) fun _ ↦ rfl
 theorem encCenteredWmemInput_center_polyTime :
-    ComputableInPolyTime encCenteredWmemInput (encList encRat) CenteredWmemInput.center :=
-  reenc (ptPairFst (encList encRat) _) cwiTuple (fun _ ↦ rfl) (fun _ ↦ rfl)
+    ComputableInPolyTime encCenteredWmemInput (encList convexEncRat) CenteredWmemInput.center :=
+  reenc (ptPairFst (encList convexEncRat) _) cwiTuple (fun _ ↦ rfl) (fun _ ↦ rfl)
 theorem encCenteredWmemInput_r_polyTime :
-    ComputableInPolyTime encCenteredWmemInput encRat CenteredWmemInput.r :=
-  reenc ((ptPairSnd (encList encRat) _).comp (ptPairFst encRat _)) cwiTuple (fun _ ↦ rfl)
+    ComputableInPolyTime encCenteredWmemInput convexEncRat CenteredWmemInput.r :=
+  reenc ((ptPairSnd (encList convexEncRat) _).comp (ptPairFst convexEncRat _)) cwiTuple (fun _ ↦
+    rfl)
     (fun _ ↦ rfl)
 theorem encCenteredWmemInput_R_polyTime :
-    ComputableInPolyTime encCenteredWmemInput encRat CenteredWmemInput.R :=
-  reenc (((ptPairSnd (encList encRat) _).comp (ptPairSnd encRat _)).comp (ptPairFst encRat _))
+    ComputableInPolyTime encCenteredWmemInput convexEncRat CenteredWmemInput.R :=
+  reenc (((ptPairSnd (encList convexEncRat) _).comp (ptPairSnd convexEncRat _)).comp (ptPairFst
+    convexEncRat _))
     cwiTuple (fun _ ↦ rfl) (fun _ ↦ rfl)
 theorem encCenteredWmemInput_point_polyTime :
-    ComputableInPolyTime encCenteredWmemInput (encList encRat) CenteredWmemInput.point :=
-  reenc ((((ptPairSnd (encList encRat) _).comp (ptPairSnd encRat _)).comp
-    (ptPairSnd encRat _)).comp (ptPairFst (encList encRat) encRat)) cwiTuple (fun _ ↦ rfl)
+    ComputableInPolyTime encCenteredWmemInput (encList convexEncRat) CenteredWmemInput.point :=
+  reenc ((((ptPairSnd (encList convexEncRat) _).comp (ptPairSnd convexEncRat _)).comp
+    (ptPairSnd convexEncRat _)).comp (ptPairFst (encList convexEncRat) convexEncRat)) cwiTuple (fun
+      _ ↦ rfl)
     (fun _ ↦ rfl)
 theorem encCenteredWmemInput_tol_polyTime :
-    ComputableInPolyTime encCenteredWmemInput encRat CenteredWmemInput.tol :=
-  reenc ((((ptPairSnd (encList encRat) _).comp (ptPairSnd encRat _)).comp
-    (ptPairSnd encRat _)).comp (ptPairSnd (encList encRat) encRat)) cwiTuple (fun _ ↦ rfl)
+    ComputableInPolyTime encCenteredWmemInput convexEncRat CenteredWmemInput.tol :=
+  reenc ((((ptPairSnd (encList convexEncRat) _).comp (ptPairSnd convexEncRat _)).comp
+    (ptPairSnd convexEncRat _)).comp (ptPairSnd (encList convexEncRat) convexEncRat)) cwiTuple (fun
+      _ ↦ rfl)
     (fun _ ↦ rfl)
 
 end EncodingPolyTime
@@ -1390,7 +1394,7 @@ theorem mem_support_bind {Operation β γ : Type} {c : WordQueryComp Operation �
 end WordQueryComp
 
 /-- Characteristic 1-bit word oracle for a binary language `A : Set (List Bool)`. -/
-@[expose] noncomputable def languageOracle {Operation : Type} (A : Set (List Bool))
+@[expose] noncomputable def convexLanguageOracle {Operation : Type} (A : Set (List Bool))
     (q : Operation × List Bool) : List Bool := [@decide (q.2 ∈ A) (Classical.propDecidable _)]
 
 /-- One transition outcome of a deterministic binary word-query oracle machine. -/

@@ -630,9 +630,13 @@ lemma liftWord_B_mem {T : PrunedTree} {S : Descriptive.tree T.Alpha} {k : ℕ}
 
 /-- The pullback of `Tree.body S` to `unravelTree T S k` is clopen (`IsClopenIn`). -/
 lemma isClopenIn_unravelTree (T : PrunedTree) (S : Descriptive.tree T.Alpha) (k : ℕ) :
-    IsClopenIn (unravelTree T S k) ((fun x ↦ unravelProj ∘ x) ⁻¹' Tree.body S) := by
-  have hdec (x : ℕ → UnravelAlpha T) (hx : x ∈ Tree.body (unravelTree T S k).tree) :
-      unravelProj ∘ x ∈ Tree.body S ↔ ∃ a Q', x (2 * k + 1) = .move2B a Q' := by
+    IsClopenIn
+      (unravelTree T S k) ((fun x ↦ unravelProj ∘ x) ⁻¹' PaperLib.SetTheory.Descriptive.body S) :=
+      by
+  have hdec (x : ℕ → UnravelAlpha T) (hx : x ∈ PaperLib.SetTheory.Descriptive.body
+    (unravelTree T S k).tree) :
+      unravelProj ∘ x ∈ PaperLib.SetTheory.Descriptive.body S ↔ ∃ a Q',
+        x (2 * k + 1) = .move2B a Q' := by
     have hnode := hx (2 * k + 2)
     obtain ⟨Q, _, _, h2k1⟩ := hnode.2.2 (by simp)
     rcases h2k1 (by simp) with ⟨u, hm2, _, _, huS, _, _⟩ | ⟨Q', hm2, _, hQ'S, _⟩

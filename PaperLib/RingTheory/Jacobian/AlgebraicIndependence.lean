@@ -38,7 +38,7 @@ the characteristic-zero constant-derivation theorem `MvPolynomial.forall_pderiv_
   Jacobian criterion at an evaluation point `a : σ → K`.
 - `MvPolynomial.algebraicIndependent_of_det_jacobianMatrix_ne_zero`,
   `MvPolynomial.algebraicIndependent_of_det_jacobiMatrixAt_ne_zero`: square-system specializations
-  for `MvPolynomial.jacobianMatrix` and `TauCeti.jacobiMatrixAt`.
+  for `PaperLib.MvPolynomial.jacobianMatrix` and `TauCeti.jacobiMatrixAt`.
 - `MvPolynomial.algebraicIndependent_finOne_of_pderiv_ne_zero`,
   `MvPolynomial.ne_of_jacobian_finTwo_ne_zero`,
   `MvPolynomial.algebraicIndependent_finTwo_of_jacobian_ne_zero`,
@@ -162,7 +162,7 @@ whose formal Jacobian matrix `MvPolynomial.jacobianMatrix f` has nonzero determi
 algebraically independent over `K`. -/
 private theorem algebraicIndependent_of_det_jacobianMatrix_ne_zero
     {K ι : Type*} [Field K] [CharZero K] [Fintype ι] [DecidableEq ι]
-    (f : ι → MvPolynomial ι K) (hdet : (jacobianMatrix f).det ≠ 0) :
+    (f : ι → MvPolynomial ι K) (hdet : (PaperLib.MvPolynomial.jacobianMatrix f).det ≠ 0) :
     AlgebraicIndependent K f :=
   algebraicIndependent_of_det_pderiv_ne_zero f id hdet
 

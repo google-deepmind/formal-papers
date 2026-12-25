@@ -640,12 +640,14 @@ theorem exists_ucp_extension_of_invariant_subspace {H : Type*} [NormedAddCommGro
   let N_K := VonNeumannAlgebra.adjoin (Set.range (restrictSubspaceHom N K hK))
   let φ₁ : N_K →CP N := CompletelyPositiveMap.ofNonUnitalStarAlgHom E
   let stateCP : N_K →CP ℂ :=
-    (vectorStateMapCP v₀).comp
+    PaperLib.Analysis.OperatorAlgebraClassification.comp (vectorStateMapCP v₀)
       (CompletelyPositiveMap.ofNonUnitalStarAlgHom
         N_K.toStarSubalgebra.subtype.toNonUnitalStarAlgHom)
   let ofIdCP : ℂ →CP N :=
     CompletelyPositiveMap.ofNonUnitalStarAlgHom (StarAlgHom.ofId ℂ N).toNonUnitalStarAlgHom
-  let φ₂ : N_K →CP N := (CompletelyPositiveMap.conj p).comp (ofIdCP.comp stateCP)
+  let φ₂ : N_K →CP N := PaperLib.Analysis.OperatorAlgebraClassification.comp
+    (PaperLib.Analysis.OperatorAlgebraClassification.conj p)
+    ((PaperLib.Analysis.OperatorAlgebraClassification.comp ofIdCP stateCP))
   have hφ₂_apply (y : N_K) : φ₂ y = ⟪v₀, y.val v₀⟫_ℂ • p := by
     change star p * (algebraMap ℂ N ⟪v₀, y.val v₀⟫_ℂ) * p = _
     rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, mul_one, hp_star, hp_sq]

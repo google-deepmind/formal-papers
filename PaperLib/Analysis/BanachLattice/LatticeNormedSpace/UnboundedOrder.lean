@@ -2,16 +2,19 @@ module
 
 public import PaperLib.Algebra.VectorLattice.OrderCauchy
 public import PaperLib.Algebra.VectorLattice.OrthogonallyAdditive
+public import PaperLib.Analysis.Normed.BanachLattice.OrderConvergence
 import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # Dedekind Completeness Bridges, Regular Riesz Sublattices, and Unbounded Order Convergence
 
 Reusable Riesz-space completeness bridges, regular vector sublattices, unbounded order (`uo`-)
-convergence, and relatively uniform (`ru`-) convergence built on
+convergence (extending `PaperLib.Analysis.Normed.BanachLattice.OrderConvergence`), and relatively
+uniform (`ru`-) convergence built on
 `PaperLib.Algebra.VectorLattice.OrderConvergence`,
-`PaperLib.Algebra.VectorLattice.OrderCauchy`, and
-`PaperLib.Algebra.VectorLattice.OrthogonallyAdditive`:
+`PaperLib.Algebra.VectorLattice.OrderCauchy`,
+`PaperLib.Algebra.VectorLattice.OrthogonallyAdditive`, and
+`PaperLib.Analysis.Normed.BanachLattice.OrderConvergence`:
 
 1. **Dedekind completeness and Dedekind $\sigma$-completeness bridges**: building on
    `PaperLib.VectorLattice.IsDedekindComplete` and `PaperLib.VectorLattice.IsDedekindSigmaComplete`
@@ -32,10 +35,14 @@ convergence, and relatively uniform (`ru`-) convergence built on
    Azouzi / Gao–Troitsky–Xanthos sequential lifting theorem
    (`PaperLib.VectorLattice.IsRegularSublattice.orderTendsto_nat_iff_coe`), regularity of order
    ideals, and a non-regular sublattice witness in `(ℕ → ℝ) × ℝ`.
-3. **Unbounded order (`UoTendsto`) and relatively uniform (`RuTendsto`) convergence**: definitions,
-   uniqueness of limits, algebraic closure, equivalence of `UoTendsto` and `OrderTendsto` on
-   eventually order-bounded nets and order-bounded sets, the Gao–Troitsky–Xanthos pointwise
-   characterization on `X → ℝ` (`PaperLib.VectorLattice.uoTendsto_pi_real_iff`,
+3. **Unbounded order (`UoTendsto`) extensions and relatively uniform (`RuTendsto`) convergence**:
+   building on `PaperLib.VectorLattice.UoTendsto` from
+   `PaperLib.Analysis.Normed.BanachLattice.OrderConvergence`, we establish equivalence of net and
+   sequential `UoTendsto` under `IsDedekindSigmaComplete`
+   (`PaperLib.VectorLattice.uoTendsto_nat_iff_seq`), equivalence of `UoTendsto` and `OrderTendsto`
+   on order-bounded sets (`PaperLib.VectorLattice.uoTendsto_iff_orderTendsto_of_isOrderBoundedSet`),
+   the Gao–Troitsky–Xanthos pointwise characterization on `X → ℝ`
+   (`PaperLib.VectorLattice.uoTendsto_pi_real_iff`,
    `PaperLib.VectorLattice.exists_uoTendsto_pi_real_iff`), Archimedean implication
    `PaperLib.VectorLattice.RuTendsto.orderTendsto`, and non-Archimedean sharpness on `ℝ ×ₗ ℝ`
    (`PaperLib.VectorLattice.exists_ruTendsto_and_not_orderTendsto_realLexProd`).
@@ -57,14 +64,18 @@ convergence, and relatively uniform (`ru`-) convergence built on
   `PaperLib.VectorLattice.IsRegularSublattice.tendstoDown_coe_iff`,
   `PaperLib.VectorLattice.IsRegularSublattice.orderTendsto_coe`,
   `PaperLib.VectorLattice.IsRegularSublattice.orderTendsto_nat_iff_coe`
-- `PaperLib.VectorLattice.UoTendsto`, `PaperLib.VectorLattice.OrderTendsto.uoTendsto`,
-  `PaperLib.VectorLattice.UoTendsto.unique`,
-  `PaperLib.VectorLattice.uoTendsto_iff_orderTendsto_of_eventually_bdd`,
+- `PaperLib.VectorLattice.uoTendsto_nat_iff_seq`,
   `PaperLib.VectorLattice.uoTendsto_iff_orderTendsto_of_isOrderBoundedSet`,
   `PaperLib.VectorLattice.uoTendsto_pi_real_iff`,
-  `PaperLib.VectorLattice.exists_uoTendsto_pi_real_iff`
+  `PaperLib.VectorLattice.exists_uoTendsto_pi_real_iff`,
+  `PaperLib.VectorLattice.exists_uoTendsto_and_not_orderTendsto`
 - `PaperLib.VectorLattice.RuTendsto`, `PaperLib.VectorLattice.RuTendsto.orderTendsto`,
   `PaperLib.VectorLattice.exists_ruTendsto_and_not_orderTendsto_realLexProd`
+
+## References
+
+* Youssef Azouzi, Mohamed Amine Ben Amor, *On compact operators between lattice normed spaces*,
+  arXiv:1903.00370 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,136 +545,48 @@ theorem exists_not_isRegularSublattice :
 
 end RegularSublattice
 
-/-! ### Section 3: Unbounded Order (`UoTendsto`) and Relatively Uniform (`RuTendsto`) Convergence -/
+/-! ### Section 3: Unbounded Order (`UoTendsto`) Extensions and Pointwise Characterization -/
 
 section UoConvergence
 
-/-- Unbounded order convergence (`uo`-convergence) of a net `x : Γ → E` to `a` (`x_α →^{uo} a`):
-`|x α - a| ⊓ u →^o 0` for every nonnegative `u ∈ E`. -/
-@[expose] def UoTendsto {Γ E : Type*} [Preorder Γ] [AddCommGroup E] [Lattice E]
-    (x : Γ → E) (a : E) : Prop :=
-  ∀ ⦃u : E⦄, 0 ≤ u → OrderTendsto (fun α ↦ |x α - a| ⊓ u) 0
-
-lemma uoTendsto_def {Γ E : Type*} [Preorder Γ] [AddCommGroup E] [Lattice E] (x : Γ → E) (a : E) :
-    UoTendsto x a = (∀ ⦃u : E⦄, 0 ≤ u → OrderTendsto (fun α ↦ |x α - a| ⊓ u) 0) := rfl
-
-lemma uoTendsto_iff {Γ E : Type*} [Preorder Γ] [AddCommGroup E] [Lattice E]
-    {x : Γ → E} {a : E} :
-    UoTendsto x a ↔ ∀ ⦃u : E⦄, 0 ≤ u → OrderTendsto (fun α ↦ |x α - a| ⊓ u) 0 := Iff.rfl
-
 section OrderedGroupUo
-variable {Γ E : Type*} [Preorder Γ] [AddCommGroup E] [Lattice E]
 
-/-- `UoTendsto` is preserved by negation. -/
-theorem UoTendsto.neg {x : Γ → E} {a : E} (hx : UoTendsto x a) :
-    UoTendsto (fun α ↦ -x α) (-a) := fun u hu ↦ by
-  have hEq : (fun α ↦ |-x α - -a| ⊓ u) = fun α ↦ |x α - a| ⊓ u := by
-    funext α; rw [show -x α - -a = -(x α - a) by abel, abs_neg]
-  exact hEq ▸ hx hu
+variable {Γ E : Type*} [Preorder Γ] [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
-variable [IsOrderedAddMonoid E]
-
-/-- Every order-convergent net is unbounded-order convergent. -/
-theorem OrderTendsto.uoTendsto {x : Γ → E} {a : E} (hx : OrderTendsto x a) : UoTendsto x a := by
-  intro u hu
-  obtain ⟨S, hne, hdir, hglb, hbound⟩ := orderTendsto_iff.mp hx
-  refine orderTendsto_iff.mpr ⟨S, hne, hdir, hglb, fun s hs ↦ ?_⟩
-  obtain ⟨α₀, hα₀⟩ := hbound s hs
-  refine ⟨α₀, fun α hα ↦ ?_⟩
-  rw [sub_zero, abs_of_nonneg (le_inf (abs_nonneg (x α - a)) hu)]
-  exact inf_le_left.trans (hα₀ α hα)
-
-/-- A constant net on a nonempty preorder `uo`-converges to its value. -/
-theorem uoTendsto_const [Nonempty Γ] (a : E) : UoTendsto (fun _ : Γ ↦ a) a :=
-  OrderTendsto.uoTendsto (orderTendsto_const a)
-
-private lemma inf_le_inf_add_inf_of_nonneg {c d u : E}
-    (hc : 0 ≤ c) (hd : 0 ≤ d) (hu : 0 ≤ u) :
-    (c + d) ⊓ u ≤ (c ⊓ u) + (d ⊓ u) := by
-  let _ : DistribLattice E := AddCommGroup.toDistribLattice E
-  rw [inf_add, add_inf, add_inf]
-  exact le_inf (le_inf inf_le_left (inf_le_right.trans (le_add_of_nonneg_left hc)))
-    (le_inf (inf_le_right.trans (le_add_of_nonneg_right hd))
-      (inf_le_right.trans (le_add_of_nonneg_right hu)))
-
-/-- Limits under `UoTendsto` on a directed index set are unique. -/
-theorem UoTendsto.unique [IsDirectedOrder Γ] {x : Γ → E} {a b : E}
-    (ha : UoTendsto x a) (hb : UoTendsto x b) : a = b := by
-  let u : E := |a - b|
-  have hu : 0 ≤ u := abs_nonneg (a - b)
-  have hsum : OrderTendsto (fun α ↦ (|x α - a| ⊓ u) + (|x α - b| ⊓ u)) 0 := by
-    simpa using (ha hu).add (hb hu)
-  obtain ⟨S, _, _, hglb, hbound⟩ := orderTendsto_iff.mp hsum
-  have hle_S : ∀ s ∈ S, u ≤ s := fun s hs ↦ by
-    obtain ⟨α₀, hα₀⟩ := hbound s hs
-    have htri : u ≤ |x α₀ - a| + |x α₀ - b| := by
-      calc |a - b| = |(a - x α₀) + (x α₀ - b)| := by abel_nf
-        _ ≤ |a - x α₀| + |x α₀ - b| := abs_add_le _ _
-        _ = |x α₀ - a| + |x α₀ - b| := by rw [abs_sub_comm]
-    have hu_le : u ≤ (|x α₀ - a| ⊓ u) + (|x α₀ - b| ⊓ u) :=
-      (le_inf htri le_rfl).trans
-        (inf_le_inf_add_inf_of_nonneg (abs_nonneg _) (abs_nonneg _) hu)
-    have hnn : 0 ≤ (|x α₀ - a| ⊓ u) + (|x α₀ - b| ⊓ u) :=
-      add_nonneg (le_inf (abs_nonneg _) hu) (le_inf (abs_nonneg _) hu)
-    exact hu_le.trans (by simpa [sub_zero, abs_of_nonneg hnn] using hα₀ α₀ le_rfl)
-  have hu0 : |a - b| ≤ 0 := hglb.2 hle_S
-  exact le_antisymm (sub_nonpos.mp ((le_abs_self (a - b)).trans hu0))
-    (sub_nonpos.mp (by simpa [neg_sub] using (neg_le_abs (a - b)).trans hu0))
-
-/-- `UoTendsto` is preserved by addition of nets on a directed index set. -/
-theorem UoTendsto.add [IsDirectedOrder Γ] {x y : Γ → E} {a b : E}
-    (hx : UoTendsto x a) (hy : UoTendsto y b) :
-    UoTendsto (fun α ↦ x α + y α) (a + b) := by
-  intro u hu
-  have hsum : OrderTendsto (fun α ↦ (|x α - a| ⊓ u) + (|y α - b| ⊓ u)) 0 := by
-    simpa using (hx hu).add (hy hu)
-  have h0 : OrderTendsto (fun _ : Γ ↦ (0 : E)) 0 := by
-    obtain ⟨S, ⟨s₀, hs₀⟩, _, _, hbound⟩ := orderTendsto_iff.mp hsum
-    obtain ⟨α₀, _⟩ := hbound s₀ hs₀
-    let _ : Nonempty Γ := ⟨α₀⟩
-    exact orderTendsto_const 0
-  refine OrderTendsto.squeeze h0 hsum (fun α ↦ le_inf (abs_nonneg _) hu) fun α ↦ ?_
-  have htri : |(x α + y α) - (a + b)| ≤ |x α - a| + |y α - b| := by
-    calc |(x α + y α) - (a + b)| = |(x α - a) + (y α - b)| := by abel_nf
-      _ ≤ |x α - a| + |y α - b| := abs_add_le _ _
-  exact (inf_le_inf_right u htri).trans
-    (inf_le_inf_add_inf_of_nonneg (abs_nonneg _) (abs_nonneg _) hu)
-
-/-- `UoTendsto` is preserved by subtraction of nets on a directed index set. -/
-theorem UoTendsto.sub [IsDirectedOrder Γ] {x y : Γ → E} {a b : E}
-    (hx : UoTendsto x a) (hy : UoTendsto y b) :
-    UoTendsto (fun α ↦ x α - y α) (a - b) := by
-  simpa only [sub_eq_add_neg] using hx.add hy.neg
-
-/-- `UoTendsto` is preserved by lattice modulus `|·|`. -/
-theorem UoTendsto.abs {x : Γ → E} {a : E} (hx : UoTendsto x a) :
-    UoTendsto (fun α ↦ |x α|) |a| := by
-  intro u hu
-  obtain ⟨S, hne, hdir, hglb, hbound⟩ := orderTendsto_iff.mp (hx hu)
-  refine orderTendsto_iff.mpr ⟨S, hne, hdir, hglb, fun s hs ↦ ?_⟩
-  obtain ⟨α₀, hα₀⟩ := hbound s hs
-  refine ⟨α₀, fun α hα ↦ ?_⟩
-  rw [sub_zero, abs_of_nonneg (le_inf (abs_nonneg _) hu)]
-  have h1 : |(|x α| - |a|)| ⊓ u ≤ |x α - a| ⊓ u :=
-    inf_le_inf_right u (abs_abs_sub_abs_le (x α) a)
-  exact h1.trans (by simpa [sub_zero, abs_of_nonneg (le_inf (abs_nonneg _) hu)] using hα₀ α hα)
-
-/-- On an eventually order-bounded directed net (`∃ α₀, ∃ b ≥ 0, ∀ α ≥ α₀, |x α| ≤ b`),
-`UoTendsto` and `OrderTendsto` coincide. -/
-theorem uoTendsto_iff_orderTendsto_of_eventually_bdd [IsDirectedOrder Γ] {x : Γ → E} {a : E}
-    (hbdd : ∃ α₀ : Γ, ∃ b : E, 0 ≤ b ∧ ∀ α ≥ α₀, |x α| ≤ b) :
-    UoTendsto x a ↔ OrderTendsto x a := by
-  refine ⟨fun huo ↦ ?_, OrderTendsto.uoTendsto⟩
-  obtain ⟨α₀, b, hb, hα₀⟩ := hbdd
-  obtain ⟨S, hne, hdir, hglb, hbound⟩ := orderTendsto_iff.mp (huo (add_nonneg hb (abs_nonneg a)))
-  refine orderTendsto_iff.mpr ⟨S, hne, hdir, hglb, fun s hs ↦ ?_⟩
-  obtain ⟨α₁, hα₁⟩ := hbound s hs
-  obtain ⟨γ, hγ₀, hγ₁⟩ := exists_ge_ge α₀ α₁
-  refine ⟨γ, fun α hα ↦ ?_⟩
-  have heq : |x α - a| ⊓ (b + |a|) = |x α - a| :=
-    inf_eq_left.mpr (abs_sub_le_of_abs_le (hα₀ α (hγ₀.trans hα)))
-  have hs_le := hα₁ α (hγ₁.trans hα)
-  rwa [sub_zero, heq, abs_of_nonneg (abs_nonneg (x α - a))] at hs_le
+/-- In a Dedekind $\sigma$-complete lattice-ordered abelian group, net unbounded-order convergence
+`PaperLib.VectorLattice.UoTendsto` and sequential unbounded-order convergence `_root_.UoTendsto`
+coincide for sequences `x : ℕ → E`. -/
+theorem uoTendsto_nat_iff_seq [IsDedekindSigmaComplete E] {x : ℕ → E} {l : E} :
+    UoTendsto x l ↔ _root_.UoTendsto x l := by
+  refine ⟨fun h u hu ↦ ?_, uoTendsto_of_seq⟩
+  let d : ℕ → E := fun n ↦ |x n - l| ⊓ u
+  have hd_nn : ∀ n, 0 ≤ d n := fun n ↦ le_inf (abs_nonneg _) hu
+  have hne : ∀ k : ℕ, (d '' Set.Ici k).Nonempty :=
+    fun k ↦ ⟨d k, k, Set.mem_Ici.mpr le_rfl, rfl⟩
+  have hcnt : ∀ k : ℕ, (d '' Set.Ici k).Countable :=
+    fun k ↦ (Set.to_countable (Set.Ici k)).image d
+  have hbdd : ∀ k : ℕ, BddAbove (d '' Set.Ici k) :=
+    fun k ↦ ⟨u, by rintro _ ⟨n, _, rfl⟩; exact inf_le_right⟩
+  have hex : ∀ k : ℕ, ∃ y : E, IsLUB (d '' Set.Ici k) y := fun k ↦
+    IsDedekindSigmaComplete.exists_isLUB_countable (hne k) (hcnt k) (hbdd k)
+  let z : ℕ → E := fun k ↦ (hex k).choose
+  have hz_lub : ∀ k : ℕ, IsLUB (d '' Set.Ici k) (z k) := fun k ↦ (hex k).choose_spec
+  refine ⟨z, fun k₁ k₂ hk ↦ (hz_lub k₂).2 ?_, ⟨?_, fun w hw ↦ ?_⟩, fun k ↦ ⟨k, fun n hn ↦ ?_⟩⟩
+  · rintro _ ⟨n, hn, rfl⟩
+    exact (hz_lub k₁).1 ⟨n, hk.trans hn, rfl⟩
+  · rintro _ ⟨k, rfl⟩
+    exact (hd_nn k).trans ((hz_lub k).1 ⟨k, Set.mem_Ici.mpr le_rfl, rfl⟩)
+  · obtain ⟨S, _, _, hSglb, hSbound⟩ := orderTendsto_iff.mp (h hu)
+    refine hSglb.2 fun s hs ↦ ?_
+    obtain ⟨N, hN⟩ := hSbound s hs
+    have hzN_le : z N ≤ s := (hz_lub N).2 (by
+      rintro _ ⟨n, hn, rfl⟩
+      have hns := hN n hn
+      rwa [sub_zero, abs_of_nonneg (hd_nn n)] at hns)
+    exact (hw ⟨N, rfl⟩).trans hzN_le
+  · dsimp only
+    rw [sub_zero, abs_of_nonneg (hd_nn n)]
+    exact (hz_lub k).1 ⟨n, hn, rfl⟩
 
 /-- For any net whose range is an order-bounded subset of `E`, `UoTendsto` and `OrderTendsto`
 coincide. -/

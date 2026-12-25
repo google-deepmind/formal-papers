@@ -63,7 +63,7 @@ def encodeRat (q : ℚ) : List Bool :=
   encodeBinaryNatList [intToNatCode q.num, q.den]
 
 /-- Canonical binary encoding of a list of rationals as a flat binary natural-number list. -/
-def encodeRatList (l : List ℚ) : List Bool :=
+def clusterEncodeRatList (l : List ℚ) : List Bool :=
   encodeBinaryNatList (l.flatMap fun q ↦ [intToNatCode q.num, q.den])
 
 private def ratFlat (l : List ℚ) : List ℕ :=
@@ -249,10 +249,11 @@ private lemma length_encodeBinaryNat_le_of_lt_two_pow {n k : ℕ} (h : n < 2 ^ k
     have h2 : Nat.log 2 n < k := (Nat.log_lt_iff_lt_pow (by omega) hn.ne').mpr h
     omega
 
-/-- Summing a list of binary rationals (`encodeRatList` to `encodeRat`) is computable in polynomial
+/-- Summing a list of binary rationals (`clusterEncodeRatList` to `encodeRat`) is computable in
+polynomial
 time. -/
 theorem computableInPolyTime_rat_listSum :
-    ComputableInPolyTime encodeRatList encodeRat (List.sum : List ℚ → ℚ) := by
+    ComputableInPolyTime clusterEncodeRatList encodeRat (List.sum : List ℚ → ℚ) := by
   have hstep : ComputableInPolyTime
       (encodeProdList (encodeProdList encodeBinaryNatList unaryUnit) encodeBinaryNatList)
       encodeBinaryNatList ratSumStep := by
@@ -296,14 +297,14 @@ theorem computableInPolyTime_rat_listSum :
     have hD' := (hD.prodMk hb).comp computableInPolyTime_mul_bin
     exact (hN'.prodMk (hD'.comp computableInPolyTime_singleton_binNatList)).comp
       computableInPolyTime_cons_binNatList
-  have hacc : ComputableInPolyTime encodeRatList encodeBinaryNatList
+  have hacc : ComputableInPolyTime clusterEncodeRatList encodeBinaryNatList
       (fun l : List ℚ ↦ ratSumAcc (ratFlat l) ((ratFlat l).length / 2)) := by
-    have hbound : ComputableInPolyTime encodeRatList unaryUnit
+    have hbound : ComputableInPolyTime clusterEncodeRatList unaryUnit
         (fun l : List ℚ ↦ (ratFlat l).length / 2) :=
       pdiv (computableInPolyTime_reencode_along computableInPolyTime_length_binNatList ratFlat
         (fun _ ↦ rfl) (fun _ ↦ rfl)) (pconst 2)
     have hstep' : ComputableInPolyTime
-        (encodeProdList (encodeProdList encodeRatList unaryUnit) encodeBinaryNatList)
+        (encodeProdList (encodeProdList clusterEncodeRatList unaryUnit) encodeBinaryNatList)
         encodeBinaryNatList
         (fun q : (List ℚ × ℕ) × List ℕ ↦ ratSumStep ((ratFlat q.1.1, q.1.2), q.2)) :=
       computableInPolyTime_reencode_along hstep
@@ -326,7 +327,7 @@ theorem computableInPolyTime_rat_listSum :
     obtain ⟨N, D, hst, -, hDle, hNle, -⟩ := ratSumAcc_spec l j hj'
     rw [hiter_eq l j, hst]
     set B := (encodeBinaryNatList (ratFlat l)).length
-    have hB_eq : (encodeRatList l).length = B := rfl
+    have hB_eq : (clusterEncodeRatList l).length = B := rfl
     have hD2 : D ≤ 2 ^ B := hDle.trans (prod_le_two_pow_encodeRatFlat l j hj')
     have hN2 : N.natAbs ≤ 2 ^ (2 * B) := by
       calc N.natAbs ≤ ((l.take j).map fun q ↦ q.num.natAbs).sum * D := hNle

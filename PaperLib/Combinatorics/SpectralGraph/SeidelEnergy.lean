@@ -9,6 +9,7 @@ import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Rank
+public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 
 /-!
 # Seidel Spectrum, Seidel Energy, SC-Equivalence, and Weyl Interlacing
@@ -16,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 This module develops real Seidel eigenvalues, Seidel energy, spectral moments, switching
 invariance, switching-and-complement (SC-) equivalence, and rank-one Weyl interlacing between
 Seidel and adjacency eigenvalues for finite simple graphs on top of the canonical
-`SimpleGraph.seidelMatrix` and `SimpleGraph.seidelSwitch` definitions from
+`PaperLib.Combinatorics.SpectralGraph.seidelMatrix` and `SimpleGraph.seidelSwitch` definitions from
 `PaperLib.Combinatorics.SpectralGraph.SeidelSwitching` and
 `PaperLib.Combinatorics.Hypergraph.TwoGraph`, together with
 `PaperLib.Combinatorics.SimpleGraph.Spectrum`, `Mathlib.Combinatorics.SimpleGraph.Star`,
@@ -25,11 +26,11 @@ Seidel and adjacency eigenvalues for finite simple graphs on top of the canonica
 
 ## Main declarations
 
-- **Additional Seidel matrix identities**: `SimpleGraph.seidelMatrix_apply_of_adj`,
-  `SimpleGraph.seidelMatrix_apply_of_ne_of_not_adj`, `SimpleGraph.transpose_seidelMatrix`,
+- **Additional Seidel matrix identities**: 
+  
   `SimpleGraph.isHermitian_seidelMatrix_real`, `SimpleGraph.seidelMatrix_eq_sub_adjMatrix`,
-  `SimpleGraph.seidelMatrix_compl`, `SimpleGraph.seidelMatrix_bot`,
-  `SimpleGraph.seidelMatrix_top`, `SimpleGraph.trace_seidelMatrix`,
+  
+  
   `SimpleGraph.seidelMatrix_sq_apply_self`, `SimpleGraph.trace_seidelMatrix_sq`,
   `SimpleGraph.Iso.reindex_seidelMatrix`.
 - **Seidel spectrum and energy**: `SimpleGraph.seidelEigenvalues`,
@@ -78,102 +79,70 @@ variable {V : Type*}
 section MatrixRing
 variable (G : SimpleGraph V) (R : Type*) [Ring R] [DecidableRel G.Adj] [DecidableEq V]
 
-/-- The Seidel matrix of any simple graph is symmetric (`S(G)ᵀ = S(G)`). -/
-@[simp]
-theorem transpose_seidelMatrix : (G.seidelMatrix R)ᵀ = G.seidelMatrix R :=
-  G.isSymm_seidelMatrix R
-
 /-- Fundamental identity relating the Seidel matrix to the adjacency matrix:
 `S(G) = J - I - 2 A(G)` with `J = Matrix.of (fun _ _ ↦ 1)`. -/
 theorem seidelMatrix_eq_sub_adjMatrix :
-    G.seidelMatrix R = Matrix.of (fun _ _ ↦ (1 : R)) - 1 - (2 : R) • G.adjMatrix R := by
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) = Matrix.of (fun _ _ ↦ (1 : R)) - 1 - (2
+      : R) • G.adjMatrix R := by
   ext u v
-  simp only [seidelMatrix_apply, Matrix.sub_apply, Matrix.of_apply, Matrix.one_apply,
+  simp only [Matrix.sub_apply,
+    Matrix.of_apply, Matrix.one_apply,
     Matrix.smul_apply, adjMatrix_apply, smul_eq_mul]
   by_cases huv : u = v
   · subst huv; simp
   · by_cases hadj : G.Adj u v
-    · simp only [huv, hadj, ↓reduceIte, sub_zero, mul_one]
-      rw [← one_add_one_eq_two, sub_add_eq_sub_sub, sub_self, zero_sub]
+    · simp [huv, hadj]; norm_num
     · simp [huv, hadj]
 
-/-- Complementing a simple graph negates its Seidel matrix: `S(Gᶜ) = -S(G)`. -/
-@[simp]
-theorem seidelMatrix_compl [DecidableRel Gᶜ.Adj] : Gᶜ.seidelMatrix R = -(G.seidelMatrix R) := by
-  ext u v; simp only [Matrix.neg_apply, seidelMatrix_apply, compl_adj]
-  by_cases huv : u = v
-  · simp [huv]
-  · by_cases hadj : G.Adj u v <;> simp [huv, hadj]
-
-/-- The trace of `G.seidelMatrix R` is `0`. -/
-@[simp]
-theorem trace_seidelMatrix [Fintype V] : (G.seidelMatrix R).trace = 0 := by simp [Matrix.trace]
-
-/-- Every diagonal entry of `(G.seidelMatrix R) ^ 2` equals `|V| - 1`. -/
+/-- Every diagonal entry of `(PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) ^ 2` equals
+`|V| - 1`. -/
 theorem seidelMatrix_sq_apply_self [Fintype V] (v : V) :
-    ((G.seidelMatrix R) ^ 2) v v = (Fintype.card V : R) - 1 := by
+    ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) ^ 2) v v = (Fintype.card V : R) - 1 :=
+      by
   rw [sq, Matrix.mul_apply]
-  have hterm (w : V) : G.seidelMatrix R v w * G.seidelMatrix R w v =
+  have hterm (w : V) : (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) v w *
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) w v =
       (1 : R) - if w = v then 1 else 0 := by
     by_cases hw : w = v
     · subst hw; simp
     · by_cases hadj : G.Adj v w
-      · simp [seidelMatrix_apply, Ne.symm hw, hw, hadj, hadj.symm]
-      · simp [seidelMatrix_apply, Ne.symm hw, hw, hadj, adj_comm]
+      · simp [hw, Ne.symm hw, hadj, hadj.symm]
+      · have hadj' : ¬G.Adj w v := fun h ↦ hadj h.symm; simp [hw, Ne.symm hw, hadj, hadj']
   simp only [hterm, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
     mul_one, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
-/-- The trace of `(G.seidelMatrix R) ^ 2` equals `|V| (|V| - 1)`. -/
+/-- The trace of `(PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) ^ 2` equals `|V| (|V| -
+1)`. -/
 theorem trace_seidelMatrix_sq [Fintype V] :
-    ((G.seidelMatrix R) ^ 2).trace = (Fintype.card V : R) * ((Fintype.card V : R) - 1) := by
+    ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) ^ 2).trace = (Fintype.card V : R) *
+      ((Fintype.card V : R) - 1) := by
   rw [Matrix.trace]
   simp_rw [Matrix.diag_apply, seidelMatrix_sq_apply_self, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul]
 
 end MatrixRing
 
-/-- Every entry of `G.seidelMatrix R` at an adjacent pair `(u, v)` is `-1`. -/
-theorem seidelMatrix_apply_of_adj {G : SimpleGraph V} (R : Type*) [Ring R] [DecidableRel G.Adj]
-    [DecidableEq V] {u v : V} (h : G.Adj u v) : G.seidelMatrix R u v = -1 := by
-  simp [seidelMatrix_apply, G.ne_of_adj h, h]
-
-/-- Every off-diagonal entry of `G.seidelMatrix R` at a non-adjacent pair `(u, v)` is `1`. -/
-theorem seidelMatrix_apply_of_ne_of_not_adj {G : SimpleGraph V} (R : Type*) [Ring R]
-    [DecidableRel G.Adj] [DecidableEq V] {u v : V} (hne : u ≠ v) (hnadj : ¬ G.Adj u v) :
-    G.seidelMatrix R u v = 1 := by
-  simp [seidelMatrix_apply, hne, hnadj]
-
 /-- The real Seidel matrix of any simple graph is Hermitian. -/
 theorem isHermitian_seidelMatrix_real (G : SimpleGraph V) [DecidableRel G.Adj] [DecidableEq V] :
-    (G.seidelMatrix ℝ).IsHermitian := by
-  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial, transpose_seidelMatrix]
-
-/-- The Seidel matrix of the edgeless graph `⊥` is `J - I`. -/
-theorem seidelMatrix_bot (R : Type*) [Ring R] [DecidableRel (⊥ : SimpleGraph V).Adj]
-    [DecidableEq V] : (⊥ : SimpleGraph V).seidelMatrix R = Matrix.of (fun _ _ ↦ (1 : R)) - 1 := by
-  ext u v
-  simp only [seidelMatrix_apply, Matrix.sub_apply, Matrix.of_apply, Matrix.one_apply, bot_adj]
-  by_cases huv : u = v <;> simp [huv]
-
-/-- The Seidel matrix of the complete graph `⊤` is `I - J`. -/
-theorem seidelMatrix_top (R : Type*) [Ring R] [DecidableRel (⊤ : SimpleGraph V).Adj]
-    [DecidableEq V] : (⊤ : SimpleGraph V).seidelMatrix R = 1 - Matrix.of (fun _ _ ↦ (1 : R)) := by
-  ext u v
-  simp only [seidelMatrix_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, top_adj]
-  by_cases huv : u = v <;> simp [huv]
+    ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)).IsHermitian := by
+  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]; ext i j; by_cases h : i = j
+    <;> simp [h, eq_comm, adj_comm]
 
 /-- Reindexing the Seidel matrix along `e : G ≃g H` yields the Seidel matrix of `H`. -/
 theorem Iso.reindex_seidelMatrix {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (R : Type*) [Ring R] [DecidableRel G.Adj] [DecidableRel H.Adj] [DecidableEq V]
     [DecidableEq W] (e : G ≃g H) :
-    Matrix.reindex e.toEquiv e.toEquiv (G.seidelMatrix R) = H.seidelMatrix R := by
+    Matrix.reindex e.toEquiv e.toEquiv (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G R) =
+      PaperLib.Combinatorics.SpectralGraph.seidelMatrix H R := by
   ext u v
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, seidelMatrix_apply,
-    EmbeddingLike.apply_eq_iff_eq]
+  simp
+    only
+    [Matrix.reindex_apply,
+    Matrix.submatrix_apply]
   by_cases huv : u = v
   · simp [huv]
   · have hadj : G.Adj (e.toEquiv.symm u) (e.toEquiv.symm v) ↔ H.Adj u v := e.symm.map_rel_iff
-    simp [huv, hadj]
+    by_cases h : H.Adj u v <;> simp [huv, hadj, h]
 
 end SeidelMatrixExtras
 
@@ -282,12 +251,13 @@ theorem seidelEigenvalues_antitone : Antitone G.seidelEigenvalues :=
   G.isHermitian_seidelMatrix_real.eigenvalues₀_antitone
 
 private lemma sum_seidelEigenvalues_pow (k : ℕ) :
-    ∑ i : Fin (Fintype.card V), G.seidelEigenvalues i ^ k = ((G.seidelMatrix ℝ) ^ k).trace := by
+    ∑ i : Fin (Fintype.card V), G.seidelEigenvalues i ^ k =
+      (((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)) ^ k).trace := by
   have hsum : ∑ i : Fin (Fintype.card V), G.seidelEigenvalues i ^ k =
       ∑ v : V, G.isHermitian_seidelMatrix_real.eigenvalues v ^ k :=
     Fintype.sum_equiv (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))) _ _ fun i ↦ by
       rw [seidelEigenvalues_def, G.isHermitian_seidelMatrix_real.eigenvalues_apply_equivOfCardEq]
-  have htr : ((G.seidelMatrix ℝ) ^ k).trace =
+  have htr : (((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)) ^ k).trace =
       ∑ v : V, G.isHermitian_seidelMatrix_real.eigenvalues v ^ k := by
     simpa only [RCLike.ofReal_real_eq_id, id_eq] using
       G.isHermitian_seidelMatrix_real.trace_pow_eq_sum_eigenvalues_pow k
@@ -296,7 +266,7 @@ private lemma sum_seidelEigenvalues_pow (k : ℕ) :
 /-- The sum of the real Seidel eigenvalues of any finite simple graph is `0`. -/
 theorem sum_seidelEigenvalues_eq_zero :
     ∑ i : Fin (Fintype.card V), G.seidelEigenvalues i = 0 := by
-  simpa using sum_seidelEigenvalues_pow G 1
+  simpa [Matrix.trace] using sum_seidelEigenvalues_pow G 1
 
 /-- The sum of squares of the real Seidel eigenvalues of `G` equals `|V| (|V| - 1)`. -/
 theorem sum_seidelEigenvalues_sq :
@@ -305,17 +275,22 @@ theorem sum_seidelEigenvalues_sq :
   rw [sum_seidelEigenvalues_pow G 2, trace_seidelMatrix_sq]
 
 /-- The fourth spectral moment of `G.seidelEigenvalues` equals the sum of squared entries of
-`(G.seidelMatrix ℝ) ^ 2`. -/
+`((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)) ^ 2`. -/
 theorem sum_seidelEigenvalues_pow_four :
     ∑ i : Fin (Fintype.card V), G.seidelEigenvalues i ^ 4 =
-      ∑ u : V, ∑ v : V, ((G.seidelMatrix ℝ ^ 2) u v) ^ 2 := by
-  have hsymm : ((G.seidelMatrix ℝ) ^ 2)ᵀ = (G.seidelMatrix ℝ) ^ 2 := by
-    rw [sq, Matrix.transpose_mul, transpose_seidelMatrix]
+      ∑ u : V, ∑ v : V, (((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ) ^ 2) u v) ^ 2 :=
+        by
+  have hsymm : (((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)) ^ 2)ᵀ =
+    ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)) ^ 2 := by
+    rw [sq, Matrix.transpose_mul, (show (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)ᵀ =
+      PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ by
+      ext i j; by_cases h : i = j <;> simp [h, eq_comm, adj_comm])]
   rw [sum_seidelEigenvalues_pow G 4, show (4 : ℕ) = 2 + 2 from rfl, pow_add, Matrix.trace]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [Matrix.diag_apply, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have hv : ((G.seidelMatrix ℝ) ^ 2) v u = ((G.seidelMatrix ℝ) ^ 2) u v := by
+  have hv : (((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)) ^ 2) v u =
+    (((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)) ^ 2) u v := by
     simpa [Matrix.transpose_apply] using congrFun (congrFun hsymm u) v
   rw [hv, ← sq]
 
@@ -323,8 +298,11 @@ theorem sum_seidelEigenvalues_pow_four :
 eigenvalues. -/
 theorem seidelEigenvalues_compl_rev [DecidableRel Gᶜ.Adj] (i : Fin (Fintype.card V)) :
     Gᶜ.seidelEigenvalues i = -G.seidelEigenvalues i.rev := by
-  have hmat : Gᶜ.seidelMatrix ℝ = (-1 : ℝ) • G.seidelMatrix ℝ + (0 : ℝ) • (1 : Matrix V V ℝ) := by
-    simp [seidelMatrix_compl]
+  have hmat : PaperLib.Combinatorics.SpectralGraph.seidelMatrix Gᶜ ℝ =
+      (-1 : ℝ) • (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)
+    + (0 : ℝ) • (1 : Matrix V V ℝ) := by
+    ext u v; by_cases huv : u = v <;> by_cases hadj : G.Adj u v <;>
+      simp [huv, hadj, compl_adj]
   have hB := isHermitian_smul_add_smul_one G.isHermitian_seidelMatrix_real (-1) 0
   have hev := eigenvalues₀_smul_add_smul_one_of_nonpos G.isHermitian_seidelMatrix_real
     (by norm_num : (-1 : ℝ) ≤ 0) hB
@@ -379,7 +357,8 @@ theorem Iso.seidelEigenvalues_eq {W : Type*} [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]
     (e : G ≃g H) (i : Fin (Fintype.card V)) :
     G.seidelEigenvalues i = H.seidelEigenvalues (Fin.cast (Fintype.card_congr e.toEquiv) i) := by
-  have hchar : (G.seidelMatrix ℝ).charpoly = (H.seidelMatrix ℝ).charpoly := by
+  have hchar : ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)).charpoly =
+    ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix H ℝ)).charpoly := by
     rw [← e.reindex_seidelMatrix ℝ, Matrix.charpoly_reindex]
   have hlist : List.ofFn G.seidelEigenvalues = List.ofFn H.seidelEigenvalues := by
     rw [seidelEigenvalues_def, seidelEigenvalues_def,
@@ -429,8 +408,9 @@ theorem seidelEigenvalues_bot [DecidableRel (⊥ : SimpleGraph V).Adj] (i : Fin 
       Finset.sum_eq_zero fun j hj ↦ hJ_tail j fun h0 ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h0)
     linarith
   have hmat :
-      (⊥ : SimpleGraph V).seidelMatrix ℝ = (1 : ℝ) • J + (-1 : ℝ) • (1 : Matrix V V ℝ) := by
-    simp [J, seidelMatrix_bot, sub_eq_add_neg]
+      (PaperLib.Combinatorics.SpectralGraph.seidelMatrix (⊥ : SimpleGraph V) ℝ) = (1 : ℝ) • J + (-1
+        : ℝ) • (1 : Matrix V V ℝ) := by
+    ext u v; by_cases h : u = v <;> simp [J, h]
   have hB := isHermitian_smul_add_smul_one hJ_psd.isHermitian 1 (-1)
   have hev := eigenvalues₀_smul_add_smul_one_of_nonneg hJ_psd.isHermitian
     (by norm_num : (0 : ℝ) ≤ 1) hB
@@ -541,13 +521,16 @@ theorem seidelEigenvalues_seidelSwitch (G : SimpleGraph V) (S : Set V)
     by_cases huv : u = v
     · subst huv; by_cases hu : u ∈ S <;> simp [D, hu]
     · simp [D, huv]
-  have hmat : (G.seidelSwitch S).seidelMatrix ℝ = D * G.seidelMatrix ℝ * D := by
-    have hcongr : (G.seidelSwitch S).seidelMatrix ℝ =
-        @seidelMatrix V (G.seidelSwitch S) (instDecidableRelSeidelSwitchAdj G S) ℝ _ _ := by
-      ext u v; simp [seidelMatrix_apply]
+  have hmat : (PaperLib.Combinatorics.SpectralGraph.seidelMatrix (G.seidelSwitch S) ℝ) = D *
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ) * D := by
+    have hcongr : (PaperLib.Combinatorics.SpectralGraph.seidelMatrix (G.seidelSwitch S) ℝ) =
+        @PaperLib.Combinatorics.SpectralGraph.seidelMatrix V (G.seidelSwitch S)
+          (instDecidableRelSeidelSwitchAdj G S) ℝ _ _ := by
+      ext u v; simp [PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply]
     rw [hcongr]
     exact seidelMatrix_seidelSwitch G S ℝ
-  have hchar : ((G.seidelSwitch S).seidelMatrix ℝ).charpoly = (G.seidelMatrix ℝ).charpoly := by
+  have hchar : ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix (G.seidelSwitch S) ℝ)).charpoly =
+    ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)).charpoly := by
     rw [hmat, Matrix.charpoly_mul_comm, ← mul_assoc, hDD, one_mul]
   rw [seidelEigenvalues_def, seidelEigenvalues_def]
   exact List.ofFn_inj.mp (by
@@ -587,7 +570,8 @@ section WeylInterlacing
 
 private lemma seidelMatrix_sub_affine_adjMatrix {V : Type*} [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] :
-    G.seidelMatrix ℝ - ((-2 : ℝ) • G.adjMatrix ℝ + (-1 : ℝ) • (1 : Matrix V V ℝ)) =
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ) - ((-2 : ℝ) • G.adjMatrix ℝ + (-1 : ℝ) •
+      (1 : Matrix V V ℝ)) =
       Matrix.of fun _ _ ↦ (1 : ℝ) := by
   rw [seidelMatrix_eq_sub_adjMatrix]; ext u v
   simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.of_apply,
@@ -609,7 +593,8 @@ theorem seidelEigenvalues_le_neg_one_sub_two_mul_adjEigenvalues (G : SimpleGraph
     [DecidableRel G.Adj] {i k : Fin (Fintype.card V)} (hk : (i : ℕ) + 1 ≤ k) :
     G.seidelEigenvalues k ≤ -1 - 2 * G.adjEigenvalues i.rev := by
   have hB := isHermitian_smul_add_smul_one G.isHermitian_adjMatrix_real (-2) (-1)
-  have hrank : (G.seidelMatrix ℝ - ((-2 : ℝ) • G.adjMatrix ℝ + (-1 : ℝ) • 1)).rank ≤ 1 := by
+  have hrank : ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ) - ((-2 : ℝ) • G.adjMatrix ℝ
+    + (-1 : ℝ) • 1)).rank ≤ 1 := by
     rw [seidelMatrix_sub_affine_adjMatrix]; exact rank_allOnes_le_one
   rw [seidelEigenvalues_def, ← eigenvalues₀_affine_adjMatrix G hB i]
   exact G.isHermitian_seidelMatrix_real.eigenvalues₀_le_of_rank_sub_le hB hrank hk
@@ -620,7 +605,8 @@ theorem neg_one_sub_two_mul_adjEigenvalues_le_seidelEigenvalues (G : SimpleGraph
     [DecidableRel G.Adj] {i k : Fin (Fintype.card V)} (hk : (i : ℕ) + 1 ≤ k) :
     -1 - 2 * G.adjEigenvalues k.rev ≤ G.seidelEigenvalues i := by
   have hB := isHermitian_smul_add_smul_one G.isHermitian_adjMatrix_real (-2) (-1)
-  have hrank : (((-2 : ℝ) • G.adjMatrix ℝ + (-1 : ℝ) • 1) - G.seidelMatrix ℝ).rank ≤ 1 := by
+  have hrank : (((-2 : ℝ) • G.adjMatrix ℝ + (-1 : ℝ) • 1) -
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G ℝ)).rank ≤ 1 := by
     rw [← neg_sub, Matrix.rank_neg, seidelMatrix_sub_affine_adjMatrix]; exact rank_allOnes_le_one
   rw [seidelEigenvalues_def, ← eigenvalues₀_affine_adjMatrix G hB k]
   exact hB.eigenvalues₀_le_of_rank_sub_le G.isHermitian_seidelMatrix_real hrank hk

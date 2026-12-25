@@ -36,7 +36,7 @@ public section
 
 namespace PaperLib.ProductStructure
 
-open SimpleGraph Equiv Equiv.Perm
+open _root_.SimpleGraph Equiv Equiv.Perm
 
 universe u
 

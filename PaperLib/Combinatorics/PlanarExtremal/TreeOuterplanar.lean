@@ -212,7 +212,7 @@ private lemma orderingJoinArc_class {G : SimpleGraph V} {f : V → ℝ} (hf : In
     have hinj := _root_.Path.segment_injective_of_ne hne.symm
     rw [← _root_.Path.segment_symm (orderingJoinVertex f (.inl ())),
       ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-        ((_root_.Path.injective_symm_iff _).mpr hinj),
+        (_root_.Path.injective_symm_iff.mpr hinj),
       ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hinj, _root_.Path.symm_range, pair_comm]
   · have huv : G.Adj u v := join_adj_inr.mp h
     have hne : f u ≠ f v := hf.ne (G.ne_of_adj huv)

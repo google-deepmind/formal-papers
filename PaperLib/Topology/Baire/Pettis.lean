@@ -6,6 +6,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 
 import Mathlib.Topology.Baire.CompleteMetrizable
+public import TauCeti.Topology.Baire.Lemmas
 
 /-!
 # Pettis's Theorem, Baire-Measurable Subgroups, and Automatic Continuity
@@ -43,7 +44,7 @@ Finally, we exhibit concrete positive and sharpness witnesses on $\mathbb{R}$ an
   translations.
 - `Homeomorph.isNowhereDense_image`, `Homeomorph.isNowhereDense_preimage`,
   `Homeomorph.mem_residual_image`, `Homeomorph.mem_residual_preimage`,
-  `Homeomorph.isMeagre_image`, `Homeomorph.isMeagre_preimage`,
+  
   `Homeomorph.residualEq_image`, `Homeomorph.residualEq_preimage`,
   `Homeomorph.baireMeasurableSet_image`, `Homeomorph.baireMeasurableSet_preimage`: invariance of
   `IsNowhereDense`, residuality, meagreness, `=ᵇ`, and `BaireMeasurableSet` under homeomorphisms.
@@ -88,7 +89,7 @@ Finally, we exhibit concrete positive and sharpness witnesses on $\mathbb{R}$ an
   `Set.image_mul_left_symmDiff`, `Set.image_mul_right_symmDiff`,
   `Homeomorph.isNowhereDense_image`, `Homeomorph.isNowhereDense_preimage`,
   `Homeomorph.mem_residual_image`, `Homeomorph.mem_residual_preimage`,
-  `Homeomorph.isMeagre_image`, `Homeomorph.isMeagre_preimage`, `Homeomorph.residualEq_image`,
+  `Homeomorph.residualEq_image`,
   `Homeomorph.residualEq_preimage`, `Homeomorph.baireMeasurableSet_image`,
   `Homeomorph.baireMeasurableSet_preimage`, `Filter.map_smul_residual`, `Filter.smul_residual`,
   `smul_set_mem_residual_iff`, `preimage_smul_mem_residual_iff`, `IsNowhereDense.smul_set`,
@@ -208,15 +209,6 @@ theorem Homeomorph.mem_residual_image (e : α ≃ₜ β) {s : Set α} :
 theorem Homeomorph.mem_residual_preimage (e : α ≃ₜ β) {s : Set β} :
     e ⁻¹' s ∈ residual α ↔ s ∈ residual β := by
   rw [← e.residual_map_eq, Filter.mem_map]
-
-/-- The image of a set under a homeomorphism is meagre if and only if the set is meagre. -/
-theorem Homeomorph.isMeagre_image (e : α ≃ₜ β) {s : Set α} : IsMeagre (e '' s) ↔ IsMeagre s := by
-  rw [IsMeagre, IsMeagre, ← e.image_compl, e.mem_residual_image]
-
-/-- The preimage of a set under a homeomorphism is meagre if and only if the set is meagre. -/
-theorem Homeomorph.isMeagre_preimage (e : α ≃ₜ β) {s : Set β} :
-    IsMeagre (e ⁻¹' s) ↔ IsMeagre s := by
-  rw [IsMeagre, IsMeagre, ← preimage_compl, e.mem_residual_preimage]
 
 /-- Preimages under a homeomorphism preserve residual eventual equality `=ᵇ`. -/
 theorem Homeomorph.residualEq_preimage (e : α ≃ₜ β) {s t : Set β} :

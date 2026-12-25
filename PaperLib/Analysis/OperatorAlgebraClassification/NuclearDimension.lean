@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.ElliottClassification
 
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 
 /-!
 # Nuclear Dimension, Approximate Unitary Equivalence, Tracial Quasidiagonality, and Canonical Models
@@ -16,7 +17,7 @@ rotation algebras $A_\theta$.
 
 ## Main declarations
 
-- **Order-zero CP maps**: `CompletelyPositiveMap.instSMulNNReal`,
+- **Order-zero CP maps**: 
   `CompletelyPositiveMap.IsOrderZero` with closure laws (`isOrderZero_zero`, `isOrderZero_id`,
   `isOrderZero_ofNonUnitalStarAlgHom`, `comp_ofNonUnitalStarAlgHom`, `ofNonUnitalStarAlgHom_comp`,
   `isOrderZero_smul`), and separation witness `CompletelyPositiveMap.avgComplexProdCP`
@@ -57,26 +58,6 @@ variable {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
 
-/-- Nonnegative real scalar multiplication `c • φ` of a completely positive map `φ : A →CP B`. -/
-instance instSMulNNReal : SMul ℝ≥0 (A →CP B) where
-  smul c φ :=
-    { toLinearMap := ((c : ℝ) : ℂ) • φ.toLinearMap
-      map_cstarMatrix_nonneg' k M hM := by
-        rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
-        have hφM := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp (φ.map_cstarMatrix_nonneg' k M hM)
-        intro v
-        let s : ℂ := ((Real.sqrt (c : ℝ) : ℝ) : ℂ)
-        have hs : star s * s = ((c : ℝ) : ℂ) := by
-          change starRingEnd ℂ ((Real.sqrt (c : ℝ) : ℝ) : ℂ) * _ = _
-          rw [Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt c.coe_nonneg]
-        have hsum : (∑ i : Fin k, ∑ j : Fin k,
-              star (v i) * (((c : ℝ) : ℂ) • M.map φ.toLinearMap i j) * v j) =
-            ∑ i : Fin k, ∑ j : Fin k, star (s • v i) * M.map φ.toLinearMap i j * (s • v j) :=
-          Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-            rw [mul_smul_comm, smul_mul_assoc, ← hs, star_smul, smul_mul_assoc, smul_mul_assoc,
-              mul_smul_comm, smul_smul]
-        exact hsum ▸ hφM (fun i ↦ s • v i) }
-
 /-- Pointwise evaluation of nonnegative real scalar multiplication on completely positive maps. -/
 @[simp, grind =] theorem nnreal_smul_apply (c : ℝ≥0) (φ : A →CP B) (a : A) :
     (c • φ) a = ((c : ℝ) : ℂ) • φ a := rfl
@@ -105,7 +86,8 @@ positive elements. -/
 theorem isOrderZero_zero : (0 : A →CP B).IsOrderZero := fun _ _ _ _ _ ↦ by simp
 
 /-- The identity completely positive map on `A` has order zero. -/
-theorem isOrderZero_id : (CompletelyPositiveMap.id A).IsOrderZero := fun _ _ _ _ hab ↦ hab
+theorem isOrderZero_id : (PaperLib.Analysis.OperatorAlgebraClassification.id A).IsOrderZero :=
+  fun _ _ _ _ hab ↦ hab
 
 /-- Every non-unital $*$-homomorphism is order zero as a completely positive map. -/
 theorem isOrderZero_ofNonUnitalStarAlgHom (π : A →⋆ₙₐ[ℂ] B) :
@@ -114,14 +96,18 @@ theorem isOrderZero_ofNonUnitalStarAlgHom (π : A →⋆ₙₐ[ℂ] B) :
 
 /-- Precomposing an order-zero CP map with a non-unital $*$-homomorphism preserves order zero. -/
 theorem IsOrderZero.comp_ofNonUnitalStarAlgHom {φ : B →CP C} (hφ : φ.IsOrderZero)
-    (π : A →⋆ₙₐ[ℂ] B) : (φ.comp (ofNonUnitalStarAlgHom π)).IsOrderZero := fun a b ha hb hab ↦
+    (π : A →⋆ₙₐ[ℂ] B) : (PaperLib.Analysis.OperatorAlgebraClassification.comp φ
+      (ofNonUnitalStarAlgHom π)).IsOrderZero := fun a b ha hb hab ↦
   hφ (π a) (π b) (map_nonneg (ofNonUnitalStarAlgHom π) ha)
     (map_nonneg (ofNonUnitalStarAlgHom π) hb) (by rw [← map_mul, hab, map_zero])
 
 /-- Postcomposing an order-zero CP map with a non-unital $*$-homomorphism preserves order zero. -/
 theorem IsOrderZero.ofNonUnitalStarAlgHom_comp (π : B →⋆ₙₐ[ℂ] C) {φ : A →CP B}
-    (hφ : φ.IsOrderZero) : ((ofNonUnitalStarAlgHom π).comp φ).IsOrderZero := fun a b ha hb hab ↦ by
-  rw [comp_apply, comp_apply, ofNonUnitalStarAlgHom_apply, ofNonUnitalStarAlgHom_apply,
+    (hφ : φ.IsOrderZero) : (PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (ofNonUnitalStarAlgHom π) φ).IsOrderZero := fun a b ha hb hab ↦ by
+  rw [PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+    PaperLib.Analysis.OperatorAlgebraClassification.comp_apply, ofNonUnitalStarAlgHom_apply,
+    ofNonUnitalStarAlgHom_apply,
     ← map_mul, hφ a b ha hb hab, map_zero]
 
 /-- Positive scalar multiples of order-zero completely positive maps have order zero. -/
@@ -268,11 +254,13 @@ private theorem hasNuclearDimensionLe_of_equiv {B : Type*} [NonUnitalCStarAlgebr
   intro G ε hε; obtain ⟨m, c, ψ, φ, hc, hψ, hφ, happrox⟩ := hA (G.image e.symm) ε hε
   let eCP : A →CP B := CompletelyPositiveMap.ofNonUnitalStarAlgHom e.toNonUnitalStarAlgHom
   let esCP : B →CP A := CompletelyPositiveMap.ofNonUnitalStarAlgHom e.symm.toNonUnitalStarAlgHom
-  refine ⟨m, c, fun i ↦ (ψ i).comp esCP, fun i ↦ eCP.comp (φ i), hc,
+  refine ⟨m, c, fun i ↦ PaperLib.Analysis.OperatorAlgebraClassification.comp (ψ i) esCP, fun i ↦
+    PaperLib.Analysis.OperatorAlgebraClassification.comp eCP (φ i), hc,
     fun i ↦ (hψ i).comp (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _),
     fun i ↦ ⟨(CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp (hφ i).1,
       (hφ i).2.ofNonUnitalStarAlgHom_comp e.toNonUnitalStarAlgHom⟩, fun b hb ↦ ?_⟩
-  have heq : (∑ i : Fin (d + 1), (eCP.comp (φ i)) (((ψ i).comp esCP) b)) - b =
+  have heq : (∑ i : Fin (d + 1), (PaperLib.Analysis.OperatorAlgebraClassification.comp eCP (φ i))
+    ((PaperLib.Analysis.OperatorAlgebraClassification.comp (ψ i) esCP) b)) - b =
       e ((∑ i : Fin (d + 1), φ i (ψ i (e.symm b))) - e.symm b) := by
     rw [map_sub, map_sum, e.apply_symm_apply]; rfl
   rw [heq, StarAlgEquiv.norm_map]; exact happrox (e.symm b) (Finset.mem_image_of_mem e.symm hb)
@@ -293,8 +281,8 @@ theorem _root_.StarAlgEquiv.hasFiniteNuclearDimension_iff {B : Type*} [NonUnital
 has nuclear dimension $0$. -/
 theorem hasNuclearDimensionLe_zero_multiMatrixCStar {m : ℕ} {c : Fin m → ℕ}
     (hc : ∀ j, 1 ≤ c j) : HasNuclearDimensionLe (CStarMatrix.MultiMatrixCStar c) 0 :=
-  fun _ _ hε ↦ ⟨fun _ ↦ m, fun _ ↦ c, fun _ ↦ CompletelyPositiveMap.id _,
-    fun _ ↦ CompletelyPositiveMap.id _, fun _ j ↦ hc j,
+  fun _ _ hε ↦ ⟨fun _ ↦ m, fun _ ↦ c, fun _ ↦ PaperLib.Analysis.OperatorAlgebraClassification.id _,
+    fun _ ↦ PaperLib.Analysis.OperatorAlgebraClassification.id _, fun _ j ↦ hc j,
     fun _ ↦ CompletelyPositiveMap.isContractive_id,
     fun _ ↦ ⟨CompletelyPositiveMap.isContractive_id, CompletelyPositiveMap.isOrderZero_id⟩,
     fun _ _ ↦ by simpa using hε⟩
@@ -401,7 +389,8 @@ theorem ApproxUnitaryEquiv.trans {φ ψ χ : A →⋆ₐ[ℂ] B}
 
 /-- Right composition preserves approximate unitary equivalence. -/
 theorem ApproxUnitaryEquiv.comp_right {φ ψ : A →⋆ₐ[ℂ] B} (h : ApproxUnitaryEquiv φ ψ)
-    (θ : C →⋆ₐ[ℂ] A) : ApproxUnitaryEquiv (φ.comp θ) (ψ.comp θ) := by
+    (θ : C →⋆ₐ[ℂ] A) : ApproxUnitaryEquiv (φ.comp θ)
+      (ψ.comp θ) := by
   classical
   intro F ε hε; obtain ⟨u, hu⟩ := h (F.image θ) ε hε
   exact ⟨u, fun c hc ↦ hu (θ c) (Finset.mem_image_of_mem θ hc)⟩
@@ -515,7 +504,7 @@ private theorem isQuasidiagonalTracialState_comap (e : A ≃⋆ₐ[ℂ] B) {τ :
   classical
   intro F ε hε; obtain ⟨k, φ, hk, hφ_c, hφ1, hmul, htr⟩ := hτ (F.image e) ε hε
   let eCP : A →CP B := CompletelyPositiveMap.ofNonUnitalStarAlgHom e.toNonUnitalStarAlgHom
-  refine ⟨k, φ.comp eCP, hk,
+  refine ⟨k, PaperLib.Analysis.OperatorAlgebraClassification.comp φ eCP, hk,
     hφ_c.comp (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _), by simp [eCP, hφ1],
     fun a ha b hb ↦ by
       simpa [eCP, map_mul] using
@@ -566,7 +555,8 @@ theorem isQuasidiagonalTracialState_cstarMatrix {k : ℕ} (hk : 1 ≤ k)
     TracialStateSpace.uniqueCStarMatrix hk
   have hτ_eq : τ.toPositiveLinearMap = CStarMatrix.normalizedTrace k := by
     rw [Subsingleton.elim τ default]; exact TracialStateSpace.toPositiveLinearMap_ofTracialState _ _
-  exact fun _ _ hε ↦ ⟨k, CompletelyPositiveMap.id _, hk, CompletelyPositiveMap.isContractive_id,
+  exact fun _ _ hε ↦ ⟨k, PaperLib.Analysis.OperatorAlgebraClassification.id _, hk,
+    CompletelyPositiveMap.isContractive_id,
     rfl, fun _ _ _ _ ↦ by simpa using hε, fun _ _ ↦ by simpa [hτ_eq] using hε⟩
 
 /-- Every tracial state on $\mathbb{C}$ is quasidiagonal. -/
@@ -766,7 +756,8 @@ private def starAlgEquivCLM {A B : Type*} [CStarAlgebra A] [CStarAlgebra B] (e :
 
 private def weakDualPullbackEquiv {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (e : A ≃⋆ₐ[ℂ] B) : WeakDual ℂ B ≃ₗ[ℝ] WeakDual ℂ A where
-  toFun φ := φ.comp (starAlgEquivCLM e); invFun ψ := ψ.comp (starAlgEquivCLM e.symm)
+  toFun φ := φ.comp (starAlgEquivCLM e); invFun ψ :=
+    ψ.comp (starAlgEquivCLM e.symm)
   map_add' _ _ := DFunLike.ext _ _ fun _ ↦ rfl; map_smul' _ _ := DFunLike.ext _ _ fun _ ↦ rfl
   left_inv φ := DFunLike.ext _ _ fun b ↦ congrArg φ (e.apply_symm_apply b)
   right_inv ψ := DFunLike.ext _ _ fun a ↦ congrArg ψ (e.symm_apply_apply a)

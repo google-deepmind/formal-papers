@@ -9,6 +9,7 @@ import PaperLib.Combinatorics.SimpleGraph.CycleSpace
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
 import TauCeti.Combinatorics.SimpleGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Coeff
 
 /-!
 # Leading Coefficients and Farrell's Codegree-3 Chromatic Formula
@@ -50,7 +51,7 @@ section LeadingCodegrees
 
 /-- The coefficient of `X^{|V|}` in `P_G(X)` is `1`. -/
 theorem coeff_chromaticPolynomial_card_sub_zero {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    G.chromaticPolynomial.coeff (Fintype.card V) = 1 := by
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V) = 1 := by
   rw [← G.natDegree_chromaticPolynomial]
   exact G.monic_chromaticPolynomial.leadingCoeff
 
@@ -69,45 +70,6 @@ theorem card_cliqueFinset_eq_inducedSubgraphCopyCount_top {V : Type*} [Fintype V
   rw [haut, G.labelledCopyCount_top, Fintype.card_fin,
     ← G.inducedSubgraphCopyCount_top (W := Fin k)] at hmul
   exact (Nat.mul_right_cancel (Nat.factorial_pos k) (hmul.trans (mul_comm _ _))).symm
-
-/-- The coefficient of `X^{|V| - 1}` in `P_G(X)` equals `-|E(G)|` whenever `1 ≤ |V|`. -/
-theorem coeff_chromaticPolynomial_card_sub_one {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [Fintype G.edgeSet] (hV : 1 ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - 1) = -(G.edgeFinset.card : ℤ) := by
-  classical
-  rw [rank_fromEdgeSet_eq_iff_coeff G hV]
-  have hfilt : G.edgeFinset.powerset.filter (fun S : Finset (Sym2 V) ↦
-      Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent = 1) =
-      G.edgeFinset.powersetCard 1 := by
-    ext S
-    simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_powersetCard]
-    refine ⟨fun ⟨hsub, hrk⟩ ↦ ⟨hsub, ?_⟩, fun ⟨hsub, hcard⟩ ↦ ⟨hsub, ?_⟩⟩
-    · have hlb := card_verts_sub_card_connectedComponent_le_card hsub
-      let G' := nonIsolatedSubgraph hsub
-      let _ : Fintype G'.verts := Fintype.ofFinite _
-      have hiso := nonIsolatedSubgraph_hasNoIsolatedVertices hsub
-      have hrk' : Fintype.card G'.verts - Nat.card G'.coe.ConnectedComponent = 1 := by
-        rw [← Nat.card_eq_fintype_card, ← card_rank_nonIsolatedSubgraph hsub]; exact hrk
-      have hv_le := card_verts_le_two_mul_rank_of_hasNoIsolatedVertices hiso
-      rw [hrk', mul_one] at hv_le
-      have he_le : #S ≤ (Fintype.card G'.verts).choose 2 := by
-        rw [← nonIsolatedSubgraph_card_edgeSet hsub, ← G'.coe.coe_edgeFinset,
-          Nat.card_coe_set_eq, Set.ncard_coe_finset]
-        exact G'.coe.card_edgeFinset_le_card_choose_two
-      have hle2 : #S ≤ 1 := by
-        calc #S ≤ (Fintype.card G'.verts).choose 2 := he_le
-          _ ≤ (2 : ℕ).choose 2 := Nat.choose_le_choose 2 hv_le
-          _ = 1 := by decide
-      omega
-    · rw [card_verts_sub_card_connectedComponent_of_isAcyclic hsub
-        (isAcyclic_fromEdgeSet_of_card_le_two (by omega)), hcard]
-  rw [hfilt]
-  have hcongr : ∑ S ∈ G.edgeFinset.powersetCard 1, (-1 : ℤ) ^ #S =
-      ∑ _S ∈ G.edgeFinset.powersetCard 1, (-1 : ℤ) := by
-    refine Finset.sum_congr rfl fun S hS ↦ ?_
-    rw [(Finset.mem_powersetCard.mp hS).2, pow_one]
-  rw [hcongr, Finset.sum_const, Finset.card_powersetCard, Nat.choose_one_right, nsmul_eq_mul,
-    mul_neg, mul_one]
 
 private noncomputable def cliqueEdgeFinset {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet]
     (T : Finset V) : Finset (Sym2 V) :=
@@ -358,7 +320,7 @@ private lemma sum_cliqueEdgeFinset_image_three {V : Type*} [DecidableEq V] {G : 
 `(|E(G)| choose 2) - t(K_3, G)` whenever `2 ≤ |V|`. -/
 theorem coeff_chromaticPolynomial_card_sub_two {V : Type*} [Fintype V] (G : SimpleGraph V)
     [Fintype G.edgeSet] (hV : 2 ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - 2) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - 2) =
       (G.edgeFinset.card.choose 2 : ℤ) -
         (G.inducedSubgraphCopyCount (⊤ : SimpleGraph (Fin 3)) : ℤ) := by
   classical
@@ -1113,7 +1075,7 @@ private lemma sum_powersetCard_four_ite_iso {V : Type*} [Fintype V]
 `t_{\mathrm{ind}}(C_4, G) - 2 t_{\mathrm{ind}}(K_4, G)`. -/
 theorem coeff_chromaticPolynomial_card_sub_three {V : Type*} [Fintype V] (G : SimpleGraph V)
     [Fintype G.edgeSet] (hV : 3 ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - 3) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - 3) =
       -(G.edgeFinset.card.choose 3 : ℤ) +
         ((G.edgeFinset.card : ℤ) - 2) *
           (G.inducedSubgraphCopyCount (⊤ : SimpleGraph (Fin 3)) : ℤ) +

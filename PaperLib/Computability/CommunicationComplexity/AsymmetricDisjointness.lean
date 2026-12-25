@@ -148,7 +148,7 @@ namespace PaperLib.CommunicationComplexity
 open PaperLib.Communication
 
 /-- An `n`-bit string `Fin n → Bool`. -/
-abbrev BitString (n : ℕ) : Type := Fin n → Bool
+abbrev FixedBitString (n : ℕ) : Type := Fin n → Bool
 
 /-! ### 1. Separate Alice and Bob Bit Budgets, Round Combinators, and MNSW Leaf Bounds -/
 
@@ -289,8 +289,8 @@ theorem run_eq_of_aliceCost_eq_zero_of_bobCost_eq_zero {P : Protocol X Y Z}
   (run_eq_of_aliceCost_eq_zero ha x₁ x₂ y₁).trans (run_eq_of_bobCost_eq_zero hb x₂ y₁ y₂)
 
 /-- Sending `n` bits via `Protocol.aliceSend` adds at most `n` to Alice's bit cost. -/
-theorem aliceCost_aliceSend_le {n a : ℕ} {msg : X → BitString n}
-    {cont : BitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
+theorem aliceCost_aliceSend_le {n a : ℕ} {msg : X → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
     aliceCost (Protocol.aliceSend n msg cont) ≤ n + a := by
   induction n with
   | zero => simpa [Protocol.aliceSend] using h Fin.elim0
@@ -298,12 +298,12 @@ theorem aliceCost_aliceSend_le {n a : ℕ} {msg : X → BitString n}
     simp only [Protocol.aliceSend, aliceCost_alice]
     have hf := ih (msg := fun x ↦ Fin.tail (msg x)) fun m ↦ h (Fin.cons false m)
     have ht := ih (msg := fun x ↦ Fin.tail (msg x)) fun m ↦ h (Fin.cons true m)
-    dsimp only [BitString] at hf ht ⊢
+    dsimp only [FixedBitString] at hf ht ⊢
     omega
 
 /-- Alice sending `n` bits via `Protocol.aliceSend` adds `0` to Bob's bit cost. -/
-theorem bobCost_aliceSend_le {n b : ℕ} {msg : X → BitString n}
-    {cont : BitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
+theorem bobCost_aliceSend_le {n b : ℕ} {msg : X → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
     bobCost (Protocol.aliceSend n msg cont) ≤ b := by
   induction n with
   | zero => simpa [Protocol.aliceSend] using h Fin.elim0
@@ -312,34 +312,34 @@ theorem bobCost_aliceSend_le {n b : ℕ} {msg : X → BitString n}
     exact max_le (ih fun m ↦ h (Fin.cons false m)) (ih fun m ↦ h (Fin.cons true m))
 
 /-- Bob sending `n` bits via `Protocol.bobSend` adds `0` to Alice's bit cost. -/
-theorem aliceCost_bobSend_le {n a : ℕ} {msg : Y → BitString n}
-    {cont : BitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
+theorem aliceCost_bobSend_le {n a : ℕ} {msg : Y → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, aliceCost (cont m) ≤ a) :
     aliceCost (Protocol.bobSend n msg cont) ≤ a := by
   simpa [Protocol.bobSend] using
     bobCost_aliceSend_le (msg := msg) fun m ↦ (bobCost_swap (cont m)).trans_le (h m)
 
 /-- Sending `n` bits via `Protocol.bobSend` adds at most `n` to Bob's bit cost. -/
-theorem bobCost_bobSend_le {n b : ℕ} {msg : Y → BitString n}
-    {cont : BitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
+theorem bobCost_bobSend_le {n b : ℕ} {msg : Y → FixedBitString n}
+    {cont : FixedBitString n → Protocol X Y Z} (h : ∀ m, bobCost (cont m) ≤ b) :
     bobCost (Protocol.bobSend n msg cont) ≤ n + b := by
   simpa [Protocol.bobSend] using
     aliceCost_aliceSend_le (msg := msg) fun m ↦ (aliceCost_swap (cont m)).trans_le (h m)
 
 /-- Little-endian `L`-bit binary encoding of a natural number `n : ℕ`. -/
-def natToBitString : (L : ℕ) → ℕ → BitString L
+def natToBitString : (L : ℕ) → ℕ → FixedBitString L
   | 0, _ => Fin.elim0
   | L + 1, n => Fin.cons (decide (n % 2 = 1)) (natToBitString L (n / 2))
 
 @[simp, grind =]
 theorem natToBitString_zero (n : ℕ) : natToBitString 0 n = Fin.elim0 := by rfl
 
-/-- Natural number decoded from a little-endian `L`-bit string `m : BitString L`. -/
-def bitStringToNat : {L : ℕ} → BitString L → ℕ
+/-- Natural number decoded from a little-endian `L`-bit string `m : FixedBitString L`. -/
+def bitStringToNat : {L : ℕ} → FixedBitString L → ℕ
   | 0, _ => 0
   | _ + 1, m => (if m 0 then 1 else 0) + 2 * bitStringToNat (Fin.tail m)
 
 @[simp, grind =]
-theorem bitStringToNat_zero (m : BitString 0) : bitStringToNat m = 0 := by rfl
+theorem bitStringToNat_zero (m : FixedBitString 0) : bitStringToNat m = 0 := by rfl
 
 /-- Decoding the `L`-bit little-endian binary expansion of any `n < 2 ^ L` recovers `n`. -/
 @[simp, grind =]

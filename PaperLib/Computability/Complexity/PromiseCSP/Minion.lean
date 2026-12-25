@@ -23,7 +23,8 @@ import PaperLib.Computability.Complexity.PolynomialTime.Composition
 # Promise Constraint Satisfaction Problems, Polymorphism Minions, and Monoidal Minions
 
 This module defines finite-template Promise Constraint Satisfaction Problems (PCSPs) over finite
-relational vocabularies (`Vocabulary`, `EncodedStructure`) and promise problems (`PromiseProblem`),
+relational vocabularies (`Vocabulary`, `EncodedStructure`) and promise problems
+  (`LogPromiseProblem`),
 abstract minions and minion homomorphisms/isomorphisms, polymorphism minions of relational
 templates, alternating and $2$-block-symmetric minion elements, and monoidal minions
 $\mathscr{M}_{M, a}$, all proved under standard Lean axioms.
@@ -320,7 +321,7 @@ noncomputable def Vocabulary.decodeEncodeEquiv {L : FirstOrder.Language.{0, 0}} 
 
 /-- Polynomial-time Karp (many-one) reducibility between promise problems. -/
 @[expose] def PromisePolyTimeReducible {α β : Type*} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
-    (X : PromiseProblem α) (Y : PromiseProblem β) : Prop :=
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
   ∃ (f : α → β) (g : List Bool → List Bool),
     _root_.Computability.ComputableInPolyTime (id : List Bool → List Bool) id g ∧
     (∀ a, encB (f a) = g (encA a)) ∧
@@ -331,7 +332,7 @@ noncomputable def Vocabulary.decodeEncodeEquiv {L : FirstOrder.Language.{0, 0}} 
 multi-tape polynomial-time oracle Turing machine. -/
 @[expose] def PromisePolyTimeTuringReducible {α β : Type}
     (encA : α ↪ List Bool) (encB : β ↪ List Bool)
-    (X : PromiseProblem α) (Y : PromiseProblem β) : Prop :=
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
   ∃ (k : ℕ) (State : Type) (_ : Fintype State) (M : OracleTM k State) (p : Polynomial ℕ),
     ∀ (O : Set (List Bool)),
       (∀ b ∈ Y.yes, encB b ∈ O) →
@@ -349,7 +350,7 @@ relational vocabulary `v`: yes-instances are well-formed structures mapping homo
 and no-instances are well-formed structures admitting no homomorphism to `B`. -/
 def pcspProblem {L : FirstOrder.Language.{0, 0}} [L.IsRelational] (v : Vocabulary L)
     (A B : Type) [L.Structure A] [L.Structure B] (hAB : Nonempty (A →[L] B)) :
-    PromiseProblem EncodedStructure where
+    LogPromiseProblem EncodedStructure where
   yes := {a | v.WellFormed a ∧ let := v.decode a; Nonempty (Fin a.1 →[L] A)}
   no := {a | v.WellFormed a ∧ let := v.decode a; IsEmpty (Fin a.1 →[L] B)}
   disjoint := Set.disjoint_left.2 fun a ⟨_, ⟨f⟩⟩ ⟨_, hno⟩ => by
@@ -374,14 +375,14 @@ theorem mem_no_pcspProblem {L : FirstOrder.Language.{0, 0}} [L.IsRelational] (v 
 /-- Two promise problems are **polynomial-time Karp equivalent** if each reduces to the other in
 polynomial time. -/
 @[expose] def PolyTimeEquiv {α β : Type*} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
-    (X : PromiseProblem α) (Y : PromiseProblem β) : Prop :=
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
   PromisePolyTimeReducible encA encB X Y ∧
     PromisePolyTimeReducible encB encA Y X
 
 /-- Two promise problems are **polynomial-time Turing equivalent** if each Cook-reduces to the
 other in polynomial time. -/
 @[expose] def PolyTimeTuringEquiv {α β : Type} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
-    (X : PromiseProblem α) (Y : PromiseProblem β) : Prop :=
+    (X : LogPromiseProblem α) (Y : LogPromiseProblem β) : Prop :=
   PromisePolyTimeTuringReducible encA encB X Y ∧
     PromisePolyTimeTuringReducible encB encA Y X
 
@@ -1076,7 +1077,7 @@ open _root_.Computability PaperLib.Computability.PolyCombinators
 /-- Construct `PromisePolyTimeReducible` from any `ComputableInPolyTime` reduction map via clocked
 totalization (`exists_total_bool_list_of_subtype`). -/
 theorem PromisePolyTimeReducible.of_computableInPolyTime {α β : Type} {encA : α ↪ List Bool}
-    {encB : β ↪ List Bool} {X : PromiseProblem α} {Y : PromiseProblem β} (f : α → β)
+    {encB : β ↪ List Bool} {X : LogPromiseProblem α} {Y : LogPromiseProblem β} (f : α → β)
     (hf : ComputableInPolyTime encA encB f)
     (hyes : ∀ a ∈ X.yes, f a ∈ Y.yes) (hno : ∀ a ∈ X.no, f a ∈ Y.no) :
     PromisePolyTimeReducible encA encB X Y := by
@@ -1095,7 +1096,7 @@ theorem PromisePolyTimeReducible.of_computableInPolyTime {α β : Type} {encA : 
 /-- Transitivity of `PromisePolyTimeReducible`. -/
 theorem PromisePolyTimeReducible.trans {α β γ : Type*} {encA : α ↪ List Bool}
     {encB : β ↪ List Bool} {encC : γ ↪ List Bool}
-    {X : PromiseProblem α} {Y : PromiseProblem β} {Z : PromiseProblem γ}
+    {X : LogPromiseProblem α} {Y : LogPromiseProblem β} {Z : LogPromiseProblem γ}
     (h1 : PromisePolyTimeReducible encA encB X Y)
     (h2 : PromisePolyTimeReducible encB encC Y Z) :
     PromisePolyTimeReducible encA encC X Z := by
@@ -1107,7 +1108,7 @@ theorem PromisePolyTimeReducible.trans {α β γ : Type*} {encA : α ↪ List Bo
 /-- Transitivity of `PolyTimeEquiv`. -/
 theorem PolyTimeEquiv.trans {α β γ : Type*} {encA : α ↪ List Bool}
     {encB : β ↪ List Bool} {encC : γ ↪ List Bool}
-    {X : PromiseProblem α} {Y : PromiseProblem β} {Z : PromiseProblem γ}
+    {X : LogPromiseProblem α} {Y : LogPromiseProblem β} {Z : LogPromiseProblem γ}
     (h1 : PolyTimeEquiv encA encB X Y) (h2 : PolyTimeEquiv encB encC Y Z) :
     PolyTimeEquiv encA encC X Z :=
   ⟨h1.1.trans h2.1, h2.2.trans h1.2⟩

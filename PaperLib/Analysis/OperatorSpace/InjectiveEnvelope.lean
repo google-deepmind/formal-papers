@@ -633,7 +633,8 @@ private theorem exists_choiEffros_injectiveEnvelope_of_isometry
         rw [P.val_choiEffrosProj_apply, P.val_liftStarAlgHom_apply]; exact hfix_π a)
     change P.choiEffrosSubtype (θ (P.choiEffrosProj (π a))) = π a
     rw [hproj, hfix a, P.choiEffrosSubtype_apply]; exact P.val_liftStarAlgHom_apply π hfix_π a
-  let Ψ₀ : EndPW H := ContinuousLinearMapPointwiseUltraweak.ofCLM ψ.toContinuousLinearMap
+  let Ψ₀ : EndPW H := ContinuousLinearMapPointwiseUltraweak.ofCLM
+    (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap ψ)
   have hΨ₀ : Ψ₀ ∈ aProjectionsSet π :=
     ⟨⟨⟨ψ.isCompleteContraction_of_map_one hψ1, ψ.map_cstarMatrix_nonneg'⟩,
       by rintro _ rfl; exact hψ1⟩, by rintro _ ⟨a, rfl⟩; exact hψ_rep a⟩

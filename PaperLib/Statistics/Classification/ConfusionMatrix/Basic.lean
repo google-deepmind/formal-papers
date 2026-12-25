@@ -18,6 +18,11 @@ sharpness witnesses.
 
 ## Main declarations
 
+- `ProbabilityTheory.matthewsDenomSq`, `ProbabilityTheory.matthewsCorrCounts`,
+  `ProbabilityTheory.matthewsDenomSq_sub_sq`, `ProbabilityTheory.abs_sub_le_sqrt_matthewsDenomSq`,
+  `ProbabilityTheory.matthewsCorrCounts_mem_Icc`, `ProbabilityTheory.matthewsCorrCounts_eq_one_iff`,
+  `ProbabilityTheory.matthewsCorrCounts_eq_neg_one_iff`: determinant identity, bounds and endpoint
+  criteria for nonnegative real weights, specialized below to natural counts.
 - `ProbabilityTheory.ConfusionMatrix`, `ProbabilityTheory.ConfusionMatrix.eta`: extensional
   four-entry binary confusion matrix structure $(\mathrm{TP}, \mathrm{FN}, \mathrm{FP},
   \mathrm{TN})$.
@@ -77,6 +82,132 @@ sharpness witnesses.
 public section
 
 namespace ProbabilityTheory
+
+/-! ### Matthews correlation for real weights -/
+
+/-- Squared denominator `(tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)` in the Matthews
+correlation coefficient formula. -/
+@[expose] noncomputable def matthewsDenomSq (tp tn fp fn : ℝ) : ℝ :=
+  (tp + fp) * (tp + fn) * (tn + fp) * (tn + fn)
+
+/-- Function-level unfolding formula for `matthewsDenomSq`. -/
+theorem matthewsDenomSq_def :
+    matthewsDenomSq = fun tp tn fp fn : ℝ ↦ (tp + fp) * (tp + fn) * (tn + fp) * (tn + fn) :=
+  rfl
+
+/-- Evaluation formula for `matthewsDenomSq`. -/
+@[simp, grind =]
+theorem matthewsDenomSq_apply (tp tn fp fn : ℝ) :
+    matthewsDenomSq tp tn fp fn = (tp + fp) * (tp + fn) * (tn + fp) * (tn + fn) :=
+  rfl
+
+/-- `matthewsDenomSq` is nonnegative for nonnegative contingency-table counts. -/
+theorem matthewsDenomSq_nonneg {tp tn fp fn : ℝ} (htp : 0 ≤ tp) (htn : 0 ≤ tn)
+    (hfp : 0 ≤ fp) (hfn : 0 ≤ fn) :
+    0 ≤ matthewsDenomSq tp tn fp fn := by
+  rw [matthewsDenomSq_apply]
+  positivity
+
+/-- Contingency-table Matthews correlation coefficient (Yule's $\phi$-coefficient):
+`(tp * tn - fp * fn) / Real.sqrt (matthewsDenomSq tp tn fp fn)`, evaluating to `0` when the
+denominator vanishes. -/
+@[expose] noncomputable def matthewsCorrCounts (tp tn fp fn : ℝ) : ℝ :=
+  (tp * tn - fp * fn) / Real.sqrt (matthewsDenomSq tp tn fp fn)
+
+/-- Function-level unfolding formula for `matthewsCorrCounts`. -/
+theorem matthewsCorrCounts_def :
+    matthewsCorrCounts =
+      fun tp tn fp fn : ℝ ↦ (tp * tn - fp * fn) / Real.sqrt (matthewsDenomSq tp tn fp fn) :=
+  rfl
+
+/-- Evaluation formula for `matthewsCorrCounts`. -/
+@[simp, grind =]
+theorem matthewsCorrCounts_apply (tp tn fp fn : ℝ) :
+    matthewsCorrCounts tp tn fp fn =
+      (tp * tn - fp * fn) / Real.sqrt (matthewsDenomSq tp tn fp fn) :=
+  rfl
+
+/-- **Matthews Lagrange-type polynomial identity**: exact decomposition of
+`matthewsDenomSq tp tn fp fn - (tp * tn - fp * fn) ^ 2` into a product of nonnegative sums for
+nonnegative counts. -/
+theorem matthewsDenomSq_sub_sq (tp tn fp fn : ℝ) :
+    matthewsDenomSq tp tn fp fn - (tp * tn - fp * fn) ^ 2 =
+      (tp + tn + fp + fn) *
+        (tp * fp * fn + tp * tn * fp + tp * tn * fn + tn * fp * fn) := by
+  rw [matthewsDenomSq_apply]
+  ring
+
+/-- For nonnegative contingency-table counts, `|tp * tn - fp * fn|` is bounded above by
+`Real.sqrt (matthewsDenomSq tp tn fp fn)`. -/
+theorem abs_sub_le_sqrt_matthewsDenomSq {tp tn fp fn : ℝ} (htp : 0 ≤ tp) (htn : 0 ≤ tn)
+    (hfp : 0 ≤ fp) (hfn : 0 ≤ fn) :
+    |tp * tn - fp * fn| ≤ Real.sqrt (matthewsDenomSq tp tn fp fn) := by
+  have hdiff : 0 ≤ matthewsDenomSq tp tn fp fn - (tp * tn - fp * fn) ^ 2 := by
+    rw [matthewsDenomSq_sub_sq]
+    positivity
+  exact Real.abs_le_sqrt (sub_nonneg.mp hdiff)
+
+/-- For all nonnegative contingency-table counts (including degenerate tables with zero
+denominator), `matthewsCorrCounts tp tn fp fn ∈ [-1, 1]`. -/
+theorem matthewsCorrCounts_mem_Icc {tp tn fp fn : ℝ} (htp : 0 ≤ tp) (htn : 0 ≤ tn)
+    (hfp : 0 ≤ fp) (hfn : 0 ≤ fn) :
+    matthewsCorrCounts tp tn fp fn ∈ Set.Icc (-1 : ℝ) 1 := by
+  rw [matthewsCorrCounts_apply]
+  have habs := abs_sub_le_sqrt_matthewsDenomSq htp htn hfp hfn
+  rcases eq_or_lt_of_le (Real.sqrt_nonneg (matthewsDenomSq tp tn fp fn)) with h0 | hpos
+  · rw [← h0, div_zero]
+    exact ⟨by norm_num, by norm_num⟩
+  · have hdiv : |tp * tn - fp * fn| / Real.sqrt (matthewsDenomSq tp tn fp fn) ≤ 1 :=
+      (div_le_one hpos).mpr habs
+    rw [← abs_of_pos hpos, ← abs_div] at hdiv
+    exact abs_le.mp hdiv
+
+/-- For nonnegative contingency-table counts with `0 < matthewsDenomSq tp tn fp fn`,
+`matthewsCorrCounts tp tn fp fn = 1` if and only if `fp = 0 ∧ fn = 0`. -/
+theorem matthewsCorrCounts_eq_one_iff {tp tn fp fn : ℝ} (htp : 0 ≤ tp) (htn : 0 ≤ tn)
+    (hfp : 0 ≤ fp) (hfn : 0 ≤ fn) (hD : 0 < matthewsDenomSq tp tn fp fn) :
+    matthewsCorrCounts tp tn fp fn = 1 ↔ fp = 0 ∧ fn = 0 := by
+  have hsqrt : 0 < Real.sqrt (matthewsDenomSq tp tn fp fn) := Real.sqrt_pos.mpr hD
+  rw [matthewsCorrCounts_apply, div_eq_one_iff_eq hsqrt.ne']
+  constructor
+  · intro h
+    have hsq : (tp * tn - fp * fn) ^ 2 = matthewsDenomSq tp tn fp fn := by
+      rw [h, Real.sq_sqrt hD.le]
+    have hdet : 0 < tp * tn - fp * fn := h ▸ hsqrt
+    have hp := lt_of_le_of_lt (mul_nonneg hfp hfn) (sub_pos.mp hdet)
+    have ht : 0 < tp + tn + fp + fn := by
+      have : 0 < tp := pos_of_mul_pos_left hp htn
+      positivity
+    have hz := (matthewsDenomSq_sub_sq tp tn fp fn).symm.trans (sub_eq_zero.mpr hsq.symm)
+    have hcub := (mul_eq_zero.mp hz).resolve_left ht.ne'
+    have hsum : tp * tn * (fp + fn) + fp * fn * (tp + tn) = 0 := by
+      convert hcub using 1
+      ring
+    have hdiag := (add_eq_zero_iff_of_nonneg
+      (mul_nonneg hp.le (add_nonneg hfp hfn)) (mul_nonneg (mul_nonneg hfp hfn)
+        (add_nonneg htp htn))).mp hsum
+    exact (add_eq_zero_iff_of_nonneg hfp hfn).mp ((mul_eq_zero.mp hdiag.1).resolve_left hp.ne')
+  · rintro ⟨rfl, rfl⟩
+    have hD' : matthewsDenomSq tp tn 0 0 = (tp * tn) ^ 2 := by
+      rw [matthewsDenomSq_apply]; ring
+    rw [hD', Real.sqrt_sq (mul_nonneg htp htn)]
+    ring
+
+/-- For nonnegative contingency-table counts with `0 < matthewsDenomSq tp tn fp fn`,
+`matthewsCorrCounts tp tn fp fn = -1` if and only if `tp = 0 ∧ tn = 0`. -/
+theorem matthewsCorrCounts_eq_neg_one_iff {tp tn fp fn : ℝ} (htp : 0 ≤ tp) (htn : 0 ≤ tn)
+    (hfp : 0 ≤ fp) (hfn : 0 ≤ fn) (hD : 0 < matthewsDenomSq tp tn fp fn) :
+    matthewsCorrCounts tp tn fp fn = -1 ↔ tp = 0 ∧ tn = 0 := by
+  have hDswap : matthewsDenomSq fp fn tp tn = matthewsDenomSq tp tn fp fn := by
+    simp only [matthewsDenomSq_apply]; ring
+  have hneg : matthewsCorrCounts tp tn fp fn = -matthewsCorrCounts fp fn tp tn := by
+    simp only [matthewsCorrCounts_apply, hDswap]; ring
+  have heq : matthewsCorrCounts tp tn fp fn = -1 ↔ matthewsCorrCounts fp fn tp tn = 1 := by
+    rw [hneg]; constructor <;> intro h <;> linarith
+  rw [heq]
+  exact matthewsCorrCounts_eq_one_iff hfp hfn htp htn (hDswap ▸ hD)
+
+/-! ### Natural-count confusion matrices -/
 
 /-- Four-entry binary confusion matrix recording true positives (`tp`), false negatives (`fn`),
 false positives (`fp`), and true negatives (`tn`). -/
@@ -637,43 +768,41 @@ theorem balancedAccuracy_eq_one_iff (cm : ConfusionMatrix)
     Nat.cast_inj, Nat.cast_inj, posTotal_def, negTotal_def]
   omega
 
-/-- Harmonic-mean identity expressing `f1Score` in terms of `precision` and `truePositiveRate`
-whenever $0 < \widehat{\mathrm{P}}$ and $0 < \mathrm{P}$. -/
-theorem f1Score_eq_two_mul_precision_mul_tpr_div (cm : ConfusionMatrix)
-    (hpred : 0 < cm.predPosTotal) (hpos : 0 < cm.posTotal) :
+/-- With a true positive, both marginal counts and the sum of precision and recall are
+positive, so the harmonic-mean formula for `f1Score` has no zero denominators. -/
+theorem f1Score_eq_two_mul_precision_mul_tpr_div (cm : ConfusionMatrix) (htp : 0 < cm.tp) :
     cm.f1Score =
       2 * cm.precision * cm.truePositiveRate / (cm.precision + cm.truePositiveRate) := by
-  by_cases htp : cm.tp = 0
-  · simp [f1Score_def, precision_def, truePositiveRate_def, htp]
-  · have htpR : (cm.tp : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr htp
-    have hpredR : (cm.predPosTotal : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hpred.ne'
-    have hposR : (cm.posTotal : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hpos.ne'
-    have hdenom : (2 * cm.tp + cm.fp + cm.fn : ℝ) ≠ 0 := by
-      have hpos_nat : 0 < 2 * cm.tp + cm.fp + cm.fn := by omega
-      exact_mod_cast hpos_nat.ne'
-    have hsum : (cm.posTotal : ℝ) + (cm.predPosTotal : ℝ) =
-        (2 * cm.tp + cm.fp + cm.fn : ℝ) := by
-      rw [posTotal_def, predPosTotal_def]
-      push_cast; ring
-    rw [f1Score_def, precision_def, truePositiveRate_def]
-    have hadd : (cm.tp : ℝ) / (cm.predPosTotal : ℝ) + (cm.tp : ℝ) / (cm.posTotal : ℝ) =
-        (cm.tp : ℝ) * (2 * cm.tp + cm.fp + cm.fn : ℝ) /
-          ((cm.predPosTotal : ℝ) * (cm.posTotal : ℝ)) := by
-      field_simp [hpredR, hposR]
-      linarith [hsum]
-    rw [hadd]
-    field_simp [htpR, hpredR, hposR, hdenom]
+  have hpred : 0 < (cm.predPosTotal : ℝ) := Nat.cast_pos.mpr (htp.trans_le cm.tp_le_predPosTotal)
+  have hpos : 0 < (cm.posTotal : ℝ) := Nat.cast_pos.mpr (htp.trans_le cm.tp_le_posTotal)
+  have ht : 0 < (cm.tp : ℝ) := Nat.cast_pos.mpr htp
+  rw [f1Score_def, precision_def, truePositiveRate_def]
+  have hsum : (cm.posTotal : ℝ) + cm.predPosTotal = 2 * cm.tp + cm.fp + cm.fn := by
+    rw [posTotal_def, predPosTotal_def]
+    push_cast
+    ring
+  rw [← hsum]
+  field_simp
 
-/-- Unconditional vanishing characterization `f1Score = 0 ↔ tp = 0`. -/
-theorem f1Score_eq_zero_iff (cm : ConfusionMatrix) : cm.f1Score = 0 ↔ cm.tp = 0 := by
+/-- When the actual and predicted positive counts have positive sum, `f1Score` vanishes
+exactly when there are no true positives. -/
+theorem f1Score_eq_zero_iff (cm : ConfusionMatrix) (h : 0 < cm.posTotal + cm.predPosTotal) :
+    cm.f1Score = 0 ↔ cm.tp = 0 := by
+  have hd : 0 < (2 * cm.tp + cm.fp + cm.fn : ℝ) := by
+    rw [posTotal_def, predPosTotal_def] at h
+    exact_mod_cast (show 0 < 2 * cm.tp + cm.fp + cm.fn by omega)
   rw [f1Score_def, div_eq_zero_iff]
-  constructor
-  · rintro (h | h)
-    · have : (cm.tp : ℝ) = 0 := by linarith
-      exact Nat.cast_eq_zero.mp this
-    · have : (2 * cm.tp + cm.fp + cm.fn : ℕ) = 0 := by exact_mod_cast h
-      omega
-  · intro htp; left; simp [htp]
+  simp [hd.ne']
+
+private theorem cast_matthewsDenomSq (cm : ConfusionMatrix) :
+    (cm.matthewsDenomSq : ℝ) = ProbabilityTheory.matthewsDenomSq cm.tp cm.tn cm.fp cm.fn := by
+  simp only [matthewsDenomSq_def, ProbabilityTheory.matthewsDenomSq_apply, predPosTotal_def,
+    posTotal_def, negTotal_def, predNegTotal_def, Nat.cast_mul, Nat.cast_add,
+    add_comm (cm.fp : ℝ) cm.tn, add_comm (cm.fn : ℝ) cm.tn]
+
+private theorem matthewsCorr_eq_counts (cm : ConfusionMatrix) :
+    cm.matthewsCorr = matthewsCorrCounts cm.tp cm.tn cm.fp cm.fn := by
+  rw [matthewsCorr_def, cast_matthewsDenomSq, matthewsCorrCounts_apply]
 
 /-- **Matthews Lagrange-type polynomial identity** for `ConfusionMatrix`:
 exact decomposition of `(cm.matthewsDenomSq : ℝ) - (cm.tp * cm.tn - cm.fp * cm.fn) ^ 2`
@@ -684,8 +813,7 @@ theorem matthewsDenomSq_sub_sq (cm : ConfusionMatrix) :
       (cm.total : ℝ) *
         ((cm.tp : ℝ) * cm.fp * cm.fn + cm.tp * cm.tn * cm.fp +
           cm.tp * cm.tn * cm.fn + cm.tn * cm.fp * cm.fn) := by
-  rw [matthewsDenomSq_def, total_def, posTotal_def, negTotal_def,
-    predPosTotal_def, predNegTotal_def]
+  rw [cast_matthewsDenomSq, ProbabilityTheory.matthewsDenomSq_sub_sq, total_def]
   push_cast
   ring
 
@@ -693,92 +821,36 @@ theorem matthewsDenomSq_sub_sq (cm : ConfusionMatrix) :
 theorem abs_sub_le_sqrt_matthewsDenomSq (cm : ConfusionMatrix) :
     |(cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)| ≤
       Real.sqrt (cm.matthewsDenomSq : ℝ) := by
-  have hdiff : 0 ≤ (cm.matthewsDenomSq : ℝ) -
-      ((cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)) ^ 2 := by
-    rw [cm.matthewsDenomSq_sub_sq]
-    positivity
-  exact Real.abs_le_sqrt (by linarith)
+  rw [cast_matthewsDenomSq]
+  exact ProbabilityTheory.abs_sub_le_sqrt_matthewsDenomSq
+    (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 /-- Unconditional correlation bound `cm.matthewsCorr ∈ [-1, 1]`. -/
 theorem matthewsCorr_mem_Icc (cm : ConfusionMatrix) :
     cm.matthewsCorr ∈ Set.Icc (-1 : ℝ) 1 := by
-  rw [matthewsCorr_def]
-  have habs := cm.abs_sub_le_sqrt_matthewsDenomSq
-  rcases eq_or_lt_of_le (Real.sqrt_nonneg (cm.matthewsDenomSq : ℝ)) with h0 | hpos
-  · rw [← h0, div_zero]
-    exact ⟨by norm_num, by norm_num⟩
-  · have hdiv :
-        |(cm.tp : ℝ) * (cm.tn : ℝ) - (cm.fp : ℝ) * (cm.fn : ℝ)| /
-          Real.sqrt (cm.matthewsDenomSq : ℝ) ≤ 1 :=
-      (div_le_one hpos).mpr habs
-    rw [← abs_of_pos hpos, ← abs_div] at hdiv
-    exact abs_le.mp hdiv
+  rw [matthewsCorr_eq_counts]
+  exact ProbabilityTheory.matthewsCorrCounts_mem_Icc
+    (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 /-- When `0 < cm.matthewsDenomSq`, `cm.matthewsCorr = 1 ↔ cm.fp = 0 ∧ cm.fn = 0`. -/
 theorem matthewsCorr_eq_one_iff (cm : ConfusionMatrix) (hD : 0 < cm.matthewsDenomSq) :
     cm.matthewsCorr = 1 ↔ cm.fp = 0 ∧ cm.fn = 0 := by
-  have hDR : (0 : ℝ) < (cm.matthewsDenomSq : ℝ) := Nat.cast_pos.mpr hD
-  have hsqrt : 0 < Real.sqrt (cm.matthewsDenomSq : ℝ) := Real.sqrt_pos.mpr hDR
-  rw [matthewsCorr_def, div_eq_one_iff_eq hsqrt.ne']
-  constructor
-  · intro h
-    have hsq : ((cm.tp : ℝ) * cm.tn - (cm.fp : ℝ) * cm.fn) ^ 2 =
-        (cm.matthewsDenomSq : ℝ) := by
-      rw [h, Real.sq_sqrt hDR.le]
-    have htot : (0 : ℝ) < (cm.total : ℝ) := by
-      have ht : 0 < cm.total :=
-        cm.total_pos_of_posTotal_pos (cm.matthewsDenomSq_pos_iff.mp hD).2.1
-      exact Nat.cast_pos.mpr ht
-    have hzero : (cm.total : ℝ) *
-        ((cm.tp : ℝ) * cm.fp * cm.fn + cm.tp * cm.tn * cm.fp +
-          cm.tp * cm.tn * cm.fn + cm.tn * cm.fp * cm.fn) = 0 := by
-      linarith [cm.matthewsDenomSq_sub_sq]
-    have hcub : (cm.tp : ℝ) * cm.fp * cm.fn + cm.tp * cm.tn * cm.fp +
-        cm.tp * cm.tn * cm.fn + cm.tn * cm.fp * cm.fn = 0 :=
-      (mul_eq_zero.mp hzero).resolve_left htot.ne'
-    have hprod_pos : (0 : ℝ) < (cm.tp : ℝ) * cm.tn := by
-      have hnum_pos : (0 : ℝ) < (cm.tp : ℝ) * cm.tn - (cm.fp : ℝ) * cm.fn := h ▸ hsqrt
-      have hfpfn : (0 : ℝ) ≤ (cm.fp : ℝ) * cm.fn := by positivity
-      linarith
-    have h1 : (cm.tp : ℝ) * cm.tn * cm.fp = 0 := by
-      have ha : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.fp * cm.fn := by positivity
-      have hb : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fp := by positivity
-      have hc : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fn := by positivity
-      have hd : (0 : ℝ) ≤ (cm.tn : ℝ) * cm.fp * cm.fn := by positivity
-      linarith
-    have h2 : (cm.tp : ℝ) * cm.tn * cm.fn = 0 := by
-      have ha : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.fp * cm.fn := by positivity
-      have hb : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fp := by positivity
-      have hc : (0 : ℝ) ≤ (cm.tp : ℝ) * cm.tn * cm.fn := by positivity
-      have hd : (0 : ℝ) ≤ (cm.tn : ℝ) * cm.fp * cm.fn := by positivity
-      linarith
-    have hfp0 : (cm.fp : ℝ) = 0 := (mul_eq_zero.mp h1).resolve_left hprod_pos.ne'
-    have hfn0 : (cm.fn : ℝ) = 0 := (mul_eq_zero.mp h2).resolve_left hprod_pos.ne'
-    exact ⟨Nat.cast_eq_zero.mp hfp0, Nat.cast_eq_zero.mp hfn0⟩
-  · rintro ⟨hfp, hfn⟩
-    have hD' : (cm.matthewsDenomSq : ℝ) = ((cm.tp : ℝ) * cm.tn) ^ 2 := by
-      rw [matthewsDenomSq_def, posTotal_def, negTotal_def, predPosTotal_def, predNegTotal_def,
-        hfp, hfn]
-      push_cast
-      ring
-    rw [hD', Real.sqrt_sq (by positivity), hfp, hfn]
-    push_cast
-    ring
+  rw [matthewsCorr_eq_counts]
+  have hd : 0 < ProbabilityTheory.matthewsDenomSq cm.tp cm.tn cm.fp cm.fn := by
+    rw [← cast_matthewsDenomSq]
+    exact Nat.cast_pos.mpr hD
+  simpa only [Nat.cast_eq_zero] using ProbabilityTheory.matthewsCorrCounts_eq_one_iff
+    (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _) hd
 
 /-- When `0 < cm.matthewsDenomSq`, `cm.matthewsCorr = -1 ↔ cm.tp = 0 ∧ cm.tn = 0`. -/
 theorem matthewsCorr_eq_neg_one_iff (cm : ConfusionMatrix) (hD : 0 < cm.matthewsDenomSq) :
     cm.matthewsCorr = -1 ↔ cm.tp = 0 ∧ cm.tn = 0 := by
-  let cm' : ConfusionMatrix := ⟨cm.fp, cm.tn, cm.tp, cm.fn⟩
-  have hDswap : cm'.matthewsDenomSq = cm.matthewsDenomSq := by
-    simp only [cm', matthewsDenomSq_def,
-      posTotal_def, negTotal_def, predPosTotal_def, predNegTotal_def]
-    ring
-  have hneg : cm.matthewsCorr = -cm'.matthewsCorr := by
-    simp only [matthewsCorr_def, hDswap, cm']
-    ring
-  have heq : cm.matthewsCorr = -1 ↔ cm'.matthewsCorr = 1 := by
-    rw [hneg]; constructor <;> intro h <;> linarith
-  rw [heq, cm'.matthewsCorr_eq_one_iff (hDswap ▸ hD)]
+  rw [matthewsCorr_eq_counts]
+  have hd : 0 < ProbabilityTheory.matthewsDenomSq cm.tp cm.tn cm.fp cm.fn := by
+    rw [← cast_matthewsDenomSq]
+    exact Nat.cast_pos.mpr hD
+  simpa only [Nat.cast_eq_zero] using ProbabilityTheory.matthewsCorrCounts_eq_neg_one_iff
+    (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _) (Nat.cast_nonneg _) hd
 
 /-- Swapping `fn` and `fp` preserves `matthewsCorr`. -/
 theorem matthewsCorr_mk_swap (tp fn fp tn : ℕ) :

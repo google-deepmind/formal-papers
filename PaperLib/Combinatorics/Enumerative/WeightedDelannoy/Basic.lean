@@ -127,6 +127,13 @@ def weightedDelannoy (α β γ : R) : ℕ → ℕ → R
   | 0 => (β ^ ·)
   | m + 1 => weightedDelannoyRow α β γ m (weightedDelannoy α β γ m)
 
+/-- The next weighted Delannoy row is obtained by applying `weightedDelannoyRow` once to the
+preceding row. -/
+theorem weightedDelannoy_succ_row (α β γ : R) (m : ℕ) :
+    weightedDelannoy α β γ (m + 1) =
+      weightedDelannoyRow α β γ m (weightedDelannoy α β γ m) := by
+  rw [weightedDelannoy]
+
 @[simp, grind =]
 theorem weightedDelannoy_zero_left (α β γ : R) (n : ℕ) : weightedDelannoy α β γ 0 n = β ^ n := by
   unfold weightedDelannoy; rfl
@@ -142,7 +149,7 @@ theorem weightedDelannoy_zero_zero (α β γ : R) : weightedDelannoy α β γ 0 
 theorem weightedDelannoy_succ_succ (α β γ : R) (m n : ℕ) :
     weightedDelannoy α β γ (m + 1) (n + 1) = α * weightedDelannoy α β γ m (n + 1) +
       β * weightedDelannoy α β γ (m + 1) n + γ * weightedDelannoy α β γ m n := by
-  conv_lhs => rw [weightedDelannoy, weightedDelannoyRow]
+  conv_lhs => rw [weightedDelannoy_succ_row, weightedDelannoyRow]
   rfl
 
 private lemma weightedDelannoy_ind (P : ℕ → ℕ → Prop) (h0l : ∀ n, P 0 n) (h0r : ∀ m, P (m + 1) 0)
@@ -558,59 +565,40 @@ theorem delannoyStepOfColor_inr_inr {a b c : ℕ} (k : Fin c) :
     delannoyStepOfColor (a := a) (b := b) (c := c) (Sum.inr (Sum.inr k)) = .northEast := by
   unfold delannoyStepOfColor; rfl
 
-/-- The finite set of colored Delannoy lattice words to `(m, n)` with `(a, b, c)` step colors. -/
-def coloredDelannoyWords (a b c m n : ℕ) : Finset (List (Fin a ⊕ Fin b ⊕ Fin c)) :=
-  ((Finset.range (m + n + 1)).biUnion fun l ↦
-    (Finset.univ : Finset (Fin l → Fin a ⊕ Fin b ⊕ Fin c)).image List.ofFn).filter fun w ↦
-      w.map delannoyStepOfColor ∈ delannoyPaths n m
-
-/-- Membership characterization for `PaperLib.Combinatorics.coloredDelannoyWords`. -/
-@[simp, grind =]
-theorem mem_coloredDelannoyWords {a b c m n : ℕ} {w : List (Fin a ⊕ Fin b ⊕ Fin c)} :
-    w ∈ coloredDelannoyWords a b c m n ↔ w.map delannoyStepOfColor ∈ delannoyPaths n m := by
-  unfold coloredDelannoyWords
-  rw [Finset.mem_filter, and_iff_right_iff_imp]; intro hw; rw [Finset.mem_biUnion]
-  refine ⟨w.length, Finset.mem_range.mpr ?_, Finset.mem_image.mpr ⟨(w[·]), Finset.mem_univ _,
-    List.ofFn_getElem⟩⟩
-  have hlen : ∀ p : List DelannoyStep,
-      p.length = p.count .east + p.count .north + p.count .northEast := fun p ↦ by
-    induction p with
-    | nil => simp
-    | cons s _ ih =>
-      cases s <;>
-        simp only [List.length_cons, List.count_cons, beq_iff_eq, ↓reduceIte, reduceCtorEq] <;>
-        omega
-  have h := hlen (w.map delannoyStepOfColor)
-  rcases mem_delannoyPaths.mp hw with ⟨_, _⟩; rw [List.length_map] at h; omega
-
 private def coloredLifts (a b c : ℕ) :
     List DelannoyStep → Finset (List (Fin a ⊕ Fin b ⊕ Fin c))
   | [] => {[]}
   | s :: t => ((Finset.univ.filter fun x ↦ delannoyStepOfColor x = s) ×ˢ
-      coloredLifts a b c t).image fun q ↦ q.1 :: q.2
+      coloredLifts a b c t).map
+        ⟨fun q ↦ q.1 :: q.2, fun _ _ h ↦ Prod.ext (List.cons.inj h).1 (List.cons.inj h).2⟩
 
 private lemma mem_coloredLifts {a b c : ℕ} {p : List DelannoyStep}
     {w : List (Fin a ⊕ Fin b ⊕ Fin c)} :
     w ∈ coloredLifts a b c p ↔ w.map delannoyStepOfColor = p := by
   induction p generalizing w with
   | nil => cases w <;> simp [coloredLifts]
-  | cons s _ ih =>
+  | cons s t ih =>
     cases w with
     | nil => simp [coloredLifts]
     | cons x u =>
-      simp only [coloredLifts, Finset.mem_image, Finset.mem_product, Finset.mem_filter,
-        Finset.mem_univ, true_and, List.cons.injEq, List.map_cons, ih]
-      exact ⟨fun ⟨⟨_, _⟩, ⟨hx, hu⟩, h1, h2⟩ ↦ ⟨h1 ▸ hx, h2 ▸ hu⟩,
-        fun ⟨hx, hu⟩ ↦ ⟨⟨x, u⟩, ⟨hx, hu⟩, rfl, rfl⟩⟩
+      rw [coloredLifts, Finset.mem_map]
+      constructor
+      · rintro ⟨⟨y, v⟩, hmem, heq⟩
+        change y :: v = x :: u at heq
+        rcases List.cons.inj heq with ⟨rfl, rfl⟩
+        obtain ⟨hy, hv⟩ := Finset.mem_product.mp hmem
+        exact congrArg₂ List.cons (Finset.mem_filter.mp hy).2 (ih.mp hv)
+      · intro h
+        change delannoyStepOfColor x :: u.map delannoyStepOfColor = s :: t at h
+        obtain ⟨hx, hu⟩ := List.cons.inj h
+        exact ⟨(x, u), Finset.mem_product.mpr
+          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, ih.mpr hu⟩, rfl⟩
 
 private lemma card_coloredLifts (a b c : ℕ) (p : List DelannoyStep) :
     (coloredLifts a b c p).card = delannoyPathWeight a b c p := by
   induction p with
   | nil => simp [coloredLifts]
   | cons s _ ih =>
-    have hinj : Function.Injective
-        (fun q : (Fin a ⊕ Fin b ⊕ Fin c) × List (Fin a ⊕ Fin b ⊕ Fin c) ↦ q.1 :: q.2) := by
-      rintro ⟨_, _⟩ ⟨_, _⟩ h; cases h; rfl
     have hcs : (Finset.univ.filter fun x : Fin a ⊕ Fin b ⊕ Fin c ↦ delannoyStepOfColor x = s).card =
         DelannoyStep.weight a b c s := by
       have hc : ∀ (k : ℕ) (f : Fin k → Fin a ⊕ Fin b ⊕ Fin c), Function.Injective f →
@@ -629,21 +617,53 @@ private lemma card_coloredLifts (a b c : ℕ) (p : List DelannoyStep) :
       | northEast =>
         exact hc c (Sum.inr ∘ Sum.inr) (Sum.inr_injective.comp Sum.inr_injective) fun x ↦ by
           cases x with | inl _ => simp | inr y => cases y <;> simp
-    rw [coloredLifts, Finset.card_image_of_injective _ hinj, Finset.card_product, hcs, ih,
-      delannoyPathWeight_cons]
+    rw [coloredLifts, Finset.card_map, Finset.card_product, hcs, ih, delannoyPathWeight_cons]
+
+-- On a boundary there is exactly one possible step sequence.  Do not build all words
+-- in the three-letter uncolored alphabet merely to recover that singleton.
+private def pathShapesForColoring : ℕ → ℕ → Finset (List DelannoyStep)
+  | 0, n => {List.replicate n .north}
+  | m + 1, 0 => {List.replicate (m + 1) .east}
+  | m + 1, n + 1 => delannoyPaths (n + 1) (m + 1)
+
+private lemma pathShapesForColoring_eq (m n : ℕ) :
+    pathShapesForColoring m n = delannoyPaths n m := by
+  cases m with
+  | zero => exact (delannoyPaths_zero_right n).symm
+  | succ m =>
+    cases n with
+    | zero => exact (delannoyPaths_zero_left (m + 1)).symm
+    | succ n => rfl
+
+private lemma pairwiseDisjoint_coloredLifts (a b c : ℕ) (S : Set (List DelannoyStep)) :
+    S.PairwiseDisjoint (coloredLifts a b c) :=
+  fun _ _ _ _ hpq ↦ Finset.disjoint_left.mpr fun _ hp hq ↦
+    hpq ((mem_coloredLifts.mp hp).symm.trans (mem_coloredLifts.mp hq))
+
+/-- The finite set of colored Delannoy lattice words to `(m, n)` with `(a, b, c)` step colors.
+Generate the colorings of each admissible step sequence; different underlying paths have
+disjoint sets of colorings. -/
+def coloredDelannoyWords (a b c m n : ℕ) : Finset (List (Fin a ⊕ Fin b ⊕ Fin c)) :=
+  (pathShapesForColoring m n).disjiUnion (coloredLifts a b c)
+    (pairwiseDisjoint_coloredLifts _ _ _ _)
+
+/-- Membership characterization for `PaperLib.Combinatorics.coloredDelannoyWords`. -/
+@[simp, grind =]
+theorem mem_coloredDelannoyWords {a b c m n : ℕ} {w : List (Fin a ⊕ Fin b ⊕ Fin c)} :
+    w ∈ coloredDelannoyWords a b c m n ↔ w.map delannoyStepOfColor ∈ delannoyPaths n m := by
+  simp [coloredDelannoyWords, mem_coloredLifts, pathShapesForColoring_eq]
 
 /-- Colored-word interpretation of `PaperLib.Combinatorics.weightedDelannoy` over `ℕ`: the number
 of colored Delannoy words to `(m, n)` with `(a, b, c)` step colors equals
 `weightedDelannoy a b c m n`. -/
 theorem card_coloredDelannoyWords_eq_weightedDelannoy (a b c m n : ℕ) :
     (coloredDelannoyWords a b c m n).card = weightedDelannoy a b c m n := by
-  rw [← sum_delannoyPathWeight_eq_weightedDelannoy,
-    Finset.card_eq_sum_card_fiberwise (f := List.map delannoyStepOfColor)
-      (fun _ hw ↦ mem_coloredDelannoyWords.mp hw)]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← card_coloredLifts a b c p]; congr 1; ext w
-  simp only [Finset.mem_filter, mem_coloredDelannoyWords, mem_coloredLifts]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ hp, h⟩⟩
+  calc
+    _ = ∑ p ∈ pathShapesForColoring m n, (coloredLifts a b c p).card :=
+      Finset.card_disjiUnion _ _ (pairwiseDisjoint_coloredLifts _ _ _ _)
+    _ = ∑ p ∈ delannoyPaths n m, delannoyPathWeight a b c p := by
+      simp only [pathShapesForColoring_eq, card_coloredLifts]
+    _ = _ := sum_delannoyPathWeight_eq_weightedDelannoy _ _ _ _ _
 
 /-- Concrete witness: `D_{2, 1, 3}(2, 2) = 69`. -/
 theorem weightedDelannoy_two_one_three_two_two : weightedDelannoy (2 : ℕ) 1 3 2 2 = 69 := by decide

@@ -79,7 +79,7 @@ jet sheaves, and concrete examples over `ℚ`.
 public section
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory Opposite TopologicalSpace
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u v w u' v' w'
 
@@ -117,7 +117,7 @@ instance IsSmoothVarietyOver.toIsNormalVarietyOver (K : Type u) {instK : Field K
   have : X.IsVarietyOver K := hX.toIsVarietyOver
   have : IsRegular X := hX.isRegular
   exact ⟨normalLocus_eq_univ_iff.mp <| Set.eq_univ_of_subset (regularLocus_subset_normalLocus X) <|
-    by rw [regularLocus_eq_univ X]⟩
+    by rw [regularLocus_eq_univ]⟩
 
 /-- Every smooth projective variety over `K` is a normal projective variety over `K`. -/
 instance IsSmoothProjectiveVarietyOver.toIsNormalProjectiveVarietyOver (K : Type u)
@@ -252,7 +252,8 @@ theorem nonRegularLocus_def (X : Scheme.{u}) : nonRegularLocus X = X.regularLocu
 
 /-- `x ∈ nonRegularLocus X` iff the stalk `𝒪_{X,x}` is not a regular local ring. -/
 @[simp, grind =] theorem mem_nonRegularLocus_iff {x : X} :
-    x ∈ nonRegularLocus X ↔ ¬ IsRegularLocalRing (X.presheaf.stalk x) := by exact Iff.rfl
+    x ∈ nonRegularLocus X ↔ ¬ IsRegularLocalRing (X.presheaf.stalk x) := by
+      simp [nonRegularLocus, Scheme.mem_regularLocus]
 
 /-- Complement of `nonRegularLocus X` is `X.regularLocus`. -/
 @[simp, grind =] theorem compl_nonRegularLocus (X : Scheme.{u}) :
@@ -260,12 +261,13 @@ theorem nonRegularLocus_def (X : Scheme.{u}) : nonRegularLocus X = X.regularLocu
 
 /-- Every regular scheme has empty non-regular locus. -/
 @[simp] theorem nonRegularLocus_eq_empty_of_isRegular (X : Scheme.{u}) [IsRegular X] :
-    nonRegularLocus X = ∅ := by rw [nonRegularLocus_def, regularLocus_eq_univ X, Set.compl_univ]
+    nonRegularLocus X = ∅ := by rw [nonRegularLocus_def, regularLocus_eq_univ, Set.compl_univ]
 
 /-- A locally Noetherian scheme is regular iff its non-regular locus is empty. -/
 theorem nonRegularLocus_eq_empty_iff [IsLocallyNoetherian X] :
     nonRegularLocus X = ∅ ↔ IsRegular X := by
-  rw [nonRegularLocus_def, Set.compl_empty_iff, regularLocus_eq_univ_iff]
+  rw [nonRegularLocus_def, Set.compl_empty_iff,
+    ← TauCeti.AlgebraicGeometry.isRegular_iff_regularLocus_eq_univ]
 
 /-- The generic point of an integral scheme is not in `nonRegularLocus X`. -/
 theorem genericPoint_notMem_nonRegularLocus (X : Scheme.{u}) [IsIntegral X] :
@@ -372,7 +374,7 @@ theorem nonSmoothLocus_def (f : X ⟶ S) [LocallyOfFinitePresentation f] :
 
 /-- Membership in `nonSmoothLocus f` is non-membership in `f.smoothLocus`. -/
 @[simp, grind =] theorem mem_nonSmoothLocus_iff (f : X ⟶ S) [LocallyOfFinitePresentation f]
-    {x : X} : x ∈ nonSmoothLocus f ↔ x ∉ f.smoothLocus := by exact Iff.rfl
+    {x : X} : x ∈ nonSmoothLocus f ↔ x ∉ f.smoothLocus := Iff.rfl
 
 /-- The non-smooth locus of a morphism locally of finite presentation is closed. -/
 theorem isClosed_nonSmoothLocus (f : X ⟶ S) [LocallyOfFinitePresentation f] :
@@ -1388,7 +1390,7 @@ theorem quadricCone_normal_singular_witness_rat :
   let v : quadricConeScheme ℚ := ⟨vertexPrimeIdeal ℚ, inferInstance⟩
   have hv : v ∈ nonRegularLocus (quadricConeScheme ℚ) := fun hreg ↦
     have : IsRegularLocalRing (Localization.AtPrime (vertexPrimeIdeal ℚ)) :=
-      (isRegularLocalRing_stalk_Spec_iff _ v).mp hreg
+      (isRegularLocalRing_stalk_Spec_iff _ v).mp (Scheme.mem_regularLocus.mp hreg)
     not_isRegularLocalRing_atPrime_vertex (S := Localization.AtPrime (vertexPrimeIdeal ℚ))
   exact ⟨hNorm, hv, fun hSm ↦ hv (mem_regularLocus.mpr (hSm.isRegularLocalRing_stalk (K := ℚ) v))⟩
 

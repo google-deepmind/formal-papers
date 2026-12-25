@@ -17,6 +17,7 @@ import PaperLib.Combinatorics.GraphMinor.Contraction
 import PaperLib.Combinatorics.NowhereZeroFlow.SixFlow
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
+public import TauCeti.Combinatorics.Graph.LineGraph
 
 /-!
 # Jaeger's 8-Flow Theorem, Tait–Tutte Cubic 4-Flows, and Tutte's 4-Flow Conjecture
@@ -123,54 +124,9 @@ section TaitTutteGraph
 
 variable {α : Type u} {β : Type v} {G : Graph α β}
 
-/-- The line graph of a multigraph `G`: its vertices are the edges `E(G)` of `G`, and two distinct
-edges are adjacent iff they share an incident vertex. -/
-@[expose]
-def lineGraph (G : Graph α β) : SimpleGraph E(G) where
-  Adj e₁ e₂ := e₁ ≠ e₂ ∧ ∃ x, G.Inc e₁.val x ∧ G.Inc e₂.val x
-  symm := ⟨fun _ _ ⟨hne, x, h₁, h₂⟩ ↦ ⟨hne.symm, x, h₂, h₁⟩⟩
-  loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
-
-/-- Definitional characterization of adjacency in `Graph.lineGraph`. -/
-@[simp, grind =]
-theorem lineGraph_adj {e₁ e₂ : E(G)} :
-    G.lineGraph.Adj e₁ e₂ ↔ e₁ ≠ e₂ ∧ ∃ x, G.Inc e₁.val x ∧ G.Inc e₂.val x :=
-  Iff.rfl
-
-/-- A proper edge-coloring of a multigraph `G` with colors in `C`, defined as a proper vertex
-coloring of its line graph `G.lineGraph`. -/
-abbrev EdgeColoring (G : Graph α β) (C : Type w) := G.lineGraph.Coloring C
-
 namespace EdgeColoring
 
-/-- Construct a proper edge-coloring of `G` from a color assignment separating distinct edges
-incident to a common vertex. -/
-@[expose]
-def mk {C : Type w} (color : E(G) → C)
-    (valid : ∀ (e₁ e₂ : E(G)) (x : α), e₁ ≠ e₂ → G.Inc e₁.val x → G.Inc e₂.val x →
-      color e₁ ≠ color e₂) : G.EdgeColoring C :=
-  SimpleGraph.Coloring.mk color fun ⟨hne, x, h₁, h₂⟩ ↦ valid _ _ x hne h₁ h₂
-
-/-- Distinct edges incident to a common vertex receive distinct colors under a proper
-edge-coloring. -/
-theorem ne_of_inc {C : Type w} (c : G.EdgeColoring C) {e₁ e₂ : E(G)} {x : α}
-    (hne : e₁ ≠ e₂) (h₁ : G.Inc e₁.val x) (h₂ : G.Inc e₂.val x) : c e₁ ≠ c e₂ :=
-  c.valid ⟨hne, x, h₁, h₂⟩
-
 end EdgeColoring
-
-/-- Canonical isomorphism between `(Graph.ofSimpleGraph H).lineGraph` and
-`SimpleGraph.lineGraph H`. -/
-@[expose]
-def lineGraphOfSimpleGraphIso {V : Type u} (H : SimpleGraph V) :
-    (Graph.ofSimpleGraph H).lineGraph ≃g H.lineGraph where
-  toEquiv := Equiv.refl _
-  map_rel_iff' := fun {e₁ e₂} ↦
-    ⟨fun ⟨hne, v, hv₁, hv₂⟩ ↦
-      ⟨hne, v, (inc_ofSimpleGraph ..).mpr ⟨e₁.property, hv₁⟩,
-        (inc_ofSimpleGraph ..).mpr ⟨e₂.property, hv₂⟩⟩,
-     fun ⟨hne, v, h₁, h₂⟩ ↦
-      ⟨hne, v, ((inc_ofSimpleGraph ..).mp h₁).2, ((inc_ofSimpleGraph ..).mp h₂).2⟩⟩
 
 private def kleinToFin3 (x : ZMod 2 × ZMod 2) : Fin 3 :=
   if x = (1, 0) then 0 else if x = (0, 1) then 1 else 2

@@ -94,14 +94,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- Membership in `ConvexBody.closedUnitBall E` is equivalent to `‖x‖ ≤ 1`. -/
 @[simp, grind =]
-theorem mem_closedUnitBall {x : E} : x ∈ closedUnitBall E ↔ ‖x‖ ≤ 1 := by
+theorem _root_.PaperLib.ConvexBody.mem_closedUnitBall {x : E} : x ∈ closedUnitBall E ↔ ‖x‖ ≤ 1 := by
   rw [← SetLike.mem_coe, coe_closedUnitBall, Metric.mem_closedBall, dist_zero_right]
 
 /-- `ConvexBody.closedUnitBall E` is origin-symmetric. -/
 theorem neg_mem_closedUnitBall {x : E} (hx : x ∈ closedUnitBall E) :
     -x ∈ closedUnitBall E := by
-  rw [mem_closedUnitBall, norm_neg]
-  exact mem_closedUnitBall.mp hx
+  rw [PaperLib.ConvexBody.mem_closedUnitBall, norm_neg]
+  exact PaperLib.ConvexBody.mem_closedUnitBall.mp hx
 
 /-- The Minkowski gauge of `ConvexBody.closedUnitBall E` equals the norm on `E`. -/
 theorem gauge_closedUnitBall (x : E) :
@@ -118,10 +118,10 @@ theorem map_closedUnitBall_linearIsometryEquiv {F : Type*}
   refine ConvexBody.ext <| Set.ext fun y ↦ ?_
   rw [ConvexBody.coe_map, Set.mem_image]
   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨e.symm y, ?_, e.apply_symm_apply y⟩⟩
-  · rw [SetLike.mem_coe, mem_closedUnitBall, ← hxy]
-    exact (e.norm_map x).le.trans (mem_closedUnitBall.mp hx)
-  · rw [SetLike.mem_coe, mem_closedUnitBall, e.symm.norm_map]
-    exact mem_closedUnitBall.mp hy
+  · rw [SetLike.mem_coe, PaperLib.ConvexBody.mem_closedUnitBall, ← hxy]
+    exact (e.norm_map x).le.trans (PaperLib.ConvexBody.mem_closedUnitBall.mp hx)
+  · rw [SetLike.mem_coe, PaperLib.ConvexBody.mem_closedUnitBall, e.symm.norm_map]
+    exact PaperLib.ConvexBody.mem_closedUnitBall.mp hy
 
 end ClosedUnitBallImplicit
 

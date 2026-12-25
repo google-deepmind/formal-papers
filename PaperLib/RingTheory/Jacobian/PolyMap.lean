@@ -15,7 +15,7 @@ order-at-least-two nonlinear perturbations (via `MvPolynomial.orderAt`), strictl
 polynomial families, and explicit recursive polynomial inverses (including permutation-conjugated
 triangular maps).
 
-Building on `MvPolynomial.jacobianMatrix`
+Building on `PaperLib.MvPolynomial.jacobianMatrix`
 (`PaperLib.AlgebraicGeometry.Singularity.JacobianCotangent`), `TauCeti.jacobiMatrixAt`,
 `MvPolynomial.orderAt` (`TauCeti.RingTheory.MvPolynomial.OrderAt`), and the multivariate chain rule
 `MvPolynomial.pderiv_aeval` (`TauCeti.Algebra.MvPolynomial.PDeriv`), every declaration in this file
@@ -25,7 +25,7 @@ uses only standard Lean axioms.
 
 - `MvPolynomial.jacobianMatrix_add`, `MvPolynomial.jacobianMatrix_smul`,
   `MvPolynomial.jacobianMatrix_C_mul_X`, `MvPolynomial.jacobianMatrix_rename_perm`: algebraic and
-  permutation-conjugation identities for `MvPolynomial.jacobianMatrix`.
+  permutation-conjugation identities for `PaperLib.MvPolynomial.jacobianMatrix`.
 - `MvPolynomial.compPoly`, `MvPolynomial.compPoly_def`, `MvPolynomial.compPoly_apply`,
   `MvPolynomial.compPoly_X`, `MvPolynomial.X_compPoly`, `MvPolynomial.compPoly_assoc`,
   `MvPolynomial.eval_compPoly`, `MvPolynomial.jacobiMatrixAt_compPoly`,
@@ -168,30 +168,34 @@ section JacobianRing
 
 variable {R σ ι κ : Type*} [CommRing R]
 
-/-- Additivity of the formal polynomial Jacobian matrix `MvPolynomial.jacobianMatrix`. -/
+/-- Additivity of the formal polynomial Jacobian matrix `PaperLib.MvPolynomial.jacobianMatrix`. -/
 theorem jacobianMatrix_add (P Q : ι → MvPolynomial σ R) :
-    jacobianMatrix (P + Q) = jacobianMatrix P + jacobianMatrix Q := by
+    PaperLib.MvPolynomial.jacobianMatrix (P + Q) = PaperLib.MvPolynomial.jacobianMatrix P
+      + PaperLib.MvPolynomial.jacobianMatrix Q := by
   refine Matrix.ext fun i j ↦ ?_
   simp
 
-/-- Scalar-linearity of the formal polynomial Jacobian matrix `MvPolynomial.jacobianMatrix`. -/
+/-- Scalar-linearity of the formal polynomial Jacobian matrix
+`PaperLib.MvPolynomial.jacobianMatrix`. -/
 theorem jacobianMatrix_smul (r : R) (P : ι → MvPolynomial σ R) :
-    jacobianMatrix (r • P) = r • jacobianMatrix P := by
+    PaperLib.MvPolynomial.jacobianMatrix (r • P) = r • PaperLib.MvPolynomial.jacobianMatrix P := by
   refine Matrix.ext fun i j ↦ ?_
   simp
 
 /-- The formal Jacobian matrix of a diagonal scaling map `i ↦ C (r i) * X i` is the diagonal
 matrix with entries `C (r i)`. -/
 theorem jacobianMatrix_C_mul_X [DecidableEq σ] (r : σ → R) :
-    jacobianMatrix (fun i ↦ C (r i) * X i) = Matrix.diagonal (fun i ↦ C (r i)) := by
+    PaperLib.MvPolynomial.jacobianMatrix (fun i ↦ C (r i) * X i) = Matrix.diagonal (fun i ↦
+      C (r i)) := by
   refine Matrix.ext fun i j ↦ ?_
   simp [pderiv_X, Pi.single_apply, Matrix.diagonal_apply]
 
-/-- Simultaneous coordinate permutation conjugation conjugates `MvPolynomial.jacobianMatrix` by
+/-- Simultaneous coordinate permutation conjugation conjugates
+`PaperLib.MvPolynomial.jacobianMatrix` by
 reindexing rows and columns along `e` and applying `rename e.symm` entrywise. -/
 theorem jacobianMatrix_rename_perm (e : Equiv.Perm σ) (P : σ → MvPolynomial σ R) :
-    jacobianMatrix (fun i ↦ rename e.symm (P (e i))) =
-      ((jacobianMatrix P).submatrix e e).map (rename e.symm) := by
+    PaperLib.MvPolynomial.jacobianMatrix (fun i ↦ rename e.symm (P (e i))) =
+      ((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e).map (rename e.symm) := by
   refine Matrix.ext fun i j ↦ ?_
   simp only [jacobianMatrix_apply, Matrix.map_apply, Matrix.submatrix_apply]
   simpa using pderiv_rename (R := R) e.symm.injective (e j) (P (e i))
@@ -200,7 +204,9 @@ theorem jacobianMatrix_rename_perm (e : Equiv.Perm σ) (P : σ → MvPolynomial 
 `jacobianMatrix (compPoly Q P) = (jacobianMatrix Q).map (aeval P) * jacobianMatrix P`. -/
 theorem jacobianMatrix_compPoly [Fintype ι]
     (Q : κ → MvPolynomial ι R) (P : ι → MvPolynomial σ R) :
-    jacobianMatrix (compPoly Q P) = (jacobianMatrix Q).map (aeval P) * jacobianMatrix P := by
+    PaperLib.MvPolynomial.jacobianMatrix
+      (compPoly Q P) = (PaperLib.MvPolynomial.jacobianMatrix Q).map (aeval P)
+      * PaperLib.MvPolynomial.jacobianMatrix P := by
   refine Matrix.ext fun k j ↦ ?_
   simp only [jacobianMatrix_apply, compPoly_apply, Matrix.mul_apply, Matrix.map_apply,
     pderiv_aeval]
@@ -209,8 +215,9 @@ theorem jacobianMatrix_compPoly [Fintype ι]
 `(jacobianMatrix (compPoly Q P)).det = aeval P (jacobianMatrix Q).det * (jacobianMatrix P).det`. -/
 theorem det_jacobianMatrix_compPoly [Fintype σ] [DecidableEq σ]
     (Q P : σ → MvPolynomial σ R) :
-    (jacobianMatrix (compPoly Q P)).det =
-      aeval P (jacobianMatrix Q).det * (jacobianMatrix P).det := by
+    (PaperLib.MvPolynomial.jacobianMatrix (compPoly Q P)).det =
+      aeval P (PaperLib.MvPolynomial.jacobianMatrix Q).det * (PaperLib.MvPolynomial.jacobianMatrix
+        P).det := by
   rw [jacobianMatrix_compPoly, Matrix.det_mul, (aeval P).map_det]
   rfl
 
@@ -343,8 +350,9 @@ theorem isPolyInverse_iff_eval [IsDomain R] [Infinite R] (P Q : σ → MvPolynom
 `(jacobianMatrix P).det` is a unit in `MvPolynomial σ R`. -/
 theorem IsPolyInverse.isUnit_det_jacobianMatrix [Fintype σ] [DecidableEq σ]
     {P Q : σ → MvPolynomial σ R} (h : IsPolyInverse P Q) :
-    IsUnit (jacobianMatrix P).det := by
-  have hdet : (jacobianMatrix P).det * aeval P (jacobianMatrix Q).det = 1 := by
+    IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det := by
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix P).det * aeval P
+    (PaperLib.MvPolynomial.jacobianMatrix Q).det = 1 := by
     rw [mul_comm, ← det_jacobianMatrix_compPoly, h.1, jacobianMatrix_X, Matrix.det_one]
   exact isUnit_iff_exists_inv.mpr ⟨_, hdet⟩
 
@@ -352,7 +360,7 @@ theorem IsPolyInverse.isUnit_det_jacobianMatrix [Fintype σ] [DecidableEq σ]
 `MvPolynomial σ R`. -/
 theorem HasPolyInverse.isUnit_det_jacobianMatrix [Fintype σ] [DecidableEq σ]
     {P : σ → MvPolynomial σ R} (h : HasPolyInverse P) :
-    IsUnit (jacobianMatrix P).det := by
+    IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det := by
   obtain ⟨_, hQ⟩ := h
   exact hQ.isUnit_det_jacobianMatrix
 
@@ -371,8 +379,9 @@ theorem eq_C_of_isUnit [IsDomain R] {p : MvPolynomial σ R} (hp : IsUnit p) :
 determinant. -/
 theorem HasPolyInverse.det_jacobianMatrix_eq_C [IsDomain R] [Fintype σ] [DecidableEq σ]
     {P : σ → MvPolynomial σ R} (h : HasPolyInverse P) :
-    (jacobianMatrix P).det = C (eval 0 (jacobianMatrix P).det) ∧
-      IsUnit (eval 0 (jacobianMatrix P).det) :=
+    (PaperLib.MvPolynomial.jacobianMatrix P).det = C (eval 0 (PaperLib.MvPolynomial.jacobianMatrix
+      P).det) ∧
+      IsUnit (eval 0 (PaperLib.MvPolynomial.jacobianMatrix P).det) :=
   eq_C_of_isUnit h.isUnit_det_jacobianMatrix
 
 end PolyInverseRing
@@ -577,7 +586,7 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 lower triangular. -/
 theorem isLowerTriangular_jacobianMatrix_triangularPolyMap (r : Fin n → R)
     {g : Fin n → MvPolynomial (Fin n) R} (hg : IsStrictlyLowerTriangularPoly g) :
-    (jacobianMatrix (triangularPolyMap r g)).IsLowerTriangular := by
+    (PaperLib.MvPolynomial.jacobianMatrix (triangularPolyMap r g)).IsLowerTriangular := by
   intro i j hij
   have hij_lt : i < j := hij
   simp only [jacobianMatrix_apply, triangularPolyMap_apply, map_add, pderiv_C_mul,
@@ -588,7 +597,7 @@ theorem isLowerTriangular_jacobianMatrix_triangularPolyMap (r : Fin n → R)
 `triangularPolyMap r g` is the constant polynomial `C (∏ i, r i)`. -/
 theorem det_jacobianMatrix_triangularPolyMap (r : Fin n → R)
     {g : Fin n → MvPolynomial (Fin n) R} (hg : IsStrictlyLowerTriangularPoly g) :
-    (jacobianMatrix (triangularPolyMap r g)).det = C (∏ i, r i) := by
+    (PaperLib.MvPolynomial.jacobianMatrix (triangularPolyMap r g)).det = C (∏ i, r i) := by
   rw [Matrix.det_of_isLowerTriangular _ (isLowerTriangular_jacobianMatrix_triangularPolyMap r hg),
     map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -759,11 +768,12 @@ variable {R ι : Type*} [CommRing R]
 formal Jacobian determinant of `P`. -/
 theorem det_jacobianMatrix_conjPermPoly [Fintype ι] [DecidableEq ι]
     (e : Equiv.Perm ι) (P : ι → MvPolynomial ι R) :
-    (jacobianMatrix (conjPermPoly e P)).det = rename e.symm (jacobianMatrix P).det := by
+    (PaperLib.MvPolynomial.jacobianMatrix (conjPermPoly e P)).det = rename e.symm
+      (PaperLib.MvPolynomial.jacobianMatrix P).det := by
   rw [conjPermPoly_def, jacobianMatrix_rename_perm]
-  have hmap : (((jacobianMatrix P).submatrix e e).map (rename e.symm)).det =
-      rename e.symm ((jacobianMatrix P).submatrix e e).det :=
-    ((rename e.symm).map_det ((jacobianMatrix P).submatrix e e)).symm
+  have hmap : (((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e).map (rename e.symm)).det =
+      rename e.symm ((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e).det :=
+    ((rename e.symm).map_det ((PaperLib.MvPolynomial.jacobianMatrix P).submatrix e e)).symm
   rw [hmap, Matrix.det_submatrix_equiv_self]
 
 /-- Explicit inverse formula for a polynomial map `triangularPolyMap (fun i ↦ (r i : R)) f` whose
@@ -896,7 +906,8 @@ theorem not_isStrictlyLowerTriangularPoly_const_X_one_int :
 theorem not_hasPolyInverse_sq_fin1_int :
     ¬ HasPolyInverse (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin 1) ℤ) ^ 2) := by
   intro hinv
-  have hdet : (jacobianMatrix (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin 1) ℤ) ^ 2)).det =
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix (fun _ : Fin 1 ↦
+    (X 0 : MvPolynomial (Fin 1) ℤ) ^ 2)).det =
       2 * X 0 := by
     rw [Matrix.det_fin_one]
     simp
@@ -911,7 +922,7 @@ theorem not_hasPolyInverse_sq_fin2_int :
     ¬ HasPolyInverse
       (fun i : Fin 2 ↦ if i = 0 then (X 0 : MvPolynomial (Fin 2) ℤ) ^ 2 else X 1) := by
   intro hinv
-  have hdet : (jacobianMatrix
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix
       (fun i : Fin 2 ↦ if i = 0 then (X 0 : MvPolynomial (Fin 2) ℤ) ^ 2 else X 1)).det =
       2 * X 0 := by
     rw [Matrix.det_fin_two]

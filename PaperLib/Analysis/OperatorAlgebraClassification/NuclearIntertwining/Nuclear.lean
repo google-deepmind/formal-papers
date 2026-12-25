@@ -20,8 +20,10 @@ norm-dense directed unions, together with a concrete non-contractive completely 
 on $\mathbb{C}$.
 
 ## Main declarations
-- `CompletelyPositiveMap.id`, `CompletelyPositiveMap.comp`,
-  `CompletelyPositiveMap.ofNonUnitalStarAlgHom`, `CompletelyPositiveMap.conj`,
+- `PaperLib.Analysis.OperatorAlgebraClassification.id`,
+  `PaperLib.Analysis.OperatorAlgebraClassification.comp`,
+  `CompletelyPositiveMap.ofNonUnitalStarAlgHom`,
+  `PaperLib.Analysis.OperatorAlgebraClassification.conj`,
   `CompletelyPositiveMap.prod`, `CompletelyPositiveMap.prodMap`,
   `CompletelyPositiveMap.IsContractive`, `CompletelyPositiveMap.isContractive_iff_norm_map_one_le`,
   `CompletelyPositiveMap.isContractive_iff_map_one_le_one`,
@@ -44,12 +46,13 @@ open scoped CStarAlgebra ComplexOrder
 
 namespace CompletelyPositiveMap
 /-- Identity completely positive map on a non-unital $C^*$-algebra `A`. -/
-def id (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] : A →CP A :=
+def _root_.PaperLib.Analysis.OperatorAlgebraClassification.id (A : Type*) [NonUnitalCStarAlgebra A]
+  [PartialOrder A] [StarOrderedRing A] : A →CP A :=
   { toLinearMap := LinearMap.id, map_cstarMatrix_nonneg' _ _ hM := by simpa using hM }
 
-/-- Definitional unfolding of `CompletelyPositiveMap.id`. -/
+/-- Definitional unfolding of `PaperLib.Analysis.OperatorAlgebraClassification.id`. -/
 theorem id_def (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
-    (CompletelyPositiveMap.id A).toLinearMap = LinearMap.id := rfl
+    (PaperLib.Analysis.OperatorAlgebraClassification.id A).toLinearMap = LinearMap.id := rfl
 
 section Basic
 variable {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
@@ -57,33 +60,43 @@ variable {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
 
 /-- Extensionality for completely positive maps: two CP maps agreeing pointwise are equal. -/
-@[ext] theorem ext {φ ψ : A →CP B} (h : ∀ a : A, φ a = ψ a) : φ = ψ := DFunLike.ext φ ψ h
+@[ext]
+theorem _root_.PaperLib.Analysis.OperatorAlgebraClassification.ext {φ ψ : A →CP B}
+  (h : ∀ a : A, φ a = ψ a) : φ = ψ := DFunLike.ext φ ψ h
 
-/-- Pointwise evaluation of `CompletelyPositiveMap.id`. -/
-@[simp, grind =] theorem id_apply (a : A) : CompletelyPositiveMap.id A a = a := rfl
+/-- Pointwise evaluation of `PaperLib.Analysis.OperatorAlgebraClassification.id`. -/
+@[simp,
+  grind =] theorem _root_.PaperLib.Analysis.OperatorAlgebraClassification.id_apply
+  (a : A) : PaperLib.Analysis.OperatorAlgebraClassification.id A a = a := rfl
 
 /-- Zero completely positive map between non-unital $C^*$-algebras. -/
-instance instZero : Zero (A →CP B) where
+instance _root_.PaperLib.Analysis.OperatorAlgebraClassification.instZero : Zero (A →CP B) where
   zero := { toLinearMap := 0
-            map_cstarMatrix_nonneg' _ M _ := by convert le_rfl; ext; simp }
+            map_cstarMatrix_nonneg' _ M _ := by
+              convert le_rfl; ext; simp }
 
 /-- Pointwise evaluation of the zero completely positive map. -/
 @[simp, grind =] theorem zero_apply (a : A) : (0 : A →CP B) a = 0 := rfl
 
 /-- Composition of completely positive maps. -/
-def comp (ψ : B →CP C) (φ : A →CP B) : A →CP C where
+def _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (ψ : B →CP C) (φ : A →CP B) : A
+  →CP C where
   toLinearMap := ψ.toLinearMap.comp φ.toLinearMap
   map_cstarMatrix_nonneg' k M hM :=
-    (show M.map (ψ.toLinearMap.comp φ.toLinearMap) = (M.map φ).map ψ by ext; rfl) ▸
+    (show M.map (ψ.toLinearMap.comp φ.toLinearMap) = (M.map φ).map ψ by
+      ext; rfl) ▸
       ψ.map_cstarMatrix_nonneg' k (M.map φ) (φ.map_cstarMatrix_nonneg' k M hM)
 
-/-- Definitional unfolding of `CompletelyPositiveMap.comp`. -/
+/-- Definitional unfolding of `PaperLib.Analysis.OperatorAlgebraClassification.comp`. -/
 theorem comp_def (ψ : B →CP C) (φ : A →CP B) :
-    (ψ.comp φ).toLinearMap = ψ.toLinearMap.comp φ.toLinearMap := rfl
+    (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ φ).toLinearMap
+      = ψ.toLinearMap.comp φ.toLinearMap := rfl
 
-/-- Pointwise evaluation of `CompletelyPositiveMap.comp`. -/
-@[simp, grind =] theorem comp_apply (ψ : B →CP C) (φ : A →CP B) (a : A) :
-    (ψ.comp φ) a = ψ (φ a) := rfl
+/-- Pointwise evaluation of `PaperLib.Analysis.OperatorAlgebraClassification.comp`. -/
+@[simp,
+  grind =] theorem _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp_apply (ψ : B →CP C)
+  (φ : A →CP B) (a : A) :
+    (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ φ) a = ψ (φ a) := rfl
 
 /-- Any non-unital $*$-homomorphism bundled as a completely positive map. -/
 def ofNonUnitalStarAlgHom (π : A →⋆ₙₐ[ℂ] B) : A →CP B :=
@@ -98,7 +111,7 @@ theorem ofNonUnitalStarAlgHom_def (π : A →⋆ₙₐ[ℂ] B) :
     ofNonUnitalStarAlgHom π a = π a := rfl
 
 /-- Congruence map `a ↦ star x * a * x` on a non-unital $C^*$-algebra `A` is completely positive. -/
-def conj (x : A) : A →CP A where
+def _root_.PaperLib.Analysis.OperatorAlgebraClassification.conj (x : A) : A →CP A where
   toLinearMap := { toFun a := star x * a * x, map_add' _ _ := by noncomm_ring
                    map_smul' _ _ := by simp [mul_smul_comm, smul_mul_assoc] }
   map_cstarMatrix_nonneg' k M hM := by
@@ -109,11 +122,14 @@ def conj (x : A) : A →CP A where
     change 0 ≤ ∑ i : Fin k, ∑ j : Fin k, star (v i) * (star x * M i j * x) * v j
     exact hsum ▸ hM fun i ↦ x * v i
 
-/-- Definitional unfolding of `CompletelyPositiveMap.conj`. -/
-theorem conj_def (x : A) : ⇑(conj x) = fun a ↦ star x * a * x := rfl
+/-- Definitional unfolding of `PaperLib.Analysis.OperatorAlgebraClassification.conj`. -/
+theorem conj_def (x : A) : ⇑(PaperLib.Analysis.OperatorAlgebraClassification.conj x) = fun a ↦
+  star x * a * x := rfl
 
-/-- Pointwise evaluation of `CompletelyPositiveMap.conj`. -/
-@[simp, grind =] theorem conj_apply (x a : A) : conj x a = star x * a * x := rfl
+/-- Pointwise evaluation of `PaperLib.Analysis.OperatorAlgebraClassification.conj`. -/
+@[simp,
+  grind =] theorem _root_.PaperLib.Analysis.OperatorAlgebraClassification.conj_apply
+  (x a : A) : PaperLib.Analysis.OperatorAlgebraClassification.conj x a = star x * a * x := rfl
 
 /-- A completely positive map `φ : A →CP B` is *contractive* (*c.c.p.*) if `∀ a, ‖φ a‖ ≤ ‖a‖`. -/
 def IsContractive (φ : A →CP B) : Prop := ∀ a : A, ‖φ a‖ ≤ ‖a‖
@@ -137,14 +153,18 @@ theorem IsContractive.continuous {φ : A →CP B} (hφ : φ.IsContractive) : Con
   hφ.lipschitz.continuous
 
 /-- The identity completely positive map is contractive. -/
-theorem isContractive_id : (CompletelyPositiveMap.id A).IsContractive := fun _ ↦ le_rfl
+theorem isContractive_id : (PaperLib.Analysis.OperatorAlgebraClassification.id A).IsContractive :=
+  fun _ ↦ le_rfl
 
 /-- The zero completely positive map is contractive. -/
 theorem isContractive_zero : (0 : A →CP B).IsContractive := fun _ ↦ by simp
 
 /-- Composition of contractive completely positive maps is contractive. -/
 theorem IsContractive.comp {ψ : B →CP C} {φ : A →CP B}
-    (hψ : ψ.IsContractive) (hφ : φ.IsContractive) : (ψ.comp φ).IsContractive :=
+    (hψ
+      : ψ.IsContractive)
+      (hφ : φ.IsContractive) : (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ
+      φ).IsContractive :=
   fun a ↦ (hψ (φ a)).trans (hφ a)
 
 /-- Every non-unital $*$-homomorphism between $C^*$-algebras is contractive as a CP map. -/
@@ -152,7 +172,10 @@ theorem isContractive_ofNonUnitalStarAlgHom (π : A →⋆ₙₐ[ℂ] B) :
     (ofNonUnitalStarAlgHom π).IsContractive := fun a ↦ NonUnitalStarAlgHom.norm_apply_le π a
 
 /-- Congruence `a ↦ star x * a * x` is contractive whenever `‖x‖ ≤ 1`. -/
-theorem isContractive_conj {x : A} (hx : ‖x‖ ≤ 1) : (conj x).IsContractive := fun a ↦
+theorem
+  isContractive_conj
+  {x : A} (hx : ‖x‖ ≤ 1) : (PaperLib.Analysis.OperatorAlgebraClassification.conj x).IsContractive :=
+  fun a ↦
   ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg x))).trans <|
     (by rw [norm_star]; ring : (‖star x‖ * ‖a‖) * ‖x‖ = (‖x‖ * ‖x‖) * ‖a‖) ▸
       (mul_le_mul_of_nonneg_right (mul_le_mul hx hx (norm_nonneg x) zero_le_one)
@@ -160,7 +183,8 @@ theorem isContractive_conj {x : A} (hx : ‖x‖ ≤ 1) : (conj x).IsContractive
 
 /-- Projection compression `a ↦ star p * a * p` (`hp : IsStarProjection p`) is contractive. -/
 theorem isContractive_conj_of_isStarProjection {p : A} (hp : IsStarProjection p) :
-    (conj p).IsContractive := isContractive_conj hp.norm_le
+    (PaperLib.Analysis.OperatorAlgebraClassification.conj p).IsContractive :=
+      isContractive_conj hp.norm_le
 end Basic
 
 section UnitalContractive
@@ -227,13 +251,17 @@ theorem IsContractive.prod {φ₁ : A →CP B} {φ₂ : A →CP C}
 
 /-- Coordinatewise product `(a, b) ↦ (φ₁ a, φ₂ b)` of completely positive maps. -/
 def prodMap (φ₁ : A →CP C) (φ₂ : B →CP D) : (A × B) →CP (C × D) :=
-  (φ₁.comp (ofNonUnitalStarAlgHom (NonUnitalStarAlgHom.fst ℂ A B))).prod
-    (φ₂.comp (ofNonUnitalStarAlgHom (NonUnitalStarAlgHom.snd ℂ A B)))
+  (PaperLib.Analysis.OperatorAlgebraClassification.comp φ₁ (ofNonUnitalStarAlgHom
+    (NonUnitalStarAlgHom.fst ℂ A B))).prod
+    (PaperLib.Analysis.OperatorAlgebraClassification.comp φ₂ (ofNonUnitalStarAlgHom
+      (NonUnitalStarAlgHom.snd ℂ A B)))
 
 /-- Definitional unfolding of `CompletelyPositiveMap.prodMap`. -/
 theorem prodMap_def (φ₁ : A →CP C) (φ₂ : B →CP D) : prodMap φ₁ φ₂ =
-    (φ₁.comp (ofNonUnitalStarAlgHom (NonUnitalStarAlgHom.fst ℂ A B))).prod
-      (φ₂.comp (ofNonUnitalStarAlgHom (NonUnitalStarAlgHom.snd ℂ A B))) := rfl
+    (PaperLib.Analysis.OperatorAlgebraClassification.comp φ₁ (ofNonUnitalStarAlgHom
+      (NonUnitalStarAlgHom.fst ℂ A B))).prod
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp φ₂ (ofNonUnitalStarAlgHom
+        (NonUnitalStarAlgHom.snd ℂ A B))) := rfl
 
 /-- Pointwise evaluation of `CompletelyPositiveMap.prodMap`. -/
 @[simp, grind =] theorem prodMap_apply (φ₁ : A →CP C) (φ₂ : B →CP D) (x : A × B) :
@@ -290,7 +318,8 @@ def compressLeftCP (k₁ k₂ : ℕ) :
     have hinj : Function.Injective (mapₙₐ (n := Fin m) ι) := fun _ _ h ↦ ext fun r s ↦ ext fun i j ↦
       by simpa [ι] using congrArg (fun W ↦ W r s (Fin.castAdd k₂ i) (Fin.castAdd k₂ j)) h
     rw [← NonUnitalStarAlgHom.map_le_map_iff (mapₙₐ ι) hinj, map_zero]
-    refine le_of_le_of_eq ((CompletelyPositiveMap.conj p).map_cstarMatrix_nonneg' m M hM) ?_
+    refine le_of_le_of_eq ((PaperLib.Analysis.OperatorAlgebraClassification.conj
+      p).map_cstarMatrix_nonneg' m M hM) ?_
     ext r s a b; change (star p * M r s * p) a b = _
     simp only [p, blockDiagStarAlgHom_apply, star_apply, mul_apply, ofMatrix_apply, mapₙₐ_apply, ι,
       Fin.sum_univ_add]
@@ -329,12 +358,14 @@ theorem isContractive_compressLeftCP (k₁ k₂ : ℕ) : (compressLeftCP k₁ k�
 /-- Lower-right `k₂ × k₂` diagonal block compression `Z ↦ Z₂₂` as a completely positive map. -/
 def compressRightCP (k₁ k₂ : ℕ) :
     CStarMatrix (Fin (k₁ + k₂)) (Fin (k₁ + k₂)) ℂ →CP CStarMatrix (Fin k₂) (Fin k₂) ℂ :=
-  (compressLeftCP k₂ k₁).comp <| CompletelyPositiveMap.ofNonUnitalStarAlgHom
+  PaperLib.Analysis.OperatorAlgebraClassification.comp (compressLeftCP k₂ k₁)
+    <| CompletelyPositiveMap.ofNonUnitalStarAlgHom
     (reindexₐ ℂ ℂ finAddFlip.symm).toNonUnitalStarAlgHom
 
 /-- Definitional unfolding of `CStarMatrix.compressRightCP`. -/
 theorem compressRightCP_def (k₁ k₂ : ℕ) : compressRightCP k₁ k₂ =
-    ((compressLeftCP k₂ k₁).comp <| CompletelyPositiveMap.ofNonUnitalStarAlgHom
+    (PaperLib.Analysis.OperatorAlgebraClassification.comp (compressLeftCP k₂ k₁)
+      <| CompletelyPositiveMap.ofNonUnitalStarAlgHom
       (reindexₐ ℂ ℂ finAddFlip.symm).toNonUnitalStarAlgHom) := rfl
 
 /-- Entrywise evaluation of `CStarMatrix.compressRightCP`. -/
@@ -383,7 +414,8 @@ class IsNuclearCStarAlgebra (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder 
 /-- Every matrix $C^*$-algebra $\mathrm{M}_n(\mathbb{C})$ is nuclear. -/
 instance instIsNuclearCStarAlgebraCStarMatrix (n : ℕ) :
     IsNuclearCStarAlgebra (CStarMatrix (Fin n) (Fin n) ℂ) where
-  approx_cpap _ _ hε := ⟨n, CompletelyPositiveMap.id _, CompletelyPositiveMap.id _,
+  approx_cpap _ _ hε := ⟨n, PaperLib.Analysis.OperatorAlgebraClassification.id _,
+    PaperLib.Analysis.OperatorAlgebraClassification.id _,
     CompletelyPositiveMap.isContractive_id, CompletelyPositiveMap.isContractive_id,
     fun _ _ ↦ by simpa using hε⟩
 
@@ -401,10 +433,14 @@ theorem IsNuclearCStarAlgebra.of_approx_ccp_retract [IsNuclearCStarAlgebra B]
     classical
     obtain ⟨ι, ρ, hι, hρ, hF⟩ := hret F (half_pos hε)
     obtain ⟨k, ψ, η, hψ, hη, hB⟩ := IsNuclearCStarAlgebra.approx_cpap (F.image ι) (half_pos hε)
-    refine ⟨k, ψ.comp ι, ρ.comp η, hψ.comp hι, hρ.comp hη, fun a ha ↦ ?_⟩
+    refine ⟨k, PaperLib.Analysis.OperatorAlgebraClassification.comp ψ ι,
+      PaperLib.Analysis.OperatorAlgebraClassification.comp ρ η, hψ.comp hι, hρ.comp hη, fun a ha ↦
+      ?_⟩
     have h1 : ‖ρ (η (ψ (ι a))) - ρ (ι a)‖ < ε / 2 := by
       rw [← map_sub]; exact (hρ _).trans_lt (hB (ι a) (Finset.mem_image_of_mem ι ha))
-    exact (show ‖(ρ.comp η) ((ψ.comp ι) a) - a‖ ≤ ‖ρ (η (ψ (ι a))) - ρ (ι a)‖ + ‖ρ (ι a) - a‖ by
+    exact (show ‖(PaperLib.Analysis.OperatorAlgebraClassification.comp ρ η)
+      ((PaperLib.Analysis.OperatorAlgebraClassification.comp ψ ι) a) - a‖ ≤ ‖ρ (η (ψ (ι a))) - ρ
+      (ι a)‖ + ‖ρ (ι a) - a‖ by
       simpa using norm_add_le (ρ (η (ψ (ι a))) - ρ (ι a)) (ρ (ι a) - a)).trans_lt
       ((add_lt_add h1 (hF a ha)).trans_eq (add_halves ε))
 
@@ -438,9 +474,11 @@ instance instIsNuclearCStarAlgebraProd [IsNuclearCStarAlgebra A] [IsNuclearCStar
     obtain ⟨k₁, ψ₁, η₁, hψ₁, hη₁, hF₁⟩ := IsNuclearCStarAlgebra.approx_cpap (F.image Prod.fst) hε
     obtain ⟨k₂, ψ₂, η₂, hψ₂, hη₂, hF₂⟩ := IsNuclearCStarAlgebra.approx_cpap (F.image Prod.snd) hε
     let ψ := (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-      (CStarMatrix.blockDiagStarAlgHom k₁ k₂)).comp (CompletelyPositiveMap.prodMap ψ₁ ψ₂)
-    let η := (η₁.comp (CStarMatrix.compressLeftCP k₁ k₂)).prod
-      (η₂.comp (CStarMatrix.compressRightCP k₁ k₂))
+      (CStarMatrix.blockDiagStarAlgHom k₁ k₂)) |> fun f ↦
+      PaperLib.Analysis.OperatorAlgebraClassification.comp f (CompletelyPositiveMap.prodMap ψ₁ ψ₂)
+    let η := (PaperLib.Analysis.OperatorAlgebraClassification.comp η₁
+      (CStarMatrix.compressLeftCP k₁ k₂)).prod
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp η₂ (CStarMatrix.compressRightCP k₁ k₂))
     refine ⟨k₁ + k₂, ψ, η,
       (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp (hψ₁.prodMap hψ₂),
       (hη₁.comp (CStarMatrix.isContractive_compressLeftCP k₁ k₂)).prod
@@ -526,7 +564,8 @@ def cornerCompressionCP (p : A) (hp : IsStarProjection p) : A →CP cornerSubalg
     have hmap_inj : Function.Injective (CStarMatrix.mapₙₐ (n := Fin k) ι) :=
       fun _ _ h ↦ CStarMatrix.ext fun i j ↦ Subtype.val_injective (CStarMatrix.ext_iff.mpr h i j)
     rw [← NonUnitalStarAlgHom.map_le_map_iff (CStarMatrix.mapₙₐ ι) hmap_inj, map_zero]
-    refine le_of_le_of_eq ((CompletelyPositiveMap.conj p).map_cstarMatrix_nonneg' k M hM) ?_
+    refine le_of_le_of_eq ((PaperLib.Analysis.OperatorAlgebraClassification.conj
+      p).map_cstarMatrix_nonneg' k M hM) ?_
     ext i j; change star p * M i j * p = p * M i j * p; rw [hp.isSelfAdjoint.star_eq]
 
 /-- Underlying value of `CStarAlgebra.cornerCompressionCP p hp a` in `A`. -/
@@ -536,7 +575,8 @@ def cornerCompressionCP (p : A) (hp : IsStarProjection p) : A →CP cornerSubalg
 /-- Corner compression `cornerCompressionCP p hp` is contractive. -/
 theorem isContractive_cornerCompressionCP (p : A) (hp : IsStarProjection p) :
     (cornerCompressionCP p hp).IsContractive := fun a ↦ by
-  have h : ‖cornerCompressionCP p hp a‖ = ‖CompletelyPositiveMap.conj p a‖ := by
+  have h : ‖cornerCompressionCP p hp a‖ = ‖PaperLib.Analysis.OperatorAlgebraClassification.conj p a‖
+    := by
     change ‖p * a * p‖ = ‖star p * a * p‖; rw [hp.isSelfAdjoint.star_eq]
   exact h ▸ CompletelyPositiveMap.isContractive_conj_of_isStarProjection hp a
 
@@ -586,7 +626,8 @@ theorem IsNuclearCStarAlgebra.of_dense_iUnion_ccp_retract
     obtain ⟨k, ψ, η, hψ, hη, hS⟩ :=
       IsNuclearCStarAlgebra.approx_cpap (F.image (ρ i)) (half_pos hε)
     let jCP : S i →CP A := CompletelyPositiveMap.ofNonUnitalStarAlgHom (j i)
-    refine ⟨k, ψ.comp (ρ i), jCP.comp η, hψ.comp (hρ_contr i),
+    refine ⟨k, PaperLib.Analysis.OperatorAlgebraClassification.comp ψ (ρ i),
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp jCP η), hψ.comp (hρ_contr i),
       (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom (j i)).comp hη, fun a ha ↦ ?_⟩
     obtain ⟨x, hx⟩ := hi a ha
     have h1 : ‖j i (η (ψ (ρ i a))) - j i (ρ i a)‖ < ε / 2 := by
@@ -598,7 +639,8 @@ theorem IsNuclearCStarAlgebra.of_dense_iUnion_ccp_retract
         ((norm_sub_le _ _).trans <| (add_le_add_left (NonUnitalStarAlgHom.norm_apply_le (j i) _)
           _).trans (add_le_add_left (hρ_contr i _) _)).trans_lt
           ((add_lt_add hx hx).trans_eq (by ring))
-    exact (show ‖(jCP.comp η) ((ψ.comp (ρ i)) a) - a‖ ≤
+    exact (show ‖((PaperLib.Analysis.OperatorAlgebraClassification.comp jCP η))
+      ((PaperLib.Analysis.OperatorAlgebraClassification.comp ψ (ρ i)) a) - a‖ ≤
         ‖j i (η (ψ (ρ i a))) - j i (ρ i a)‖ + ‖j i (ρ i a) - a‖ by
       simpa [jCP] using norm_add_le (j i (η (ψ (ρ i a))) - j i (ρ i a)) (j i (ρ i a) - a)).trans_lt
       ((add_lt_add h1 h2).trans_eq (add_halves ε))

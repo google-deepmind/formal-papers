@@ -16,15 +16,13 @@ import PaperLib.Computability.Complexity.PolynomialTime.Defs
 
 /-!
 # Polynomial-Time Oracle Reduction from Weak Validity to Weak Membership
-
 This module lifts the deterministic rational loops of
 `PaperLib.Computability.Complexity.ConvexSupportLMO` and
 `PaperLib.Computability.Complexity.ConvexFrankWolfe` to a certified deterministic word-query oracle
 program `centeredWmemPolyPrecComp : CenteredWmemInput × ℕ → WordQueryComp Unit Bool` satisfying
 `IsOraclePPTOn` under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
-
 1. **Single `WVAL` query** (`queryWvalWord`): issues `encWvalQuery w`, truncates the reply to
-   length `1` (`List.take 1`), and extracts the head Boolean matching `languageOracle A`.
+   length `1` (`List.take 1`), and extracts the head Boolean matching `convexLanguageOracle A`.
 2. **Certified adaptive loops** (`approxSupComp`, `secantSearchComp`, `coordLmoComp`,
    `frankWolfeComp`): each loop is certified via `IsOraclePPTOn.iterateWith_spec` using arithmetic
    support invariants valid under arbitrary oracle replies.
@@ -32,46 +30,33 @@ program `centeredWmemPolyPrecComp : CenteredWmemInput × ℕ → WordQueryComp U
    `exists_oraclePPT_centeredWmem_polyPrecision`): for well-bounded centered convex bodies with
    unary polynomial-time bound `invRelTol ≥ R / δ`, `WMEM` reduces to `WVAL` in deterministic
    oracle polynomial time under standard Lean axioms.
-
 ## Main definitions
-
 - `PaperLib.Complexity.queryWvalWord`, `PaperLib.Complexity.approxSupComp`,
   `PaperLib.Complexity.secantSearchComp`, `PaperLib.Complexity.coordLmoComp`,
   `PaperLib.Complexity.frankWolfeComp`, `PaperLib.Complexity.centeredWmemPolyPrecComp`.
-
 ## Main results
-
 - `PaperLib.Complexity.centeredWmem_polyPrecision_oraclePPT`,
   `PaperLib.Complexity.exists_oraclePPT_centeredWmem_polyPrecision`.
-
 ## References
-
 * M. Grötschel, L. Lovász, and A. Schrijver, *Geometric Algorithms and Combinatorial Optimization*,
   Springer-Verlag, Berlin, 1988 (2nd ed., 1993), Chs. 2 & 4. doi:10.1007/978-3-642-78240-4
 * M. Frank and P. Wolfe, *An algorithm for quadratic programming*, Naval Res. Logist. Quart. 3
   (1956), 95–110. doi:10.1002/nav.3800030109
 -/
-
 public section
-
 namespace PaperLib.Complexity
-
 open _root_.Computability PaperLib.Computability.PolyCombinators
 open PaperLib.Computability (MultiTapePolyTime encUnary encBool encBits encUnary_apply
   computableInPolyTime_of_encode_eq polyTime_list_append polyTime_list_cons polyTime_list_drop
   polyTime_list_replicate)
-
 private abbrev PT := @_root_.Computability.ComputableInPolyTime
 private abbrev U1 := unaryUnit
 private abbrev PL := @encodeProdList
 private abbrev RawB : List Bool → List Bool := id
 private abbrev ofEnc := @computableInPolyTime_of_encode_eq
 private abbrev pite := @ComputableInPolyTime.ite
-
 /-! ### Compositional Combinators for Deterministic Oracle-PPT Certificates -/
-
 section OraclePPTCombinators
-
 private lemma encOracleAction_map_halt (a : OracleAction) (fH : List Bool → List Bool) :
     encOracleAction (match a with
       | .halt w => .halt (fH w)
@@ -100,7 +85,6 @@ private lemma encOracleAction_map_both (a : OracleAction) (fH fI : List Bool →
 private lemma OracleMachine.Execs.init_le {M : OracleMachine} {x s : List Bool} {B k : ℕ}
     {c : WordQueryComp Unit (List Bool)} (h : M.Execs x B k s c) : s.length ≤ B := by
   cases h <;> assumption
-
 private lemma poly_eval_pt (p : Polynomial ℕ) : PT RawB U1 (fun w ↦ p.eval w.length) :=
   ((plen (computableInPolyTime_id RawB)).comp (computableInPolyTime_evalPoly_unary U1 p)).of_eq
     fun _ ↦ by simp
@@ -180,7 +164,7 @@ private lemma IsOraclePPTOn.map_with {α β γ : Type}
   let M' : OracleMachine :=
     { budget := M.budget, init := M.init, onReply := M.onReply,
       step := fun p ↦ match M.step p with
-        | .halt w => .halt (F (frameBits p.1 ++ w))
+        | .halt w => .halt (F (convexFrameBits p.1 ++ w))
         | .internal s' => .internal s'
         | .query req cap => .query req cap }
   have hstep' : PT (PL RawB RawB) encOracleAction M'.step := by
@@ -189,7 +173,7 @@ private lemma IsOraclePPTOn.map_with {α β γ : Type}
     exact ofEnc (pite (hraw.comp computableInPolyTime_list_headD) hraw (polyTime_list_cons
       (pconst false) ((polyTime_list_append (pfst.comp ptFrameBits)
         (hraw.comp computableInPolyTime_list_tail)).comp hF))) fun p ↦
-      encOracleAction_map_halt (M.step p) (fun w ↦ F (frameBits p.1 ++ w))
+      encOracleAction_map_halt (M.step p) (fun w ↦ F (convexFrameBits p.1 ++ w))
   refine ⟨M', S, hbud, hinit, hstep', hrep, fun a ↦ ?_⟩
   have htr : ∀ k s (c : WordQueryComp Unit β),
       M.Execs (eA a) (S.eval (eA a).length) k s (c.map eB) →
@@ -250,7 +234,6 @@ private lemma IsOraclePPTOn.cond {α β : Type} {eA : α ↪ List Bool} {eB : β
   · simpa [M, hrawC_eq a, hca] using htr M₁ S₁ (fun _ ↦ by simp [M, hrawC_eq a, hca])
       (fun _ _ ↦ by simp [M, hrawC_eq a, hca]) (by simp only [Polynomial.eval_add]; omega)
       _ _ _ (hex₁ a)
-
 private lemma IsOraclePPTOn.bind_with {α β γ : Type}
     {eA : α ↪ List Bool} {eB : β ↪ List Bool} {eC : γ ↪ List Bool}
     {first : α → WordQueryComp Unit β} {second : α → β → WordQueryComp Unit γ}
@@ -271,18 +254,18 @@ private lemma IsOraclePPTOn.bind_with {α β γ : Type}
           let x2 := rawExtractBits p.2.tail 0; let s2 := p.2.tail.drop (2 * x2.length + 2)
           match M₂.step (x2, s2) with
           | .halt wc => .halt wc
-          | .internal s2' => .internal (true :: frameBits x2 ++ s2')
+          | .internal s2' => .internal (true :: convexFrameBits x2 ++ s2')
           | .query req cap => .query req cap
         else
           match M₁.step (p.1, p.2.tail) with
-          | .halt wb => .internal (true :: frameBits (frameBits p.1 ++ wb) ++
-              M₂.init (frameBits p.1 ++ wb))
+          | .halt wb => .internal (true :: convexFrameBits (convexFrameBits p.1 ++ wb) ++
+              M₂.init (convexFrameBits p.1 ++ wb))
           | .internal s1' => .internal (false :: s1')
           | .query req cap => .query req cap
       onReply := fun p ↦
         if p.1.2.headD false then
           let x2 := rawExtractBits p.1.2.tail 0; let s2 := p.1.2.tail.drop (2 * x2.length + 2)
-          true :: frameBits x2 ++ M₂.onReply ((x2, s2), p.2)
+          true :: convexFrameBits x2 ++ M₂.onReply ((x2, s2), p.2)
         else false :: M₁.onReply ((p.1.1, p.1.2.tail), p.2) }
   have hMstep : PT (PL RawB RawB) encOracleAction M.step := by
     have htl : PT (PL RawB RawB) RawB (fun p ↦ p.2.tail) := psnd.comp computableInPolyTime_list_tail
@@ -299,7 +282,7 @@ private lemma IsOraclePPTOn.bind_with {α β γ : Type}
               (hact2tl.comp computableInPolyTime_list_tail)))))) hact2) fun p ↦
         encOracleAction_map_int (M₂.step (rawExtractBits p.2.tail 0,
           p.2.tail.drop (2 * (rawExtractBits p.2.tail 0).length + 2)))
-          (fun s ↦ true :: frameBits (rawExtractBits p.2.tail 0) ++ s)
+          (fun s ↦ true :: convexFrameBits (rawExtractBits p.2.tail 0) ++ s)
     have hact1 : PT (PL RawB RawB) RawB (fun p ↦ encOracleAction (M₁.step (p.1, p.2.tail))) :=
       ofEnc ((pfst.prodMk htl).comp hs₁) fun _ ↦ rfl
     have hwb := hact1.comp computableInPolyTime_list_tail
@@ -313,7 +296,8 @@ private lemma IsOraclePPTOn.bind_with {α β γ : Type}
           (polyTime_list_cons (pconst true)
             (polyTime_list_append (hx2New.comp ptFrameBits) (hx2New.comp hi₂)))))) fun p ↦
         encOracleAction_map_both (M₁.step (p.1, p.2.tail))
-          (fun w ↦ true :: frameBits (frameBits p.1 ++ w) ++ M₂.init (frameBits p.1 ++ w))
+          (fun w ↦ true :: convexFrameBits (convexFrameBits p.1 ++ w) ++ M₂.init (convexFrameBits
+            p.1 ++ w))
           (fun s ↦ false :: s)
     exact pite (psnd.comp computableInPolyTime_list_headD) hphase2 hphase1
   have hMrep : PT (PL (PL RawB RawB) RawB) RawB M.onReply := by
@@ -331,19 +315,21 @@ private lemma IsOraclePPTOn.bind_with {α β γ : Type}
   have hphase2 : ∀ (b : β) (B₂ k : ℕ) (s2 : List Bool) (t : WordQueryComp Unit (List Bool)),
       M₂.Execs (encPair eA eB (a, b)) B₂ k s2 t →
       M.Execs (eA a) (2 * (encPair eA eB (a, b)).length + 3 + B₂) k
-        (true :: frameBits (encPair eA eB (a, b)) ++ s2) t := by
+        (true :: convexFrameBits (encPair eA eB (a, b)) ++ s2) t := by
     intro b B₂ k s2 t h
-    have hu : ∀ s, rawExtractBits (frameBits (encPair eA eB (a, b)) ++ s) 0 = encPair eA eB (a, b) ∧
-        (frameBits (encPair eA eB (a, b)) ++ s).drop (2 * (encPair eA eB (a, b)).length + 2) = s :=
-      fun s ↦ ⟨rawExtractBits_frameBits_zero _ _, by rw [← length_frameBits, List.drop_left]⟩
+    have hu : ∀ s, rawExtractBits (convexFrameBits (encPair eA eB (a, b)) ++ s) 0 = encPair eA eB
+      (a, b) ∧
+        (convexFrameBits (encPair eA eB (a, b)) ++ s).drop (2 * (encPair eA eB (a, b)).length + 2)
+          = s :=
+      fun s ↦ ⟨rawExtractBits_frameBits_zero _ _, by rw [← length_convexFrameBits, List.drop_left]⟩
     induction h with
     | halt hs hst =>
-        exact .halt (by simp [length_frameBits]; omega) (by simp [M, (hu _).1, (hu _).2, hst])
+        exact .halt (by simp [length_convexFrameBits]; omega) (by simp [M, (hu _).1, (hu _).2, hst])
     | internal hs hst _ ih =>
-        exact .internal (by simp [length_frameBits]; omega)
+        exact .internal (by simp [length_convexFrameBits]; omega)
           (by simp [M, (hu _).1, (hu _).2, hst]) ih
     | @query _ _ _ cap _ hs hst _ ih =>
-        exact .query (cap := cap) (by simp [length_frameBits]; omega)
+        exact .query (cap := cap) (by simp [length_convexFrameBits]; omega)
           (by simp [M, (hu _).1, (hu _).2, hst]) fun r ↦ by
             simpa [M, List.cons_append, List.headD_cons, List.tail_cons, ↓reduceIte,
               (hu _).1, (hu _).2] using ih r
@@ -398,26 +384,25 @@ private lemma IsOraclePPTOn.bind_with {α β γ : Type}
               simpa [M, List.headD_cons, List.tail_cons, Bool.false_eq_true, ↓reduceIte] using
                 ih r (cont r) (congrFun hcont r)
   exact hphase1 (M₁.budget (eA a)) (M₁.init (eA a)) (first a) (hex₁ a)
-
 private def packLoopState (i : ℕ) (wSt wSub : List Bool) : List Bool :=
-  frameBits (List.replicate i true) ++ (frameBits wSt ++ wSub)
-
+  convexFrameBits (List.replicate i true) ++ (convexFrameBits wSt ++ wSub)
 private lemma unpackLoopState (i : ℕ) (wSt wSub : List Bool) :
     (rawExtractBits (packLoopState i wSt wSub) 0).length = i ∧
     rawExtractBits ((packLoopState i wSt wSub).drop (2 * i + 2)) 0 = wSt ∧
     ((packLoopState i wSt wSub).drop (2 * i + 2)).drop (2 * wSt.length + 2) = wSub := by
   have h1 : rawExtractBits (packLoopState i wSt wSub) 0 = List.replicate i true :=
     rawExtractBits_frameBits_zero _ _
-  have h2 : (packLoopState i wSt wSub).drop (2 * i + 2) = frameBits wSt ++ wSub := by
+  have h2 : (packLoopState i wSt wSub).drop (2 * i + 2) = convexFrameBits wSt ++ wSub := by
     dsimp only [packLoopState]
-    rw [show 2 * i + 2 = (frameBits (List.replicate i true)).length by simp [length_frameBits],
+    rw [show 2 * i + 2 = (convexFrameBits (List.replicate i true)).length by simp
+      [length_convexFrameBits],
       List.drop_left]
   refine ⟨by simp [h1], by rw [h2]; exact rawExtractBits_frameBits_zero _ _, by
-    rw [h2, ← length_frameBits wSt, List.drop_left]⟩
+    rw [h2, ← length_convexFrameBits wSt, List.drop_left]⟩
 
 private lemma length_packLoopState (i : ℕ) (wSt wSub : List Bool) :
     (packLoopState i wSt wSub).length = 2 * i + 2 + (2 * wSt.length + 2 + wSub.length) := by
-  simp [packLoopState, length_frameBits]
+  simp [packLoopState, length_convexFrameBits]
 
 private lemma IsOraclePPTOn.iterateWith_spec {α σ : Type}
     {input : α ↪ List Bool} {stateEncoding : σ ↪ List Bool}
@@ -461,22 +446,22 @@ private lemma IsOraclePPTOn.iterateWith_spec {α σ : Type}
   let Bsub : Polynomial ℕ := Pbs.comp BxSt
   let M : OracleMachine :=
     { budget := fun x ↦ 1 + rawCount x * (1 + Bsub.eval x.length)
-      init := fun x ↦ packLoopState 0 (Finit x) (Ms.init (frameBits x ++ Finit x))
+      init := fun x ↦ packLoopState 0 (Finit x) (Ms.init (convexFrameBits x ++ Finit x))
       step := fun p ↦
         let i := (rawExtractBits p.2 0).length; let rest := p.2.drop (2 * i + 2)
         let wSt := rawExtractBits rest 0; let wSub := rest.drop (2 * wSt.length + 2)
         if decide (rawCount p.1 ≤ i) then .halt wSt
-        else match Ms.step (frameBits p.1 ++ wSt, wSub) with
+        else match Ms.step (convexFrameBits p.1 ++ wSt, wSub) with
           | .halt wNext =>
-              .internal (packLoopState (i + 1) wNext (Ms.init (frameBits p.1 ++ wNext)))
+              .internal (packLoopState (i + 1) wNext (Ms.init (convexFrameBits p.1 ++ wNext)))
           | .internal wSub' => .internal (packLoopState i wSt wSub')
           | .query req cap => .query req cap
       onReply := fun p ↦
         let i := (rawExtractBits p.1.2 0).length; let rest := p.1.2.drop (2 * i + 2)
         let wSt := rawExtractBits rest 0; let wSub := rest.drop (2 * wSt.length + 2)
-        packLoopState i wSt (Ms.onReply ((frameBits p.1.1 ++ wSt, wSub), p.2)) }
+        packLoopState i wSt (Ms.onReply ((convexFrameBits p.1.1 ++ wSt, wSub), p.2)) }
   have hMinit : PT RawB RawB M.init :=
-    polyTime_list_append (pconst (frameBits []))
+    polyTime_list_append (pconst (convexFrameBits []))
       (polyTime_list_append (hFinit.comp ptFrameBits)
         ((polyTime_list_append ptFrameBits hFinit).comp his))
   have hMstep : PT (PL RawB RawB) encOracleAction M.step := by
@@ -487,7 +472,7 @@ private lemma IsOraclePPTOn.iterateWith_spec {α σ : Type}
     have hwSt := hrest.comp ptRawPairFst; have hwSub := hrest.comp ptRawPairSnd
     have hxSt := polyTime_list_append (pfst.comp ptFrameBits) hwSt
     have hact : PT (PL RawB RawB) RawB (fun p ↦ encOracleAction (Ms.step
-        (frameBits p.1 ++ rawExtractBits (p.2.drop (2 * (rawExtractBits p.2 0).length + 2)) 0,
+        (convexFrameBits p.1 ++ rawExtractBits (p.2.drop (2 * (rawExtractBits p.2 0).length + 2)) 0,
           (p.2.drop (2 * (rawExtractBits p.2 0).length + 2)).drop
             (2 * (rawExtractBits (p.2.drop (2 * (rawExtractBits p.2 0).length + 2)) 0).length +
               2)))) := ofEnc ((hxSt.prodMk hwSub).comp hss) fun _ ↦ rfl
@@ -503,13 +488,13 @@ private lemma IsOraclePPTOn.iterateWith_spec {α σ : Type}
     have hloopBr : PT (PL RawB RawB) encOracleAction _ :=
       ofEnc (pite (hact.comp computableInPolyTime_list_headD)
         (pite (hactTl.comp computableInPolyTime_list_headD) hact hPackInt) hPackNext) fun p ↦
-        encOracleAction_map_both (Ms.step (frameBits p.1 ++ rawExtractBits (p.2.drop
+        encOracleAction_map_both (Ms.step (convexFrameBits p.1 ++ rawExtractBits (p.2.drop
             (2 * (rawExtractBits p.2 0).length + 2)) 0,
             (p.2.drop (2 * (rawExtractBits p.2 0).length + 2)).drop
               (2 * (rawExtractBits (p.2.drop (2 * (rawExtractBits p.2 0).length + 2)) 0).length +
                 2)))
           (fun w ↦ packLoopState ((rawExtractBits p.2 0).length + 1) w
-            (Ms.init (frameBits p.1 ++ w)))
+            (Ms.init (convexFrameBits p.1 ++ w)))
           (fun s ↦ packLoopState (rawExtractBits p.2 0).length
             (rawExtractBits (p.2.drop (2 * (rawExtractBits p.2 0).length + 2)) 0) s)
     exact pite (ple (pfst.comp hrawCount) hi)
@@ -570,7 +555,7 @@ private lemma IsOraclePPTOn.iterateWith_spec {α σ : Type}
           fun sSub hs ↦ by
             rw [length_packLoopState]; simp only [Sloop, Polynomial.eval_add,
               Polynomial.eval_mul, Polynomial.eval_C]; omega
-        have hxEq : frameBits (input a) ++ stateEncoding st =
+        have hxEq : convexFrameBits (input a) ++ stateEncoding st =
             encPair input stateEncoding (a, st) := rfl
         have hsub : ∀ kR wSub (cSub : WordQueryComp Unit σ),
             Ms.Execs (encPair input stateEncoding (a, st))
@@ -631,64 +616,70 @@ end OraclePPTCombinators
 
 /-! ### Deterministic Polynomial-Time Helpers for Pure Subroutines -/
 
-private lemma pt_prodDenRatList : PT (encList encRat) encInt prodDenRatList :=
-  (ptListMap (0 : ℚ) (computableInPolyTime_id (encList encRat))
+private lemma pt_prodDenRatList : PT (encList convexEncRat) encInt prodDenRatList :=
+  (ptListMap (0 : ℚ) (computableInPolyTime_id (encList convexEncRat))
     ((psnd.comp ptRatDen).comp ptIntNatCast)).comp ptIntListProd
-private lemma pt_sumRatList : PT (encList encRat) encRat sumRatList := by
-  have hD : PT (encList encRat) encNat (fun l : List ℚ ↦ (prodDenRatList l).toNat) :=
+private lemma pt_sumRatList : PT (encList convexEncRat) convexEncRat sumRatList := by
+  have hD : PT (encList convexEncRat) convexEncNat (fun l : List ℚ ↦ (prodDenRatList l).toNat) :=
     pt_prodDenRatList.comp ptIntToNat
-  have hterms : PT (encList encRat) (encList encInt)
+  have hterms : PT (encList convexEncRat) (encList encInt)
       (fun l : List ℚ ↦ l.map fun q ↦ q.num * ((((prodDenRatList l).toNat) / q.den : ℕ) : ℤ)) :=
-    ptListMap (0 : ℚ) (computableInPolyTime_id (encList encRat))
+    ptListMap (0 : ℚ) (computableInPolyTime_id (encList convexEncRat))
       (ptIntMul (psnd.comp ptRatNum)
         ((ptBinDiv (pfst.comp hD) (psnd.comp ptRatDen)).comp ptIntNatCast))
   exact ptRatDivInt (hterms.comp ptIntListSum) (hD.comp ptIntNatCast)
-private lemma pt_dotRatList : PT (encPair (encList encRat) (encList encRat)) encRat
+private lemma pt_dotRatList : PT (encPair (encList convexEncRat) (encList convexEncRat))
+  convexEncRat
     (fun p : List ℚ × List ℚ ↦ dotRatList p.1 p.2) :=
-  ((ptListZip encRat encRat 0 0).comp
-    (ptListMap (0, 0) (computableInPolyTime_id (encList (encPair encRat encRat)))
-      (ptRatMul (psnd.comp (ptPairFst encRat encRat)) (psnd.comp (ptPairSnd encRat encRat))))).comp
+  ((ptListZip convexEncRat convexEncRat 0 0).comp
+    (ptListMap (0, 0) (computableInPolyTime_id (encList (encPair convexEncRat convexEncRat)))
+      (ptRatMul (psnd.comp (ptPairFst convexEncRat convexEncRat)) (psnd.comp (ptPairSnd
+        convexEncRat convexEncRat))))).comp
     pt_sumRatList
-private lemma pt_sumNumAbs : PT (encList encRat) encNat sumNumAbs :=
-  (ptListMap (0 : ℚ) (computableInPolyTime_id (encList encRat))
+private lemma pt_sumNumAbs : PT (encList convexEncRat) convexEncNat sumNumAbs :=
+  (ptListMap (0 : ℚ) (computableInPolyTime_id (encList convexEncRat))
     ((psnd.comp ptRatNum).comp ptIntNatAbs)).comp ptBinListSum
-private lemma pt_approxSupBoundExp : PT (encList encRat) encUnary approxSupBoundExp :=
+private lemma pt_approxSupBoundExp : PT (encList convexEncRat) encUnary approxSupBoundExp :=
   (ptBinAdd pt_sumNumAbs (pconst 1)).comp ptBinSize
 private lemma pt_approxSupQueryExp :
-    PT (encPair (encPair encCenteredWmemInput (encList encRat)) encUnary) encUnary
+    PT (encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary) encUnary
       (fun p : (CenteredWmemInput × List ℚ) × ℕ ↦ approxSupQueryExp p.1.1 p.1.2 p.2) := by
-  have hp1 := ptPairFst (encPair encCenteredWmemInput (encList encRat)) encUnary
-  have hinp := hp1.comp (ptPairFst encCenteredWmemInput (encList encRat))
-  have hc := hp1.comp (ptPairSnd encCenteredWmemInput (encList encRat))
-  have hE := ptPairSnd (encPair encCenteredWmemInput (encList encRat)) encUnary
+  have hp1 := ptPairFst (encPair encCenteredWmemInput (encList convexEncRat)) encUnary
+  have hinp := hp1.comp (ptPairFst encCenteredWmemInput (encList convexEncRat))
+  have hc := hp1.comp (ptPairSnd encCenteredWmemInput (encList convexEncRat))
+  have hE := ptPairSnd (encPair encCenteredWmemInput (encList convexEncRat)) encUnary
   have hrSz := ((hinp.comp encCenteredWmemInput_r_polyTime).comp ptRatDen).comp ptBinSize
   exact ptUnaryAdd (ptUnaryAdd (ptUnaryAdd hE (hc.comp pt_approxSupBoundExp)) hrSz) (pconst 4)
 private lemma pt_approxSupSteps :
-    PT (encPair (encList encRat) encUnary) encUnary (fun p : List ℚ × ℕ ↦ approxSupSteps p.1 p.2) :=
-  ptUnaryAdd (ptUnaryAdd ((ptPairFst (encList encRat) encUnary).comp pt_approxSupBoundExp)
-    (ptPairSnd (encList encRat) encUnary)) (pconst 2)
+    PT (encPair (encList convexEncRat) encUnary) encUnary (fun p : List ℚ × ℕ ↦ approxSupSteps p.1
+      p.2) :=
+  ptUnaryAdd (ptUnaryAdd ((ptPairFst (encList convexEncRat) encUnary).comp pt_approxSupBoundExp)
+    (ptPairSnd (encList convexEncRat) encUnary)) (pconst 2)
 private lemma pt_addAt :
-    PT (encPair (encPair (encList encRat) encUnary) encRat) (encList encRat)
+    PT (encPair (encPair (encList convexEncRat) encUnary) convexEncRat) (encList convexEncRat)
       (fun p : (List ℚ × ℕ) × ℚ ↦ addAt p.1.1 p.1.2 p.2) := by
-  let eIn := encPair (encPair (encList encRat) encUnary) encRat
-  have hzip : PT eIn (encList (encPair encRat encUnary)) (fun p ↦ p.1.1.zipIdx) :=
-    ((ptPairFst _ encRat).comp (ptPairFst (encList encRat) encUnary)).comp (ptListZipIdx encRat 0)
-  have hhr : PT (PL eIn (encPair encRat encUnary)) encUnary (fun q ↦ q.1.1.2) :=
-    pfst.comp ((ptPairFst _ encRat).comp (ptPairSnd (encList encRat) encUnary))
-  have hval : PT (PL eIn (encPair encRat encUnary)) encRat (fun q ↦ q.2.1) :=
-    psnd.comp (ptPairFst encRat encUnary)
-  exact (ptListMap (0, 0) hzip (pite (ofEnc (ptUnaryEq (psnd.comp (ptPairSnd encRat encUnary)) hhr)
-    fun _ ↦ rfl) (ptRatAdd hval (pfst.comp (ptPairSnd _ encRat))) hval)).of_eq fun _ ↦ rfl
+  let eIn := encPair (encPair (encList convexEncRat) encUnary) convexEncRat
+  have hzip : PT eIn (encList (encPair convexEncRat encUnary)) (fun p ↦ p.1.1.zipIdx) :=
+    ((ptPairFst _ convexEncRat).comp (ptPairFst (encList convexEncRat) encUnary)).comp
+      (ptListZipIdx convexEncRat 0)
+  have hhr : PT (PL eIn (encPair convexEncRat encUnary)) encUnary (fun q ↦ q.1.1.2) :=
+    pfst.comp ((ptPairFst _ convexEncRat).comp (ptPairSnd (encList convexEncRat) encUnary))
+  have hval : PT (PL eIn (encPair convexEncRat encUnary)) convexEncRat (fun q ↦ q.2.1) :=
+    psnd.comp (ptPairFst convexEncRat encUnary)
+  exact (ptListMap (0, 0) hzip (pite (ofEnc (ptUnaryEq (psnd.comp (ptPairSnd convexEncRat
+    encUnary)) hhr)
+    fun _ ↦ rfl) (ptRatAdd hval (pfst.comp (ptPairSnd _ convexEncRat))) hval)).of_eq fun _ ↦ rfl
 private lemma pt_coordExp :
     PT (encPair encUnary encUnary) encUnary (fun p : ℕ × ℕ ↦ coordExp p.1 p.2) := by
   have hp1 := ptPairFst encUnary encUnary; have hp2 := ptPairSnd encUnary encUnary
   exact (ptUnaryAdd (ptUnaryAdd hp1 (pconst 2))
     (ptUnaryMul hp2 (ptUnaryAdd (ptUnaryMul (pconst 3) hp1) (pconst 16)))).of_eq
     fun p ↦ (coordExp_eq_formula p.1 p.2).symm
-private lemma pt_normalizedPoint : PT encCenteredWmemInput (encList encRat) normalizedPoint :=
+private lemma pt_normalizedPoint : PT encCenteredWmemInput (encList convexEncRat) normalizedPoint :=
   ptListMap (0, 0) ((ptPairMk encCenteredWmemInput_point_polyTime
-    encCenteredWmemInput_center_polyTime).comp (ptListZip encRat encRat 0 0))
-    (ptRatDiv (ptRatSub (psnd.comp (ptPairFst encRat encRat)) (psnd.comp (ptPairSnd encRat encRat)))
+    encCenteredWmemInput_center_polyTime).comp (ptListZip convexEncRat convexEncRat 0 0))
+    (ptRatDiv (ptRatSub (psnd.comp (ptPairFst convexEncRat convexEncRat)) (psnd.comp (ptPairSnd
+      convexEncRat convexEncRat)))
       (pfst.comp encCenteredWmemInput_R_polyTime))
 private lemma pt_fwPrecExp :
     PT (encPair encUnary encUnary) encUnary (fun p : ℕ × ℕ ↦ fwPrecExp p.1 p.2) := by
@@ -700,14 +691,14 @@ private lemma pt_fwSteps : PT encUnary encUnary fwSteps :=
   (ptUnaryMul (ptUnaryMul (pconst 128) (computableInPolyTime_id encUnary))
     (computableInPolyTime_id encUnary)).of_eq fun D ↦ (fwSteps_eq_mul D).symm
 private lemma pt_fwIterateList :
-    PT (encPair (encPair encUnary encUnary) (encList encInt)) (encList encRat)
+    PT (encPair (encPair encUnary encUnary) (encList encInt)) (encList convexEncRat)
       (fun p : (ℕ × ℕ) × List ℤ ↦ fwIterateList p.1.1 p.1.2 p.2) := by
   let eIn := encPair (encPair encUnary encUnary) (encList encInt)
   have hp1 := ptPairFst (encPair encUnary encUnary) (encList encInt)
   have hg := hp1.comp (ptPairFst encUnary encUnary)
   have ht := hp1.comp (ptPairSnd encUnary encUnary)
   have hS := ptPairSnd (encPair encUnary encUnary) (encList encInt)
-  have hnonzero : PT eIn (encList encRat) (fun p ↦ p.2.map fun z ↦
+  have hnonzero : PT eIn (encList convexEncRat) (fun p ↦ p.2.map fun z ↦
       Rat.divInt (2 * z) (((p.1.2 * (p.1.2 + 1) : ℕ) : ℤ) * (2 : ℤ) ^ (p.1.1 + 5))) := by
     have ht' : PT (PL eIn encInt) encUnary (fun q ↦ q.1.1.2) := pfst.comp ht
     have hden := ptIntMul ((ptUnaryMul ht' (ptUnaryAdd ht' (pconst 1))).comp ptIntUnaryCast)
@@ -720,28 +711,30 @@ private lemma nat_size_le_self (n : ℕ) : n.size ≤ n := Nat.size_le.mpr Nat.l
 private lemma nat_size_le_of_le_two_pow {n k : ℕ} (h : n ≤ 2 ^ k) : n.size ≤ k + 1 :=
   Nat.size_le.mpr (by rw [pow_succ]; have := Nat.two_pow_pos k; omega)
 private lemma approxSupBoundExp_le (c : List ℚ) :
-    approxSupBoundExp c ≤ 2 * (encList encRat c).length + 3 := by
+    approxSupBoundExp c ≤ 2 * (encList convexEncRat c).length + 3 := by
   rw [approxSupBoundExp_eq_size]
-  have hmem : ∀ n ∈ c.map (fun q : ℚ ↦ q.num.natAbs), n ≤ 2 ^ (encList encRat c).length := by
+  have hmem : ∀ n ∈ c.map (fun q : ℚ ↦ q.num.natAbs), n ≤ 2 ^ (encList convexEncRat c).length := by
     intro n hn; obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hn
     exact (Nat.lt_size_self _).le.trans (Nat.pow_le_pow_right (by omega)
       (((size_natAbs_le_length_encInt q.num).trans (length_encRat_num_le q)).trans
-        (length_encList_elem_le encRat c hq)))
-  have hsum : sumNumAbs c ≤ c.length * 2 ^ (encList encRat c).length := by
+        (length_encList_elem_le convexEncRat c hq)))
+  have hsum : sumNumAbs c ≤ c.length * 2 ^ (encList convexEncRat c).length := by
     simpa [sumNumAbs, smul_eq_mul] using
-      List.sum_le_length_nsmul (c.map fun q : ℚ ↦ q.num.natAbs) (2 ^ (encList encRat c).length) hmem
-  have hlen := length_le_encList encRat c; have hsz_len := nat_size_le_self c.length
+      List.sum_le_length_nsmul (c.map fun q : ℚ ↦ q.num.natAbs) (2 ^ (encList convexEncRat
+        c).length) hmem
+  have hlen := length_le_encList convexEncRat c; have hsz_len := nat_size_le_self c.length
   have h1 := (Nat.size_le_size hsum).trans
-    (size_mul_le_add c.length (2 ^ (encList encRat c).length))
-  have h2 : (2 ^ (encList encRat c).length).size = (encList encRat c).length + 1 := Nat.size_pow
+    (size_mul_le_add c.length (2 ^ (encList convexEncRat c).length))
+  have h2 : (2 ^ (encList convexEncRat c).length).size = (encList convexEncRat c).length + 1 :=
+    Nat.size_pow
   have hadd : (sumNumAbs c + 1).size ≤ (sumNumAbs c).size + 1 :=
     Nat.size_le.mpr (by rw [pow_succ]; have := Nat.lt_size_self (sumNumAbs c); omega)
   omega
 private lemma interpret_id_iterate_eq {State : Type} (A : Set (List Bool))
     (stepC : State → WordQueryComp Unit State) (stepD : State → State)
-    (hstep : ∀ st, WordQueryComp.interpret (languageOracle A) (stepC st) = stepD st)
+    (hstep : ∀ st, WordQueryComp.interpret (convexLanguageOracle A) (stepC st) = stepD st)
     (n : ℕ) (init : State) :
-    WordQueryComp.interpret (languageOracle A) (WordQueryComp.iterate n stepC init) =
+    WordQueryComp.interpret (convexLanguageOracle A) (WordQueryComp.iterate n stepC init) =
       stepD^[n] init := by
   induction n with
   | zero => rfl
@@ -756,16 +749,16 @@ private lemma interpret_id_iterate_eq {State : Type} (A : Set (List Bool))
   WordQueryComp.map (fun reply ↦ reply.headD false)
     (.query () (encWvalQuery w) fun r ↦ .pure (r.take 1))
 @[simp] theorem interpret_id_queryWvalWord (A : Set (List Bool)) (w : WvalQuery) :
-    WordQueryComp.interpret (languageOracle A) (queryWvalWord w) =
+    WordQueryComp.interpret (convexLanguageOracle A) (queryWvalWord w) =
       @decide (encWvalQuery w ∈ A) (Classical.propDecidable _) := by
-  simp [queryWvalWord, WordQueryComp.interpret, languageOracle]
+  simp [queryWvalWord, WordQueryComp.interpret, convexLanguageOracle]
 private lemma isOraclePPTOn_queryWvalWord : IsOraclePPTOn encWvalQuery encBool queryWvalWord :=
   (isOraclePPTOn_query_take (ofEnc (computableInPolyTime_id encWvalQuery) fun _ ↦ rfl)
     (pconst 1)).map (ofEnc computableInPolyTime_list_headD fun _ ↦ rfl)
 /-! ### Stage 1 Oracle Program: Dyadic Support-Function Bisection (`approxSupComp`) -/
 private abbrev ApproxSupIn : Type := ((CenteredWmemInput × List ℚ) × ℕ) × ℚ
 private abbrev encApproxSupIn : ApproxSupIn ↪ List Bool :=
-  encPair (encPair (encPair encCenteredWmemInput (encList encRat)) encUnary) encRat
+  encPair (encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary) convexEncRat
 private abbrev encApproxSupState : ℕ × ℤ ↪ List Bool := encPair encUnary encInt
 /-- One oracle step of support-function bisection. -/
 @[expose] def approxSupStepComp (inp : CenteredWmemInput) (c : List ℚ) (E : ℕ) (cDotA0 : ℚ)
@@ -781,10 +774,10 @@ private abbrev encApproxSupState : ℕ × ℤ ↪ List Bool := encPair encUnary 
     (0, -((2 : ℤ) ^ (approxSupBoundExp c + E + 1)))).map Prod.snd
 @[simp] theorem interpret_id_approxSupComp (A : Set (List Bool))
     (inp : CenteredWmemInput) (c : List ℚ) (E : ℕ) :
-    WordQueryComp.interpret (languageOracle A) (approxSupComp inp c E) =
+    WordQueryComp.interpret (convexLanguageOracle A) (approxSupComp inp c E) =
       approxSupLoop (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _)) inp c E := by
   rw [approxSupLoop_eq_iterate]; dsimp only [approxSupComp]
-  have hstep : ∀ st : ℕ × ℤ, WordQueryComp.interpret (languageOracle A)
+  have hstep : ∀ st : ℕ × ℤ, WordQueryComp.interpret (convexLanguageOracle A)
       (approxSupStepComp inp c E (dotRatList c inp.center) st) =
       approxSupStep (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _))
         inp c E (dotRatList c inp.center) st := fun st ↦ by
@@ -805,10 +798,10 @@ private lemma isOraclePPTOn_approxSupStepComp :
       (fun q ↦ approxSupStepComp q.1.1.1.1 q.1.1.1.2 q.1.1.2 q.1.2 q.2) := by
   have hpa := ptPairFst encApproxSupIn encApproxSupState
   have hst := ptPairSnd encApproxSupIn encApproxSupState
-  have hpa1 := hpa.comp (ptPairFst _ encRat); have hpa11 := hpa1.comp (ptPairFst _ encUnary)
-  have hinp := hpa11.comp (ptPairFst encCenteredWmemInput (encList encRat))
-  have hc := hpa11.comp (ptPairSnd encCenteredWmemInput (encList encRat))
-  have hE := hpa1.comp (ptPairSnd _ encUnary); have hdot := hpa.comp (ptPairSnd _ encRat)
+  have hpa1 := hpa.comp (ptPairFst _ convexEncRat); have hpa11 := hpa1.comp (ptPairFst _ encUnary)
+  have hinp := hpa11.comp (ptPairFst encCenteredWmemInput (encList convexEncRat))
+  have hc := hpa11.comp (ptPairSnd encCenteredWmemInput (encList convexEncRat))
+  have hE := hpa1.comp (ptPairSnd _ encUnary); have hdot := hpa.comp (ptPairSnd _ convexEncRat)
   have hst1 := hst.comp (ptPairFst encUnary encInt)
   have hst2 := hst.comp (ptPairSnd encUnary encInt)
   have hmid := ptIntAdd hst2
@@ -827,20 +820,21 @@ private lemma isOraclePPTOn_approxSupStepComp :
       fun _ ↦ rfl
   exact (isOraclePPTOn_queryWvalWord.preprocess hmkQ).map_with hpost
 private lemma isOraclePPTOn_approxSupComp :
-    IsOraclePPTOn (encPair (encPair encCenteredWmemInput (encList encRat)) encUnary) encInt
+    IsOraclePPTOn (encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary) encInt
       (fun p ↦ approxSupComp p.1.1 p.1.2 p.2) := by
-  let eIn := encPair (encPair encCenteredWmemInput (encList encRat)) encUnary
+  let eIn := encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary
   let prep : ((CenteredWmemInput × List ℚ) × ℕ) → ApproxSupIn :=
     fun p ↦ (p, dotRatList p.1.2 p.1.1.center)
   have hprep : PT eIn encApproxSupIn prep := by
-    have hp1 := ptPairFst (encPair encCenteredWmemInput (encList encRat)) encUnary
-    have ha0 := (hp1.comp (ptPairFst encCenteredWmemInput (encList encRat))).comp
+    have hp1 := ptPairFst (encPair encCenteredWmemInput (encList convexEncRat)) encUnary
+    have ha0 := (hp1.comp (ptPairFst encCenteredWmemInput (encList convexEncRat))).comp
       encCenteredWmemInput_center_polyTime
     exact (ptPairMk (computableInPolyTime_id eIn)
-      ((ptPairMk (hp1.comp (ptPairSnd encCenteredWmemInput (encList encRat))) ha0).comp
+      ((ptPairMk (hp1.comp (ptPairSnd encCenteredWmemInput (encList convexEncRat))) ha0).comp
         pt_dotRatList)).of_eq fun _ ↦ rfl
-  have ha1 := ptPairFst (encPair (encPair encCenteredWmemInput (encList encRat)) encUnary) encRat
-  have hc := (ha1.comp (ptPairFst _ encUnary)).comp (ptPairSnd _ (encList encRat))
+  have ha1 := ptPairFst (encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary)
+    convexEncRat
+  have hc := (ha1.comp (ptPairFst _ encUnary)).comp (ptPairSnd _ (encList convexEncRat))
   have hE := ha1.comp (ptPairSnd _ encUnary)
   have hcount : PT encApproxSupIn encUnary (fun a : ApproxSupIn ↦ approxSupSteps a.1.1.2 a.1.2) :=
     ((ptPairMk hc hE).comp pt_approxSupSteps).of_eq fun _ ↦ rfl
@@ -880,7 +874,7 @@ private lemma isOraclePPTOn_approxSupComp :
       have hsz : st.2.natAbs.size ≤ approxSupBoundExp a.1.1.2 + a.1.2 + 2 :=
         nat_size_le_of_le_two_pow (by zify; rw [abs_le]; exact ⟨hlo, by omega⟩)
       have hBc := approxSupBoundExp_le a.1.1.2; have hintL := length_encInt_le st.2
-      have hcL : (encList encRat a.1.1.2).length ≤ (encApproxSupIn a).length :=
+      have hcL : (encList convexEncRat a.1.1.2).length ≤ (encApproxSupIn a).length :=
         (length_le_encPair_right _ _ _).trans
           ((length_le_encPair_left _ _ _).trans (length_le_encPair_left _ _ _))
       have hEL : a.1.2 ≤ (encApproxSupIn a).length := by
@@ -902,10 +896,11 @@ private lemma isOraclePPTOn_approxSupComp :
 /-! ### Stage 2 Oracle Program: 1D Convex Secant Binary Search (`secantSearchComp`) -/
 private abbrev SecantIn : Type := ((CenteredWmemInput × List ℚ) × (ℕ × ℕ)) × ℕ
 private abbrev encSecantIn : SecantIn ↪ List Bool :=
-  encPair (encPair (encPair encCenteredWmemInput (encList encRat)) (encPair encUnary encUnary))
+  encPair (encPair (encPair encCenteredWmemInput (encList convexEncRat)) (encPair encUnary
+    encUnary))
     encUnary
 private abbrev encSecantState : SecantState ↪ List Bool :=
-  encPair (encPair encUnary encNat) (encPair encInt encInt)
+  encPair (encPair encUnary convexEncNat) (encPair encInt encInt)
 /-- Deterministic update of `SecantState` given the two bisection answers `h1Int, h2Int`. -/
 @[expose] def secantSearchUpdate (g : ℕ) (st : SecantState) (h1Int h2Int : ℤ) : SecantState :=
   let K_bs := g + 6; let j := st.1.1; let aInt := st.1.2
@@ -932,11 +927,11 @@ private abbrev encSecantState : SecantState ↪ List Bool :=
     ((0, 0), (-S_unit, S_unit))).map fun fin : SecantState ↦ (fin.1.2, fin.2.1)
 @[simp] theorem interpret_id_secantSearchComp (A : Set (List Bool))
     (inp : CenteredWmemInput) (c : List ℚ) (r P g : ℕ) :
-    WordQueryComp.interpret (languageOracle A) (secantSearchComp inp c r P g) =
+    WordQueryComp.interpret (convexLanguageOracle A) (secantSearchComp inp c r P g) =
       secantSearchLoop (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _))
         inp c r P g := by
   rw [secantSearchLoop_eq_iterate]; dsimp only [secantSearchComp]
-  have hstep : ∀ st : SecantState, WordQueryComp.interpret (languageOracle A)
+  have hstep : ∀ st : SecantState, WordQueryComp.interpret (convexLanguageOracle A)
       (secantSearchStepComp inp c r P g st) =
       secantSearchStep (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _))
         inp c r P g st := fun st ↦ by
@@ -958,18 +953,19 @@ private def secantArg2 (q : SecantIn × SecantState) : (CenteredWmemInput × Lis
     q.1.1.2.2 + 2 * K_bs + q.1.2 + 4)
 private lemma pt_secantArgs :
     PT (encPair encSecantIn encSecantState)
-      (encPair (encPair encCenteredWmemInput (encList encRat)) encUnary) secantArg1 ∧
+      (encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary) secantArg1 ∧
     PT (encPair encSecantIn encSecantState)
-      (encPair (encPair encCenteredWmemInput (encList encRat)) encUnary) secantArg2 := by
+      (encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary) secantArg2 := by
   have hpa := ptPairFst encSecantIn encSecantState; have hst := ptPairSnd encSecantIn encSecantState
   have hpa1 := hpa.comp (ptPairFst _ encUnary); have hg := hpa.comp (ptPairSnd _ encUnary)
   have hpa11 := hpa1.comp (ptPairFst _ (encPair encUnary encUnary))
   have hpa12 := hpa1.comp (ptPairSnd _ (encPair encUnary encUnary))
-  have hinp := hpa11.comp (ptPairFst encCenteredWmemInput (encList encRat))
-  have hc := hpa11.comp (ptPairSnd encCenteredWmemInput (encList encRat))
+  have hinp := hpa11.comp (ptPairFst encCenteredWmemInput (encList convexEncRat))
+  have hc := hpa11.comp (ptPairSnd encCenteredWmemInput (encList convexEncRat))
   have hr := hpa12.comp (ptPairFst encUnary encUnary); have hP := hpa12.comp (ptPairSnd _ encUnary)
-  have hst1 := hst.comp (ptPairFst (encPair encUnary encNat) (encPair encInt encInt))
-  have hj := hst1.comp (ptPairFst encUnary encNat); have ha := hst1.comp (ptPairSnd encUnary encNat)
+  have hst1 := hst.comp (ptPairFst (encPair encUnary convexEncNat) (encPair encInt encInt))
+  have hj := hst1.comp (ptPairFst encUnary convexEncNat); have ha := hst1.comp (ptPairSnd encUnary
+    convexEncNat)
   have hKbs := ptUnaryAdd hg (pconst 6)
   have hqStep := (ptUnarySub (ptUnarySub hKbs (pconst 1)) hj).comp ptPow4Nat
   have hP2K := ptUnaryAdd hP (ptUnaryMul (pconst 2) hKbs); have hdenT := hP2K.comp ptIntTwoPow
@@ -991,9 +987,10 @@ private lemma pt_secantSearchUpdate :
   have hst := hp0.comp (ptPairSnd encSecantIn encSecantState)
   have hKbs := ptUnaryAdd ((hp0.comp (ptPairFst _ encSecantState)).comp (ptPairSnd _ encUnary))
     (pconst 6)
-  have hst1 := hst.comp (ptPairFst (encPair encUnary encNat) (encPair encInt encInt))
-  have hst2 := hst.comp (ptPairSnd (encPair encUnary encNat) (encPair encInt encInt))
-  have hj := hst1.comp (ptPairFst encUnary encNat); have ha := hst1.comp (ptPairSnd encUnary encNat)
+  have hst1 := hst.comp (ptPairFst (encPair encUnary convexEncNat) (encPair encInt encInt))
+  have hst2 := hst.comp (ptPairSnd (encPair encUnary convexEncNat) (encPair encInt encInt))
+  have hj := hst1.comp (ptPairFst encUnary convexEncNat); have ha := hst1.comp (ptPairSnd encUnary
+    convexEncNat)
   have hsL := hst2.comp (ptPairFst encInt encInt); have hsR := hst2.comp (ptPairSnd encInt encInt)
   have hqStep := (ptUnarySub (ptUnarySub hKbs (pconst 1)) hj).comp ptPow4Nat
   have hshift := ptUnarySub (ptUnaryMul (pconst 2) (ptUnarySub hKbs hj)) (pconst 1)
@@ -1011,11 +1008,11 @@ private lemma isOraclePPTOn_secantSearchStepComp :
     ((isOraclePPTOn_approxSupComp.preprocess ((ptPairFst (encPair encSecantIn encSecantState)
       encInt).comp pt_secantArgs.2)).map_with pt_secantSearchUpdate)
 private lemma isOraclePPTOn_secantSearchComp_and_support :
-    IsOraclePPTOn encSecantIn (encPair encNat encInt)
+    IsOraclePPTOn encSecantIn (encPair convexEncNat encInt)
       (fun a ↦ secantSearchComp a.1.1.1 a.1.1.2 a.1.2.1 a.1.2.2 a.2) ∧
     ∀ a : SecantIn, ∀ res ∈ (secantSearchComp a.1.1.1 a.1.1.2 a.1.2.1 a.1.2.2 a.2).support,
       res.1 < 4 ^ (a.2 + 6) ∧ res.2.natAbs ≤ 2 ^ (a.2 + 5) := by
-  have hg := ptPairSnd (encPair (encPair encCenteredWmemInput (encList encRat))
+  have hg := ptPairSnd (encPair (encPair encCenteredWmemInput (encList convexEncRat))
     (encPair encUnary encUnary)) encUnary
   have hcount : PT encSecantIn encUnary (fun a : SecantIn ↦ a.2 + 6) := ptUnaryAdd hg (pconst 6)
   have hS := (ptUnaryAdd hg (pconst 5)).comp ptIntTwoPow
@@ -1060,14 +1057,15 @@ private lemma isOraclePPTOn_secantSearchComp_and_support :
         nat_size_le_of_le_two_pow (by zify; rw [abs_le]; exact ⟨hL.trans hLR, hR⟩)
       have hgL : a.2 ≤ (encSecantIn a).length := by
         have hle := length_le_encPair_right
-          (encPair (encPair encCenteredWmemInput (encList encRat)) (encPair encUnary encUnary))
+          (encPair (encPair encCenteredWmemInput (encList convexEncRat)) (encPair encUnary
+            encUnary))
           encUnary a
         dsimp only [encSecantIn]; simpa only [encUnary_apply, List.length_replicate] using hle
       have hLlen := length_encInt_le st.2.1; have hRlen := length_encInt_le st.2.2
       dsimp only [encSecantState]
       simp only [length_encPair, encUnary_apply, List.length_replicate, length_encNat, h1,
         Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]; omega)
-  refine ⟨hloop.1.map ((ptPairMk ((ptPairFst _ _).comp (ptPairSnd encUnary encNat))
+  refine ⟨hloop.1.map ((ptPairMk ((ptPairFst _ _).comp (ptPairSnd encUnary convexEncNat))
       ((ptPairSnd _ _).comp (ptPairFst encInt encInt))).of_eq fun _ ↦ rfl), fun a res hres ↦ ?_⟩
   rw [secantSearchComp, WordQueryComp.mem_support_map] at hres
   obtain ⟨fin, hfin, rfl⟩ := hres; obtain ⟨_, ha, hL, hLR, hR⟩ := hloop.2 a fin hfin
@@ -1077,9 +1075,9 @@ private lemma isOraclePPTOn_secantSearchComp_and_support :
 /-! ### Stage 3 Oracle Program: Coordinate-by-Coordinate Inexact LMO (`coordLmoComp`) -/
 private abbrev CoordLmoIn : Type := (CenteredWmemInput × List ℚ) × ℕ
 private abbrev encCoordLmoIn : CoordLmoIn ↪ List Bool :=
-  encPair (encPair encCenteredWmemInput (encList encRat)) encUnary
+  encPair (encPair encCenteredWmemInput (encList convexEncRat)) encUnary
 private abbrev encCoordLmoState : CoordLmoState ↪ List Bool :=
-  encPair (encPair encUnary (encList encRat)) (encList encInt)
+  encPair (encPair encUnary (encList convexEncRat)) (encList encInt)
 /-- One oracle step of coordinate-by-coordinate LMO. -/
 @[expose] def coordLmoStepComp (inp : CenteredWmemInput) (g : ℕ) (st : CoordLmoState) :
     WordQueryComp Unit CoordLmoState :=
@@ -1094,10 +1092,10 @@ private abbrev encCoordLmoState : CoordLmoState ↪ List Bool :=
     fun st : CoordLmoState ↦ st.2.reverse
 @[simp] theorem interpret_id_coordLmoComp (A : Set (List Bool))
     (inp : CenteredWmemInput) (c : List ℚ) (g : ℕ) :
-    WordQueryComp.interpret (languageOracle A) (coordLmoComp inp c g) =
+    WordQueryComp.interpret (convexLanguageOracle A) (coordLmoComp inp c g) =
       coordLmoLoop (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _)) inp c g := by
   rw [coordLmoLoop_eq_iterate]; dsimp only [coordLmoComp]
-  have hstep : ∀ st : CoordLmoState, WordQueryComp.interpret (languageOracle A)
+  have hstep : ∀ st : CoordLmoState, WordQueryComp.interpret (convexLanguageOracle A)
       (coordLmoStepComp inp g st) =
       coordLmoStep (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _)) inp g st :=
     fun st ↦ by
@@ -1116,26 +1114,27 @@ private lemma isOraclePPTOn_coordLmoStepComp :
   have hst := ptPairSnd encCoordLmoIn encCoordLmoState
   have hinp := (hpa.comp (ptPairFst _ encUnary)).comp (ptPairFst encCenteredWmemInput _)
   have hg := hpa.comp (ptPairSnd _ encUnary)
-  have hst1 := hst.comp (ptPairFst (encPair encUnary (encList encRat)) (encList encInt))
-  have hr := hst1.comp (ptPairFst encUnary (encList encRat))
-  have hcCur := hst1.comp (ptPairSnd encUnary (encList encRat))
+  have hst1 := hst.comp (ptPairFst (encPair encUnary (encList convexEncRat)) (encList encInt))
+  have hr := hst1.comp (ptPairFst encUnary (encList convexEncRat))
+  have hcCur := hst1.comp (ptPairSnd encUnary (encList convexEncRat))
   have hPr := (ptPairMk hg hr).comp pt_coordExp
   have harg : PT (encPair encCoordLmoIn encCoordLmoState) encSecantIn
       (fun q ↦ (((q.1.1.1, q.2.1.2), (q.2.1.1, coordExp q.1.2 q.2.1.1)), q.1.2)) :=
     (ptPairMk (ptPairMk (ptPairMk hinp hcCur) (ptPairMk hr hPr)) hg).of_eq fun _ ↦ rfl
-  have hpost : PT (encPair (encPair encCoordLmoIn encCoordLmoState) (encPair encNat encInt))
+  have hpost : PT (encPair (encPair encCoordLmoIn encCoordLmoState) (encPair convexEncNat encInt))
       encCoordLmoState (fun p ↦ coordLmoUpdateOf p.1 p.2) := by
-    have hp0 := ptPairFst (encPair encCoordLmoIn encCoordLmoState) (encPair encNat encInt)
-    have hres := ptPairSnd (encPair encCoordLmoIn encCoordLmoState) (encPair encNat encInt)
+    have hp0 := ptPairFst (encPair encCoordLmoIn encCoordLmoState) (encPair convexEncNat encInt)
+    have hres := ptPairSnd (encPair encCoordLmoIn encCoordLmoState) (encPair convexEncNat encInt)
     have hg' := hp0.comp hg; have hr' := hp0.comp hr; have hcCur' := hp0.comp hcCur
     have hsRev' := (hp0.comp hst).comp (ptPairSnd _ (encList encInt)); have hPr' := hp0.comp hPr
     have hexp := ptUnaryAdd (ptUnaryAdd hPr' (ptUnaryMul (pconst 2) (ptUnaryAdd hg' (pconst 6))))
       (pconst 1)
-    have hnum := (ptBinAdd (ptBinMul (pconst 2) (hres.comp (ptPairFst encNat encInt)))
+    have hnum := (ptBinAdd (ptBinMul (pconst 2) (hres.comp (ptPairFst convexEncNat encInt)))
       (pconst 1)).comp ptIntNatCast
     exact (ptPairMk (ptPairMk (ptUnaryAdd hr' (pconst 1))
       ((ptPairMk (ptPairMk hcCur' hr') (ptRatDivInt hnum (hexp.comp ptIntTwoPow))).comp pt_addAt))
-      ((ptPairMk (hres.comp (ptPairSnd encNat encInt)) hsRev').comp (ptListCons encInt))).of_eq
+      ((ptPairMk (hres.comp (ptPairSnd convexEncNat encInt)) hsRev').comp (ptListCons
+        encInt))).of_eq
       fun _ ↦ by dsimp only [Function.comp_apply, coordLmoUpdateOf]
   exact (isOraclePPTOn_secantSearchComp_and_support.1.preprocess harg).map_with hpost
 private lemma isOraclePPTOn_coordLmoComp_and_support :
@@ -1143,13 +1142,13 @@ private lemma isOraclePPTOn_coordLmoComp_and_support :
       (fun a ↦ coordLmoComp a.1.1 a.1.2 a.2) ∧
     ∀ a : CoordLmoIn, ∀ sInt ∈ (coordLmoComp a.1.1 a.1.2 a.2).support,
       sInt.length = a.1.2.length ∧ ∀ z ∈ sInt, z.natAbs ≤ 2 ^ (a.2 + 5) := by
-  have hc := (ptPairFst _ encUnary).comp (ptPairSnd encCenteredWmemInput (encList encRat))
+  have hc := (ptPairFst _ encUnary).comp (ptPairSnd encCenteredWmemInput (encList convexEncRat))
   have hcount : PT encCoordLmoIn encUnary (fun a : CoordLmoIn ↦ a.1.2.length) :=
-    (hc.comp (ptListLength encRat)).of_eq fun _ ↦ rfl
+    (hc.comp (ptListLength convexEncRat)).of_eq fun _ ↦ rfl
   have hinit : PT encCoordLmoIn encCoordLmoState (fun a : CoordLmoIn ↦ ((0, a.1.2), [])) :=
     (ptPairMk (ptPairMk (pconst 0) hc) (pconst [])).of_eq fun _ ↦ rfl
   let coordRatCap (a : CoordLmoIn) : ℕ :=
-    3 * (encList encRat a.1.2).length + 3 * coordExp a.2 a.1.2.length + 18 * (a.2 + 6) + 40
+    3 * (encList convexEncRat a.1.2).length + 3 * coordExp a.2 a.1.2.length + 18 * (a.2 + 6) + 40
   have hloop := IsOraclePPTOn.iterateWith_spec
     (input := encCoordLmoIn) (stateEncoding := encCoordLmoState)
     (step := fun a st ↦ coordLmoStepComp a.1.1 a.2 st)
@@ -1158,7 +1157,7 @@ private lemma isOraclePPTOn_coordLmoComp_and_support :
       st.1.1 = i ∧ st.1.2.length = a.1.2.length ∧ st.2.length = i ∧
         (∀ z ∈ st.2, z.natAbs ≤ 2 ^ (a.2 + 5)) ∧
         (∀ k (hk : k < st.1.2.length),
-          if k < i then (encRat (st.1.2[k]'hk)).length ≤ coordRatCap a
+          if k < i then (convexEncRat (st.1.2[k]'hk)).length ≤ coordRatCap a
           else st.1.2[k]'hk = a.1.2.getD k 0))
     (hbase := fun a ↦ ⟨rfl, rfl, rfl, (fun _ h ↦ nomatch h), fun k hk ↦ (by
       simp only [Nat.not_lt_zero, ↓reduceIte, List.getD_eq_getElem _ _ hk])⟩)
@@ -1182,7 +1181,7 @@ private lemma isOraclePPTOn_coordLmoComp_and_support :
         rw [hget]; by_cases hki : k = i
         · subst hki; simp only [Nat.lt_succ_self, ↓reduceIte]
           rw [show st.1.2[k]'hk_old = a.1.2.getD k 0 by simpa using hcoords k hk_old]
-          have hq_len := length_encList_elem_le encRat a.1.2 (x := a.1.2.getD k 0) (by
+          have hq_len := length_encList_elem_le convexEncRat a.1.2 (x := a.1.2.getD k 0) (by
             rw [List.getD_eq_getElem _ _ (hlen ▸ hk_old)]; exact List.getElem_mem _)
           have hnum_sz := nat_size_le_of_le_two_pow (by
             have h4 : 4 ^ K_bs = 2 ^ (2 * K_bs) := by
@@ -1206,22 +1205,23 @@ private lemma isOraclePPTOn_coordLmoComp_and_support :
     (sizePoly := Polynomial.C 1000 * (Polynomial.X + 1) ^ 3)
     (hbound := fun a i st hi ⟨h1, hlen, hsLen, hsAbs, hcoords⟩ ↦ by
       set L := (encCoordLmoIn a).length
-      have hcL : (encList encRat a.1.2).length ≤ L :=
+      have hcL : (encList convexEncRat a.1.2).length ≤ L :=
         (length_le_encPair_right _ _ _).trans (length_le_encPair_left _ _ _)
-      have hmL : a.1.2.length ≤ L := (length_le_encList encRat a.1.2).trans hcL
+      have hmL : a.1.2.length ≤ L := (length_le_encList convexEncRat a.1.2).trans hcL
       have hgL : a.2 ≤ L := by
-        have hle := length_le_encPair_right (encPair encCenteredWmemInput (encList encRat))
+        have hle := length_le_encPair_right (encPair encCenteredWmemInput (encList convexEncRat))
           encUnary a
         dsimp only [L, encCoordLmoIn]; simpa only [encUnary_apply, List.length_replicate] using hle
-      have hcoord_all : ∀ q ∈ st.1.2, (encRat q).length ≤ coordRatCap a := fun q hq ↦ by
+      have hcoord_all : ∀ q ∈ st.1.2, (convexEncRat q).length ≤ coordRatCap a := fun q hq ↦ by
         obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hq; have hc' := hcoords k hk
         by_cases hlt : k < i
         · simpa [hlt] using hc'
         · simp only [hlt, ↓reduceIte] at hc'; rw [hc', List.getD_eq_getElem _ _ (hlen ▸ hk)]
-          have := length_encList_elem_le encRat a.1.2 (List.getElem_mem (hlen ▸ hk))
+          have := length_encList_elem_le convexEncRat a.1.2 (List.getElem_mem (hlen ▸ hk))
           dsimp only [coordRatCap]; omega
-      have hlistRat : (encList encRat st.1.2).length ≤ a.1.2.length * (2 * coordRatCap a + 3) + 1 :=
-        by have := length_encList_le encRat st.1.2 hcoord_all; rwa [hlen] at this
+      have hlistRat : (encList convexEncRat st.1.2).length ≤ a.1.2.length * (2 * coordRatCap a + 3)
+        + 1 :=
+        by have := length_encList_le convexEncRat st.1.2 hcoord_all; rwa [hlen] at this
       have hlistInt : (encList encInt st.2).length ≤ a.1.2.length * (2 * (a.2 + 7) + 3) + 1 :=
         (length_encList_le encInt st.2 (b := a.2 + 7) fun z hz ↦ by
           have := length_encInt_le z; have := nat_size_le_of_le_two_pow (hsAbs z hz); omega).trans
@@ -1231,7 +1231,7 @@ private lemma isOraclePPTOn_coordLmoComp_and_support :
         have := Nat.mul_le_mul hmL (by omega : 3 * a.2 + 16 ≤ 3 * L + 16); omega
       have hcap_le : coordRatCap a ≤ 9 * L * L + 72 * L + 160 := by
         dsimp only [coordRatCap]; nlinarith
-      have hlistRat_L : (encList encRat st.1.2).length ≤
+      have hlistRat_L : (encList convexEncRat st.1.2).length ≤
           L * (2 * (9 * L * L + 72 * L + 160) + 3) + 1 :=
         hlistRat.trans (Nat.add_le_add_right (Nat.mul_le_mul hmL (by omega)) 1)
       have hlistInt_L : (encList encInt st.2).length ≤ L * (2 * (L + 7) + 3) + 1 :=
@@ -1240,7 +1240,7 @@ private lemma isOraclePPTOn_coordLmoComp_and_support :
       simp only [length_encPair, encUnary_apply, List.length_replicate, h1, Polynomial.eval_mul,
         Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_X,
         Polynomial.eval_one]; nlinarith)
-  refine ⟨hloop.1.map (((ptPairSnd (encPair encUnary (encList encRat)) (encList encInt)).comp
+  refine ⟨hloop.1.map (((ptPairSnd (encPair encUnary (encList convexEncRat)) (encList encInt)).comp
       (ptListReverse encInt 0)).of_eq fun _ ↦ rfl), fun a sInt hs ↦ ?_⟩
   rw [coordLmoComp, WordQueryComp.mem_support_map] at hs
   obtain ⟨fin, hfin, rfl⟩ := hs; obtain ⟨_, _, hsLen, hsAbs, _⟩ := hloop.2 a fin hfin
@@ -1249,7 +1249,7 @@ private lemma isOraclePPTOn_coordLmoComp_and_support :
 /-! ### Stage 4 Oracle Program: Inexact Frank–Wolfe Weak Membership (`centeredWmemPolyPrecComp`) -/
 private abbrev FwIn : Type := (CenteredWmemInput × List ℚ) × (ℕ × ℕ)
 private abbrev encFwIn : FwIn ↪ List Bool :=
-  encPair (encPair encCenteredWmemInput (encList encRat)) (encPair encUnary encUnary)
+  encPair (encPair encCenteredWmemInput (encList convexEncRat)) (encPair encUnary encUnary)
 private abbrev encFwState : ℕ × List ℤ ↪ List Bool := encPair encUnary (encList encInt)
 /-- One oracle step of inexact Frank–Wolfe. -/
 @[expose] def frankWolfeStepComp (inp : CenteredWmemInput) (y1 : List ℚ) (g : ℕ)
@@ -1276,7 +1276,7 @@ weak-validity (`WVAL`) language oracle given `(inp, invRelTol)`. -/
   simp [centeredWmemPolyPrecComp, h]
 @[simp] theorem interpret_id_centeredWmemPolyPrecComp (A : Set (List Bool))
     (inp : CenteredWmemInput) (invRelTol : ℕ) :
-    WordQueryComp.interpret (languageOracle A) (centeredWmemPolyPrecComp (inp, invRelTol)) =
+    WordQueryComp.interpret (convexLanguageOracle A) (centeredWmemPolyPrecComp (inp, invRelTol)) =
       frankWolfeWmem (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _))
         inp invRelTol := by
   by_cases hemp : inp.center.isEmpty = true
@@ -1286,14 +1286,14 @@ weak-validity (`WVAL`) language oracle given `(inp, invRelTol)`. -/
     simp only [hemp_f, Bool.false_eq_true, ↓reduceIte]
     set D := if decide (invRelTol = 0) then 1 else invRelTol
     set g := fwPrecExp inp.center.length D; set T := fwSteps D; set y1 := normalizedPoint inp
-    have hstep : ∀ st : ℕ × List ℤ, WordQueryComp.interpret (languageOracle A)
+    have hstep : ∀ st : ℕ × List ℤ, WordQueryComp.interpret (convexLanguageOracle A)
         (frankWolfeStepComp inp y1 g st) =
         frankWolfeStep (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _))
           inp y1 g st := fun st ↦ by
       rw [frankWolfeStep_eq_pair]; dsimp only [frankWolfeStepComp]
       rw [WordQueryComp.interpret_map, interpret_id_coordLmoComp]
     rw [WordQueryComp.interpret_map]
-    have hiter : WordQueryComp.interpret (languageOracle A) (frankWolfeComp inp y1 g T) =
+    have hiter : WordQueryComp.interpret (convexLanguageOracle A) (frankWolfeComp inp y1 g T) =
         (frankWolfeStep (fun w ↦ @decide (encWvalQuery w ∈ A) (Classical.propDecidable _))
           inp y1 g)^[T] (0, List.replicate inp.center.length 0) :=
       interpret_id_iterate_eq A _ _ hstep T _
@@ -1307,17 +1307,18 @@ private lemma isOraclePPTOn_frankWolfeStepComp :
       (fun q ↦ frankWolfeStepComp q.1.1.1 q.1.1.2 q.1.2.1 q.2) := by
   have hpa := ptPairFst encFwIn encFwState; have hst := ptPairSnd encFwIn encFwState
   have hpa1 := hpa.comp (ptPairFst _ (encPair encUnary encUnary))
-  have hinp := hpa1.comp (ptPairFst encCenteredWmemInput (encList encRat))
-  have hy1 := hpa1.comp (ptPairSnd encCenteredWmemInput (encList encRat))
+  have hinp := hpa1.comp (ptPairFst encCenteredWmemInput (encList convexEncRat))
+  have hy1 := hpa1.comp (ptPairSnd encCenteredWmemInput (encList convexEncRat))
   have hg := (hpa.comp (ptPairSnd _ (encPair encUnary encUnary))).comp (ptPairFst encUnary encUnary)
   have ht := hst.comp (ptPairFst encUnary (encList encInt))
   have hS := hst.comp (ptPairSnd encUnary (encList encInt))
-  have hsubMap : PT (encList (encPair encRat encRat)) (encList encRat)
+  have hsubMap : PT (encList (encPair convexEncRat convexEncRat)) (encList convexEncRat)
       (fun l : List (ℚ × ℚ) ↦ l.map fun p ↦ p.1 - p.2) :=
     ptListMap (0, 0) (computableInPolyTime_id _)
-      (ptRatSub (psnd.comp (ptPairFst encRat encRat)) (psnd.comp (ptPairSnd encRat encRat)))
+      (ptRatSub (psnd.comp (ptPairFst convexEncRat convexEncRat)) (psnd.comp (ptPairSnd
+        convexEncRat convexEncRat)))
   have hcList := ((ptPairMk hy1 ((ptPairMk (ptPairMk hg ht) hS).comp pt_fwIterateList)).comp
-    (ptListZip encRat encRat 0 0)).comp hsubMap
+    (ptListZip convexEncRat convexEncRat 0 0)).comp hsubMap
   have harg : PT (encPair encFwIn encFwState) encCoordLmoIn frankWolfeArgOf :=
     (ptPairMk (ptPairMk hinp hcList) hg).of_eq fun _ ↦ rfl
   have hpost : PT (encPair (encPair encFwIn encFwState) (encList encInt)) encFwState
@@ -1333,12 +1334,14 @@ private lemma isOraclePPTOn_frankWolfeStepComp :
   exact (isOraclePPTOn_coordLmoComp_and_support.1.preprocess harg).map_with hpost
 private lemma isOraclePPTOn_frankWolfeComp :
     IsOraclePPTOn encFwIn encFwState (fun a ↦ frankWolfeComp a.1.1 a.1.2 a.2.1 a.2.2) := by
-  have ha1 := ptPairFst (encPair encCenteredWmemInput (encList encRat)) (encPair encUnary encUnary)
-  have ha2 := ptPairSnd (encPair encCenteredWmemInput (encList encRat)) (encPair encUnary encUnary)
+  have ha1 := ptPairFst (encPair encCenteredWmemInput (encList convexEncRat)) (encPair encUnary
+    encUnary)
+  have ha2 := ptPairSnd (encPair encCenteredWmemInput (encList convexEncRat)) (encPair encUnary
+    encUnary)
   have hcount : PT encFwIn encUnary (fun a : FwIn ↦ a.2.2) :=
     (ha2.comp (ptPairSnd encUnary encUnary)).of_eq fun _ ↦ rfl
-  have hm := ((ha1.comp (ptPairFst encCenteredWmemInput (encList encRat))).comp
-    encCenteredWmemInput_center_polyTime).comp (ptListLength encRat)
+  have hm := ((ha1.comp (ptPairFst encCenteredWmemInput (encList convexEncRat))).comp
+    encCenteredWmemInput_center_polyTime).comp (ptListLength convexEncRat)
   have hinit : PT encFwIn encFwState
       (fun a : FwIn ↦ (0, List.replicate a.1.1.center.length (0 : ℤ))) :=
     (ptPairMk (pconst 0) (ptListReplicate hm (pconst (0 : ℤ)))).of_eq fun _ ↦ rfl
@@ -1370,17 +1373,17 @@ private lemma isOraclePPTOn_frankWolfeComp :
     (hbound := fun a i st hi ⟨h1, hlen, habs⟩ ↦ by
       set L := (encFwIn a).length
       have hmL : a.1.1.center.length ≤ L :=
-        (length_le_encList encRat a.1.1.center).trans
+        (length_le_encList convexEncRat a.1.1.center).trans
           ((encCenteredWmemInput_center_length_le a.1.1).trans
             ((length_le_encPair_left _ _ _).trans (length_le_encPair_left _ _ _)))
       have hgL : a.2.1 ≤ L := by
         have hle := (length_le_encPair_left encUnary encUnary a.2).trans
-          (length_le_encPair_right (encPair encCenteredWmemInput (encList encRat))
+          (length_le_encPair_right (encPair encCenteredWmemInput (encList convexEncRat))
             (encPair encUnary encUnary) a)
         dsimp only [L, encFwIn]; simpa only [encUnary_apply, List.length_replicate] using hle
       have hTL : a.2.2 ≤ L := by
         have hle := (length_le_encPair_right encUnary encUnary a.2).trans
-          (length_le_encPair_right (encPair encCenteredWmemInput (encList encRat))
+          (length_le_encPair_right (encPair encCenteredWmemInput (encList convexEncRat))
             (encPair encUnary encUnary) a)
         dsimp only [L, encFwIn]; simpa only [encUnary_apply, List.length_replicate] using hle
       have hlist := length_encList_le encInt st.2 (b := 2 * a.2.2 + a.2.1 + 8) fun z hz ↦ by
@@ -1420,7 +1423,7 @@ theorem centeredWmem_polyPrecision_oraclePPT :
         (inp.r : ℝ) (inp.R : ℝ) →
       IsWvalOracleFor inp.center.length K A →
       ValidWmemReply K inp.point inp.tol
-        (WordQueryComp.interpret (languageOracle A)
+        (WordQueryComp.interpret (convexLanguageOracle A)
           (centeredWmemPolyPrecComp (inp, invRelTol))) := by
   constructor
   · have hinp := ptPairFst encCenteredWmemInput encUnary
@@ -1428,11 +1431,11 @@ theorem centeredWmem_polyPrecision_oraclePPT :
     have hcenter := hinp.comp encCenteredWmemInput_center_polyTime
     have hcond : PT (encPair encCenteredWmemInput encUnary) encBool
         (fun p : CenteredWmemInput × ℕ ↦ p.1.center.isEmpty) :=
-      (hcenter.comp (ptListIsEmpty encRat)).of_eq fun _ ↦ rfl
+      (hcenter.comp (ptListIsEmpty convexEncRat)).of_eq fun _ ↦ rfl
     have hD : PT (encPair encCenteredWmemInput encUnary) encUnary
         (fun p : CenteredWmemInput × ℕ ↦ if decide (p.2 = 0) then 1 else p.2) :=
       pite (ofEnc (ptUnaryEq hinv (pconst 0)) fun _ ↦ rfl) (pconst 1) hinv
-    have hg := (ptPairMk (hcenter.comp (ptListLength encRat)) hD).comp pt_fwPrecExp
+    have hg := (ptPairMk (hcenter.comp (ptListLength convexEncRat)) hD).comp pt_fwPrecExp
     have hT := hD.comp pt_fwSteps; have hy1 := hinp.comp pt_normalizedPoint
     have hfwArg : PT (encPair encCenteredWmemInput encUnary) encFwIn
         (fun p ↦ let D := if decide (p.2 = 0) then 1 else p.2
@@ -1443,12 +1446,13 @@ theorem centeredWmem_polyPrecision_oraclePPT :
       have hp0 := ptPairFst (encPair encCenteredWmemInput encUnary) encFwState
       have hxFin := (ptPairMk (ptPairMk (hp0.comp hg) (hp0.comp hT))
         ((ptPairSnd _ encFwState).comp (ptPairSnd encUnary (encList encInt)))).comp pt_fwIterateList
-      have hsubMap : PT (encList (encPair encRat encRat)) (encList encRat)
+      have hsubMap : PT (encList (encPair convexEncRat convexEncRat)) (encList convexEncRat)
           (fun l : List (ℚ × ℚ) ↦ l.map fun r ↦ r.1 - r.2) :=
         ptListMap (0, 0) (computableInPolyTime_id _)
-          (ptRatSub (psnd.comp (ptPairFst encRat encRat)) (psnd.comp (ptPairSnd encRat encRat)))
+          (ptRatSub (psnd.comp (ptPairFst convexEncRat convexEncRat)) (psnd.comp (ptPairSnd
+            convexEncRat convexEncRat)))
       have hdiff := ((ptPairMk hxFin (hp0.comp hy1)).comp
-        (ptListZip encRat encRat 0 0)).comp hsubMap
+        (ptListZip convexEncRat convexEncRat 0 0)).comp hsubMap
       have hnormSq := (hdiff.comp (ptListMap (0 : ℚ) (computableInPolyTime_id _)
         (ptRatMul psnd psnd))).comp pt_sumRatList
       have hδ1 := ptRatDiv ((hp0.comp hinp).comp encCenteredWmemInput_tol_polyTime)
@@ -1481,7 +1485,7 @@ theorem exists_oraclePPT_centeredWmem_polyPrecision {α : Type} (encA : α ↪ L
           ((toInput x).r : ℝ) ((toInput x).R : ℝ) →
         IsWvalOracleFor (toInput x).center.length K A →
         ValidWmemReply K (toInput x).point (toInput x).tol
-          (WordQueryComp.interpret (languageOracle A) (prog x)) :=
+          (WordQueryComp.interpret (convexLanguageOracle A) (prog x)) :=
   ⟨fun x ↦ centeredWmemPolyPrecComp (toInput x, invRelTol x),
     centeredWmem_polyPrecision_oraclePPT.1.preprocess (ptPairMk hto hinv),
     fun x K A hlen htol hinvR hbody hA ↦

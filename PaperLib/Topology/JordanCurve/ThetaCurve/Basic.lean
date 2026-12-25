@@ -202,8 +202,8 @@ theorem thetaSet_rotate {p q : X} (γ₁ γ₂ γ₃ : Path p q) :
 `p`. -/
 theorem IsThetaTriad.symm {p q : X} {γ₁ γ₂ γ₃ : Path p q} (h : IsThetaTriad γ₁ γ₂ γ₃) :
     IsThetaTriad γ₁.symm γ₂.symm γ₃.symm := by
-  refine ⟨(Path.injective_symm_iff _).mpr h.1, (Path.injective_symm_iff _).mpr h.2.1,
-    (Path.injective_symm_iff _).mpr h.2.2.1, ?_, ?_, ?_⟩
+  refine ⟨Path.injective_symm_iff.mpr h.1, Path.injective_symm_iff.mpr h.2.1,
+    Path.injective_symm_iff.mpr h.2.2.1, ?_, ?_, ?_⟩
   · rw [Path.symm_range, Path.symm_range, h.2.2.2.1, pair_comm]
   · rw [Path.symm_range, Path.symm_range, h.2.2.2.2.1, pair_comm]
   · rw [Path.symm_range, Path.symm_range, h.2.2.2.2.2, pair_comm]

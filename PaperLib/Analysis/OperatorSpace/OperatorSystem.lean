@@ -520,8 +520,10 @@ theorem IsCompletelyPositive.comp {C : Type*} [CStarAlgebra C] [PartialOrder C] 
     {E : OperatorSubsystem A} {F : OperatorSubsystem B} {G : OperatorSubsystem C}
     {ψ : F →ₗ[ℂ] G} {φ : E →ₗ[ℂ] F}
     (hψ : IsCompletelyPositive ψ) (hφ : IsCompletelyPositive φ) :
-    IsCompletelyPositive (ψ.comp φ) := fun k M hM ↦ by
-  have h1 : (M.map (ψ.comp φ)).map G.subtype = ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
+    IsCompletelyPositive (LinearMap.comp ψ φ) := fun k M hM ↦
+      by
+  have h1 : (M.map (LinearMap.comp ψ φ)).map G.subtype =
+    ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
   rw [h1]; exact hψ k (M.map φ) (hφ k M hM)
 
 /-- Composition of complete order embeddings is a complete order embedding. -/
@@ -529,8 +531,10 @@ theorem IsCompleteOrderEmbedding.comp {C : Type*} [CStarAlgebra C] [PartialOrder
     [StarOrderedRing C] {E : OperatorSubsystem A} {F : OperatorSubsystem B}
     {G : OperatorSubsystem C} {ψ : F →ₗ[ℂ] G} {φ : E →ₗ[ℂ] F}
     (hψ : IsCompleteOrderEmbedding ψ) (hφ : IsCompleteOrderEmbedding φ) :
-    IsCompleteOrderEmbedding (ψ.comp φ) := fun k M ↦ by
-  have h1 : (M.map (ψ.comp φ)).map G.subtype = ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
+    IsCompleteOrderEmbedding (LinearMap.comp ψ φ) := fun k M ↦
+      by
+  have h1 : (M.map (LinearMap.comp ψ φ)).map G.subtype =
+    ((M.map φ).map ψ).map G.subtype := by ext i j; rfl
   rw [h1, ← hψ k (M.map φ), ← hφ k M]
 
 /-- `E.subtypeToTop` is a complete order embedding. -/
@@ -895,7 +899,7 @@ positive idempotent `Ψ : C →CP C` with `Φ (Ψ c) = Ψ c` and fixing every fi
 theorem exists_idempotent_cesaro_cluster [FiniteDimensional ℂ C] (Φ : C →CP C) (hΦ1 : Φ 1 = 1) :
     ∃ Ψ : C →CP C, Ψ 1 = 1 ∧ (∀ c : C, Ψ (Ψ c) = Ψ c) ∧ (∀ c : C, Φ (Ψ c) = Ψ c) ∧
       (∀ c : C, Φ c = c → Ψ c = c) := by
-  let T : C →L[ℂ] C := Φ.toContinuousLinearMap
+  let T : C →L[ℂ] C := (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Φ)
   have h1_le : ‖(1 : C)‖ ≤ 1 := by
     rcases subsingleton_or_nontrivial C with _ | _
     · rw [Subsingleton.elim (1 : C) 0, norm_zero]; exact zero_le_one
@@ -903,7 +907,7 @@ theorem exists_idempotent_cesaro_cluster [FiniteDimensional ℂ C] (Φ : C →CP
   have hId_le : ‖(1 : C →L[ℂ] C)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp
   have hT_norm : ‖T‖ ≤ 1 := by
-    rw [CompletelyPositiveMap.norm_toContinuousLinearMap Φ, hΦ1]; exact h1_le
+    rw [PaperLib.Analysis.OperatorSpace.norm_toContinuousLinearMap Φ, hΦ1]; exact h1_le
   have hTpow_cp : ∀ (m k : ℕ) (M : CStarMatrix (Fin k) (Fin k) C), 0 ≤ M → 0 ≤ M.map (T ^ m) := by
     intro m; induction m with
     | zero =>

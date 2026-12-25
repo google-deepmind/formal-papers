@@ -1350,7 +1350,8 @@ theorem IsTypeIn.exists_isCenterValuedTrace {M : VonNeumannAlgebra H} {n : ℕ}
       _ ≤ (⟪ξ, (c : H →L[ℂ] H) ξ⟫_ℂ).re + δ := add_le_add hq_le_c hdiff_re
 
 /-- Every Type $\mathrm{I}_n$ von Neumann algebra is finite. -/
-theorem IsTypeIn.isFinite {M : VonNeumannAlgebra H} {n : ℕ} (hM : IsTypeIn M n) : M.IsFinite := by
+theorem IsTypeIn.isFinite {M : VonNeumannAlgebra H} {n : ℕ} (hM : IsTypeIn M n) :
+  (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := by
   obtain ⟨τ, hτ⟩ := hM.exists_isCenterValuedTrace
   exact hτ.isFinite
 

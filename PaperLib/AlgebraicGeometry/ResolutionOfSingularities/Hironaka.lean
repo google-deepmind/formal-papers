@@ -16,7 +16,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.StalkDifferentials
 
 This module declares the unified characteristic-zero `megatheorem` pillar of Hironaka's resolution
 theory—strong log resolution of singularities with simple normal crossings boundary on the regular
-locus (`PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution`)—and
+locus
+  (`_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution`)—and
 derives both classical formulations (`AlgebraicGeometry.hironaka_strongResolution` and
 `AlgebraicGeometry.hironaka_embeddedLogPrincipalization`) together with their standard structural
 `@[megatheorem_corollary]` consequences for proper, integral, and normal schemes, general log
@@ -36,7 +37,8 @@ derives classical formulations and structural corollaries).
   `AlgebraicGeometry.dense_support_compl_mul`, `AlgebraicGeometry.radical_radical`: density of the
   support complement of nonzero quasi-coherent ideal sheaves on integral schemes and ideal-sheaf
   radical helpers under standard Lean axioms.
-* `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution`: unified
+* `_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution`:
+  unified
   characteristic-zero `megatheorem` pillar combining Hironaka's Main Theorems I and II for strong
   log resolution of singularities with simple normal crossings boundary on the regular locus.
 * `AlgebraicGeometry.hironaka_strongResolution`,
@@ -85,7 +87,7 @@ universe u
 
 open CategoryTheory TopologicalSpace TauCeti.AlgebraicGeometry
 
-namespace PaperLib.AlgebraicGeometry.ResolutionOfSingularities
+namespace _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities
 
 open _root_.AlgebraicGeometry
 
@@ -113,12 +115,27 @@ megatheorem hironaka_strongLogResolution (k : Type u) [Field k] [CharZero k] (X 
     [X.Over (Spec (.of k))] [IsReduced X] [IsSeparated (X ↘ Spec (.of k))]
     [QuasiCompact (X ↘ Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
     (D : X.IdealSheafData)
-    (hD : ∀ U : X.Opens, (U : Set X) ⊆ X.regularLocus → (D.comap U.ι).IsNormalCrossings k)
+    (hD
+      : ∀
+      U :
+      X.Opens,
+      (U :
+      Set
+      X) ⊆ X.regularLocus →
+        (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k (D.comap
+          U.ι)))
     (I : X.IdealSheafData) (hI : Dense (I.support.compl : Set X)) :
     ∃ (Y : Scheme.{u}) (_ : Y.Over (Spec (.of k))) (f : Y ⟶ X) (_ : f.IsOver (Spec (.of k)))
       (n : ℕ) (E : Y.IdealSheafData),
-      IsLogResolution k I f ∧ IsBlowupTower n f ∧ E.IsNormalCrossings k ∧
-        ((I.comap f) * (D.comap f) * E).radical.IsNormalCrossings k ∧
+      IsLogResolution
+        k I
+        f ∧
+        IsBlowupTower n f ∧
+          (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k E) ∧
+        (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k ((I.comap
+          f)
+          *
+          (D.comap f) * E).radical) ∧
         (E.support : Set Y) = f.exceptionalLocus
 
 /-- Unconditional base-case witness for `hironaka_strongLogResolution` on `Spec (.of ℚ)` with
@@ -129,8 +146,15 @@ private theorem hironaka_strongLogResolution_specRat_witness :
     let T : X.IdealSheafData := ⊤
     ∃ (Y : Scheme.{0}) (_ : Y.Over (Spec (.of ℚ))) (f : Y ⟶ X) (_ : f.IsOver (Spec (.of ℚ)))
       (n : ℕ) (E : Y.IdealSheafData),
-      IsLogResolution ℚ T f ∧ IsBlowupTower n f ∧ E.IsNormalCrossings ℚ ∧
-        ((T.comap f) * (T.comap f) * E).radical.IsNormalCrossings ℚ ∧
+      IsLogResolution
+        ℚ T
+        f ∧
+        IsBlowupTower n f ∧
+          (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings ℚ E) ∧
+        (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings ℚ ((T.comap
+          f)
+          *
+          (T.comap f) * E).radical) ∧
         (E.support : Set Y) = f.exceptionalLocus := by
   dsimp only
   let X : Scheme.{0} := Spec (.of ℚ)
@@ -138,7 +162,8 @@ private theorem hironaka_strongLogResolution_specRat_witness :
   have : Smooth (X ↘ Spec (.of ℚ)) := inferInstanceAs (Smooth (𝟙 X))
   have : IsRegular X := .of_smooth (X ↘ Spec (.of ℚ))
   have : IsStrongResolution (𝟙 X) := IsStrongResolution.of_isIso (𝟙 X)
-  have htop_nc : (⊤ : X.IdealSheafData).IsNormalCrossings ℚ :=
+  have htop_nc : (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings ℚ
+    (⊤ : X.IdealSheafData)) :=
     Scheme.IdealSheafData.isNormalCrossings_top_of_smooth ℚ
   have hlog : IsLogResolution ℚ (⊤ : X.IdealSheafData) (𝟙 X) :=
     (isLogResolution_top_iff ℚ (𝟙 X)).mpr inferInstance
@@ -163,7 +188,7 @@ private theorem hironaka_strongLogResolution_bot_sharpness :
   rintro ⟨Y, _, f, _, hf⟩
   exact not_isLogResolution_bot ℚ f hf
 
-end PaperLib.AlgebraicGeometry.ResolutionOfSingularities
+end _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities
 
 namespace AlgebraicGeometry
 
@@ -211,7 +236,8 @@ sheaf `⊤` restricts to a simple normal crossings divisor on every open subsche
 private lemma top_isNormalCrossings_on_regularLocus (k : Type u) [Field k] [CharZero k]
     (X : Scheme.{u}) [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
     (U : X.Opens) (hU : (U : Set X) ⊆ X.regularLocus) :
-    ((⊤ : X.IdealSheafData).comap U.ι).IsNormalCrossings k := by
+    (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k ((⊤ :
+      X.IdealSheafData).comap U.ι)) := by
   have : LocallyOfFiniteType (U.toScheme ↘ Spec (.of k)) := by
     rw [← Scheme.Opens.ι_comp_over]
     infer_instance
@@ -244,7 +270,10 @@ theorem hironaka_strongResolution (k : Type u) [Field k] [CharZero k] (X : Schem
     [QuasiCompact (X ↘ Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] :
     ∃ (Y : Scheme.{u}) (_ : Y.Over (Spec (.of k))) (f : Y ⟶ X) (_ : f.IsOver (Spec (.of k)))
       (n : ℕ) (E : Y.IdealSheafData),
-      IsStrongResolution f ∧ IsBlowupTower n f ∧ E.IsNormalCrossings k ∧
+      IsStrongResolution
+        f ∧
+        IsBlowupTower n f ∧
+          (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k E) ∧
         (E.support : Set Y) = f.exceptionalLocus := by
   have hI : Dense (((⊤ : X.IdealSheafData).support.compl : Set X)) := by
     have heq : (((⊤ : X.IdealSheafData).support.compl : Set X)) = Set.univ := by
@@ -253,7 +282,7 @@ theorem hironaka_strongResolution (k : Type u) [Field k] [CharZero k] (X : Schem
     rw [heq]
     exact dense_univ
   obtain ⟨Y, _, f, _, n, E, hf_log, hf_tower, hE_nc, -, hE_supp⟩ :=
-    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution k X
+    _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution k X
       ⊤ (top_isNormalCrossings_on_regularLocus k X) ⊤ hI
   have : Smooth (Y ↘ Spec (.of k)) := hE_nc.smooth_over
   exact ⟨Y, inferInstance, f, inferInstance, n, E,
@@ -274,19 +303,27 @@ cutting out `f.exceptionalLocus` and combined simple normal crossings boundary
 @[megatheorem_corollary]
 theorem hironaka_embeddedLogPrincipalization (k : Type u) [Field k] [CharZero k]
     (X : Scheme.{u}) [X.Over (Spec (.of k))] [IsSeparated (X ↘ Spec (.of k))]
-    [QuasiCompact (X ↘ Spec (.of k))] (D : X.IdealSheafData) (hD : D.IsNormalCrossings k)
+    [QuasiCompact (X ↘ Spec (.of k))] (D : X.IdealSheafData) (hD :
+      (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k D))
     (I : X.IdealSheafData) (hI : Dense (I.support.compl : Set X)) :
     ∃ (Y : Scheme.{u}) (_ : Y.Over (Spec (.of k))) (f : Y ⟶ X) (_ : f.IsOver (Spec (.of k)))
       (n : ℕ) (E : Y.IdealSheafData),
-      IsLogResolution k I f ∧ IsBlowupTower n f ∧ E.IsNormalCrossings k ∧
-        ((I.comap f) * (D.comap f) * E).radical.IsNormalCrossings k ∧
+      IsLogResolution
+        k I
+        f ∧
+        IsBlowupTower n f ∧
+          (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k E) ∧
+        (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k ((I.comap
+          f)
+          *
+          (D.comap f) * E).radical) ∧
         (E.support : Set Y) = f.exceptionalLocus := by
   have : Smooth (X ↘ Spec (.of k)) := hD.smooth_over
   have : IsRegular X := hD.isRegular
   have : IsReduced X := Scheme.isReduced_of_regularLocus_eq_univ X.regularLocus_eq_univ
   have : LocallyOfFiniteType (X ↘ Spec (.of k)) := inferInstance
-  exact PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution k X
-    D (fun U _ ↦ hD.comap_of_isOpenImmersion U.ι) I hI
+  exact _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution k X
+    D (fun U _ ↦ Scheme.IdealSheafData.IsNormalCrossings.comap_of_isOpenImmersion hD U.ι) I hI
 
 end Pillars
 
@@ -389,11 +426,17 @@ theorem hironaka_logResolution (k : Type u) [Field k] [CharZero k] (X : Scheme.{
     (I : X.IdealSheafData) (hI : Dense (I.support.compl : Set X)) :
     ∃ (Y : Scheme.{u}) (_ : Y.Over (Spec (.of k))) (f : Y ⟶ X) (_ : f.IsOver (Spec (.of k)))
       (n : ℕ) (E : Y.IdealSheafData),
-      IsLogResolution k I f ∧ IsBlowupTower n f ∧ E.IsNormalCrossings k ∧
-        ((I.comap f) * E).radical.IsNormalCrossings k ∧
+      IsLogResolution
+        k I
+        f ∧
+        IsBlowupTower n f ∧
+          (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k E) ∧
+        (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k ((I.comap
+          f)
+          * E).radical) ∧
         (E.support : Set Y) = f.exceptionalLocus := by
   obtain ⟨Y, _, f, _, n, E, hf_log, hf_tower, hE_nc, hcomb_nc, hE_supp⟩ :=
-    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution k X
+    _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.hironaka_strongLogResolution k X
       ⊤ (top_isNormalCrossings_on_regularLocus k X) I hI
   rw [Scheme.IdealSheafData.comap_top, ← Scheme.IdealSheafData.one_eq_top, mul_one] at hcomb_nc
   exact ⟨Y, inferInstance, f, inferInstance, n, E, hf_log, hf_tower, hE_nc, hcomb_nc, hE_supp⟩
@@ -467,8 +510,12 @@ theorem exists_simultaneous_logResolution_of_charZero (k : Type u) [Field k] [Ch
     (hJ : Dense (J.support.compl : Set X)) :
     ∃ (Y : Scheme.{u}) (_ : Y.Over (Spec (.of k))) (f : Y ⟶ X) (_ : f.IsOver (Spec (.of k))),
       IsLogResolution k (I * J) f ∧ (I.comap f).IsEffectiveCartier ∧
-        (J.comap f).IsEffectiveCartier ∧ (I.comap f).radical.IsNormalCrossings k ∧
-        (J.comap f).radical.IsNormalCrossings k := by
+        (J.comap
+          f).IsEffectiveCartier
+          ∧ (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k
+            (I.comap f).radical) ∧
+        (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k (J.comap
+          f).radical) := by
   obtain ⟨Y, _, f, _, hf_log, -⟩ :=
     exists_isLogResolution_of_charZero k X (I * J) (dense_support_compl_mul hI hJ)
   have : IsRegular Y := hf_log.isRegular_source
@@ -479,14 +526,19 @@ theorem exists_simultaneous_logResolution_of_charZero (k : Type u) [Field k] [Ch
     Scheme.IdealSheafData.isEffectiveCartier_of_mul_left hIJ_cart
   have hJ_cart : (J.comap f).IsEffectiveCartier :=
     Scheme.IdealSheafData.isEffectiveCartier_of_mul_right hIJ_cart
-  have hIJ_nc : ((I * J).comap f).radical.IsNormalCrossings k :=
+  have hIJ_nc : (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k ((I
+    * J).comap f).radical) :=
     hf_log.isNormalCrossings_radical_comap
-  have hI_nc : (I.comap f).radical.IsNormalCrossings k :=
-    hIJ_nc.radical_of_isEffectiveCartier_of_le_radical hI_cart <| by
+  have hI_nc : (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k
+    (I.comap f).radical) :=
+    Scheme.IdealSheafData.IsNormalCrossings.radical_of_isEffectiveCartier_of_le_radical hIJ_nc
+      hI_cart <| by
       rw [Scheme.IdealSheafData.comap_mul, Scheme.IdealSheafData.radical_mul]
       exact inf_le_left
-  have hJ_nc : (J.comap f).radical.IsNormalCrossings k :=
-    hIJ_nc.radical_of_isEffectiveCartier_of_le_radical hJ_cart <| by
+  have hJ_nc : (_root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings k
+    (J.comap f).radical) :=
+    Scheme.IdealSheafData.IsNormalCrossings.radical_of_isEffectiveCartier_of_le_radical hIJ_nc
+      hJ_cart <| by
       rw [Scheme.IdealSheafData.comap_mul, Scheme.IdealSheafData.radical_mul]
       exact inf_le_right
   exact ⟨Y, inferInstance, f, inferInstance, hf_log, hI_cart, hJ_cart, hI_nc, hJ_nc⟩

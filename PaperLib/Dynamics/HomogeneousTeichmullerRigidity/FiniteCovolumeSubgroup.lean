@@ -305,7 +305,7 @@ theorem isMeasureLattice_of_discreteTopology_of_smulInvariant_probMeasure
     {Γ : Subgroup G} [DiscreteTopology Γ] [MeasurableSpace (G ⧸ Γ)] [BorelSpace (G ⧸ Γ)]
     (μ₀ : Measure (G ⧸ Γ)) [IsProbabilityMeasure μ₀] [SMulInvariantMeasure G (G ⧸ Γ) μ₀] :
     Γ.IsMeasureLattice μG := by
-  have _ : Countable Γ := Γ.countable_of_discreteTopology
+  have _ : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
   obtain ⟨U, hUo, hcov, hinj⟩ := exists_countable_injOn_open_cover_of_discrete (Γ := Γ)
   let μLift : Measure G := liftQuotientMeasure U μ₀
   have _ : μLift.IsHaarMeasure := isHaarMeasure_liftQuotientMeasure hUo hcov hinj

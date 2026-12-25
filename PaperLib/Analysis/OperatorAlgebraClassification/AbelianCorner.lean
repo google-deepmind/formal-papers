@@ -13,7 +13,8 @@ intertwining-by-bimodules MASA reduction without matrix algebras or Gelfand theo
 
 ## Main declarations
 
-* `VonNeumannAlgebra.centralSupport`: the central support projection `z(e) ∈ Z(N)` of an element
+* `PaperLib.Analysis.OperatorAlgebraClassification.centralSupport`: the central support projection
+  `z(e) ∈ Z(N)` of an element
   `e ∈ N`, together with its characterization, monotonicity, and Murray–von Neumann invariance.
 * `VonNeumannAlgebra.generalized_projection_comparison`: for any two projections `e, f ∈ N`,
   there exists a central projection `z ∈ Z(N)` with `z e ≾ z f` and `(1 - z) f ≾ (1 - z) e`.
@@ -34,7 +35,6 @@ intertwining-by-bimodules MASA reduction without matrix algebras or Gelfand theo
 -/
 
 @[expose] public section
-
 open scoped InnerProductSpace ComplexOrder Pointwise
 open TauCeti
 
@@ -43,9 +43,7 @@ namespace VonNeumannAlgebra
 /-! ### Section 1: Central Support, Generalized Comparison, and Abelian Projections -/
 
 section CentralSupportAndComparison
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
 private lemma isStarProjection_coe_val' {N : VonNeumannAlgebra H} {p : N}
     (hp : IsStarProjection p) : IsStarProjection (p : H →L[ℂ] H) :=
   ⟨congrArg Subtype.val hp.isIdempotentElem.eq, congrArg Subtype.val hp.isSelfAdjoint.star_eq⟩
@@ -55,7 +53,6 @@ private lemma isStarProjection_coe_val' {N : VonNeumannAlgebra H} {p : N}
 lemma isPartialIsometry_of_isStarProjection_star_mul_self {N : VonNeumannAlgebra H} {u : N}
     (h : IsStarProjection (star u * u)) : IsStarPartialIsometry u :=
   isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr h
-
 private lemma isStarProjection_mul_central {N : VonNeumannAlgebra H} {z p : N}
     (hz : StarProjection.IsCentralStarProjection z) (hp : IsStarProjection p) :
     IsStarProjection (z * p) :=
@@ -63,38 +60,32 @@ private lemma isStarProjection_mul_central {N : VonNeumannAlgebra H} {z p : N}
       ← mul_assoc z z, hz.isStarProjection.isIdempotentElem.eq, hp.isIdempotentElem.eq],
     by rw [IsSelfAdjoint, star_mul, hp.isSelfAdjoint.star_eq,
       hz.isStarProjection.isSelfAdjoint.star_eq, hz.mul_comm p]⟩
-
 private lemma isCentralStarProjection_one_sub {N : VonNeumannAlgebra H} {z : N}
     (hz : StarProjection.IsCentralStarProjection z) :
     StarProjection.IsCentralStarProjection (1 - z) :=
   ⟨hz.isStarProjection.one_sub, fun a ↦ by
     rw [sub_mul, mul_sub, one_mul, mul_one, hz.mul_comm a]⟩
-
 private lemma isCentralStarProjection_mul {N : VonNeumannAlgebra H} {z₁ z₂ : N}
     (hz₁ : StarProjection.IsCentralStarProjection z₁)
     (hz₂ : StarProjection.IsCentralStarProjection z₂) :
     StarProjection.IsCentralStarProjection (z₁ * z₂) :=
   ⟨isStarProjection_mul_central hz₁ hz₂.isStarProjection, fun a ↦ by
     rw [← mul_assoc, hz₁.mul_comm a, mul_assoc, hz₂.mul_comm a, ← mul_assoc]⟩
-
 private lemma projLe_antisymm' {N : VonNeumannAlgebra H} {p q : N}
     (hp : IsStarProjection p) (hq : IsStarProjection q)
     (hpq : StarProjection.ProjLe p q) (hqp : StarProjection.ProjLe q p) : p = q := by
   have h1 : p * q = p := hpq.mul_eq
   have h2 : p * q = q := hqp.mul_eq_right hq hp
   exact h1.symm.trans h2
-
 private lemma projLe_mul_central {N : VonNeumannAlgebra H} {z p : N}
     (_hz : StarProjection.IsCentralStarProjection z) (hp : IsStarProjection p) :
     StarProjection.ProjLe (z * p) p := by
   rw [StarProjection.projLe_iff, mul_assoc, hp.isIdempotentElem.eq]
-
 private lemma projLe_mul_central_left {N : VonNeumannAlgebra H} {z p : N}
     (hz : StarProjection.IsCentralStarProjection z) :
     StarProjection.ProjLe (z * p) z := by
   rw [StarProjection.projLe_iff, mul_assoc, hz.mul_comm p, ← mul_assoc,
     hz.isStarProjection.isIdempotentElem.eq]
-
 private lemma murrayVonNeumannSubequiv_mul_central {N : VonNeumannAlgebra H} {z e f : N}
     (hz : StarProjection.IsCentralStarProjection z)
     (h : StarProjection.MurrayVonNeumannSubequiv e f) :
@@ -155,13 +146,15 @@ lemma centralSupportSubspace_starProjection_mem (N : VonNeumannAlgebra H) (e : N
 
 /-- The **central support** `z(e) ∈ Z(N)` of an element `e` in a concrete von Neumann algebra `N`:
 the orthogonal projection onto the closed linear span of `{a e x | a ∈ N, x ∈ H}`. -/
-noncomputable def centralSupport (N : VonNeumannAlgebra H) (e : N) : N :=
+noncomputable def _root_.PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+  (N : VonNeumannAlgebra H) (e : N) : N :=
   ⟨(centralSupportSubspace N e).starProjection,
     (centralSupportSubspace_starProjection_mem N e).1⟩
 
 /-- The central support `centralSupport N e` is a central `*`-projection of `N`. -/
 theorem isCentralStarProjection_centralSupport (N : VonNeumannAlgebra H) (e : N) :
-    StarProjection.IsCentralStarProjection (centralSupport N e) :=
+    StarProjection.IsCentralStarProjection
+      (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e) :=
   ⟨⟨Subtype.ext
       (isStarProjection_starProjection (U := centralSupportSubspace N e)).isIdempotentElem.eq,
     Subtype.ext
@@ -171,7 +164,7 @@ theorem isCentralStarProjection_centralSupport (N : VonNeumannAlgebra H) (e : N)
 
 /-- Every element `e ∈ N` is fixed by left multiplication by its central support `z(e)`. -/
 theorem mul_centralSupport_eq_self (N : VonNeumannAlgebra H) (e : N) :
-    centralSupport N e * e = e := by
+    PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e * e = e := by
   apply Subtype.ext
   ext x
   change (centralSupportSubspace N e).starProjection (e.val x) = e.val x
@@ -180,7 +173,8 @@ theorem mul_centralSupport_eq_self (N : VonNeumannAlgebra H) (e : N) :
 
 /-- Every `*`-projection `e ∈ N` satisfies `e ≤_proj centralSupport N e`. -/
 theorem projLe_centralSupport (N : VonNeumannAlgebra H) {e : N} (_he : IsStarProjection e) :
-    StarProjection.ProjLe e (centralSupport N e) := by
+    StarProjection.ProjLe e (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e) :=
+      by
   rw [StarProjection.projLe_iff, (isCentralStarProjection_centralSupport N e).mul_comm e]
   exact mul_centralSupport_eq_self N e
 
@@ -188,7 +182,7 @@ theorem projLe_centralSupport (N : VonNeumannAlgebra H) {e : N} (_he : IsStarPro
 `f * centralSupport N e = 0`. -/
 theorem mul_centralSupport_eq_zero_of_forall_mul_mul_eq_zero (N : VonNeumannAlgebra H)
     {e f : N} (hf : IsStarProjection f) (hzero : ∀ a : N, f * a * e = 0) :
-    f * centralSupport N e = 0 := by
+    f * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e = 0 := by
   rw [(isCentralStarProjection_centralSupport N e).mul_comm f]
   apply Subtype.ext
   ext y
@@ -208,8 +202,9 @@ theorem mul_centralSupport_eq_zero_of_forall_mul_mul_eq_zero (N : VonNeumannAlge
     fun w hw ↦ by rw [sub_zero]; exact (Submodule.mem_orthogonal' _ _).mp hfy w hw
 
 /-- The central support of `e` vanishes if and only if `e = 0`. -/
-theorem centralSupport_eq_zero_iff (N : VonNeumannAlgebra H) (e : N) :
-    centralSupport N e = 0 ↔ e = 0 := by
+theorem _root_.PaperLib.Analysis.OperatorAlgebraClassification.centralSupport_eq_zero_iff
+  (N : VonNeumannAlgebra H) (e : N) :
+    PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e = 0 ↔ e = 0 := by
   constructor
   · intro h0
     rw [← mul_centralSupport_eq_self N e, h0, zero_mul]
@@ -229,7 +224,8 @@ theorem centralSupport_eq_zero_iff (N : VonNeumannAlgebra H) (e : N) :
 /-- Any central projection `z` fixing `e` (`z * e = e`) dominates `centralSupport N e`. -/
 theorem projLe_central_of_mul_eq_self (N : VonNeumannAlgebra H) {e z : N}
     (hz : StarProjection.IsCentralStarProjection z) (hze : z * e = e) :
-    StarProjection.ProjLe (centralSupport N e) z := by
+    StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e) z :=
+      by
   rw [StarProjection.projLe_iff]
   apply Subtype.ext
   change (centralSupportSubspace N e).starProjection * z.val =
@@ -248,11 +244,14 @@ theorem projLe_central_of_mul_eq_self (N : VonNeumannAlgebra H) {e z : N}
 /-- Central support is monotone with respect to projection order. -/
 theorem centralSupport_mono_projLe (N : VonNeumannAlgebra H) {e f : N}
     (he : IsStarProjection e) (hf : IsStarProjection f) (hle : StarProjection.ProjLe e f) :
-    StarProjection.ProjLe (centralSupport N e) (centralSupport N f) := by
+    StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e)
+      (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N f) := by
   refine projLe_central_of_mul_eq_self N (isCentralStarProjection_centralSupport N f) ?_
-  calc centralSupport N f * e
-      = centralSupport N f * (f * e) := by rw [hle.mul_eq_right he hf]
-    _ = (centralSupport N f * f) * e := by rw [mul_assoc]
+  calc PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N f * e
+      = PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N f * (f * e) := by
+        rw [hle.mul_eq_right he hf]
+    _ = (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N f * f) * e := by
+      rw [mul_assoc]
     _ = f * e := by rw [mul_centralSupport_eq_self N f]
     _ = e := hle.mul_eq_right he hf
 
@@ -260,11 +259,13 @@ theorem centralSupport_mono_projLe (N : VonNeumannAlgebra H) {e f : N}
 theorem centralSupport_eq_of_murrayVonNeumannEquiv (N : VonNeumannAlgebra H) {e f : N}
     (_he : IsStarProjection e) (_hf : IsStarProjection f)
     (heq : StarProjection.MurrayVonNeumannEquiv e f) :
-    centralSupport N e = centralSupport N f := by
+    PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e
+      = PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N f := by
   have hle_dir : ∀ {p q : N}, StarProjection.MurrayVonNeumannEquiv p q →
-      StarProjection.ProjLe (centralSupport N q) (centralSupport N p) := by
+      StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q)
+        (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N p) := by
     rintro p q ⟨v, rfl, rfl⟩
-    let z : N := centralSupport N (star v * v)
+    let z : N := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N (star v * v)
     have hz : StarProjection.IsCentralStarProjection z :=
       isCentralStarProjection_centralSupport N (star v * v)
     have h1z : StarProjection.IsCentralStarProjection (1 - z) :=
@@ -290,15 +291,21 @@ theorem centralSupport_eq_of_murrayVonNeumannEquiv (N : VonNeumannAlgebra H) {e 
 `z(z₀ e) = z₀ z(e)`. -/
 theorem centralSupport_mul_central (N : VonNeumannAlgebra H) {z e : N}
     (hz : StarProjection.IsCentralStarProjection z) :
-    centralSupport N (z * e) = z * centralSupport N e := by
+    PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N (z * e) = z
+      * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e := by
   have hzc := isCentralStarProjection_mul hz (isCentralStarProjection_centralSupport N e)
-  have hle1 : StarProjection.ProjLe (centralSupport N (z * e)) (z * centralSupport N e) := by
+  have hle1 : StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+    N (z * e)) (z * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e) := by
     refine projLe_central_of_mul_eq_self N hzc ?_
-    rw [mul_assoc, ← mul_assoc (centralSupport N e) z e,
-      hz.mul_comm (centralSupport N e), mul_assoc z (centralSupport N e) e,
+    rw [mul_assoc,
+      ← mul_assoc (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e) z e,
+      hz.mul_comm (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e),
+        mul_assoc z (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e) e,
       ← mul_assoc z z, hz.isStarProjection.isIdempotentElem.eq, mul_centralSupport_eq_self N e]
-  have hle2 : StarProjection.ProjLe (z * centralSupport N e) (centralSupport N (z * e)) := by
-    let c : N := centralSupport N (z * e)
+  have
+    hle2 : StarProjection.ProjLe (z * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+    N e) (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N (z * e)) := by
+    let c : N := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N (z * e)
     have hc : StarProjection.IsCentralStarProjection c :=
       isCentralStarProjection_centralSupport N (z * e)
     have hf : IsStarProjection (z * (1 - c)) :=
@@ -314,10 +321,13 @@ theorem centralSupport_mul_central (N : VonNeumannAlgebra H) {z e : N}
         _ = 0 := mul_zero a
     have hprod := mul_centralSupport_eq_zero_of_forall_mul_mul_eq_zero N hf hzero
     rw [StarProjection.projLe_iff]
-    have hsub : z * centralSupport N e - z * c * centralSupport N e = 0 := by
+    have hsub : z * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e - z * c
+      * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e = 0 := by
       simpa [mul_sub, sub_mul, mul_assoc] using hprod
     have heq := sub_eq_zero.mp hsub
-    rw [mul_assoc, ← hc.mul_comm (centralSupport N e), ← mul_assoc] at heq
+    rw [mul_assoc,
+      ← hc.mul_comm (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N e), ←
+      mul_assoc] at heq
     exact heq.symm
   exact projLe_antisymm' (isCentralStarProjection_centralSupport N (z * e)).isStarProjection
     hzc.isStarProjection hle1 hle2
@@ -474,7 +484,7 @@ theorem generalized_projection_comparison (N : VonNeumannAlgebra H) {e f : N}
             hu_pi.isStarProjection_mul_star_self (hSP.1 v hv).1.isStarProjection_mul_star_self h.2⟩
         · exact hSP.2 hv hw hne
     exact hu_not_mem (hSmax hinsP (Set.subset_insert u S) (Set.mem_insert u S))
-  let z : N := centralSupport N f'
+  let z : N := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N f'
   have hz : StarProjection.IsCentralStarProjection z := isCentralStarProjection_centralSupport N f'
   have h1z : StarProjection.IsCentralStarProjection (1 - z) := isCentralStarProjection_one_sub hz
   have hzero' : ∀ a : N, e' * a * f' = 0 := fun a ↦ by
@@ -569,8 +579,8 @@ theorem isAbelianProjection_of_murrayVonNeumannSubequiv {N : VonNeumannAlgebra H
 theorem centralSupport_mul_abelian_eq (N : VonNeumannAlgebra H) {q₀ q' : N}
     (hq₀ : StarProjection.IsAbelianProjection q₀) (hq' : IsStarProjection q')
     (hle : StarProjection.ProjLe q' q₀) :
-    centralSupport N q' * q₀ = q' := by
-  let c := centralSupport N q'
+    PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q' * q₀ = q' := by
+  let c := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q'
   have hc := isCentralStarProjection_centralSupport N q'
   have hcq₀ : IsStarProjection (c * q₀) := isStarProjection_mul_central hc hq₀.isStarProjection
   have hq'_le : StarProjection.ProjLe q' (c * q₀) := by
@@ -609,18 +619,20 @@ theorem centralSupport_mul_abelian_eq (N : VonNeumannAlgebra H) {q₀ q' : N}
 then `r ~ centralSupport N r * q₀`. -/
 theorem murrayVonNeumannEquiv_of_abelian_centralSupport (N : VonNeumannAlgebra H) {q₀ r : N}
     (hq₀ : StarProjection.IsAbelianProjection q₀) (hr : StarProjection.IsAbelianProjection r)
-    (hle : StarProjection.ProjLe (centralSupport N r) (centralSupport N q₀)) :
-    StarProjection.MurrayVonNeumannEquiv r (centralSupport N r * q₀) := by
+    (hle : StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N
+      r) (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀)) :
+    StarProjection.MurrayVonNeumannEquiv
+      r (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N r * q₀) := by
   obtain ⟨z, hz, h1, h2⟩ :=
     generalized_projection_comparison N hr.isStarProjection hq₀.isStarProjection
   have h1z := isCentralStarProjection_one_sub hz
-  let cr := centralSupport N r
+  let cr := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N r
   have hcr := isCentralStarProjection_centralSupport N r
   obtain ⟨q₁, hq₁, hq₁_le, ⟨v₁, hv₁_src, hv₁_rng⟩⟩ := h1
   have hq₁_eq : q₁ = z * (cr * q₀) := by
     have hq₁_le_q₀ : StarProjection.ProjLe q₁ q₀ :=
       hq₁_le.trans (projLe_mul_central hz hq₀.isStarProjection)
-    have hcs : centralSupport N q₁ = z * cr := by
+    have hcs : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₁ = z * cr := by
       rw [← centralSupport_eq_of_murrayVonNeumannEquiv N
             (isStarProjection_mul_central hz hr.isStarProjection) hq₁ ⟨v₁, hv₁_src, hv₁_rng⟩,
         centralSupport_mul_central N hz]
@@ -629,15 +641,18 @@ theorem murrayVonNeumannEquiv_of_abelian_centralSupport (N : VonNeumannAlgebra H
   have hr₁_eq : r₁ = (1 - z) * r := by
     have hr₁_le_r : StarProjection.ProjLe r₁ r :=
       hr₁_le.trans (projLe_mul_central h1z hr.isStarProjection)
-    have hcs : centralSupport N r₁ = (1 - z) * centralSupport N q₀ := by
+    have hcs : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N r₁ = (1 - z)
+      * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀ := by
       rw [← centralSupport_eq_of_murrayVonNeumannEquiv N
             (isStarProjection_mul_central h1z hq₀.isStarProjection) hr₁ ⟨v₂, hv₂_src, hv₂_rng⟩,
         centralSupport_mul_central N h1z]
     rw [← centralSupport_mul_abelian_eq N hr hr₁ hr₁_le_r, hcs, mul_assoc]
-    have hcq₀r : centralSupport N q₀ * r = r := by
-      calc centralSupport N q₀ * r
-          = centralSupport N q₀ * (cr * r) := by rw [mul_centralSupport_eq_self N r]
-        _ = (centralSupport N q₀ * cr) * r := (mul_assoc _ _ _).symm
+    have hcq₀r : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀ * r = r := by
+      calc PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀ * r
+          = PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀ * (cr * r) := by
+            rw [mul_centralSupport_eq_self N r]
+        _ = (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀ * cr) * r :=
+          (mul_assoc _ _ _).symm
         _ = cr * r := by
             rw [hle.mul_eq_right hcr.isStarProjection
               (isCentralStarProjection_centralSupport N q₀).isStarProjection]
@@ -727,7 +742,6 @@ end CentralSupportAndComparison
 /-! ### Section 2: MASAs, Finite Abelian Sums, and Abelian-to-MASA Partial Isometries -/
 
 section MasaAbelianCorner
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- Every abelian von Neumann subalgebra `A₀ ≤ N` extends to a MASA `D` of `N`. -/
@@ -810,7 +824,6 @@ theorem exists_masa_of_isAbelian {N A₀ : VonNeumannAlgebra H}
   rw [hx_eq]
   exact add_mem (hsa_mem x₁ hx₁_mem hx₁_sa)
     (SMulMemClass.smul_mem Complex.I (hsa_mem x₂ hx₂_mem hx₂_sa))
-
 private lemma tracial_re_pos_of_proj_ne_zero {N : VonNeumannAlgebra H} {Φ : N →ₚ[ℂ] ℂ}
     (hΦ_faith : Φ.IsFaithful) {p : N} (hp : IsStarProjection p) (hp0 : p ≠ 0) :
     0 < (Φ p).re := by
@@ -820,14 +833,12 @@ private lemma tracial_re_pos_of_proj_ne_zero {N : VonNeumannAlgebra H} {Φ : N �
     rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
     exact Complex.ext h0.symm him
   exact hΦ_faith p hΦ0
-
 private lemma tracial_re_eq_of_murrayVonNeumannEquiv {N : VonNeumannAlgebra H} {Φ : N →ₚ[ℂ] ℂ}
     (hΦ_tr : ∀ x y : N, Φ (x * y) = Φ (y * x)) {p q : N}
     (heq : StarProjection.MurrayVonNeumannEquiv p q) :
     (Φ p).re = (Φ q).re := by
   obtain ⟨v, rfl, rfl⟩ := heq
   exact congrArg Complex.re (hΦ_tr (star v) v)
-
 private lemma tracial_re_le_of_murrayVonNeumannSubequiv {N : VonNeumannAlgebra H} {Φ : N →ₚ[ℂ] ℂ}
     (hΦ_tr : ∀ x y : N, Φ (x * y) = Φ (y * x)) {p q : N} (hq : IsStarProjection q)
     (hsub : StarProjection.MurrayVonNeumannSubequiv p q) :
@@ -1044,7 +1055,7 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjk) with h | h
     · exact StarProjection.mul_eq_zero_symm_of_isStarProjection (hg_proj k) (hg_proj j) (hlt j k h)
     · exact hlt k j h
-  let z : N := centralSupport N f₀
+  let z : N := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N f₀
   have hz : StarProjection.IsCentralStarProjection z := isCentralStarProjection_centralSupport N f₀
   have hze_le : ∀ i : Fin n, (Φ (z * e i)).re ≤ (Φ f₀).re := fun i ↦ by
     obtain ⟨zi, hzi, hsub1, hsub2⟩ :=
@@ -1093,7 +1104,7 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
       Finset.sum_mul]
     congr 1
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hcs : centralSupport N (g k) = z :=
+    have hcs : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N (g k) = z :=
       (centralSupport_eq_of_murrayVonNeumannEquiv N hf₀_proj (hg_proj k) (hg_equiv k)).symm
     rw [← hcs]
     exact (projLe_centralSupport N (hg_proj k)).mul_eq
@@ -1117,12 +1128,13 @@ theorem exists_central_sum_abelian_of_abelian_proj {N : VonNeumannAlgebra H}
     {q₀ : N} (hq₀ : StarProjection.IsAbelianProjection q₀) (hq₀0 : q₀ ≠ 0) :
     ∃ (z : N) (m : ℕ) (e : Fin m → N),
       StarProjection.IsCentralStarProjection z ∧
-      StarProjection.ProjLe z (centralSupport N q₀) ∧
+      StarProjection.ProjLe z (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀)
+        ∧
       z ≠ 0 ∧
       (∀ i : Fin m, StarProjection.IsAbelianProjection (e i)) ∧
       (∀ i : Fin m, StarProjection.ProjLe (e i) z) ∧
       ∑ i : Fin m, e i = z := by
-  let c₀ : N := centralSupport N q₀
+  let c₀ : N := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀
   have hc₀ : StarProjection.IsCentralStarProjection c₀ :=
     isCentralStarProjection_centralSupport N q₀
   have ha_pos : 0 < (Φ q₀).re := tracial_re_pos_of_proj_ne_zero hΦ_faith hq₀.isStarProjection hq₀0
@@ -1164,7 +1176,7 @@ theorem exists_central_sum_abelian_of_abelian_proj {N : VonNeumannAlgebra H}
   have hS_proj : IsStarProjection S :=
     (isStarProjection_finset_sum_of_pairwise_mul_eq_zero e he horth Finset.univ).1
   have he_le_c₀ : ∀ i : Fin k, StarProjection.ProjLe (e i) c₀ := fun i ↦ by
-    have hcs : centralSupport N (e i) = c₀ :=
+    have hcs : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N (e i) = c₀ :=
       centralSupport_eq_of_murrayVonNeumannEquiv N (he i) hq₀.isStarProjection (heq i)
     rw [← hcs]
     exact projLe_centralSupport N (he i)
@@ -1260,7 +1272,6 @@ theorem exists_central_sum_abelian_of_abelian_proj {N : VonNeumannAlgebra H}
     rw [← mul_add]
     dsimp [rem]
     rw [add_sub_cancel, hz_le_c₀.mul_eq]
-
 private lemma corner_isStarProjection_of_projLe {N : VonNeumannAlgebra H} {z p : N}
     (hz : StarProjection.IsCentralStarProjection z) (hp : IsStarProjection p)
     (hpz : StarProjection.ProjLe p z) :
@@ -1465,8 +1476,11 @@ theorem exists_partialIsometry_from_abelian_to_masa {N B₁ : VonNeumannAlgebra 
           ← mul_assoc (liftCornerOp z.val Pz.val) z.val w.val, (hlift_z Pz.val).2,
           mul_assoc (liftCornerOp z.val Pz.val * w.val) z.val, (hlift_z Pz.val).1]
     rw [hrc x, hrc y, ← hliftM_mul, ← hliftM_mul, hPz_ab.corner_mul_comm xC yC]
-  have hcs_r_le : StarProjection.ProjLe (centralSupport N r) (centralSupport N q₀) := by
-    have h1 : StarProjection.ProjLe (centralSupport N r) z :=
+  have
+    hcs_r_le : StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+    N r) (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport N q₀) := by
+    have h1 : StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+      N r) z :=
       projLe_central_of_mul_eq_self N hz (hr_le_z.mul_eq_right hr_proj hz.isStarProjection)
     exact h1.trans hz_le
   obtain ⟨u, hu_src, hu_rng⟩ :=

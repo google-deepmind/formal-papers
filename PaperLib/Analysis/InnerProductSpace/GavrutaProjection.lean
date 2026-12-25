@@ -35,7 +35,7 @@ scalar field `𝕜`:
   strong convergence for all Hilbert spaces including `Subsingleton` spaces
   (`ContinuousLinearEquiv.tendsto_sum_gavrutaIterOp_starProjection_map`).
 * Pointwise strong measurability of a strongly measurable continuous linear operator field applied
-  to a strongly measurable vector-valued map (`MeasureTheory.StronglyMeasurable.clm_apply`) and
+  to a strongly measurable vector-valued map (`PaperLib.Analysis.InnerProductSpace.clm_apply`) and
   transfer of strong measurability of `ω ↦ π_{W_ω} f` to `ω ↦ π_{Q W_ω} f`
   (`MeasureTheory.stronglyMeasurable_starProjection_map`).
 
@@ -63,7 +63,7 @@ scalar field `𝕜`:
 * `ContinuousLinearEquiv.gavrutaRate_mem_Ioo`,
   `ContinuousLinearEquiv.norm_starProjection_map_sub_sum_gavrutaIterOp_le`,
   `ContinuousLinearEquiv.tendsto_sum_gavrutaIterOp_starProjection_map`
-* `MeasureTheory.StronglyMeasurable.clm_apply`,
+* `PaperLib.Analysis.InnerProductSpace.clm_apply`,
   `MeasureTheory.stronglyMeasurable_starProjection_map`
 
 ## References
@@ -655,7 +655,7 @@ namespace MeasureTheory
 
 /-- If an operator field `B : Ω → E →L[𝕜] F` is strongly measurable on each constant vector
 `h : E` and `u : Ω → E` is strongly measurable, then `ω ↦ B ω (u ω)` is strongly measurable. -/
-theorem StronglyMeasurable.clm_apply
+theorem _root_.PaperLib.Analysis.InnerProductSpace.clm_apply
     {Ω 𝕜 E F : Type*} [MeasurableSpace Ω] [Semiring 𝕜]
     [TopologicalSpace E] [AddCommMonoid E] [Module 𝕜 E]
     [TopologicalSpace F] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace.PseudoMetrizableSpace F]
@@ -701,9 +701,10 @@ theorem stronglyMeasurable_starProjection_map
     | zero => simpa using stronglyMeasurable_const
     | succ k ih =>
       simp_rw [pow_succ', mul_apply_eq_comp]
-      exact StronglyMeasurable.clm_apply ih hIsubA
+      exact PaperLib.Analysis.InnerProductSpace.clm_apply ih hIsubA
   have hterm : ∀ k : ℕ, StronglyMeasurable (fun ω ↦ (A ω ∘L (1 - A ω) ^ k) f) := fun k ↦ by
-    simpa only [ContinuousLinearMap.comp_apply] using StronglyMeasurable.clm_apply (hpow k) hA
+    simpa only [ContinuousLinearMap.comp_apply] using PaperLib.Analysis.InnerProductSpace.clm_apply
+      (hpow k) hA
   have hsum : ∀ N : ℕ, StronglyMeasurable
       (fun ω ↦ ∑ k ∈ Finset.range N, (A ω ∘L (1 - A ω) ^ k) f) :=
     fun N ↦ Finset.stronglyMeasurable_fun_sum (Finset.range N) fun k _ ↦ hterm k

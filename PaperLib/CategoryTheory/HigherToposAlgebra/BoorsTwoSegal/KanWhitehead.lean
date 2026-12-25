@@ -1293,7 +1293,9 @@ end FiberAndBoundaryLift
 
 /-- A trivial Kan fibration (a map lifting against all monomorphisms) is a weak homotopy
 equivalence of simplicial sets. -/
-theorem isWeakHomotopyEquivalence_of_rlp_monomorphisms {X Y : SSet.{u}} (p : X ⟶ Y)
+theorem
+  _root_.PaperLib.CategoryTheory.HigherToposAlgebra.isWeakHomotopyEquivalence_of_rlp_monomorphisms
+  {X Y : SSet.{u}} (p : X ⟶ Y)
     (hp : (monomorphisms SSet.{u}).rlp p) : IsWeakHomotopyEquivalence p := by
   have := isSplitEpi_of_rlp_monomorphisms hp
   let h := Shrinking.ofRLP hp (section_ p) (IsSplitEpi.id p)
@@ -1387,7 +1389,11 @@ theorem isWeakHomotopyEquivalence_of_bijective_π {K L : SSet.{u}} [KanComplex K
     exact bijective_π_map_of_edge p γ hγ₀ hγ₁ (hpπ_img n (r.app _ e))
   have hp_rlp : (monomorphisms SSet.{u}).rlp p :=
     rlp_monomorphisms_of_bijective_π p hpπ₀ hpπ
-  have : IsWeakHomotopyEquivalence p := isWeakHomotopyEquivalence_of_rlp_monomorphisms p hp_rlp
+  have
+    : IsWeakHomotopyEquivalence
+    p :=
+    PaperLib.CategoryTheory.HigherToposAlgebra.isWeakHomotopyEquivalence_of_rlp_monomorphisms p
+    hp_rlp
   rw [← F.fac]
   exact IsWeakHomotopyEquivalence.comp i p
 

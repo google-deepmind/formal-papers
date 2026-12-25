@@ -27,7 +27,7 @@ nontrivial positive and negative witnesses (`TauCeti.GTree.line` and `TauCeti.GT
 * `TauCeti.GTree.hyperbolicCore`, `TauCeti.GTree.smul_mem_hyperbolicCore`,
   `TauCeti.GTree.isConvex_hyperbolicCore`, `TauCeti.GTree.exists_isHyperbolic_of_fg`,
   `TauCeti.GTree.hyperbolicCore_subset_of_invariant_convex`,
-  `TauCeti.GTree.hyperbolicCore_eq_sInter`, `TauCeti.GTree.minimalSubtree`,
+  `TauCeti.GTree.hyperbolicCore_eq_sInter`, `PaperLib.GroupTheory.BassSerre.minimalSubtree`,
   `TauCeti.GTree.minimalSubtree_isMinimal`, `TauCeti.GTree.isMinimal_iff_hyperbolicCore_eq_univ`.
 * `TauCeti.GTree.IsMinimal.finite_quotientGraph_V`,
   `TauCeti.GTree.IsMinimal.finite_quotientGraph_E`,
@@ -498,30 +498,32 @@ theorem hyperbolicCore_eq_sInter (hhyp : ∃ g : G, T.IsHyperbolic g) :
 variable (T) in
 /-- Canonical minimal `G`-invariant subtree `T|_{Core_hyp(T)}` when `G` contains a hyperbolic
 element on `T`. -/
-@[expose] def minimalSubtree (hhyp : ∃ g : G, T.IsHyperbolic g) : GTree.{u, v} G :=
+@[expose] def _root_.PaperLib.GroupTheory.BassSerre.minimalSubtree (hhyp : ∃ g : G,
+  T.IsHyperbolic g) : GTree.{u, v} G :=
   T.convexSubtree (T.hyperbolicCore_nonempty_iff.mpr hhyp) T.isConvex_hyperbolicCore
     (fun g _ hv ↦ T.smul_mem_hyperbolicCore g hv)
 
-/-- Definitional unfolding of `TauCeti.GTree.minimalSubtree`. -/
+/-- Definitional unfolding of `PaperLib.GroupTheory.BassSerre.minimalSubtree`. -/
 theorem minimalSubtree_def (hhyp : ∃ g : G, T.IsHyperbolic g) :
-    T.minimalSubtree hhyp =
+    (PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp =
       T.convexSubtree (T.hyperbolicCore_nonempty_iff.mpr hhyp) T.isConvex_hyperbolicCore
         (fun g _ hv ↦ T.smul_mem_hyperbolicCore g hv) := (rfl)
 
 /-- The underlying Serre graph of `T.minimalSubtree hhyp` is the induced subgraph on
 `T.hyperbolicCore`. -/
 @[simp, grind =] theorem minimalSubtree_toSerreGraph (hhyp : ∃ g : G, T.IsHyperbolic g) :
-    (T.minimalSubtree hhyp).toSerreGraph = T.toSerreGraph.inducedSubgraph T.hyperbolicCore := (rfl)
+    ((PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp).toSerreGraph
+      = T.toSerreGraph.inducedSubgraph T.hyperbolicCore := (rfl)
 
 /-- `T.minimalSubtree hhyp` is a minimal `G`-tree. -/
 theorem minimalSubtree_isMinimal (hhyp : ∃ g : G, T.IsHyperbolic g) :
-    (T.minimalSubtree hhyp).IsMinimal := by
+    ((PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp).IsMinimal := by
   refine isMinimal_iff.mpr fun U hU_ne hU_conv hU_inv ↦ Set.eq_univ_of_forall fun u ↦ ?_
   have himg_conv : T.IsConvex (Subtype.val '' U) :=
     (T.isTree.isConvex_inducedSubgraph_iff T.isConvex_hyperbolicCore U).mp hU_conv
   have himg_inv : ∀ g : G, ∀ v ∈ Subtype.val '' U, g • v ∈ Subtype.val '' U := by
     rintro g _ ⟨w, hw, rfl⟩
-    let w' : (T.minimalSubtree hhyp).V := w
+    let w' : ((PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp).V := w
     exact ⟨g • w', hU_inv g w' hw, rfl⟩
   obtain ⟨w, hw, hw_eq⟩ := T.hyperbolicCore_subset_of_invariant_convex (hU_ne.image Subtype.val)
     himg_conv himg_inv u.property

@@ -114,9 +114,11 @@ private lemma fiber_hasUltraweakCPAP_of_haagerupSubalg
   let incl_k : CompletelyPositiveMap (N_seq k) N_tilde :=
     CompletelyPositiveMap.ofNonUnitalStarAlgHom (inclusion (hNseq_le k)).toNonUnitalStarAlgHom
   let φ : CompletelyPositiveMap M (CStarMatrix (Fin n) (Fin n) ℂ) :=
-    φk.comp ((E_seq k).comp ιCP)
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp φk
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (E_seq k) ιCP)
   let ψ : CompletelyPositiveMap (CStarMatrix (Fin n) (Fin n) ℂ) M :=
-    E₀.comp (incl_k.comp ψk)
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp E₀
+      (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp incl_k ψk)
   have hφ1 : φ 1 = 1 := by change φk (E_seq k (ι 1)) = 1; rw [map_one ι, hEseq1 k, hφk1]
   have hψ1 : ψ 1 = 1 := by change E₀ (incl_k (ψk 1)) = 1; rw [hψk1]; exact hE₀1
   have hφc : φ.IsContractive := by
@@ -1401,7 +1403,8 @@ private lemma isFactor_of_starAlgEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E
     [InnerProductSpace ℂ E₁] [CompleteSpace E₁] [NormedAddCommGroup E₂]
     [InnerProductSpace ℂ E₂] [CompleteSpace E₂]
     {M₁ : VonNeumannAlgebra E₁} {M₂ : VonNeumannAlgebra E₂} (e : M₁ ≃⋆ₐ[ℂ] M₂)
-    (h1 : M₁.IsFactor) : M₂.IsFactor := by
+    (h1
+      : M₁.IsFactor) : M₂.IsFactor := by
   rw [isFactor_iff] at h1 ⊢
   ext T; constructor
   · intro hT; rw [mem_center_iff] at hT

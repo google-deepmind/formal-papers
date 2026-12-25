@@ -8,7 +8,7 @@ import Mathlib.RingTheory.MvPolynomial.Ideal
 /-!
 # Polynomial Jacobian Cotangent Spaces, Hypersurface Pencils, and Row and Koszul Syzygies
 
-This module develops the polynomial Jacobian matrix `MvPolynomial.jacobianMatrix`, its
+This module develops the polynomial Jacobian matrix `PaperLib.MvPolynomial.jacobianMatrix`, its
 specialization `MvPolynomial.jacobianMatrixOver` over `MvPolynomial σ K`-algebras, the Kähler
 presentation of `MvPolynomial.JacobianCotangentSpace`, linear duality with
 `MvPolynomial.zariskiTangentSubspace`, the cotangent defect `MvPolynomial.cotangentDefect`,
@@ -18,7 +18,7 @@ Jacobian syzygies with Saito's `2 × 2` Koszul minor identity.
 
 ## Main declarations
 
-- `MvPolynomial.jacobianMatrix`, `MvPolynomial.jacobianMatrixOver`,
+- `PaperLib.MvPolynomial.jacobianMatrix`, `MvPolynomial.jacobianMatrixOver`,
   `MvPolynomial.jacobianCotangentSubmodule`, `MvPolynomial.JacobianCotangentSpace`,
   `MvPolynomial.kaehlerBaseChangeBasis`, `MvPolynomial.kaehlerBaseChangeEquiv`,
   `MvPolynomial.kaehlerJacobianSubmodule`, `MvPolynomial.kaehlerJacobianQuotientEquiv`,
@@ -46,7 +46,7 @@ Jacobian syzygies with Saito's `2 × 2` Koszul minor identity.
 
 public section
 open scoped TensorProduct nonZeroDivisors
-open AlgebraicGeometry CategoryTheory Matrix
+open _root_.AlgebraicGeometry CategoryTheory Matrix
 
 section JacobianCotangentPresentation
 namespace MvPolynomial
@@ -54,25 +54,27 @@ variable {K σ ι : Type*} [CommRing K]
 /-- The polynomial Jacobian matrix `J(f) : Matrix ι σ (MvPolynomial σ K)` of a polynomial family
 `f : ι → MvPolynomial σ K`, with `(i, j)`-entry `pderiv j (f i)`. -/
 @[expose]
-noncomputable def jacobianMatrix (f : ι → MvPolynomial σ K) : Matrix ι σ (MvPolynomial σ K) :=
+noncomputable def _root_.PaperLib.MvPolynomial.jacobianMatrix (f : ι
+  → MvPolynomial σ K) : Matrix ι σ (MvPolynomial σ K) :=
   Matrix.of fun i j ↦ pderiv j (f i)
 
-/-- Definitional expansion of `MvPolynomial.jacobianMatrix`. -/
+/-- Definitional expansion of `PaperLib.MvPolynomial.jacobianMatrix`. -/
 theorem jacobianMatrix_def (f : ι → MvPolynomial σ K) :
-    jacobianMatrix f = Matrix.of fun i j ↦ pderiv j (f i) := rfl
+    PaperLib.MvPolynomial.jacobianMatrix f = Matrix.of fun i j ↦ pderiv j (f i) := rfl
 
 /-- The `(i, j)`-entry of `MvPolynomial.jacobianMatrix f` is `pderiv j (f i)`. -/
 @[simp, grind =] theorem jacobianMatrix_apply (f : ι → MvPolynomial σ K) (i : ι) (j : σ) :
-    jacobianMatrix f i j = pderiv j (f i) := rfl
+    PaperLib.MvPolynomial.jacobianMatrix f i j = pderiv j (f i) := rfl
 
 /-- The Jacobian matrix of the zero polynomial family is the zero matrix. -/
 @[simp]
-theorem jacobianMatrix_zero : jacobianMatrix (0 : ι → MvPolynomial σ K) = 0 := by ext i j; simp
+theorem jacobianMatrix_zero : PaperLib.MvPolynomial.jacobianMatrix (0 : ι → MvPolynomial σ K) = 0 :=
+  by ext i j; simp
 
 /-- The Jacobian matrix of the coordinate variable family `X : σ → MvPolynomial σ K` is the
 identity matrix. -/
 @[simp] theorem jacobianMatrix_X [DecidableEq σ] :
-    jacobianMatrix (X : σ → MvPolynomial σ K) = 1 := by
+    PaperLib.MvPolynomial.jacobianMatrix (X : σ → MvPolynomial σ K) = 1 := by
   ext i j; simp [pderiv_X, Matrix.one_apply, Pi.single_apply]
 
 /-- Specialization `J_L(f) : Matrix ι σ L` of `MvPolynomial.jacobianMatrix f` along the structure
@@ -80,12 +82,13 @@ homomorphism `algebraMap (MvPolynomial σ K) L` into a commutative `MvPolynomial
 @[expose]
 noncomputable def jacobianMatrixOver (L : Type*) [CommRing L] [Algebra (MvPolynomial σ K) L]
     (f : ι → MvPolynomial σ K) : Matrix ι σ L :=
-  (jacobianMatrix f).map (algebraMap (MvPolynomial σ K) L)
+  (PaperLib.MvPolynomial.jacobianMatrix f).map (algebraMap (MvPolynomial σ K) L)
 
 /-- Definitional expansion of `MvPolynomial.jacobianMatrixOver`. -/
 theorem jacobianMatrixOver_def (L : Type*) [CommRing L] [Algebra (MvPolynomial σ K) L]
     (f : ι → MvPolynomial σ K) :
-    jacobianMatrixOver L f = (jacobianMatrix f).map (algebraMap (MvPolynomial σ K) L) := rfl
+    jacobianMatrixOver L f = (PaperLib.MvPolynomial.jacobianMatrix f).map (algebraMap
+      (MvPolynomial σ K) L) := rfl
 
 /-- The `(i, j)`-entry of `MvPolynomial.jacobianMatrixOver L f` is the image of `pderiv j (f i)`
 in `L`. -/
@@ -116,7 +119,8 @@ theorem map_jacobianMatrixOver {L L' : Type*} [CommRing L] [CommRing L']
 /-- Entrywise evaluation of `MvPolynomial.jacobianMatrix f` at `x : σ → K` coincides with
 `TauCeti.jacobiMatrixAt f x`. -/
 theorem map_eval_jacobianMatrix (f : ι → MvPolynomial σ K) (x : σ → K) :
-    (jacobianMatrix f).map (eval x) = TauCeti.jacobiMatrixAt f x := by ext i j; simp
+    (PaperLib.MvPolynomial.jacobianMatrix f).map (eval x) = TauCeti.jacobiMatrixAt f x := by
+      ext i j; simp
 
 /-- When `K` carries an `MvPolynomial σ K`-algebra structure whose `algebraMap` equals `eval x`,
 `MvPolynomial.jacobianMatrixOver K f` coincides with `TauCeti.jacobiMatrixAt f x`. -/
@@ -622,7 +626,7 @@ scoped instance instIsRegularAffineZeroSchemeCoordHyperplane (K : Type u) [Field
 `Set.univ`. -/
 theorem regularLocus_affineZeroScheme_coordHyperplane (K : Type u) [Field K] (n : ℕ) :
     (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin (n + 1)) K))).regularLocus =
-      Set.univ := Scheme.regularLocus_eq_univ _
+      Set.univ := Scheme.regularLocus_eq_univ
 
 /-- Over any field `L` equipped with an `MvPolynomial (Fin (n + 1)) K`-algebra structure, the
 specialized Jacobian matrix of `fun _ : Fin 1 ↦ X 0` has rank `1`. -/
@@ -676,9 +680,9 @@ theorem not_isReduced_affineZeroScheme_doubleCoordLine (K : Type u) [Field K] :
 not a regular scheme. -/
 theorem not_isRegular_affineZeroScheme_doubleCoordLine (K : Type u) [Field K] :
     ¬ TauCeti.AlgebraicGeometry.IsRegular
-        (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 ^ 2 : MvPolynomial (Fin 2) K))) := fun h ↦
+        (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 ^ 2 : MvPolynomial (Fin 2) K))) := fun _ ↦
   not_isReduced_affineZeroScheme_doubleCoordLine K
-    (Scheme.isReduced_of_regularLocus_eq_univ (@Scheme.regularLocus_eq_univ _ h))
+    (Scheme.isReduced_of_regularLocus_eq_univ Scheme.regularLocus_eq_univ)
 
 /-- Over any field `K`, the singular locus `(Z(X 0 ^ 2).regularLocus)ᶜ` of the double coordinate
 line is nonempty. -/
@@ -690,7 +694,7 @@ theorem compl_regularLocus_doubleCoordLine_nonempty (K : Type u) [Field K] :
   have : IsLocallyNoetherian
       (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 ^ 2 : MvPolynomial (Fin 2) K))) := by
     rw [affineZeroScheme_def]; infer_instance
-  exact not_isRegular_affineZeroScheme_doubleCoordLine K (Scheme.regularLocus_eq_univ_iff.mp hemp)
+  exact not_isRegular_affineZeroScheme_doubleCoordLine K ⟨Scheme.regularLocus_eq_univ_iff.mp hemp⟩
 
 /-- Over a field `K`, `MvPolynomial.pointVanishingIdeal x` is a maximal ideal. -/
 instance instIsMaximalPointVanishingIdeal {K : Type*} [Field K] {σ : Type*} (x : σ → K) :

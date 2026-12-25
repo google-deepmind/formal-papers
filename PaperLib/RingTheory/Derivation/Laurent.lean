@@ -9,6 +9,7 @@ import Mathlib.Algebra.Order.Group.PiLex
 import Mathlib.Order.PiLex
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.FinCases
+public import PaperLib.AlgebraicGeometry.AffineSurfaceFibration.LocallyNilpotent
 
 /-!
 # Locally Finite Derivations, Constant Subalgebras, and Isotropy Groups of Laurent Algebras
@@ -376,11 +377,6 @@ section Conjugation
 
 variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
   [Algebra R A] [Algebra R B]
-
-@[simp]
-theorem conjAlgEquiv_refl (D : Derivation R A A) :
-    D.conjAlgEquiv (AlgEquiv.refl : A ≃ₐ[R] A) = D := by
-  ext a; simp
 
 @[simp]
 theorem conjAlgEquiv_symm_conjAlgEquiv (e : A ≃ₐ[R] B) (D : Derivation R A A) :

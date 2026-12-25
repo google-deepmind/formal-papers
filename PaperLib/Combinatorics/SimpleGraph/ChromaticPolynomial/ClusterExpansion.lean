@@ -134,7 +134,8 @@ private lemma coeff_reducedChromaticPolynomial_eq_sum_filter [Fintype V] (G : Si
 
 private lemma coeff_reducedChromaticPolynomial_of_le [Fintype V] (G : SimpleGraph V) {k : ℕ}
     (hk : k ≤ Fintype.card V) :
-    G.reducedChromaticPolynomial.coeff k = G.chromaticPolynomial.coeff (Fintype.card V - k) := by
+    G.reducedChromaticPolynomial.coeff k = (PaperLib.Combinatorics.chromaticPolynomial G).coeff
+      (Fintype.card V - k) := by
   classical
   rw [coeff_reducedChromaticPolynomial_eq_sum_filter, chromaticPolynomial_eq_sum_powerset,
     ← Polynomial.lcoeff_apply, map_sum, Finset.sum_filter]
@@ -190,17 +191,20 @@ theorem Iso.reducedChromaticPolynomial_eq [Fintype V] [Fintype W] {G : SimpleGra
   have hcard : Fintype.card V = Fintype.card W := Fintype.card_congr e.toEquiv
   ext k
   by_cases hk : k ≤ Fintype.card V
-  · rw [coeff_reducedChromaticPolynomial_of_le G hk,
-      coeff_reducedChromaticPolynomial_of_le H (hcard ▸ hk), hcard, e.chromaticPolynomial_eq]
+  · classical
+    rw [coeff_reducedChromaticPolynomial_of_le G hk,
+      coeff_reducedChromaticPolynomial_of_le H (hcard ▸ hk), hcard,
+      PaperLib.Combinatorics.chromaticPolynomial_eq e]
   · rw [coeff_reducedChromaticPolynomial_of_gt G (Nat.lt_of_not_ge hk),
       coeff_reducedChromaticPolynomial_of_gt H (hcard ▸ Nat.lt_of_not_ge hk)]
 
 /-- **Reciprocal bridge for the chromatic polynomial**: over any commutative ring `R`, whenever
-`q * z = 1`, evaluating `G.chromaticPolynomial` at `q` equals `q ^ |V|` times
+`q * z = 1`, evaluating `(PaperLib.Combinatorics.chromaticPolynomial G)` at `q` equals `q ^ |V|`
+  times
 `G.reducedChromaticPolynomial` evaluated at `z`. -/
 theorem aeval_chromaticPolynomial_eq_pow_mul_aeval_reducedChromaticPolynomial {R : Type*}
     [Fintype V] [CommRing R] (G : SimpleGraph V) {q z : R} (hqz : q * z = 1) :
-    Polynomial.aeval q G.chromaticPolynomial =
+    Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) =
       q ^ Fintype.card V * Polynomial.aeval z G.reducedChromaticPolynomial := by
   classical
   rw [chromaticPolynomial_eq_sum_powerset, reducedChromaticPolynomial_eq_sum_powerset,
@@ -225,7 +229,7 @@ theorem aeval_chromaticPolynomial_eq_pow_mul_aeval_reducedChromaticPolynomial {R
 for `q ≠ 0` and `z = q⁻¹`. -/
 theorem aeval_chromaticPolynomial_eq_pow_mul_aeval_inv {K : Type*} [Fintype V] [Field K]
     (G : SimpleGraph V) {q : K} (hq : q ≠ 0) :
-    Polynomial.aeval q G.chromaticPolynomial =
+    Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) =
       q ^ Fintype.card V * Polynomial.aeval q⁻¹ G.reducedChromaticPolynomial :=
   aeval_chromaticPolynomial_eq_pow_mul_aeval_reducedChromaticPolynomial G (mul_inv_cancel₀ hq)
 
@@ -242,7 +246,12 @@ theorem coeff_reducedChromaticPolynomial_one [Fintype V] (G : SimpleGraph V)
     [Fintype G.edgeSet] :
     G.reducedChromaticPolynomial.coeff 1 = -(G.edgeFinset.card : ℤ) := by
   by_cases hV : 1 ≤ Fintype.card V
-  · rw [coeff_reducedChromaticPolynomial_of_le G hV, coeff_chromaticPolynomial_card_sub_one G hV]
+  · classical
+    have hco : PaperLib.Combinatorics.chromaticPolynomial G = G.chromaticPolynomial :=
+      (SimpleGraph.eq_chromaticPolynomial_of_eval_natCast fun n ↦ by
+        simpa [Nat.card_eq_fintype_card] using G.eval_chromaticPolynomial n).symm
+    rw [coeff_reducedChromaticPolynomial_of_le G hV, hco,
+      coeff_chromaticPolynomial_card_sub_one G hV]
   · rw [coeff_reducedChromaticPolynomial_of_gt G (by omega)]
     have : IsEmpty V := Fintype.card_eq_zero_iff.mp (by omega)
     have hE : G.edgeFinset = ∅ := by ext e; exact False.elim (IsEmpty.false e.out.1)
@@ -362,7 +371,7 @@ private lemma connectedSpanningAlternatingSum_induce_eq_sum (G : SimpleGraph V) 
   refine Finset.sum_congr rfl fun F₀ _ ↦ ?_
   rw [Finset.card_map, spanningComponentCount_eq_subCompCount_map]
 
-private lemma reachable_induce_iff {U : Finset V} {F : Finset (Sym2 V)}
+private lemma reachable_induce_iff' {U : Finset V} {F : Finset (Sym2 V)}
     (hF : ∀ e ∈ F, ∀ v ∈ e, v ∈ U) (x y : (U : Set V)) :
     ((fromEdgeSet (F : Set (Sym2 V))).induce (U : Set V)).Reachable x y ↔
       (fromEdgeSet (F : Set (Sym2 V))).Reachable x.val y.val := by
@@ -423,9 +432,9 @@ private lemma subCompCount_eq_one_iff {S : Finset V} {u : V} (huS : u ∈ S) {F�
   refine ⟨fun ⟨c₀, hc₀⟩ v hvS ↦ ?_, fun hall ↦ ⟨H.connectedComponentMk u₀, fun c ↦ ?_⟩⟩
   · have h1 := hc₀ (H.connectedComponentMk u₀)
     have h2 := hc₀ (H.connectedComponentMk ⟨v, hvS⟩)
-    exact (reachable_induce_iff hF₁ u₀ ⟨v, hvS⟩).mp (ConnectedComponent.exact (h1.trans h2.symm))
+    exact (reachable_induce_iff' hF₁ u₀ ⟨v, hvS⟩).mp (ConnectedComponent.exact (h1.trans h2.symm))
   · refine c.ind fun w ↦ ConnectedComponent.sound ?_
-    exact ((reachable_induce_iff hF₁ u₀ w).mpr (hall w.val w.property)).symm
+    exact ((reachable_induce_iff' hF₁ u₀ w).mpr (hall w.val w.property)).symm
 
 private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S ⊆ W) {u : V}
     (huS : u ∈ S) {F₁ F₂ : Finset (Sym2 V)} (hF₁ : ∀ e ∈ F₁, ∀ v ∈ e, v ∈ S)
@@ -450,7 +459,7 @@ private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S �
         if hwS : w.val ∈ S then Sum.inl ()
         else Sum.inr (H₂.connectedComponentMk ⟨w.val, Finset.mem_sdiff.mpr ⟨w.property, hwS⟩⟩))
       (fun a b p _ ↦ by
-        have hr := (reachable_induce_iff hFW a b).mp p.reachable
+        have hr := (reachable_induce_iff' hFW a b).mp p.reachable
         by_cases haS : a.val ∈ S
         · rcases (reachable_union_iff_of_sep hF₁ hF₂_notS haS b.val).mp hr with ⟨hbS, _⟩
           simp [haS, hbS]
@@ -459,7 +468,7 @@ private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S �
               a.val b.val := by simpa [Finset.union_comm] using hr
           rcases (reachable_union_iff_of_sep hF₂ hF₁_notWS haWS b.val).mp hr' with ⟨hbWS, hr₂⟩
           simp only [haS, (Finset.mem_sdiff.mp hbWS).2, ↓reduceDIte, Sum.inr.injEq]
-          exact ConnectedComponent.sound ((reachable_induce_iff hF₂ _ _).mpr hr₂))
+          exact ConnectedComponent.sound ((reachable_induce_iff' hF₂ _ _).mpr hr₂))
   let fromSum : Unit ⊕ H₂.ConnectedComponent → HW.ConnectedComponent := fun x ↦
     match x with
     | Sum.inl () => HW.connectedComponentMk uW
@@ -467,10 +476,10 @@ private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S �
         (fun z : ((W \ S : Finset V) : Set V) ↦
           HW.connectedComponentMk ⟨z.val, (Finset.mem_sdiff.mp z.property).1⟩)
         (fun a b p _ ↦ by
-          have hr₂ := (reachable_induce_iff hF₂ a b).mp p.reachable
+          have hr₂ := (reachable_induce_iff' hF₂ a b).mp p.reachable
           have hr := hr₂.mono
             (fromEdgeSet_mono (Finset.coe_subset.mpr (Finset.subset_union_right (s₁ := F₁))))
-          exact ConnectedComponent.sound ((reachable_induce_iff hFW _ _).mpr hr))
+          exact ConnectedComponent.sound ((reachable_induce_iff' hFW _ _).mpr hr))
   have hequiv : HW.ConnectedComponent ≃ Unit ⊕ H₂.ConnectedComponent :=
     { toFun := toSum
       invFun := fromSum
@@ -479,7 +488,7 @@ private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S �
         split_ifs with hwS
         · have hr := (hall₁ w.val hwS).mono
             (fromEdgeSet_mono (Finset.coe_subset.mpr (Finset.subset_union_left (s₂ := F₂))))
-          exact ConnectedComponent.sound ((reachable_induce_iff hFW uW w).mpr hr)
+          exact ConnectedComponent.sound ((reachable_induce_iff' hFW uW w).mpr hr)
         · rfl
       right_inv := fun x ↦ by
         cases x with
@@ -798,7 +807,8 @@ private lemma evalReducedInduce_ratio_bound_aux {V : Type*} [Finite V] [Decidabl
             ((G.induce (S : Set V)).connectedSpanningAlternatingSum : ℂ) *
               z ^ (S.card - 1) *
               (evalReducedInduce G (W \ S) z / evalReducedInduce G (W.erase u) z) := by
-        rw [evalReducedInduce_recurrence G W huW z, add_div, div_self hQ_er_ne, add_sub_cancel_left,
+        rw [evalReducedInduce_recurrence G W huW z, add_div, div_self hQ_er_ne,
+          add_sub_cancel_left,
           Finset.sum_div]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
       rw [hdiv_eq]
@@ -881,7 +891,7 @@ theorem aeval_reducedChromaticPolynomial_ne_zero_of_maxDegree_le {V : Type*} [Fi
 theorem aeval_chromaticPolynomial_ne_zero {V : Type*} [Finite V] (G : SimpleGraph V)
     {Δ : ℕ} (hΔ : 1 ≤ Δ) (hdeg : ∀ v : V, (G.neighborSet v).toFinite.toFinset.card ≤ Δ)
     {q : ℂ} (hq : (35 / 4 : ℝ) * (Δ : ℝ) ≤ ‖q‖) :
-    Polynomial.aeval q G.chromaticPolynomial ≠ 0 := by
+    Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) ≠ 0 := by
   let _ := Fintype.ofFinite V
   have hΔ_pos : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
   have h35_pos : (0 : ℝ) < (35 / 4 : ℝ) * (Δ : ℝ) := mul_pos (by norm_num) hΔ_pos
@@ -892,14 +902,15 @@ theorem aeval_chromaticPolynomial_ne_zero {V : Type*} [Finite V] (G : SimpleGrap
         ≤ ((35 / 4 : ℝ) * (Δ : ℝ))⁻¹ := inv_anti₀ h35_pos hq
       _ = 4 / (35 * (Δ : ℝ)) := by field_simp
   rw [aeval_chromaticPolynomial_eq_pow_mul_aeval_inv G hq_ne]
-  exact mul_ne_zero (pow_ne_zero _ hq_ne) (aeval_reducedChromaticPolynomial_ne_zero G hΔ hdeg hz_le)
+  exact mul_ne_zero (pow_ne_zero _ hq_ne) (aeval_reducedChromaticPolynomial_ne_zero G hΔ hdeg
+    hz_le)
 
 /-- **Sokal–Borgs complex zero-free exterior disk**: for any finite simple graph `G` with
 `G.maxDegree ≤ Δ` and `1 ≤ Δ`, `P_G(q) ≠ 0` for all `q : ℂ` satisfying `(35 / 4) * Δ ≤ ‖q‖`. -/
 theorem aeval_chromaticPolynomial_ne_zero_of_maxDegree_le {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {Δ : ℕ} (hΔ : 1 ≤ Δ) (hdeg : G.maxDegree ≤ Δ)
     {q : ℂ} (hq : (35 / 4 : ℝ) * (Δ : ℝ) ≤ ‖q‖) :
-    Polynomial.aeval q G.chromaticPolynomial ≠ 0 :=
+    Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) ≠ 0 :=
   aeval_chromaticPolynomial_ne_zero G hΔ
     (card_neighborSet_toFinset_le_of_maxDegree_le G hdeg) hq
 
@@ -936,12 +947,13 @@ private lemma aeval_reducedChromaticPolynomial_induce_real_pos {V : Type*} [Fini
     have hge : (4 / 7 : ℝ) ≤ num / den := by linarith [(abs_le.mp hratio).1]
     linarith [(le_div_iff₀ ih).mp hge]
 
-/-- **Real positivity of `SimpleGraph.chromaticPolynomial`** under vertex-neighborhood degree bound
+/-- **Real positivity of `PaperLib.Combinatorics.chromaticPolynomial`** under vertex-neighborhood
+degree bound
 `Δ ≥ 1`: `0 < P_G(q)` for every real `q ≥ (35 / 4) * Δ`. -/
 theorem aeval_chromaticPolynomial_pos {V : Type*} [Finite V] (G : SimpleGraph V)
     {Δ : ℕ} (hΔ : 1 ≤ Δ) (hdeg : ∀ v : V, (G.neighborSet v).toFinite.toFinset.card ≤ Δ)
     {q : ℝ} (hq : (35 / 4 : ℝ) * (Δ : ℝ) ≤ q) :
-    0 < Polynomial.aeval q G.chromaticPolynomial := by
+    0 < Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) := by
   let _ := Fintype.ofFinite V
   have hΔ_pos : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
   have h35_pos : (0 : ℝ) < (35 / 4 : ℝ) * (Δ : ℝ) := mul_pos (by norm_num) hΔ_pos
@@ -953,14 +965,17 @@ theorem aeval_chromaticPolynomial_pos {V : Type*} [Finite V] (G : SimpleGraph V)
       _ = 4 / (35 * (Δ : ℝ)) := by field_simp
   rw [aeval_chromaticPolynomial_eq_pow_mul_aeval_inv G hq_pos.ne',
     ← (induceFinsetUnivIso G).reducedChromaticPolynomial_eq]
-  exact mul_pos (pow_pos hq_pos _) (aeval_reducedChromaticPolynomial_induce_real_pos G hΔ hdeg hx _)
+  exact mul_pos (pow_pos hq_pos _) (aeval_reducedChromaticPolynomial_induce_real_pos G hΔ hdeg
+    hx _)
 
-/-- **Real positivity of `SimpleGraph.chromaticPolynomial`**: for any finite simple graph `G` with
+/-- **Real positivity of `PaperLib.Combinatorics.chromaticPolynomial`**: for any finite simple
+  graph
+`G` with
 `G.maxDegree ≤ Δ` and `1 ≤ Δ`, `0 < P_G(q)` for all real `q ≥ (35 / 4) * Δ`. -/
 theorem aeval_chromaticPolynomial_pos_of_maxDegree_le {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {Δ : ℕ} (hΔ : 1 ≤ Δ) (hdeg : G.maxDegree ≤ Δ)
     {q : ℝ} (hq : (35 / 4 : ℝ) * (Δ : ℝ) ≤ q) :
-    0 < Polynomial.aeval q G.chromaticPolynomial :=
+    0 < Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) :=
   aeval_chromaticPolynomial_pos G hΔ
     (card_neighborSet_toFinset_le_of_maxDegree_le G hdeg) hq
 
@@ -1059,7 +1074,8 @@ for any finite simple graph `G` with `G.maxDegree ≤ Δ` and `1 ≤ Δ`, and ev
 theorem abs_log_aeval_chromaticPolynomial_div_pow_sub_le {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype G.edgeSet] {Δ : ℕ} (hΔ : 1 ≤ Δ)
     (hdeg : G.maxDegree ≤ Δ) {q : ℝ} (hq : 18 * (Δ : ℝ) ≤ q) :
-    |Real.log (Polynomial.aeval q G.chromaticPolynomial / q ^ Fintype.card V) -
+    |Real.log
+      (Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) / q ^ Fintype.card V) -
         (-(G.edgeFinset.card : ℝ) / q -
           ((G.edgeFinset.card : ℝ) / 2 + ((G.cliqueFinset 3).card : ℝ)) / q ^ 2)| ≤
       1458 * (Δ : ℝ) ^ 3 * (Fintype.card V : ℝ) / q ^ 3 := by
@@ -1312,7 +1328,8 @@ theorem abs_log_aeval_chromaticPolynomial_div_pow_sub_le {V : Type*} [Fintype V]
     div_pos (aeval_reducedChromaticPolynomial_induce_real_pos G hΔ hdeg_nbhd hx_abs_disk _)
       (aeval_reducedChromaticPolynomial_induce_real_pos G hΔ hdeg_nbhd hx_abs_disk _)
   have hL_real_cast : L_G z =
-      ((Real.log (Polynomial.aeval q G.chromaticPolynomial / q ^ v) : ℝ) : ℂ) := by
+      ((Real.log
+        (Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) / q ^ v) : ℝ) : ℂ) := by
     have hsum_log : L_G z = ∑ i : Fin v, ((Real.log (ratioR i) : ℝ) : ℂ) :=
       Finset.sum_congr rfl fun i _ ↦ by
         have hcast_r : ((ratioR i : ℝ) : ℂ) = ratio i z := by
@@ -1330,9 +1347,11 @@ theorem abs_log_aeval_chromaticPolynomial_div_pow_sub_le {V : Type*} [Fintype V]
       mul_div_cancel_left₀ _ (pow_ne_zero v hq_pos.ne')]
   have hmain_c := htail_bd hz_r02
   rw [hc0, zero_add, hc12.1, hc12.2, hL_real_cast, norm_sub_rev, hz_norm] at hmain_c
-  have hlhs_cast : (((Real.log (Polynomial.aeval q G.chromaticPolynomial / q ^ v) -
+  have hlhs_cast : (((Real.log (Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) /
+    q ^ v) -
       (-(e_cnt : ℝ) / q - ((e_cnt : ℝ) / 2 + (T_cnt : ℝ)) / q ^ 2) : ℝ)) : ℂ) =
-      ((Real.log (Polynomial.aeval q G.chromaticPolynomial / q ^ v) : ℝ) : ℂ) -
+      ((Real.log
+        (Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) / q ^ v) : ℝ) : ℂ) -
         (-(e_cnt : ℂ) * z + -((e_cnt : ℂ) / 2 + (T_cnt : ℂ)) * z ^ 2) := by
     simp only [z, x, div_eq_mul_inv]; push_cast; ring
   rw [← hlhs_cast, Complex.norm_real, Real.norm_eq_abs] at hmain_c
@@ -1346,13 +1365,14 @@ theorem exists_aeval_chromaticPolynomial_eq_pow_mul_exp {V : Type*} [Fintype V] 
     (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype G.edgeSet] {Δ : ℕ} (hΔ : 1 ≤ Δ)
     (hdeg : G.maxDegree ≤ Δ) {q : ℝ} (hq : 18 * (Δ : ℝ) ≤ q) :
     ∃ r : ℝ, |r| ≤ 1458 * (Δ : ℝ) ^ 3 * (Fintype.card V : ℝ) / q ^ 3 ∧
-      Polynomial.aeval q G.chromaticPolynomial =
+      Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) =
         q ^ Fintype.card V *
           Real.exp (-(G.edgeFinset.card : ℝ) / q -
             ((G.edgeFinset.card : ℝ) / 2 + ((G.cliqueFinset 3).card : ℝ)) / q ^ 2 + r) := by
   have hΔ_pos : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
   have hq_pos : 0 < q := lt_of_lt_of_le (by positivity) hq
-  have hdiv_pos : 0 < Polynomial.aeval q G.chromaticPolynomial / q ^ Fintype.card V :=
+  have hdiv_pos : 0 < Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) / q ^
+    Fintype.card V :=
     div_pos (aeval_chromaticPolynomial_pos_of_maxDegree_le G hΔ hdeg (by linarith))
       (pow_pos hq_pos _)
   refine ⟨_, abs_log_aeval_chromaticPolynomial_div_pow_sub_le G hΔ hdeg hq, ?_⟩
@@ -1363,7 +1383,7 @@ expansion. -/
 theorem aeval_chromaticPolynomial_le_pow_mul_exp {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype G.edgeSet] {Δ : ℕ} (hΔ : 1 ≤ Δ)
     (hdeg : G.maxDegree ≤ Δ) {q : ℝ} (hq : 18 * (Δ : ℝ) ≤ q) :
-    Polynomial.aeval q G.chromaticPolynomial ≤
+    Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) ≤
       q ^ Fintype.card V *
         Real.exp (-(G.edgeFinset.card : ℝ) / q -
           ((G.edgeFinset.card : ℝ) / 2 + ((G.cliqueFinset 3).card : ℝ)) / q ^ 2 +
@@ -1384,7 +1404,7 @@ theorem pow_mul_exp_le_aeval_chromaticPolynomial {V : Type*} [Fintype V] [Decida
         Real.exp (-(G.edgeFinset.card : ℝ) / q -
           ((G.edgeFinset.card : ℝ) / 2 + ((G.cliqueFinset 3).card : ℝ)) / q ^ 2 -
           1458 * (Δ : ℝ) ^ 3 * (Fintype.card V : ℝ) / q ^ 3) ≤
-      Polynomial.aeval q G.chromaticPolynomial := by
+      Polynomial.aeval q (PaperLib.Combinatorics.chromaticPolynomial G) := by
   have hΔ_pos : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
   have hq_pos : 0 < q := lt_of_lt_of_le (by positivity) hq
   obtain ⟨r, hr, heq⟩ := exists_aeval_chromaticPolynomial_eq_pow_mul_exp G hΔ hdeg hq
@@ -1430,7 +1450,8 @@ theorem reducedChromaticPolynomial_top_fin_three :
   have hcliques : ((⊤ : SimpleGraph (Fin 3)).cliqueFinset 3).card = 1 := by decide
   rw [hedges, hcliques]; norm_num; ring
 
-/-- Closed form of `SimpleGraph.reducedChromaticPolynomial` on the path graph $P_3$ (`pathGraph 3`):
+/-- Closed form of `SimpleGraph.reducedChromaticPolynomial` on the path graph $P_3$ (`pathGraph
+  3`):
 $Q_{P_3}(Z) = (1 - Z)^2 = 1 - 2Z + Z^2$. -/
 theorem reducedChromaticPolynomial_pathGraph_three :
     (pathGraph 3).reducedChromaticPolynomial = (1 - Polynomial.X) ^ 2 := by
@@ -1445,9 +1466,11 @@ on `Fin 3`: both $K_3$ and $P_3$ satisfy `maxDegree ≤ 2` and `0 < P_{K_3}(36) 
 theorem aeval_chromaticPolynomial_top_lt_pathGraph_three_at_36 :
     (⊤ : SimpleGraph (Fin 3)).maxDegree ≤ 2 ∧
       (pathGraph 3).maxDegree ≤ 2 ∧
-      0 < Polynomial.aeval (36 : ℝ) (⊤ : SimpleGraph (Fin 3)).chromaticPolynomial ∧
-      Polynomial.aeval (36 : ℝ) (⊤ : SimpleGraph (Fin 3)).chromaticPolynomial <
-        Polynomial.aeval (36 : ℝ) (pathGraph 3).chromaticPolynomial := by
+      0 < Polynomial.aeval (36 : ℝ) (PaperLib.Combinatorics.chromaticPolynomial (⊤ :
+        SimpleGraph (Fin 3))) ∧
+      Polynomial.aeval (36 : ℝ) (PaperLib.Combinatorics.chromaticPolynomial (⊤ : SimpleGraph
+        (Fin 3))) <
+        Polynomial.aeval (36 : ℝ) (PaperLib.Combinatorics.chromaticPolynomial (pathGraph 3)) := by
   have hd_top : (⊤ : SimpleGraph (Fin 3)).maxDegree ≤ 2 := by decide
   have hd_path : (pathGraph 3).maxDegree ≤ 2 := by decide
   refine ⟨hd_top, hd_path,

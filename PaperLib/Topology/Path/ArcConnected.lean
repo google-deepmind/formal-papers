@@ -670,7 +670,7 @@ theorem arc_to_source_initial_segment_of_no_isJordanCurve
       ∀ ⦃s₁ s₂ t₁ t₂ : I⦄, s₁ < s₂ → B s₁ = A t₁ → B s₂ = A t₂ → t₂ < t₁ := by
   let A₀ : Path (A τ) x := (A.subpath 0 τ).symm.cast rfl A.source.symm
   have hA₀_inj : Injective A₀ :=
-    (injective_cast_iff _ _ _).mpr ((injective_symm_iff _).mpr
+    (injective_cast_iff _ _ _).mpr (injective_symm_iff.mpr
       ((injective_subpath_iff hA 0 τ).mpr hτ.ne))
   have hA₀_range : range A₀ = A '' Iic τ := by
     ext z

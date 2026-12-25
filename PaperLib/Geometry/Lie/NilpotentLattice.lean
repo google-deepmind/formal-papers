@@ -938,7 +938,7 @@ theorem isolator_lowerCentralFiltration_eq_inf_of_isUniformLattice (d : ℕ) (G 
     [Group G] [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice] (i : ℕ) :
+    (N : Subgroup G) [hN : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N)] (i : ℕ) :
     ((Group.lowerCentralFiltration N i).isolator).map N.subtype =
       N ⊓ Group.lowerCentralFiltration G i := by
   let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞

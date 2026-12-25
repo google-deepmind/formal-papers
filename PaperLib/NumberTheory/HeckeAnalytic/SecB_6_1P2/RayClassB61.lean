@@ -7,11 +7,11 @@ module
 
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.ConvexityBound
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.RayClassAnalytic
-public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.WeissZfr
 public import PaperLib.NumberTheory.HeckeAnalytic.SecB_6_1P2.HeckeFiniteL
 
 import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.GammaBounds
 import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.StripBounds
+import PaperLib.NumberTheory.HeckeAnalytic.SecB_6_1P1.ZeroFreeRegion
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
@@ -19,28 +19,28 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.ThreeFourOne
 import TauCeti.NumberTheory.NumberField.DedekindZeta
 
 /-!
-# Section B.6.1 Theorems for Ray Class and Finite-Order Hecke Characters
+# Zero-Free Regions, Logarithmic-Derivative Bounds, and Reciprocal Bounds for Ray Class L-Functions
 
-This helper module discharges all Section B.6.1 Part 2 results unconditionally in Lean with
-standard axioms for every number field `K : Type` and every finite-order Hecke character
-`χ : HeckeCharacter K` (equivalently, every ray class character `η : RayClassCharacter 𝔪`):
+This helper module proves the zero-free region, logarithmic-derivative, and 1-line reciprocal
+bounds unconditionally under standard Lean axioms for every number field `K : Type` and every
+primitive ray class character `ψ : PrimitiveRayClassCharacter K`:
 
 1. **Zero-free region and strip convexity input** (`exists_convexity_bound_primitiveRayClass`,
    `exists_classical_zeroFreeProfile_primitiveRayClass`):
-   Discharges the `HeckeTateSpec` hypothesis from `RayClassAnalytic.rayClassLFunctionData` to
-   invoke `WeissZfr.weiss_zero_free_region_and_band_counts` and
-   `ConvexityBound.hecke_strip_convexity_of_tate`.
-2. **Theorem B.6.1.3 for ray class characters** (`norm_logDeriv_heckeLFunctionC_le_log_sq`):
+   Delegates the classical zero-free region to
+   `HeckeAnalytic.classical_zero_free_region_rayClassCharacter` and obtains the vertical-strip
+   convexity bound from `ConvexityBound.hecke_strip_convexity_of_tate`.
+2. **Logarithmic derivative bound in a classical zero-free region**
+   (`norm_logDeriv_heckeLFunctionC_le_log_sq`):
    Applies `norm_logDeriv_le_log_sq_of_zeroFreeProfile` to obtain
    `‖logDeriv (heckeLFunctionC ψ.character) s‖ ≤ C * (Real.log |s.im|) ^ 2`
    uniformly in the classical zero-free region `1 - α * η(|s.im|) ≤ s.re` for large `|s.im|`.
-3. **Corollary B.6.1.5 (Logarithmic derivative on the 1-line)**
-   (`isBigO_logDeriv_heckeLFunctionC_one_line`):
+3. **Logarithmic derivative on the 1-line** (`isBigO_logDeriv_heckeLFunctionC_one_line`):
    `(fun t : ℝ ↦ logDeriv (heckeLFunctionC ψ.character) (1 + t * I)) =O[cocompact ℝ]
      (fun t : ℝ ↦ (Real.log |t|) ^ 2)`.
-4. **Theorem B.6.1.6 (Polynomial growth of reciprocals on the 1-line)**
+4. **Polynomial growth of reciprocals on the 1-line**
    (`exists_isBigO_inv_heckeLFunctionC_one_line`):
-   Follows equations (B.6.1.22)–(B.6.1.33) via the strip derivative bound, the 3-4-1 inequality
+   Combines the strip derivative bound, the 3-4-1 inequality
    `1 ≤ ‖ζ_K(σ)^3 * L_f(σ + it, χ)^4 * L_f(σ + 2it, χ^2)‖`, and horizontal FTC
    (`inv_norm_le_of_threeFourOne_and_deriv_bound`).
 -/
@@ -135,8 +135,8 @@ theorem exists_convexity_bound_primitiveRayClass {K : Type} [Field K] [NumberFie
           ((6 : ℝ) ^ n * |s.im| ^ (n : ℝ)) := by gcongr
     _ = C₀ * |s.im| ^ (n : ℝ) := by dsimp only [C₀]; ring
 
-/-- **Classical zero-free region for a primitive ray class character `ψ`** (Proposition B.6.1.1
-extracted from `WeissZfr.weiss_zero_free_region_and_band_counts`): for `|s.im| ≥ 2` (avoiding any
+/-- **Classical zero-free region for a primitive ray class character `ψ`** (delegating to
+`HeckeAnalytic.classical_zero_free_region_rayClassCharacter`): for `|s.im| ≥ 2` (avoiding any
 possible real Siegel zero), there exist `A > 0`, `B ≥ 1` with `A / log (3 * B) ≤ 1 / 2` such that
 `heckeLFunctionC ψ.character s ≠ 0` whenever `1 - A / log (B * (|s.im| + 3)) < s.re` and
 `2 ≤ |s.im|`. -/
@@ -145,187 +145,50 @@ theorem exists_classical_zeroFreeProfile_primitiveRayClass {K : Type} [Field K] 
     ∃ (A B : ℝ), 0 < A ∧ 1 ≤ B ∧ A / Real.log (3 * B) ≤ 1 / 2 ∧
       ∀ s : ℂ, 1 - A / Real.log (B * (|s.im| + 3)) < s.re → 2 ≤ |s.im| →
         heckeLFunctionC ψ.character s ≠ 0 := by
-  obtain ⟨_, c_ZFR, _, hc_ZFR, hZFR⟩ :=
-    weiss_zero_free_region_and_band_counts rayClassLFunctionData_heckeTateSpec
-  obtain ⟨_, _, _, _, exc, _, hnoZero⟩ := hZFR K ψ.conductor
-  set n : ℕ := Module.finrank ℚ K
-  have hn_pos : 0 < n := Module.finrank_pos
-  have hn_real : (1 : ℝ) ≤ (n : ℝ) := Nat.one_le_cast.mpr hn_pos
-  set Qm : ℕ := (NumberField.discr K).natAbs * Ideal.absNorm ψ.conductor.finitePart * n ^ n
-  have hQm1 : 1 ≤ Qm := Nat.mul_le_mul (Nat.mul_le_mul
-    (Nat.one_le_iff_ne_zero.mpr (Int.natAbs_ne_zero.mpr (NumberField.discr_ne_zero K)))
-    (Nat.one_le_iff_ne_zero.mpr (mt Ideal.absNorm_eq_zero_iff.mp ψ.conductor.finitePart_ne_zero)))
-    (Nat.one_le_pow _ _ hn_pos)
-  set B : ℝ := (Qm : ℝ)
-  have hB1 : 1 ≤ B := Nat.one_le_cast.mpr hQm1
-  set A : ℝ := min (c_ZFR / (n : ℝ)) (Real.log (3 * B) / 2)
+  obtain ⟨A₀, hA₀, hZFR⟩ := HeckeAnalytic.classical_zero_free_region_rayClassCharacter
+  obtain ⟨hnoZero, _, _⟩ := hZFR K ψ.conductor ψ.character
+  have hprim : PrimitiveRayClassCharacter.of ψ.character = ψ :=
+    PrimitiveRayClassCharacter.of_character ψ
+  set B : ℝ := (((NumberField.discr K).natAbs * Ideal.absNorm ψ.conductor.finitePart : ℕ) : ℝ)
+  have hB1 : 1 ≤ B := by
+    dsimp only [B]
+    exact_mod_cast Nat.mul_pos (Int.natAbs_pos.mpr (NumberField.discr_ne_zero K))
+      (Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp ψ.conductor.finitePart_ne_zero))
   have hlog3B : 1 ≤ Real.log (3 * B) := by
     have h1 : Real.exp 1 ≤ 3 * B := by linarith [Real.exp_one_lt_d9]
     simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos 1) h1
-  have hA_pos : 0 < A := lt_min (div_pos hc_ZFR (by positivity)) (by linarith)
+  set n : ℝ := (Module.finrank ℚ K : ℝ)
+  have hn_pos : 0 < n := Nat.cast_pos.mpr Module.finrank_pos
+  set A : ℝ := min (A₀ / n ^ 4) (Real.log (3 * B) / 2)
+  have hA_pos : 0 < A := lt_min (div_pos hA₀ (pow_pos hn_pos 4)) (by linarith)
   have hsmall : A / Real.log (3 * B) ≤ 1 / 2 := by
     rw [div_le_iff₀ (by linarith)]
     calc A ≤ Real.log (3 * B) / 2 := min_le_right _ _
       _ = 1 / 2 * Real.log (3 * B) := by ring
-  refine ⟨A, B, hA_pos, hB1, hsmall, fun s hre him hzero ↦ ?_⟩
-  have hs_ne0_im : s.im ≠ 0 := by intro h; rw [h, abs_zero] at him; linarith
-  have hs_gt0 : 0 < s.re := by
-    have hlog_ge : Real.log (3 * B) ≤ Real.log (B * (|s.im| + 3)) :=
-      Real.log_le_log (by positivity) (by nlinarith [abs_nonneg s.im])
-    have hle_half : A / Real.log (B * (|s.im| + 3)) ≤ 1 / 2 :=
-      (div_le_div_of_nonneg_left hA_pos.le (by linarith) hlog_ge).trans hsmall
+  refine ⟨A, B, hA_pos, hB1, hsmall, fun s hre him ↦ ?_⟩
+  have him_ne : s.im ≠ 0 := by intro h; rw [h, abs_zero] at him; linarith
+  have hs_ne1 : s ≠ 1 := fun h ↦ him_ne (by simp [h])
+  have hlog_pos : 0 < Real.log (B * (|s.im| + 3)) :=
+    lt_of_lt_of_le (by linarith) (Real.log_le_log (by positivity) (by nlinarith [abs_nonneg s.im]))
+  have hreg : 1 - A₀ / (n ^ 4 * Real.log (B * (|s.im| + 3))) ≤ s.re := by
+    have hdiv : A / Real.log (B * (|s.im| + 3)) ≤
+        A₀ / (n ^ 4 * Real.log (B * (|s.im| + 3))) := by
+      rw [← div_div]
+      exact div_le_div_of_nonneg_right (min_le_left _ _) hlog_pos.le
     linarith
-  have hs_lt1 : s.re < 1 := by
-    by_contra hge
-    push Not at hge
-    by_cases h1 : ψ.character = 1
-    · have hψ1 : ψ = 1 := (primitive_character_eq_one_iff ψ).mp h1
-      subst hψ1
-      rw [heckeLFunctionC_primitive_one_eq] at hzero
-      rcases lt_or_eq_of_le hge with hgt | heq
-      · rw [dedekindZetaC_eq_dedekindZeta hgt,
-          TauCeti.dedekindZeta_eq_LSeries_normCoeff_one] at hzero
-        have hsum := (TauCeti.summable_idealTerm_one_iff (K := K) (s := s)).mpr hgt
-        have hne := (1 : TauCeti.MultiplicativeIdealWeight K).LSeries_ne_zero_of_summable_idealTerm
-          (by simpa [TauCeti.MultiplicativeIdealWeight.toIdealArithmeticFunction_one] using hsum)
-        rw [TauCeti.MultiplicativeIdealWeight.toIdealArithmeticFunction_one] at hne
-        exact hne hzero
-      · have hs1 : s ≠ 1 := fun h ↦ hs_ne0_im (by simp [h])
-        exact TauCeti.ne_zero_of_eqOn_dedekindZeta (K := K) heq.symm hs1
-          (analyticOnNhd_dedekindZetaC_compl_one s hs1).differentiableAt
-          (fun z hz ↦ dedekindZetaC_eq_dedekindZeta hz) hzero
-    · have hχ_def : HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character ≠ 1 := by
-        simpa using h1
-      have hshift : (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character).shift = 0 :=
-        HeckeCharacter.shift_ofRayClassCharacter ψ.character
-      have hnt : ∀ t : ℝ, HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character ≠
-          HeckeCharacter.normPow K (Complex.I * t) := by
-        intro t ht
-        have hfin := HeckeCharacter.isFiniteOrder_ofRayClassCharacter ψ.character
-        rw [ht] at hfin
-        obtain ⟨m, hm_pos, hm_pow⟩ := (HeckeCharacter.isFiniteOrder_iff _).mp hfin
-        have ht0 : t = 0 := by
-          by_contra ht_ne
-          set x : ℝ := Real.exp (Real.pi / ((m : ℝ) * t))
-          have hx_pos : 0 < x := Real.exp_pos _
-          set x_nn : NNReal := ⟨x, hx_pos.le⟩
-          have hx_nn_ne : x_nn ≠ 0 := NNReal.coe_ne_zero.mp hx_pos.ne'
-          obtain ⟨c, hc⟩ := ideleClassNorm_surjective (K := K) (Units.mk0 x_nn hx_nn_ne)
-          have hval := congrArg (fun u : ℂˣ ↦ (u : ℂ)) (hm_pow c)
-          have hnorm_c : ((ideleClassNorm c : NNReal) : ℝ) = x := by
-            rw [hc]; rfl
-          simp only [Units.val_pow_eq_pow_val, HeckeCharacter.normPow_apply, hnorm_c,
-            Units.val_one] at hval
-          have hcpow : ((x : ℂ) ^ (Complex.I * (t : ℂ))) ^ m =
-              Complex.exp ((Real.pi : ℂ) * Complex.I) := by
-            rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hx_pos.ne'),
-              ← exp_natCast_mul, ← Complex.ofReal_log hx_pos.le]
-            congr 1
-            dsimp only [x]
-            rw [Real.log_exp]
-            have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm_pos.ne'
-            have ht0' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht_ne
-            push_cast
-            field_simp [hm0, ht0']
-          rw [hcpow, Complex.exp_pi_mul_I] at hval
-          norm_num at hval
-        rw [ht0, Complex.ofReal_zero, mul_zero, HeckeCharacter.normPow_zero] at ht
-        exact hχ_def ht
-      have hw_eq : unitaryHeckeWeight
-          (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character) hshift =
-          ψ.character.toUnitaryIdealWeight := by
-        refine Subtype.ext (TauCeti.MultiplicativeIdealWeight.ext_heightOneSpectrum fun v ↦ ?_)
-        have hfin := HeckeCharacter.isFiniteOrder_ofRayClassCharacter ψ.character
-        have hcond_mod :
-            (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character).conductor hfin =
-              ψ.conductor := by
-          rw [HeckeCharacter.conductor_eq_iff]
-          refine ⟨⟨ψ.character, rfl⟩, fun 𝔫 h𝔫 ↦ ?_⟩
-          obtain ⟨θ, hθ⟩ := (RayClassCharacter.exists_induced_eq_iff_mem_range
-            (Modulus.gcd_dvd_right 𝔫 ψ.conductor) ψ.character).mpr
-            (HeckeCharacter.mem_range_ofRayClassCharacter_gcd h𝔫 ⟨ψ.character, rfl⟩)
-          have heq' : 𝔫.gcd ψ.conductor = ψ.conductor :=
-            (RayClassCharacter.isPrimitive_iff _).mp ψ.isPrimitive
-              (𝔫.gcd ψ.conductor) (Modulus.gcd_dvd_right 𝔫 ψ.conductor) θ hθ
-          exact heq' ▸ Modulus.gcd_dvd_left 𝔫 ψ.conductor
-        have hcond : (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character).finiteConductor =
-            ψ.conductor.finitePart := by
-          rw [← HeckeCharacter.finitePart_conductor hfin, hcond_mod]
-        rw [val_unitaryHeckeWeight, RayClassCharacter.val_toUnitaryIdealWeight]
-        by_cases hv : v.asIdeal ∣ ψ.conductor.finitePart
-        · have hv' : v.asIdeal ∣
-              (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character).finiteConductor :=
-            hcond.symm ▸ hv
-          have hnot1 : ¬ (finiteConductorModulus
-              (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character)).IsCoprimeTo
-              v.asIdeal := fun hcop ↦
-            (Modulus.isCoprimeTo_iff.mp hcop).2 v ((Modulus.mem_support_iff _ v).mpr hv') dvd_rfl
-          have hnot2 : ¬ Ideal.IsPrimeTo v.asIdeal ψ.conductor.support := fun hp ↦
-            (Ideal.isPrimeTo_asIdeal_iff.mp hp) ((ψ.conductor.mem_support_iff v).mpr hv)
-          rw [heckeMultiplicativeWeight_apply_of_not_isCoprimeTo _ hnot1,
-            RayClassCharacter.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo _ hnot2]
-        · have hv' : ¬ v.asIdeal ∣
-              (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character).finiteConductor :=
-            hcond.symm ▸ hv
-          have hv_supp : v ∉ ψ.conductor.support := (ψ.conductor.mem_support_iff v).not.mpr hv
-          have hprimeTo : Ideal.IsPrimeTo v.asIdeal ψ.conductor.support :=
-            Ideal.isPrimeTo_asIdeal_iff.mpr hv_supp
-          obtain ⟨u, hu⟩ := TauCeti.exists_isUniformizer (v.adicCompletion K)
-          have hu' := v.isUniformizer_iff_valued_eq_exp_neg_one.mp hu
-          rw [heckeMultiplicativeWeight_apply_prime _ hv' u hu',
-            HeckeCharacter.finiteComponent_ofRayClassCharacter_of_isUniformizer
-              ψ.character hv_supp hu,
-            RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hprimeTo]
-      have hf_an : AnalyticOnNhd ℂ (heckeLFunctionC ψ.character) {z : ℂ | 0 < z.re} :=
-        fun z _ ↦ (differentiable_heckeLFunctionC h1).analyticAt z
-      have hf_eq : Set.EqOn (heckeLFunctionC ψ.character)
-          (LSeries (TauCeti.normCoeff K (unitaryHeckeWeight
-            (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character)
-            hshift).toIdealArithmeticFunction)) {z : ℂ | 1 < z.re} := fun z hz ↦ by
-        rw [hw_eq]
-        exact heckeLFunctionC_eq_LSeries ψ.character hz
-      exact unitaryHeckeLFunction_ne_zero_of_one_le_re hshift hnt hf_an hf_eq hge hzero
-  have hstrip : s ∈ criticalStrip := (mem_criticalStrip_iff s).mpr ⟨hs_gt0, hs_lt1⟩
-  have hprim_eq :
-      heckeLFunctionC (PrimitiveRayClassCharacter.of ψ.character).character =
-        heckeLFunctionC ψ.character := by
-    rw [PrimitiveRayClassCharacter.of_character ψ]
-  have hbound := hnoZero ψ.character s hstrip (by rw [hprim_eq]; exact hzero) (Or.inr hs_ne0_im)
-  have hlog_comp : Real.log ((Qm : ℝ) * (|s.im| + 3) ^ n) ≤
-      (n : ℝ) * Real.log (B * (|s.im| + 3)) := by
-    have hQm_pos : (0 : ℝ) < (Qm : ℝ) := Nat.cast_pos.mpr (by omega)
-    rw [Real.log_mul hQm_pos.ne' (by positivity), Real.log_pow,
-      Real.log_mul (by linarith : B ≠ 0) (by positivity)]
-    have hlogB_nn : 0 ≤ Real.log B := Real.log_nonneg hB1
-    dsimp only [B]
-    nlinarith
-  have hA_le : A ≤ c_ZFR / (n : ℝ) := min_le_left _ _
-  have hlog_pos : 0 < Real.log (B * (|s.im| + 3)) := by
-    have h1 : Real.log (3 * B) ≤ Real.log (B * (|s.im| + 3)) :=
-      Real.log_le_log (by positivity) (by nlinarith [abs_nonneg s.im])
-    linarith
-  have hlog2_pos : 0 < Real.log ((Qm : ℝ) * (|s.im| + 3) ^ n) := by
-    have hQm_pos : (0 : ℝ) < (Qm : ℝ) := Nat.cast_pos.mpr (by omega)
-    rw [Real.log_mul hQm_pos.ne' (by positivity), Real.log_pow]
-    have h1 : 0 ≤ Real.log (Qm : ℝ) := Real.log_nonneg (Nat.one_le_cast.mpr hQm1)
-    have h2 : 1 ≤ Real.log (|s.im| + 3) := by
-      have : Real.exp 1 ≤ |s.im| + 3 := by linarith [Real.exp_one_lt_d9, abs_nonneg s.im]
-      simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos 1) this
-    nlinarith
-  have hdiv_le : A / Real.log (B * (|s.im| + 3)) ≤
-      c_ZFR / Real.log ((Qm : ℝ) * (|s.im| + 3) ^ n) := by
-    calc A / Real.log (B * (|s.im| + 3))
-        ≤ (c_ZFR / (n : ℝ)) / Real.log (B * (|s.im| + 3)) :=
-          div_le_div_of_nonneg_right hA_le hlog_pos.le
-      _ = c_ZFR / ((n : ℝ) * Real.log (B * (|s.im| + 3))) := div_div _ _ _
-      _ ≤ c_ZFR / Real.log ((Qm : ℝ) * (|s.im| + 3) ^ n) :=
-          div_le_div_of_nonneg_left hc_ZFR.le hlog2_pos hlog_comp
-  linarith
+  have hL_eq :
+      HeckeAnalytic.unitaryHeckeLFunctionC
+        (HeckeCharacter.ofRayClassCharacter ψ.conductor ψ.character)
+        (HeckeCharacter.shift_ofRayClassCharacter ψ.character) =
+      heckeLFunctionC ψ.character := by
+    rw [HeckeAnalytic.unitaryHeckeLFunctionC_ofRayClassCharacter ψ.character, hprim]
+  rw [← hL_eq]
+  exact hnoZero s (by simpa only [hprim] using hreg) (fun _ ↦ hs_ne1) (Or.inr (Or.inl him_ne))
 
-/-! ### 2. Theorem B.6.1.3 and Corollary B.6.1.5 for Ray Class Characters -/
+/-! ### 2. Logarithmic-Derivative Bounds in the Zero-Free Region and on the 1-Line -/
 
-/-- **Theorem B.6.1.3 (Logarithmic derivative bound in a classical zero-free region) for primitive
-ray class characters.**
+/-- **Logarithmic derivative bound in a classical zero-free region for primitive ray class
+characters.**
 For any number field `K` and primitive ray class character `ψ`, there exist constants `A > 0`,
 `B ≥ 1` with `A / log (3 * B) ≤ 1 / 2` (so `η(t) = A / log (B * (|t| + 3))` satisfies
 `IsZeroFreeProfile η`), and for every `α ∈ (0, 1)`, constants `C > 0` and `T₁ ≥ 2` such that for
@@ -370,7 +233,7 @@ theorem norm_logDeriv_heckeLFunctionC_le_log_sq {K : Type} [Field K] [NumberFiel
   refine ⟨C, hC, T₁, (le_max_right 2 2).trans hT₁, fun s him hre ↦ ?_⟩
   exact hbd s him (by simpa only [abs_abs] using hre)
 
-/-- **Corollary B.6.1.5 (Logarithmic derivative on the 1-line) for primitive ray class characters.**
+/-- **Logarithmic derivative on the 1-line for primitive ray class characters.**
 `‖logDeriv (heckeLFunctionC ψ.character) (1 + t * I)‖ = O((Real.log |t|) ^ 2)` as `|t| → +∞`. -/
 theorem isBigO_logDeriv_heckeLFunctionC_one_line {K : Type} [Field K] [NumberField K]
     (ψ : PrimitiveRayClassCharacter K) :
@@ -394,10 +257,9 @@ theorem isBigO_logDeriv_heckeLFunctionC_one_line {K : Type} [Field K] [NumberFie
   simpa only [add_im, one_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero,
     add_zero, zero_add, Real.norm_of_nonneg (sq_nonneg _)] using h1
 
-/-! ### 3. Theorem B.6.1.6: Polynomial Growth of Reciprocals on the 1-Line -/
+/-! ### 3. Polynomial Growth of Reciprocals on the 1-Line -/
 
-/-- **Equations (B.6.1.26)–(B.6.1.27): Uniform polynomial derivative bound on the vertical strip
-`[1, 2]` for large `|t|`.**
+/-- **Uniform polynomial derivative bound on the vertical strip `[1, 2]` for large `|t|`.**
 On `1 ≤ s.re ≤ 2` and `|s.im| ≥ T₂`,
 `‖logDeriv (heckeLFunctionC ψ.character) s‖ ≤ A₃ * |s.im|` and
 `‖deriv (heckeLFunctionC ψ.character) s‖ ≤ A₄ * |s.im| ^ ([K : ℚ] + 1)`. -/
@@ -458,8 +320,7 @@ theorem exists_deriv_bound_heckeLFunctionC_strip {K : Type} [Field K] [NumberFie
     _ = A₄ * (|s.im| * |s.im| ^ (Module.finrank ℚ K : ℝ)) := by dsimp only [A₄]; ring
     _ = A₄ * |s.im| ^ ((Module.finrank ℚ K + 1 : ℕ) : ℝ) := by rw [hrpow_eq]
 
-/-- **Theorem B.6.1.6 (Polynomial growth of reciprocals on the 1-line) for primitive ray class
-characters.**
+/-- **Polynomial growth of reciprocals on the 1-line for primitive ray class characters.**
 There exists an integer `N > 0` such that
 `(fun t : ℝ ↦ (heckeLFunctionC ψ.character (1 + t * I))⁻¹) =O[cocompact ℝ]
   (fun t : ℝ ↦ |t| ^ N)`. -/

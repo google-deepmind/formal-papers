@@ -268,7 +268,8 @@ theorem connectedSpanningAlternatingSum_eq_sum_filter [Fintype V] (G : SimpleGra
 /-- `G.connectedSpanningAlternatingSum` equals the linear coefficient `[X^1] P_G(X)` of the
 chromatic polynomial `G.chromaticPolynomial`. -/
 theorem connectedSpanningAlternatingSum_eq_coeff_one [Fintype V] (G : SimpleGraph V) :
-    G.connectedSpanningAlternatingSum = G.chromaticPolynomial.coeff 1 := by
+    G.connectedSpanningAlternatingSum = (_root_.PaperLib.Combinatorics.chromaticPolynomial G).coeff
+      1 := by
   classical
   rw [connectedSpanningAlternatingSum_eq_sum_filter, chromaticPolynomial_eq_sum_powerset,
     ← Polynomial.lcoeff_apply, map_sum, Finset.sum_filter]
@@ -298,8 +299,10 @@ theorem connectedSpanningAlternatingSum_of_unique [Fintype V] [Unique V] (G : Si
 theorem Iso.connectedSpanningAlternatingSum_eq [Fintype V] [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} (e : G ≃g H) :
     G.connectedSpanningAlternatingSum = H.connectedSpanningAlternatingSum := by
-  rw [connectedSpanningAlternatingSum_eq_coeff_one, connectedSpanningAlternatingSum_eq_coeff_one,
-    e.chromaticPolynomial_eq]
+  rw [G.connectedSpanningAlternatingSum_eq_coeff_one,
+    H.connectedSpanningAlternatingSum_eq_coeff_one]
+  exact congrArg (fun p : Polynomial ℤ ↦ p.coeff 1)
+    (by classical exact _root_.PaperLib.Combinatorics.chromaticPolynomial_eq e)
 
 end Definitions
 

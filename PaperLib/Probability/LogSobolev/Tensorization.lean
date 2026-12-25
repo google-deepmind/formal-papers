@@ -9,6 +9,8 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.MeasureTheory.Integral.Pi
+public import TauCeti.Probability.Concentration.Poincare.Tensorization
+public import TauCeti.Probability.Concentration.Poincare.Transport
 
 /-!
 # Transport, Hilbert Product Tensorization, and Optimal Constants for Log-Sobolev Inequalities
@@ -47,10 +49,10 @@ mirroring `TauCeti.Probability.Concentration.Poincare.{Transport,Tensorization,C
   `MeasureTheory.Measure.logSobolevInequality_zero`,
   `MeasureTheory.Measure.logSobolevInequality_of_subsingleton`,
   `MeasureTheory.Measure.logSobolevInequality_dirac_iff`: degenerate and point-mass criteria.
-* `MeasureTheory.Measure.LogSobolevInequality.map_linearIsometryEquiv`,
-  `MeasureTheory.Measure.logSobolevInequality_map_linearIsometryEquiv_iff`,
-  `MeasureTheory.Measure.LogSobolevInequality.map_add_right`,
-  `MeasureTheory.Measure.logSobolevInequality_map_add_right_iff`,
+* 
+  
+  
+  
   `MeasureTheory.Measure.LogSobolevInequality.map_add_left`,
   `MeasureTheory.Measure.logSobolevInequality_map_add_left_iff`,
   `MeasureTheory.Measure.LogSobolevInequality.map_neg`,
@@ -62,8 +64,8 @@ mirroring `TauCeti.Probability.Concentration.Poincare.{Transport,Tensorization,C
 * `PiLp.norm_sq_strongDual_eq_sum`, `PiLp.norm_fderiv_sq_eq_sum_update`,
   `PiLp.norm_fderiv_sq_eq_sum_update_of_contDiff`: Pythagorean operator-norm decomposition on
   finite Hilbert products.
-* `MeasureTheory.Measure.LogSobolevInequality.of_piLp`,
-  `MeasureTheory.Measure.LogSobolevInequality.piLp`,
+* 
+  
   `MeasureTheory.Measure.LogSobolevInequality.piLp_of_le`,
   `MeasureTheory.Measure.LogSobolevInequality.piLp_sup`: marginals and Hilbert tensorization.
 * `MeasureTheory.Measure.logSobolevConstant`, `MeasureTheory.Measure.logSobolevConstant_def`,
@@ -192,49 +194,11 @@ section LinearIsometryEquiv
 
 variable [BorelSpace E] [BorelSpace F]
 
-/-- Pushing a measure forward along a linear isometry equivalence preserves the logarithmic Sobolev
-inequality with the exact same constant `C`. -/
-theorem LogSobolevInequality.map_linearIsometryEquiv (h : LogSobolevInequality μ C)
-    (e : E ≃ₗᵢ[ℝ] F) : LogSobolevInequality (μ.map e) C :=
-  h.map_of_norm_fderiv_comp e.toHomeomorph.measurableEmbedding e.contDiff fun f x ↦ by
-    have := e.toContinuousLinearEquiv.comp_right_fderiv (𝕜 := ℝ) (f := f) (x := x)
-    simp only [Function.comp_def, LinearIsometryEquiv.coe_toContinuousLinearEquiv] at this
-    rw [this]
-    exact ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ e
-
-/-- The logarithmic Sobolev inequality with constant `C` is invariant under pushing the measure
-forward along a linear isometry equivalence. -/
-@[simp]
-theorem logSobolevInequality_map_linearIsometryEquiv_iff (e : E ≃ₗᵢ[ℝ] F) :
-    LogSobolevInequality (μ.map e) C ↔ LogSobolevInequality μ C := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map_linearIsometryEquiv e⟩
-  have h' := h.map_linearIsometryEquiv e.symm
-  rwa [Measure.map_map e.symm.continuous.measurable e.continuous.measurable,
-    LinearIsometryEquiv.symm_comp_self, Measure.map_id] at h'
-
 end LinearIsometryEquiv
 
 section AffineSymmetries
 
 variable [BorelSpace E]
-
-/-- Translating a measure on the right preserves the logarithmic Sobolev inequality with the same
-constant `C`. -/
-theorem LogSobolevInequality.map_add_right (h : LogSobolevInequality μ C) (a : E) :
-    LogSobolevInequality (μ.map (· + a)) C :=
-  h.map_of_norm_fderiv_comp (Homeomorph.addRight a).measurableEmbedding
-    (contDiff_id.add contDiff_const) fun f x ↦ by rw [fderiv_comp_add_right]
-
-/-- The logarithmic Sobolev inequality with constant `C` is invariant under right translation. -/
-@[simp]
-theorem logSobolevInequality_map_add_right_iff (a : E) :
-    LogSobolevInequality (μ.map (· + a)) C ↔ LogSobolevInequality μ C := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map_add_right a⟩
-  have h' := h.map_add_right (-a)
-  have hcancel : ((· + -a) ∘ (· + a) : E → E) = id :=
-    funext fun x ↦ add_neg_cancel_right x a
-  rwa [Measure.map_map (measurable_add_const _) (measurable_add_const _),
-    hcancel, Measure.map_id] at h'
 
 /-- Translating a measure on the left preserves the logarithmic Sobolev inequality with the same
 constant `C`. -/
@@ -340,13 +304,6 @@ theorem LogSobolevInequality.map_of_contDiff_lipschitzWith (h : LogSobolevInequa
     LogSobolevInequality (μ.map φ) ((L : ℝ) ^ 2 * C) :=
   h.map_of_contDiff_norm_fderiv_le hC hφ fun _ ↦ norm_fderiv_le_of_lipschitz ℝ hφL
 
-/-- Pushing a measure satisfying `LogSobolevInequality μ C` (`0 ≤ C`) forward along a continuous
-linear map `T : E →L[ℝ] F` yields `LogSobolevInequality (μ.map T) (‖T‖ ^ 2 * C)`. -/
-theorem LogSobolevInequality.map_continuousLinearMap (h : LogSobolevInequality μ C)
-    (hC : 0 ≤ C) (T : E →L[ℝ] F) :
-    LogSobolevInequality (μ.map T) (‖T‖ ^ 2 * C) :=
-  h.map_of_contDiff_norm_fderiv_le hC T.contDiff fun _ ↦ by rw [T.fderiv]
-
 end SmoothLipschitz
 
 end Transport
@@ -432,56 +389,6 @@ variable {ι : Type*} [Fintype ι] {E : ι → Type*}
   [∀ i, MeasurableSpace (E i)]
   [∀ i, BorelSpace (E i)] [∀ i, SecondCountableTopology (E i)]
 
-/-- Every marginal `μ i` of a finite `PiLp 2` product of probability measures inherits the
-logarithmic Sobolev inequality with the exact same constant `C`. -/
-theorem LogSobolevInequality.of_piLp {μ : ∀ i, Measure (E i)}
-    [∀ i, IsProbabilityMeasure (μ i)] {C : ℝ}
-    (h : LogSobolevInequality ((Measure.pi μ).map (WithLp.toLp 2)) C) (i : ι) :
-    LogSobolevInequality (μ i) C := by
-  classical
-  let ρ := (Measure.pi μ).map (WithLp.toLp 2)
-  let q := (PiLp.proj 2 E i : PiLp 2 E →L[ℝ] E i)
-  have hm : MeasurePreserving q ρ (μ i) := by
-    refine ⟨q.continuous.measurable, ?_⟩
-    dsimp only [ρ]
-    rw [Measure.map_map q.continuous.measurable (WithLp.measurable_toLp 2 _)]
-    exact (measurePreserving_eval μ i).map_eq
-  rw [LogSobolevInequality_def]
-  intro f hf hdf hf2 hf2log
-  have hn (x : PiLp 2 E) :
-      ‖fderiv ℝ (fun y : PiLp 2 E ↦ f (q y)) x‖ = ‖fderiv ℝ f (q x)‖ := by
-    have hderiv : fderiv ℝ (fun y : PiLp 2 E ↦ f (q y)) x =
-        (fderiv ℝ f (q x)).comp q := by
-      simpa only [Function.comp_def] using
-        ((hf.differentiable (by simp) (q x)).hasFDerivAt.comp x q.hasFDerivAt).fderiv
-    rw [hderiv]
-    apply le_antisymm
-    · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (fderiv ℝ f (q x))) fun y ↦ ?_
-      exact ((fderiv ℝ f (q x)).le_opNorm (q y)).trans
-        (mul_le_mul_of_nonneg_left (PiLp.norm_apply_le y i) (norm_nonneg _))
-    · refine ContinuousLinearMap.opNorm_le_bound _
-        (norm_nonneg ((fderiv ℝ f (q x)).comp q)) fun y ↦ ?_
-      have hle := ((fderiv ℝ f (q x)).comp q).le_opNorm (PiLp.single 2 i y)
-      simpa only [ContinuousLinearMap.comp_apply, q, PiLp.proj_apply,
-        PiLp.ofLp_single, Pi.single_eq_same, PiLp.norm_single] using hle
-  have hd : MemLp (fun x : PiLp 2 E ↦ ‖fderiv ℝ (fun y ↦ f (q y)) x‖) 2 ρ := by
-    simp only [hn]
-    exact hdf.comp_measurePreserving hm
-  have hcomp2 : Integrable (fun x : PiLp 2 E ↦ f (q x) ^ 2) ρ :=
-    hm.integrable_comp_of_integrable hf2
-  have hcomp2log : Integrable (fun x : PiLp 2 E ↦ f (q x) ^ 2 * Real.log (f (q x) ^ 2)) ρ :=
-    hm.integrable_comp_of_integrable hf2log
-  have hlsi := h.apply (fun x ↦ f (q x)) (hf.comp q.contDiff) hd hcomp2 hcomp2log
-  have hent : ρ.entropy (fun x ↦ f (q x) ^ 2) = (μ i).entropy (fun y ↦ f y ^ 2) :=
-    hm.entropy_comp hf2.aemeasurable
-  have henergy : (∫ x, ‖fderiv ℝ (fun y ↦ f (q y)) x‖ ^ 2 ∂ρ) =
-      ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂μ i := by
-    simp only [hn]
-    have hint : AEStronglyMeasurable (fun y ↦ ‖fderiv ℝ f y‖ ^ 2) (ρ.map q) :=
-      hm.map_eq.symm ▸ hdf.integrable_sq.aestronglyMeasurable
-    rw [← hm.map_eq, integral_map hm.measurable.aemeasurable hint]
-  rwa [hent, henergy] at hlsi
-
 end Marginals
 
 section Tensorization
@@ -493,96 +400,6 @@ variable {ι : Type*} [Fintype ι] {E : ι → Type u}
   [∀ i, CompleteSpace (E i)] [∀ i, MeasurableSpace (E i)]
   [∀ i, BorelSpace (E i)] [∀ i, SecondCountableTopology (E i)]
 
-/-- **Finite Hilbert product tensorization of the logarithmic Sobolev inequality**: if each
-probability measure `μ i` on the separable Hilbert space `E i` satisfies `LogSobolevInequality`
-with a common nonnegative constant `C : ℝ≥0`, then the `PiLp 2` product measure
-`(Measure.pi μ).map (WithLp.toLp 2)` satisfies `LogSobolevInequality` with the same constant `C`. -/
-theorem LogSobolevInequality.piLp (μ : ∀ i, Measure (E i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (C : ℝ≥0) (hμ : ∀ i, (μ i).LogSobolevInequality C) :
-    ((Measure.pi μ).map (WithLp.toLp 2)).LogSobolevInequality C := by
-  classical
-  rw [LogSobolevInequality_def]
-  intro f hf hD hf2 hf2log
-  let ρ := (Measure.pi μ).map (WithLp.toLp 2)
-  let F : (∀ i, E i) → ℝ := f ∘ WithLp.toLp 2
-  let G : (∀ i, E i) → PiLp 2 E := gradient f ∘ WithLp.toLp 2
-  have hm : MeasurePreserving (WithLp.toLp 2 : (∀ i, E i) → PiLp 2 E) (Measure.pi μ) ρ :=
-    ⟨WithLp.measurable_toLp 2 _, rfl⟩
-  have hF2 : Integrable (fun x ↦ F x ^ 2) (Measure.pi μ) :=
-    hm.integrable_comp_of_integrable hf2
-  have hF2log : Integrable (fun x ↦ F x ^ 2 * Real.log (F x ^ 2)) (Measure.pi μ) :=
-    hm.integrable_comp_of_integrable hf2log
-  have hGm : Measurable G := (TauCeti.measurable_gradient f).comp hm.measurable
-  have hGL : MemLp (fun x ↦ ‖G x‖) 2 (Measure.pi μ) := by
-    simpa only [G, Function.comp_def, TauCeti.norm_gradient_eq_norm_fderiv] using
-      hD.comp_measurePreserving hm
-  have hGim (i : ι) : Measurable (fun x ↦ ‖G x i‖) :=
-    ((PiLp.proj 2 E i : PiLp 2 E →L[ℝ] E i).continuous.measurable.comp hGm).norm
-  have hGiL (i : ι) : MemLp (fun x ↦ ‖G x i‖) 2 (Measure.pi μ) :=
-    hGL.mono' (hGim i).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ by
-        simpa only [Real.norm_of_nonneg (norm_nonneg _)] using PiLp.norm_apply_le (G x) i)
-  have hcoord (i : ι) :
-      (∫ x, (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2) ∂Measure.pi μ) ≤
-        2 * (C : ℝ) * ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ := by
-    have hmp_upd := TauCeti.measurePreserving_update_prod_pi μ i
-    have hF2_slice : ∀ᵐ x ∂Measure.pi μ, Integrable (fun y ↦ F (Function.update x i y) ^ 2) (μ i) :=
-      (hmp_upd.integrable_comp_of_integrable hF2).prod_right_ae
-    have hF2log_slice : ∀ᵐ x ∂Measure.pi μ,
-        Integrable (fun y ↦ F (Function.update x i y) ^ 2 *
-          Real.log (F (Function.update x i y) ^ 2)) (μ i) :=
-      (hmp_upd.integrable_comp_of_integrable hF2log).prod_right_ae
-    have hsec : ∀ᵐ x ∂Measure.pi μ,
-        (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2) ≤
-          2 * (C : ℝ) * ∫ y, ‖G (Function.update x i y) i‖ ^ 2 ∂μ i := by
-      filter_upwards [hF2_slice, hF2log_slice, TauCeti.ae_memLp_pi_update μ i (hGiL i)]
-        with x hx2 hx2log hxG
-      have hs : ContDiff ℝ ∞ (fun y ↦ F (Function.update x i y)) :=
-        hf.comp (PiLp.contDiff_toLp.comp (contDiff_update ∞ x i))
-      have hnorm (y : E i) :
-          ‖fderiv ℝ (fun z ↦ F (Function.update x i z)) y‖ =
-            ‖G (Function.update x i y) i‖ :=
-        PiLp.norm_fderiv_update f x i y (hf.differentiable (by simp) _)
-      have hsecD : MemLp (fun y ↦ ‖fderiv ℝ (fun z ↦ F (Function.update x i z)) y‖) 2 (μ i) := by
-        simpa only [hnorm] using hxG
-      simpa only [hnorm] using (hμ i).apply _ hs hsecD hx2 hx2log
-    have hLHS_int : Integrable
-        (fun x ↦ (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2)) (Measure.pi μ) :=
-      funext (TauCeti.entropyAlong_def μ (fun x ↦ F x ^ 2) i) ▸
-        TauCeti.integrable_entropyAlong μ hF2.aestronglyMeasurable hF2log i
-    have hRHS_int : Integrable
-        (fun x ↦ 2 * (C : ℝ) * ∫ y, ‖G (Function.update x i y) i‖ ^ 2 ∂μ i) (Measure.pi μ) :=
-      ((hmp_upd.integrable_comp_of_integrable
-        (hGiL i).integrable_sq).integral_prod_left).const_mul _
-    calc
-      ∫ x, (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2) ∂Measure.pi μ
-          ≤ ∫ x, 2 * (C : ℝ) * ∫ y, ‖G (Function.update x i y) i‖ ^ 2 ∂μ i ∂Measure.pi μ :=
-            integral_mono_ae hLHS_int hRHS_int hsec
-      _ = 2 * (C : ℝ) * ∫ x, ∫ y, ‖G (Function.update x i y) i‖ ^ 2 ∂μ i ∂Measure.pi μ :=
-            integral_const_mul _ _
-      _ = 2 * (C : ℝ) * ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ := by
-            rw [TauCeti.integral_integral_update_pi μ i (hGiL i).integrable_sq]
-  have hent_eq : ρ.entropy (fun z ↦ f z ^ 2) = (Measure.pi μ).entropy (fun x ↦ F x ^ 2) :=
-    (hm.entropy_comp hf2.aemeasurable).symm
-  have henergy_eq : (∑ i, ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ) =
-      ∫ z, ‖fderiv ℝ f z‖ ^ 2 ∂ρ := by
-    rw [← integral_finsetSum Finset.univ fun i _ ↦ (hGiL i).integrable_sq]
-    have hpyth : (fun x ↦ ∑ i, ‖G x i‖ ^ 2) = fun x ↦ ‖fderiv ℝ f (WithLp.toLp 2 x)‖ ^ 2 := by
-      ext x
-      rw [← PiLp.norm_sq_eq_of_L2 E (G x)]
-      simp only [G, Function.comp_apply, TauCeti.norm_gradient_eq_norm_fderiv]
-    rw [hpyth, ← integral_map hm.measurable.aemeasurable hD.integrable_sq.aestronglyMeasurable]
-  calc
-    ρ.entropy (fun z ↦ f z ^ 2) = (Measure.pi μ).entropy (fun x ↦ F x ^ 2) := hent_eq
-    _ ≤ ∑ i, ∫ x, (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2) ∂Measure.pi μ := by
-      simpa only [TauCeti.entropyAlong_def] using
-        TauCeti.entropy_pi_le_sum_integral μ (.of_forall fun _ ↦ sq_nonneg _)
-          hF2.aestronglyMeasurable hF2log
-    _ ≤ ∑ i, 2 * (C : ℝ) * ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ :=
-      Finset.sum_le_sum fun i _ ↦ hcoord i
-    _ = 2 * (C : ℝ) * ∑ i, ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ := (Finset.mul_sum _ _ _).symm
-    _ = 2 * (C : ℝ) * ∫ z, ‖fderiv ℝ f z‖ ^ 2 ∂ρ := by rw [henergy_eq]
-
 /-- **Finite Hilbert product tensorization with per-factor constants**: if each probability
 measure `μ i` satisfies `LogSobolevInequality (μ i) (C i)` with `C i ≤ C` and `0 ≤ C`, then the
 `PiLp 2` product measure satisfies `LogSobolevInequality` with constant `C`. -/
@@ -591,16 +408,6 @@ theorem LogSobolevInequality.piLp_of_le (μ : ∀ i, Measure (E i))
     (hμ : ∀ i, (μ i).LogSobolevInequality (C_i i)) (hle : ∀ i, C_i i ≤ C) :
     ((Measure.pi μ).map (WithLp.toLp 2)).LogSobolevInequality C :=
   LogSobolevInequality.piLp μ ⟨C, hC⟩ fun i ↦ (hμ i).mono (hle i)
-
-/-- A finite Hilbert product satisfies the logarithmic Sobolev inequality with the supremum of its
-nonnegative factor constants. For an empty family the supremum is `0`. -/
-theorem LogSobolevInequality.piLp_sup (μ : ∀ i, Measure (E i))
-    [∀ i, IsProbabilityMeasure (μ i)] (C : ι → ℝ≥0)
-    (hμ : ∀ i, (μ i).LogSobolevInequality (C i)) :
-    ((Measure.pi μ).map (WithLp.toLp 2)).LogSobolevInequality (Finset.univ.sup C : ℝ≥0) := by
-  classical
-  exact LogSobolevInequality.piLp μ (Finset.univ.sup C) fun i ↦
-    (hμ i).mono (by exact_mod_cast Finset.le_sup (f := C) (Finset.mem_univ i))
 
 end Tensorization
 

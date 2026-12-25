@@ -45,7 +45,7 @@ variable {V : Type*}
 lemma image_Ioo_symm_eq {a b : ℂ} {p : _root_.Path a b} (hp : Injective p) :
     p.symm '' Ioo (0 : I) 1 = p '' Ioo (0 : I) 1 := by
   have h1 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-    ((_root_.Path.injective_symm_iff p).mpr hp)
+    (_root_.Path.injective_symm_iff.mpr hp)
   have h2 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo hp
   rw [← h1, ← h2, _root_.Path.symm_range, pair_comm]
 
@@ -1156,7 +1156,7 @@ theorem addStarVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
         | some y => exact injective_starSeg (he_v_ne_two y)
       | some x =>
         cases v with
-        | none => exact (_root_.Path.injective_symm_iff _).mpr (injective_starSeg (he_v_ne_two x))
+        | none => exact _root_.Path.injective_symm_iff.mpr (injective_starSeg (he_v_ne_two x))
         | some y => exact e.injective.comp (h.drawing.injective_arc huv)
     · intro u v huv
       cases u with

@@ -12,7 +12,7 @@ import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 
 Bridges multigraph and simple-graph isomorphisms to `Matroid.Iso` on cycle and bond matroids
 (`Graph.Iso.cycleMatroidIso`, `Graph.Iso.bondMatroidIso`, `SimpleGraph.Iso.cycleMatroidIso`),
-develops the `SimpleGraph.cycleMatroid` API, proves the chromatic-characteristic and
+develops the `PaperLib.SimpleGraph.cycleMatroid` API, proves the chromatic-characteristic and
 acyclic-orientation Tutte bridges
 (`SimpleGraph.chromaticPolynomial_eq_X_pow_mul_cycleMatroid_charPoly`,
 `SimpleGraph.acyclicOrientationCount_eq_eval_two_zero_tuttePoly`), establishes Tutte's generalized
@@ -25,7 +25,8 @@ witnesses.
 
 - `Graph.Iso.cycleMatroidIso`, `Graph.Iso.bondMatroidIso`, `SimpleGraph.Iso.cycleMatroidIso`:
   isomorphism transport from multigraphs and simple graphs to cycle and bond matroids.
-- `SimpleGraph.cycleMatroid`: cycle matroid of a simple graph with looplessness, rank-component,
+- `PaperLib.SimpleGraph.cycleMatroid`: cycle matroid of a simple graph with looplessness,
+  rank-component,
   edge-deletion, and bridge-coloop APIs.
 - `SimpleGraph.cycleMatroid_contractEdge_charPoly`,
   `SimpleGraph.chromaticPolynomial_eq_X_pow_mul_cycleMatroid_charPoly`,
@@ -129,35 +130,41 @@ variable {V : Type u} {W : Type u'} (G : SimpleGraph V)
 
 /-- The graphic cycle matroid of a simple graph `G : SimpleGraph V`, defined as
 `(Graph.ofSimpleGraph G).cycleMatroid` on ground set `G.edgeSet ⊆ Sym2 V`. -/
-noncomputable def cycleMatroid : Matroid (Sym2 V) := (Graph.ofSimpleGraph G).cycleMatroid
+noncomputable def _root_.PaperLib.SimpleGraph.cycleMatroid : Matroid (Sym2 V) :=
+  (Graph.ofSimpleGraph G).cycleMatroid
 
-/-- Unfolded definition of `SimpleGraph.cycleMatroid`. -/
-theorem cycleMatroid_def : G.cycleMatroid = (Graph.ofSimpleGraph G).cycleMatroid := by
-  rw [cycleMatroid]
+/-- Unfolded definition of `PaperLib.SimpleGraph.cycleMatroid`. -/
+theorem cycleMatroid_def : (PaperLib.SimpleGraph.cycleMatroid G) =
+  (Graph.ofSimpleGraph G).cycleMatroid := by
+  rw [PaperLib.SimpleGraph.cycleMatroid]
 
 /-- The ground set of `G.cycleMatroid` is `G.edgeSet`. -/
-@[simp, grind =] theorem cycleMatroid_ground : G.cycleMatroid.E = G.edgeSet := by
+@[simp, grind =]
+theorem _root_.PaperLib.SimpleGraph.cycleMatroid_ground :
+    (PaperLib.SimpleGraph.cycleMatroid G).E = G.edgeSet :=
+  by
   rw [cycleMatroid_def, Graph.cycleMatroid_ground, Graph.edgeSet_ofSimpleGraph]
 
 /-- Independence characterization of `G.cycleMatroid`. -/
-@[simp, grind =] theorem cycleMatroid_indep_iff {I : Set (Sym2 V)} :
-    G.cycleMatroid.Indep I ↔ I ⊆ G.edgeSet ∧ ((Graph.ofSimpleGraph G).restrict I).IsForest := by
+@[simp, grind =] theorem _root_.PaperLib.SimpleGraph.cycleMatroid_indep_iff {I : Set (Sym2 V)} :
+    (PaperLib.SimpleGraph.cycleMatroid G).Indep I ↔ I ⊆ G.edgeSet ∧
+      ((Graph.ofSimpleGraph G).restrict I).IsForest := by
   rw [cycleMatroid_def, Graph.cycleMatroid_indep_iff, Graph.edgeSet_ofSimpleGraph]
 
 /-- `G.cycleMatroid` is always finitary. -/
-instance instFinitaryCycleMatroid : G.cycleMatroid.Finitary :=
+instance instFinitaryCycleMatroid : (PaperLib.SimpleGraph.cycleMatroid G).Finitary :=
   Graph.instFinitaryCycleMatroid (Graph.ofSimpleGraph G)
 
 /-- When `V` is finite, `G.cycleMatroid` is finite. -/
-instance instFiniteCycleMatroid [Finite V] : G.cycleMatroid.Finite :=
-  ⟨(Set.toFinite G.edgeSet).subset (by rw [cycleMatroid_ground])⟩
+instance instFiniteCycleMatroid [Finite V] : (PaperLib.SimpleGraph.cycleMatroid G).Finite :=
+  ⟨(Set.toFinite G.edgeSet).subset (by rw [PaperLib.SimpleGraph.cycleMatroid_ground])⟩
 
 /-- When `V` is finite, `G.cycleMatroid` has finite rank. -/
-instance instRankFiniteCycleMatroid [Finite V] : G.cycleMatroid.RankFinite :=
+instance instRankFiniteCycleMatroid [Finite V] : (PaperLib.SimpleGraph.cycleMatroid G).RankFinite :=
   Graph.instRankFiniteCycleMatroid (Graph.ofSimpleGraph G)
 
 /-- The cycle matroid of any simple graph is loopless. -/
-theorem cycleMatroid_loopless : G.cycleMatroid.Loopless := by
+theorem cycleMatroid_loopless : (PaperLib.SimpleGraph.cycleMatroid G).Loopless := by
   rw [Matroid.loopless_iff_forall_not_isLoop]; intro e _ hl; rw [cycleMatroid_def] at hl
   obtain ⟨x, hx⟩ := Graph.cycleMatroid_isLoop_iff_exists_isLoopAt.mp hl
   have hlink : (Graph.ofSimpleGraph G).IsLink e x x := Graph.isLink_self_iff.mpr hx
@@ -166,18 +173,19 @@ theorem cycleMatroid_loopless : G.cycleMatroid.Loopless := by
 
 /-- When `V` is finite, `G.cycleMatroid.rank + Nat.card G.ConnectedComponent = Nat.card V`. -/
 theorem cycleMatroid_rank_add_natCard_connectedComponent [Finite V] :
-    G.cycleMatroid.rank + Nat.card G.ConnectedComponent = Nat.card V := by
+    (PaperLib.SimpleGraph.cycleMatroid G).rank + Nat.card G.ConnectedComponent = Nat.card V := by
   have h := (Graph.ofSimpleGraph G).cycleMatroid_rank_add_componentCount
   rwa [Graph.componentCount_ofSimpleGraph, Graph.vertexSet_ofSimpleGraph, Set.ncard_univ] at h
 
 /-- When `V` is finite, `G.cycleMatroid.rank = Nat.card V - Nat.card G.ConnectedComponent`. -/
 theorem cycleMatroid_rank_eq [Finite V] :
-    G.cycleMatroid.rank = Nat.card V - Nat.card G.ConnectedComponent := by
+    (PaperLib.SimpleGraph.cycleMatroid G).rank = Nat.card V - Nat.card G.ConnectedComponent := by
   have := G.cycleMatroid_rank_add_natCard_connectedComponent; omega
 
 /-- Deleting `D : Set (Sym2 V)` from `G` deletes `D` from `G.cycleMatroid`. -/
 @[simp, grind =] theorem cycleMatroid_deleteEdges (D : Set (Sym2 V)) :
-    (G.deleteEdges D).cycleMatroid = G.cycleMatroid ＼ D := by
+    (PaperLib.SimpleGraph.cycleMatroid
+      (G.deleteEdges D)) = (PaperLib.SimpleGraph.cycleMatroid G) ＼ D := by
   have hEq : Graph.ofSimpleGraph (G.deleteEdges D) = (Graph.ofSimpleGraph G).deleteEdges D := by
     refine Graph.ext (by simp) fun e x y ↦ ?_
     simp only [Graph.ofSimpleGraph_isLink, Graph.deleteEdges_isLink, edgeSet_deleteEdges, mem_sdiff]
@@ -186,7 +194,7 @@ theorem cycleMatroid_rank_eq [Finite V] :
 
 /-- Coloops of `G.cycleMatroid` are precisely bridges of `Graph.ofSimpleGraph G`. -/
 theorem cycleMatroid_isColoop_iff {e : Sym2 V} :
-    G.cycleMatroid.IsColoop e ↔ (Graph.ofSimpleGraph G).IsBridge e := by
+    (PaperLib.SimpleGraph.cycleMatroid G).IsColoop e ↔ (Graph.ofSimpleGraph G).IsBridge e := by
   rw [cycleMatroid_def, Graph.cycleMatroid_isColoop_iff]
 
 private def isoToGraphIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
@@ -215,12 +223,12 @@ private def isoToGraphIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
 
 /-- A simple-graph isomorphism `e : G ≃g H` induces `G.cycleMatroid.Iso H.cycleMatroid`. -/
 noncomputable def Iso.cycleMatroidIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
-    G.cycleMatroid.Iso H.cycleMatroid :=
+    (PaperLib.SimpleGraph.cycleMatroid G).Iso (PaperLib.SimpleGraph.cycleMatroid H) :=
   (cycleMatroid_def G).symm ▸ (cycleMatroid_def H).symm ▸ (isoToGraphIso e).cycleMatroidIso
 
 /-- Underlying edge-set action of `SimpleGraph.Iso.cycleMatroidIso`. -/
 @[simp] theorem Iso.coe_cycleMatroidIso_toEquiv_apply {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (x : G.cycleMatroid.E) :
+    (e : G ≃g H) (x : (PaperLib.SimpleGraph.cycleMatroid G).E) :
     (e.cycleMatroidIso.toEquiv x : Sym2 W) = Sym2.map e x.val := by
   refine (eq_ndrec_matroid_iso_toEquiv (cycleMatroid_def G).symm (cycleMatroid_def H).symm
     (isoToGraphIso e).cycleMatroidIso x).trans ?_
@@ -277,9 +285,9 @@ private lemma natCard_connectedComponent_contractEdge {G : SimpleGraph V} {u v :
   Nat.card_congr (contractEdgeConnectedComponentEquiv huv)
 
 private lemma natCard_connectedComponent_deleteEdges [Finite V] {G : SimpleGraph V} {e : Sym2 V} :
-    (G.cycleMatroid.IsColoop e →
+    ((PaperLib.SimpleGraph.cycleMatroid G).IsColoop e →
       Nat.card (G.deleteEdges {e}).ConnectedComponent = Nat.card G.ConnectedComponent + 1) ∧
-    (¬ G.cycleMatroid.IsColoop e →
+    (¬ (PaperLib.SimpleGraph.cycleMatroid G).IsColoop e →
       Nat.card (G.deleteEdges {e}).ConnectedComponent = Nat.card G.ConnectedComponent) := by
   have h1 := G.cycleMatroid_rank_add_natCard_connectedComponent
   have h2 := (G.deleteEdges {e}).cycleMatroid_rank_add_natCard_connectedComponent
@@ -292,7 +300,8 @@ edge `e ∈ G.edgeSet` of a finite simple graph `G`,
 `(G.contractEdge e).cycleMatroid.charPoly = (G.cycleMatroid ／ {e}).charPoly`. -/
 theorem cycleMatroid_contractEdge_charPoly [Finite V] {G : SimpleGraph V} {e : Sym2 V}
     (he : e ∈ G.edgeSet) :
-    (G.contractEdge e).cycleMatroid.charPoly = (G.cycleMatroid ／ {e}).charPoly := by
+    (PaperLib.SimpleGraph.cycleMatroid (G.contractEdge e)).charPoly =
+      ((PaperLib.SimpleGraph.cycleMatroid G) ／ {e}).charPoly := by
   classical
   induction e with | mk u v =>
   let e : Sym2 V := s(u, v); let G0 := Graph.ofSimpleGraph G
@@ -440,8 +449,9 @@ theorem cycleMatroid_contractEdge_charPoly [Finite V] {G : SimpleGraph V} {e : S
 
 private lemma chromaticPolynomial_eq_X_pow_mul_aux :
     ∀ (m : ℕ) {V : Type u} [Finite V] (G : SimpleGraph V), G.edgeSet.ncard ≤ m →
-      G.chromaticPolynomial =
-        Polynomial.X ^ Nat.card G.ConnectedComponent * G.cycleMatroid.charPoly := by
+      (PaperLib.Combinatorics.chromaticPolynomial G) =
+        Polynomial.X ^ Nat.card G.ConnectedComponent * (PaperLib.SimpleGraph.cycleMatroid
+          G).charPoly := by
   intro m; induction m with
   | zero =>
     intro V _ G hm
@@ -450,7 +460,7 @@ private lemma chromaticPolynomial_eq_X_pow_mul_aux :
       ext u v; simp only [bot_adj, iff_false]
       exact fun huv ↦ Set.eq_empty_iff_forall_notMem.mp hemp s(u, v) (G.mem_edgeSet.mpr huv)
     subst hbot
-    have hM : (⊥ : SimpleGraph V).cycleMatroid = Matroid.emptyOn (Sym2 V) :=
+    have hM : (PaperLib.SimpleGraph.cycleMatroid (⊥ : SimpleGraph V)) = Matroid.emptyOn (Sym2 V) :=
       Matroid.ground_eq_empty_iff.mp (by simp)
     have hcard : Nat.card (⊥ : SimpleGraph V).ConnectedComponent = Nat.card V := by
       rw [← Graph.componentCount_ofSimpleGraph,
@@ -475,59 +485,69 @@ private lemma chromaticPolynomial_eq_X_pow_mul_aux :
         natCard_connectedComponent_contractEdge huv] at ih_con
       rw [huv.chromaticPolynomial_eq_deleteEdges_sub_contractEdge, ih_del, ih_con]
       obtain ⟨hc_cc, hnc_cc⟩ := natCard_connectedComponent_deleteEdges (G := G) (e := s(u, v))
-      by_cases hc : G.cycleMatroid.IsColoop s(u, v)
+      by_cases hc : (PaperLib.SimpleGraph.cycleMatroid G).IsColoop s(u, v)
       · rw [hc_cc hc,
           Matroid.contract_eq_delete_of_subset_coloops (Set.singleton_subset_iff.mpr hc),
           hc.charPoly_eq,
           Matroid.contract_eq_delete_of_subset_coloops (Set.singleton_subset_iff.mpr hc), pow_succ]
         ring
       · rw [hnc_cc hc, Matroid.charPoly_eq_sub_of_not_isLoop_of_not_isColoop
-          (by simpa [cycleMatroid_ground] using he)
-          (@Matroid.not_isLoop _ G.cycleMatroid G.cycleMatroid_loopless s(u, v)) hc]; ring
+          (by simpa [PaperLib.SimpleGraph.cycleMatroid_ground] using he)
+          (@Matroid.not_isLoop _ (PaperLib.SimpleGraph.cycleMatroid G) G.cycleMatroid_loopless s(u,
+            v)) hc]; ring
 
 /-- **Chromatic-Characteristic Bridge**: for any simple graph `G` on a finite vertex type `V`,
 `G.chromaticPolynomial = Polynomial.X ^ Nat.card G.ConnectedComponent * G.cycleMatroid.charPoly`. -/
 theorem chromaticPolynomial_eq_X_pow_mul_cycleMatroid_charPoly [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial =
-      Polynomial.X ^ Nat.card G.ConnectedComponent * G.cycleMatroid.charPoly :=
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
+      Polynomial.X ^ Nat.card G.ConnectedComponent * (PaperLib.SimpleGraph.cycleMatroid G).charPoly
+        :=
   chromaticPolynomial_eq_X_pow_mul_aux G.edgeSet.ncard G le_rfl
 
 /-- `Fintype.card` version of
 `SimpleGraph.chromaticPolynomial_eq_X_pow_mul_cycleMatroid_charPoly`. -/
 theorem chromaticPolynomial_eq_X_pow_mul_cycleMatroid_charPoly_fintype [Finite V]
     (G : SimpleGraph V) [Fintype G.ConnectedComponent] :
-    G.chromaticPolynomial =
-      Polynomial.X ^ Fintype.card G.ConnectedComponent * G.cycleMatroid.charPoly := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
+      Polynomial.X ^ Fintype.card G.ConnectedComponent * (PaperLib.SimpleGraph.cycleMatroid
+        G).charPoly := by
   rw [← Nat.card_eq_fintype_card, chromaticPolynomial_eq_X_pow_mul_cycleMatroid_charPoly]
 
 /-- Expressing `G.chromaticPolynomial` directly in terms of `G.cycleMatroid.tuttePoly`. -/
 theorem chromaticPolynomial_eq_X_pow_mul_neg_one_pow_tuttePoly [Finite V] (G : SimpleGraph V) :
-    G.chromaticPolynomial =
-      Polynomial.X ^ Nat.card G.ConnectedComponent * (-1 : Polynomial ℤ) ^ G.cycleMatroid.rank *
-        MvPolynomial.aeval ![1 - Polynomial.X, 0] G.cycleMatroid.tuttePoly := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
+      Polynomial.X ^ Nat.card G.ConnectedComponent * (-1 : Polynomial ℤ) ^
+        (PaperLib.SimpleGraph.cycleMatroid G).rank *
+        MvPolynomial.aeval ![1 - Polynomial.X, 0] (PaperLib.SimpleGraph.cycleMatroid G).tuttePoly :=
+          by
   rw [chromaticPolynomial_eq_X_pow_mul_cycleMatroid_charPoly, Matroid.charPoly_eq_aeval_tuttePoly,
     mul_assoc]
 
 /-- **Tutte Specialization for Acyclic Orientations**: for any simple graph `G` on a finite vertex
 type `V`, `(G.acyclicOrientationCount : ℤ) = MvPolynomial.eval ![2, 0] G.cycleMatroid.tuttePoly`. -/
 theorem acyclicOrientationCount_eq_eval_two_zero_tuttePoly [Finite V] (G : SimpleGraph V) :
-    (G.acyclicOrientationCount : ℤ) = MvPolynomial.eval ![2, 0] G.cycleMatroid.tuttePoly := by
+    (G.acyclicOrientationCount : ℤ) = MvPolynomial.eval ![2, 0] (PaperLib.SimpleGraph.cycleMatroid
+      G).tuttePoly := by
   rw [acyclicOrientationCount_eq_eval_chromaticPolynomial_neg_one_natCard,
     chromaticPolynomial_eq_X_pow_mul_neg_one_pow_tuttePoly]
   have hev : (MvPolynomial.aeval ![1 - Polynomial.X, (0 : Polynomial ℤ)]
-      G.cycleMatroid.tuttePoly).eval (-1) = MvPolynomial.eval ![2, 0] G.cycleMatroid.tuttePoly := by
+      (PaperLib.SimpleGraph.cycleMatroid G).tuttePoly).eval (-1) = MvPolynomial.eval ![2,
+        0] (PaperLib.SimpleGraph.cycleMatroid G).tuttePoly := by
     have hhom : (Polynomial.evalRingHom (-1 : ℤ)).comp
         (MvPolynomial.aeval ![1 - Polynomial.X, (0 : Polynomial ℤ)]).toRingHom =
         MvPolynomial.eval ![2, 0] :=
       MvPolynomial.ringHom_ext (fun _ ↦ by simp) fun i ↦ by fin_cases i <;> norm_num
-    simpa using RingHom.congr_fun hhom G.cycleMatroid.tuttePoly
+    simpa using RingHom.congr_fun hhom (PaperLib.SimpleGraph.cycleMatroid G).tuttePoly
   simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_neg,
     Polynomial.eval_one, hev]
   calc (-1 : ℤ) ^ Nat.card V * ((-1 : ℤ) ^ Nat.card G.ConnectedComponent *
-          (-1 : ℤ) ^ G.cycleMatroid.rank * MvPolynomial.eval ![2, 0] G.cycleMatroid.tuttePoly)
-      = (-1 : ℤ) ^ (Nat.card V + (G.cycleMatroid.rank + Nat.card G.ConnectedComponent)) *
-          MvPolynomial.eval ![2, 0] G.cycleMatroid.tuttePoly := by rw [pow_add, pow_add]; ring
-    _ = MvPolynomial.eval ![2, 0] G.cycleMatroid.tuttePoly := by
+          (-1 : ℤ) ^ (PaperLib.SimpleGraph.cycleMatroid G).rank * MvPolynomial.eval ![2,
+            0] (PaperLib.SimpleGraph.cycleMatroid G).tuttePoly)
+      = (-1 : ℤ) ^ (Nat.card V + ((PaperLib.SimpleGraph.cycleMatroid G).rank
+        + Nat.card G.ConnectedComponent)) *
+          MvPolynomial.eval ![2, 0] (PaperLib.SimpleGraph.cycleMatroid G).tuttePoly := by
+            rw [pow_add, pow_add]; ring
+    _ = MvPolynomial.eval ![2, 0] (PaperLib.SimpleGraph.cycleMatroid G).tuttePoly := by
           rw [G.cycleMatroid_rank_add_natCard_connectedComponent, ← two_mul, pow_mul]; norm_num
 
 end ChromaticAndAcyclicBridge
@@ -648,9 +668,9 @@ private def k3EdgeEquiv : Fin 3 ≃ ((⊤ : SimpleGraph (Fin 3)).edgeSet) where
 
 /-- The cycle matroid of `K_3` (`⊤ : SimpleGraph (Fin 3)`) is isomorphic to `unif 2 3`. -/
 theorem k3_cycleMatroid_isIso_unif_two_three :
-    (⊤ : SimpleGraph (Fin 3)).cycleMatroid.IsIso (Matroid.unif 2 3) := by
+    (PaperLib.SimpleGraph.cycleMatroid (⊤ : SimpleGraph (Fin 3))).IsIso (Matroid.unif 2 3) := by
   let K₃ : SimpleGraph (Fin 3) := ⊤; let G₃ := Graph.ofSimpleGraph K₃
-  have hC₃ : K₃.cycleMatroid.IsCircuit K₃.edgeSet := by
+  have hC₃ : (PaperLib.SimpleGraph.cycleMatroid K₃).IsCircuit K₃.edgeSet := by
     rw [cycleMatroid_def, Graph.cycleMatroid_isCircuit_iff]
     have h01 : G₃.IsLink s(0, 1) 0 1 := by rw [Graph.ofSimpleGraph_isLink]; exact ⟨rfl, by decide⟩
     have h12 : G₃.IsLink s(1, 2) 1 2 := by rw [Graph.ofSimpleGraph_isLink]; exact ⟨rfl, by decide⟩
@@ -669,15 +689,15 @@ theorem k3_cycleMatroid_isIso_unif_two_three :
       rw [← Fintype.card_coe]; exact Fintype.card_congr <|
         (Equiv.subtypeEquivRight (fun x ↦ hfin.mem_toFinset)).trans k3EdgeEquiv.symm
     rw [hc]; norm_num
-  let hground : K₃.cycleMatroid.E ≃ (Matroid.unif 2 3).E :=
-    ⟨fun x ↦ ⟨k3EdgeEquiv.symm ⟨x.val, cycleMatroid_ground K₃ ▸ x.property⟩,
+  let hground : (PaperLib.SimpleGraph.cycleMatroid K₃).E ≃ (Matroid.unif 2 3).E :=
+    ⟨fun x ↦ ⟨k3EdgeEquiv.symm ⟨x.val, PaperLib.SimpleGraph.cycleMatroid_ground K₃ ▸ x.property⟩,
        (Matroid.unif_ground (k := 2) (n := 3)).symm ▸ trivial⟩,
-     fun i ↦ ⟨(k3EdgeEquiv i.val).val, (cycleMatroid_ground K₃).symm ▸
+     fun i ↦ ⟨(k3EdgeEquiv i.val).val, (PaperLib.SimpleGraph.cycleMatroid_ground K₃).symm ▸
          (k3EdgeEquiv i.val).property⟩,
      fun _ ↦ Subtype.ext (by simp), fun _ ↦ Subtype.ext (by simp)⟩
   refine ⟨Matroid.Iso.ofForallIndep hground fun I ↦ ?_⟩; let I₀ : Set (Sym2 (Fin 3)) := (↑) '' I
   have hI₀_sub : I₀ ⊆ K₃.edgeSet := by
-      rintro _ ⟨x, _, rfl⟩; exact cycleMatroid_ground K₃ ▸ x.property
+      rintro _ ⟨x, _, rfl⟩; exact PaperLib.SimpleGraph.cycleMatroid_ground K₃ ▸ x.property
   have hcard : ((↑) '' (hground '' I) : Set (Fin 3)).encard = I₀.encard := by
     rw [Subtype.val_injective.encard_image, hground.injective.encard_image,
       ← Subtype.val_injective.encard_image]
@@ -692,21 +712,23 @@ theorem k3_cycleMatroid_isIso_unif_two_three :
 /-- Concrete `K_3` witness connecting `cycleMatroid.tuttePoly`, `cycleMatroid.charPoly`,
 `chromaticPolynomial`, and `acyclicOrientationCount`. -/
 private theorem k3_tutte_chromatic_acyclic_witness :
-    (⊤ : SimpleGraph (Fin 3)).cycleMatroid.tuttePoly =
+    (PaperLib.SimpleGraph.cycleMatroid (⊤ : SimpleGraph (Fin 3))).tuttePoly =
       MvPolynomial.X 0 ^ 2 + MvPolynomial.X 0 + MvPolynomial.X 1 ∧
-      (⊤ : SimpleGraph (Fin 3)).cycleMatroid.charPoly = (Polynomial.X - 1) * (Polynomial.X - 2) ∧
-      (⊤ : SimpleGraph (Fin 3)).chromaticPolynomial =
+      (PaperLib.SimpleGraph.cycleMatroid (⊤ : SimpleGraph (Fin 3))).charPoly = (Polynomial.X - 1) *
+        (Polynomial.X - 2) ∧
+      (PaperLib.Combinatorics.chromaticPolynomial (⊤ : SimpleGraph (Fin 3))) =
         Polynomial.X * (Polynomial.X - 1) * (Polynomial.X - 2) ∧
       ((⊤ : SimpleGraph (Fin 3)).acyclicOrientationCount : ℤ) = 6 := by
   obtain ⟨eIso⟩ := k3_cycleMatroid_isIso_unif_two_three
-  have ht : (⊤ : SimpleGraph (Fin 3)).cycleMatroid.tuttePoly =
+  have ht : (PaperLib.SimpleGraph.cycleMatroid (⊤ : SimpleGraph (Fin 3))).tuttePoly =
       MvPolynomial.X 0 ^ 2 + MvPolynomial.X 0 + MvPolynomial.X 1 := by
     rw [eIso.tuttePoly_eq, Matroid.unif_tuttePoly_eq (by omega) (by omega),
       show Finset.Icc 1 2 = {1, 2} by decide, show 3 - 2 = 1 by omega, Finset.Icc_self,
       Finset.sum_pair (by decide : (1 : ℕ) ≠ 2), Finset.sum_singleton]; norm_num; ring
-  have hcp : (⊤ : SimpleGraph (Fin 3)).cycleMatroid.charPoly =
+  have hcp : (PaperLib.SimpleGraph.cycleMatroid (⊤ : SimpleGraph (Fin 3))).charPoly =
       (Polynomial.X - 1) * (Polynomial.X - 2) := by
-    rw [Matroid.charPoly_eq_aeval_tuttePoly, show (⊤ : SimpleGraph (Fin 3)).cycleMatroid.rank = 2 by
+    rw [Matroid.charPoly_eq_aeval_tuttePoly,
+      show (PaperLib.SimpleGraph.cycleMatroid (⊤ : SimpleGraph (Fin 3))).rank = 2 by
       rw [eIso.rank_eq, Matroid.unif_rank_eq]; norm_num, ht]
     simp only [map_add, map_pow, MvPolynomial.aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one]; ring

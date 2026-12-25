@@ -411,7 +411,7 @@ $e \colon M \simeq^* (\mathrm{Fin}(k) \to T)$. -/
 def conjFinPiHom (e : M ≃* (Fin k → T)) : G →* MulAut (Fin k → T) where
   toFun g := (e.symm.trans (MulAut.conjNormal (H := M) g)).trans e
   map_one' := MulEquiv.ext fun f ↦ by simp
-  map_mul' g₁ g₂ := MulEquiv.ext fun f ↦ by simp [MulAut.mul_apply]
+  map_mul' g₁ g₂ := MulEquiv.ext fun f ↦ by simp 
 
 omit hT in
 @[simp]

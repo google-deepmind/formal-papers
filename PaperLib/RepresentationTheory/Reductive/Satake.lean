@@ -9,6 +9,7 @@ import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Group
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+public import TauCeti.NumberTheory.HeckeRing.Algebra
 
 /-!
 # Spherical Hecke Algebras, the Satake Transform, and the Satake Isomorphism
@@ -30,7 +31,7 @@ and functorial spherical Hecke transfer (`HeckeCosetModule.sphericalHeckeTransfe
 
 ## Main declarations
 
-* `OpenSubgroup.isHeckeTriple_top`, `HeckeCosetModule.instAlgebraHeckeRing`,
+* `OpenSubgroup.isHeckeTriple_top`, 
   `HeckeCosetModule.instIsHeckeTripleTopBot`
 * `HeckeCosetModule.iwasawaWeight`, `HeckeCosetModule.satakeTransform`,
   `HeckeCosetModule.satakeTransform_single`
@@ -68,31 +69,6 @@ end OpenSubgroup
 namespace HeckeCosetModule
 section HeckeAlgebraInstance
 variable {G : Type*} [Group G] {Δ : Submonoid G}
-
-private theorem mul_smul_right {H₁ H₂ H₃ : Subgroup G} [IsHeckeTriple Δ H₁ H₂]
-    [IsHeckeTriple Δ H₂ H₃] {R : Type*} [CommSemiring R] (a : R)
-    (f : HeckeCosetModule Δ H₁ H₂ R) (g : HeckeCosetModule Δ H₂ H₃ R) :
-    mul R f (a • g) = a • mul R f g := by
-  induction f using HeckeCosetModule.induction_linear with
-  | h0 => rw [zero_mul, zero_mul, smul_zero]
-  | hadd f₁ f₂ h₁ h₂ => rw [add_mul, add_mul, smul_add, h₁, h₂]
-  | hsingle D₁ b₁ =>
-    induction g using HeckeCosetModule.induction_linear with
-    | h0 => rw [smul_zero, mul_zero, smul_zero]
-    | hadd g₁ g₂ h₁ h₂ => rw [smul_add, mul_add, mul_add, smul_add, h₁, h₂]
-    | hsingle D₂ b₂ =>
-      have hag : a • single R D₂ b₂ = single R D₂ (a * b₂) := by
-        rw [← smul_single_one R D₂ b₂, smul_smul, smul_single_one]
-      rw [hag, mul_single_single, mul_single_single, smul_smul, smul_smul, smul_smul,
-        mul_left_comm b₁ a b₂, _root_.mul_assoc a b₁ b₂]
-
-/-- Over a commutative semiring `R`, the Hecke ring `𝕋 Δ H R` is a unital associative `R`-algebra
-with `algebraMap R (𝕋 Δ H R) r = single R 1 r`. -/
-noncomputable instance instAlgebraHeckeRing {H : Subgroup G}
-    (R : Type*) [CommSemiring R] [IsHeckeTriple Δ H H] : Algebra R (𝕋 Δ H R) :=
-  Algebra.ofModule'
-    (fun r x ↦ by rw [mul_def, smul_mul, ← mul_def, _root_.one_mul])
-    (fun r x ↦ by rw [mul_def, mul_smul_right, ← mul_def, _root_.mul_one])
 
 /-- Evaluation of `algebraMap R (𝕋 Δ H R)` as the scalar single-coset element `single R 1 r`. -/
 @[simp]

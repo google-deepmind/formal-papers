@@ -190,22 +190,6 @@ theorem miniSlotRankOf_lt_singletonCount {r V : ℕ} {f : Fin r → Fin V} {v : 
 
 /-! ### 2. Subset counting for singleton bins -/
 
-private lemma succ_mul_descFactorial (n k : ℕ) :
-    (n + 1) * Nat.descFactorial n k = Nat.descFactorial (n + 1) (k + 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Nat.descFactorial_succ, Nat.descFactorial_succ, Nat.succ_sub_succ, ← ih]; ring
-
-private lemma descFactorial_mul_factorial_sub {r m : ℕ} (h : m ≤ r) :
-    Nat.descFactorial r m * (r - m).factorial = r.factorial := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have h1 : r - m = (r - (m + 1)) + 1 := by omega
-    rw [Nat.descFactorial_succ, mul_comm (r - m), mul_assoc, h1, ← Nat.factorial_succ, ← h1]
-    exact ih (by omega)
-
 private def singletonBinsGen {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
     (f : α → β) : Finset β :=
   Finset.univ.filter fun b ↦ (Finset.univ.filter fun a : α ↦ f a = b).card = 1
@@ -314,7 +298,7 @@ private lemma card_filter_subset_singletonBinsGen :
     rcases Nat.eq_zero_or_pos (Fintype.card α) with h0 | hpos
     · simp [h0]
     · obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
-      rw [hn, Nat.succ_sub_one, succ_mul_descFactorial]
+      rw [hn, Nat.succ_sub_one, ← Nat.succ_descFactorial_succ]
 
 private lemma card_filter_subset_singletonBins (r V : ℕ) (S : Finset (Fin V)) :
     (Finset.univ.filter fun f : Fin r → Fin V ↦ S ⊆ singletonBins f).card =
@@ -326,76 +310,43 @@ private lemma card_filter_subset_singletonBins (r V : ℕ) (S : Finset (Fin V)) 
 
 /-! ### 3. Binomial inversion and Szpankowski's formula -/
 
-private lemma sum_powerset_card_fn {α : Type*} (T : Finset α) (g : ℕ → ℝ) :
-    ∑ S ∈ T.powerset, g S.card =
-      ∑ m ∈ Finset.range (T.card + 1), (T.card.choose m : ℝ) * g m := by
-  classical
-  have hpart : T.powerset = (Finset.range (T.card + 1)).biUnion (fun m ↦ T.powersetCard m) := by
-    ext S
-    simp only [Finset.mem_powerset, Finset.mem_biUnion, Finset.mem_range, Finset.mem_powersetCard]
-    exact ⟨fun h ↦ ⟨S.card, Nat.lt_succ_of_le (Finset.card_le_card h), h, rfl⟩,
-      fun ⟨_, _, h, _⟩ ↦ h⟩
-  have hdisj : Set.PairwiseDisjoint (Finset.range (T.card + 1) : Set ℕ) (T.powersetCard ·) := by
-    intro m₁ _ m₂ _ hne
-    simp only [Function.onFun, Finset.disjoint_left, Finset.mem_powersetCard]
-    exact fun S h₁ h₂ ↦ hne (h₁.2.symm.trans h₂.2)
-  rw [hpart, Finset.sum_biUnion hdisj]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [Finset.sum_congr rfl fun S hS ↦ by rw [(Finset.mem_powersetCard.mp hS).2],
-    Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul]
-
 private lemma binomial_inversion_powerset {α : Type*} (T : Finset α) (s : ℕ) :
     ∑ S ∈ T.powerset,
       (if s ≤ S.card then ((-1 : ℝ) ^ (S.card - s)) * (S.card.choose s : ℝ) else 0) =
       if T.card = s then (1 : ℝ) else 0 := by
-  rw [sum_powerset_card_fn T
+  rw [Finset.sum_powerset_apply_card
     (fun m ↦ if s ≤ m then ((-1 : ℝ) ^ (m - s)) * (m.choose s : ℝ) else 0)]
+  simp only [nsmul_eq_mul]
   by_cases hle : s ≤ T.card
   · let d := T.card - s
-    have hsplit :
-        ∑ m ∈ Finset.range (T.card + 1),
-          (T.card.choose m : ℝ) *
-            (if s ≤ m then ((-1 : ℝ) ^ (m - s)) * (m.choose s : ℝ) else 0) =
-        ∑ j ∈ Finset.range (d + 1),
-          (T.card.choose s : ℝ) * ((d.choose j : ℝ) * (-1 : ℝ) ^ j) := by
-      have hite : ∀ m ∈ Finset.range (T.card + 1),
-          (T.card.choose m : ℝ) *
-            (if s ≤ m then ((-1 : ℝ) ^ (m - s)) * (m.choose s : ℝ) else 0) =
-          if s ≤ m then
-            (T.card.choose m : ℝ) * ((-1 : ℝ) ^ (m - s)) * (m.choose s : ℝ) else 0 :=
-        fun m _ ↦ by split_ifs <;> ring
-      rw [Finset.sum_congr rfl hite, ← Finset.sum_filter]
-      refine Finset.sum_bij (fun m _ ↦ m - s) ?_ ?_ ?_ ?_
-      · intro m hm
-        rw [Finset.mem_filter, Finset.mem_range] at hm
-        rw [Finset.mem_range]
-        omega
-      · intro m₁ hm₁ m₂ hm₂ h
-        rw [Finset.mem_filter] at hm₁ hm₂
-        omega
-      · intro j hj
-        rw [Finset.mem_range] at hj
-        exact ⟨s + j, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by omega⟩, by omega⟩
-      · intro m hm
-        rw [Finset.mem_filter, Finset.mem_range] at hm
-        have hcm : (T.card.choose m : ℝ) * (m.choose s : ℝ) =
-            (T.card.choose s : ℝ) * (d.choose (m - s) : ℝ) := by
-          exact_mod_cast Nat.choose_mul (n := T.card) (k := m) (s := s) hm.2
-        calc (T.card.choose m : ℝ) * (-1 : ℝ) ^ (m - s) * (m.choose s : ℝ)
-            = ((T.card.choose m : ℝ) * (m.choose s : ℝ)) * (-1 : ℝ) ^ (m - s) := by ring
-          _ = (T.card.choose s : ℝ) * ((d.choose (m - s) : ℝ) * (-1 : ℝ) ^ (m - s)) := by
-                rw [hcm]; ring
-    rw [hsplit, ← Finset.mul_sum]
-    have hbin : ∑ j ∈ Finset.range (d + 1), (d.choose j : ℝ) * (-1 : ℝ) ^ j =
-        ((-1 : ℝ) + 1) ^ d := by
-      rw [add_pow]; exact Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [hbin]
+    have hterm (m : ℕ) :
+        (T.card.choose m : ℝ) *
+          (if s ≤ m then ((-1 : ℝ) ^ (m - s)) * (m.choose s : ℝ) else 0) =
+        if s ≤ m then (T.card.choose m : ℝ) * ((-1 : ℝ) ^ (m - s)) * (m.choose s : ℝ) else 0 := by
+      split_ifs <;> ring
+    have hfilter : (Finset.range (T.card + 1)).filter (s ≤ ·) = Finset.Ico s (T.card + 1) := by
+      ext m
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+      exact and_comm
+    rw [Finset.sum_congr rfl (fun m _ ↦ hterm m), ← Finset.sum_filter, hfilter,
+      Finset.sum_Ico_eq_sum_range, show T.card + 1 - s = d + 1 by dsimp [d]; omega]
+    have hchoose (j : ℕ) :
+        (T.card.choose (s + j) : ℝ) * ((-1 : ℝ) ^ (s + j - s)) * ((s + j).choose s : ℝ) =
+          (T.card.choose s : ℝ) * ((-1 : ℝ) ^ j * (d.choose j : ℝ)) := by
+      have hcm : (T.card.choose (s + j) : ℝ) * ((s + j).choose s : ℝ) =
+          (T.card.choose s : ℝ) * (d.choose j : ℝ) := by
+        have hc := Nat.choose_mul (n := T.card) (k := s + j) (s := s) (by omega)
+        rw [Nat.add_sub_cancel_left] at hc
+        exact_mod_cast hc
+      rw [Nat.add_sub_cancel_left, mul_right_comm, hcm]; ring
+    rw [Finset.sum_congr rfl (fun j _ ↦ hchoose j), ← Finset.mul_sum]
     by_cases heq : T.card = s
-    · have hd0 : d = 0 := by omega
+    · have hd0 : d = 0 := by dsimp [d]; omega
       simp [heq, hd0]
-    · have h0 : ((-1 : ℝ) + 1) ^ d = 0 := by rw [neg_add_cancel, zero_pow (by omega : d ≠ 0)]
-      rw [h0, mul_zero]
-      exact (ite_eq_right_iff.mpr fun h ↦ absurd h heq).symm
+    · have hd : d ≠ 0 := by dsimp [d]; omega
+      have hzero : ∑ j ∈ Finset.range (d + 1), ((-1 : ℝ) ^ j) * (d.choose j : ℝ) = 0 := by
+        exact_mod_cast Int.alternating_sum_range_choose_of_ne hd
+      simp [heq, hzero]
   · rw [Finset.sum_eq_zero fun m hm ↦ by
       have : ¬ s ≤ m := by rw [Finset.mem_range] at hm; omega
       simp [this]]
@@ -453,10 +404,10 @@ theorem card_singletonCount_eq (r V n₃ : ℕ) (hV : 1 ≤ V) :
           card_filter_subset_singletonBins]
         push_cast; ring
       · simp [hn]
-    rw [hstep2, sum_powerset_card_fn (Finset.univ : Finset (Fin V))
+    rw [hstep2, Finset.sum_powerset_apply_card
       (fun m ↦ if n₃ ≤ m then ((-1 : ℝ) ^ (m - n₃)) * (m.choose n₃ : ℝ) *
         (Nat.descFactorial r m : ℝ) * ((V - m : ℕ) : ℝ) ^ (r - m) else 0)]
-    simp only [Finset.card_univ, Fintype.card_fin]
+    simp only [nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
     have hrew :
         ∑ m ∈ Finset.Icc n₃ (min V r),
           (V.choose m : ℝ) * ((-1 : ℝ) ^ (m - n₃)) * (m.choose n₃ : ℝ) *
@@ -487,7 +438,9 @@ theorem card_singletonCount_eq (r V n₃ : ℕ) (hV : 1 ≤ V) :
   have hfm : (m.choose n₃ : ℝ) * (n₃.factorial : ℝ) * ((m - n₃).factorial : ℝ) =
       (m.factorial : ℝ) := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial hm.1
   have hfr : (Nat.descFactorial r m : ℝ) * ((r - m).factorial : ℝ) = (r.factorial : ℝ) := by
-    exact_mod_cast descFactorial_mul_factorial_sub hmr
+    have hcomp := Nat.factorial_mul_descFactorial hmr
+    rw [Nat.mul_comm] at hcomp
+    exact_mod_cast hcomp
   have hchooseV : (V.choose m : ℝ) =
       (V.factorial : ℝ) / ((m.factorial : ℝ) * ((V - m).factorial : ℝ)) := by
     field_simp; linarith

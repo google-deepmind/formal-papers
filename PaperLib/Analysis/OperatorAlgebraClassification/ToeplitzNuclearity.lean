@@ -1187,6 +1187,7 @@ private lemma pvToeplitz_cesaro_approx_tendsto {H A : Type*}
     _ < (ε / 6 + ε / 4) + ε / 6 := add_lt_add (add_lt_add hterm1 hterm3) hterm4
     _ < ε := by linarith
 
+-- Pimsner-Voiculescu Toeplitz nuclearity over qualified CP maps
 /-- Pimsner--Voiculescu Toeplitz algebras over nuclear unital $C^*$-algebras are nuclear: if `A`
 satisfies `IsNuclearCStarAlgebra` and `π : A →⋆ₐ[ℂ] (H →L[ℂ] H)` is injective, then
 `PVToeplitz π α` satisfies `IsNuclearCStarAlgebra`. -/
@@ -1214,15 +1215,20 @@ theorem IsNuclearCStarAlgebra.pvToeplitz {H A : Type*}
       (PVToeplitz.compressCP hπ α m).prod
         (CompletelyPositiveMap.ofNonUnitalStarAlgHom (PVToeplitz.symHom π α).toNonUnitalStarAlgHom)
     let ρ₁ : M_alg →CP PVToeplitz π α :=
-      (CompletelyPositiveMap.conj (pvSqrtCesaro π α L)).comp
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (_root_.PaperLib.Analysis.OperatorAlgebraClassification.conj (pvSqrtCesaro π α L))
         (CompletelyPositiveMap.ofNonUnitalStarAlgHom (PVToeplitz.cornerHom π α m))
     let ρ₂ : C_alg →CP PVToeplitz π α :=
-      (CompletelyPositiveMap.conj (pvSqrtOneSubCesaro π α L)).comp (PVToeplitz.sectionCP π α)
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (_root_.PaperLib.Analysis.OperatorAlgebraClassification.conj (pvSqrtOneSubCesaro π α L))
+        (PVToeplitz.sectionCP π α)
     let ρ : (M_alg × C_alg) →CP PVToeplitz π α :=
       addCP
-        (ρ₁.comp (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+        (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp ρ₁
+          (CompletelyPositiveMap.ofNonUnitalStarAlgHom
           (NonUnitalStarAlgHom.fst ℂ M_alg C_alg)))
-        (ρ₂.comp (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+        (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp ρ₂
+          (CompletelyPositiveMap.ofNonUnitalStarAlgHom
           (NonUnitalStarAlgHom.snd ℂ M_alg C_alg)))
     have hsa_A : star (pvSqrtCesaro π α L) = pvSqrtCesaro π α L :=
       PVToeplitz.ext π α (isSelfAdjoint_scalarWeightOp _ zero_le_one fun n ↦ by
@@ -1257,7 +1263,9 @@ theorem IsNuclearCStarAlgebra.pvToeplitz {H A : Type*}
     obtain ⟨k, ψ, η, hψ, hη, hprod⟩ :=
       (@instIsNuclearCStarAlgebraProd _ _ _ _ _ _ _ _ hM_nuc hC_nuc).approx_cpap
         (F.image ι) (half_pos hε)
-    refine ⟨k, ψ.comp ι, ρ.comp η, hψ.comp hι_contr, hρ_contr.comp hη, fun x hx ↦ ?_⟩
+    refine ⟨k, (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ ι),
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp ρ η), hψ.comp hι_contr, hρ_contr.comp
+        hη, fun x hx ↦ ?_⟩
     have hρ_eval : ρ (ι x) = pvSqrtCesaro π α L * x * pvSqrtCesaro π α L +
         pvSqrtOneSubCesaro π α L * PVToeplitz.sectionCP π α (PVToeplitz.sym π α x) *
           pvSqrtOneSubCesaro π α L := by
@@ -1269,7 +1277,8 @@ theorem IsNuclearCStarAlgebra.pvToeplitz {H A : Type*}
     have hret : ‖ρ (ι x) - x‖ < ε / 2 := by rw [hρ_eval]; exact hLfn x L (Finset.le_sup hx)
     have h1 : ‖ρ (η (ψ (ι x))) - ρ (ι x)‖ < ε / 2 := by
       rw [← map_sub]; exact (hρ_contr _).trans_lt (hprod (ι x) (Finset.mem_image_of_mem ι hx))
-    calc ‖(ρ.comp η) ((ψ.comp ι) x) - x‖
+    calc ‖PaperLib.Analysis.OperatorAlgebraClassification.comp ρ η
+            (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ ι x) - x‖
         = ‖(ρ (η (ψ (ι x))) - ρ (ι x)) + (ρ (ι x) - x)‖ := by
           change ‖ρ (η (ψ (ι x))) - x‖ = _; congr 1; abel
       _ ≤ ‖ρ (η (ψ (ι x))) - ρ (ι x)‖ + ‖ρ (ι x) - x‖ := norm_add_le _ _

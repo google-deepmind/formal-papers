@@ -28,7 +28,8 @@ containing any abelian von Neumann subalgebra.
   `VonNeumannAlgebra.centerCommRing`, `VonNeumannAlgebra.centerMatrixDet`,
   `VonNeumannAlgebra.continuous_centerMatrixDet`, `VonNeumannAlgebra.centerMatrixDet_conj_unitary`.
 * Type classification predicates and center-valued traces:
-  `VonNeumannAlgebra.IsFinite`, `VonNeumannAlgebra.IsTypeIn`, `VonNeumannAlgebra.IsTypeII1`,
+  `PaperLib.Analysis.VonNeumannAlgebra.IsFinite`, `VonNeumannAlgebra.IsTypeIn`,
+  `VonNeumannAlgebra.IsTypeII1`,
   `VonNeumannAlgebra.IsProperlyInfinite`, `VonNeumannAlgebra.HasNoTypeIOddSummand`,
   `VonNeumannAlgebra.HasNoTypeIFiniteSummand`, `VonNeumannAlgebra.IsCenterValuedTrace`,
   `VonNeumannAlgebra.isTypeII1_cornerVonNeumannAlgebra`,
@@ -230,22 +231,24 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- A concrete von Neumann algebra `M` is **finite** if its identity projection `1 : M` is
 Murray--von Neumann finite. -/
-def IsFinite (M : VonNeumannAlgebra H) : Prop :=
+def _root_.PaperLib.Analysis.VonNeumannAlgebra.IsFinite (M : VonNeumannAlgebra H) : Prop :=
   StarProjection.IsProjectionFinite M
 
-/-- Definitional unfolding of `VonNeumannAlgebra.IsFinite`. -/
-theorem isFinite_def (M : VonNeumannAlgebra H) :
-    M.IsFinite = StarProjection.IsProjectionFinite M := by
-  rw [IsFinite]
+/-- Definitional unfolding of `PaperLib.Analysis.VonNeumannAlgebra.IsFinite`. -/
+theorem _root_.PaperLib.Analysis.VonNeumannAlgebra.isFinite_def (M : VonNeumannAlgebra H) :
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) = StarProjection.IsProjectionFinite M := by
+  rw [PaperLib.Analysis.VonNeumannAlgebra.IsFinite]
 
 /-- Characterization of finiteness in terms of `StarProjection.IsFiniteProjection (1 : M)`. -/
 @[grind =] theorem isFinite_iff {M : VonNeumannAlgebra H} :
-    M.IsFinite ↔ StarProjection.IsFiniteProjection (1 : M) := by
-  rw [isFinite_def]
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ↔ StarProjection.IsFiniteProjection (1 : M) :=
+      by
+  rw [PaperLib.Analysis.VonNeumannAlgebra.isFinite_def]
   exact StarProjection.isProjectionFinite_iff
 
 /-- Every $*$-projection in a finite von Neumann algebra is Murray--von Neumann finite. -/
-theorem IsFinite.isFiniteProjection {M : VonNeumannAlgebra H} (hM : M.IsFinite) {p : M}
+theorem _root_.PaperLib.Analysis.VonNeumannAlgebra.IsFinite.isFiniteProjection
+  {M : VonNeumannAlgebra H} (hM : (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M)) {p : M}
     (hp : IsStarProjection p) : StarProjection.IsFiniteProjection p := by
   rw [StarProjection.isFiniteProjection_iff]
   refine ⟨hp, fun q hq hqp heq ↦ ?_⟩
@@ -272,16 +275,19 @@ theorem IsFinite.isFiniteProjection {M : VonNeumannAlgebra H} (hM : M.IsFinite) 
     _ = p := by abel
 
 /-- Every abelian concrete von Neumann algebra is finite. -/
-theorem isFinite_of_isAbelian {M : VonNeumannAlgebra H} (hM : M.IsAbelian) : M.IsFinite := by
+theorem isFinite_of_isAbelian {M : VonNeumannAlgebra H} (hM : M.IsAbelian) :
+  (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := by
   rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
   refine ⟨.one M, fun q _ _ ⟨v, hv1, hv2⟩ ↦ ?_⟩
   rw [← hv2, ← hv1]
   exact Subtype.ext (hM.comm v.property (star_mem v.property))
 
 /-- Every corner of a finite von Neumann algebra is finite. -/
-theorem IsFinite.cornerVonNeumannAlgebra {M : VonNeumannAlgebra H} (hM : M.IsFinite) {p : M}
+theorem _root_.PaperLib.Analysis.VonNeumannAlgebra.IsFinite.cornerVonNeumannAlgebra
+  {M : VonNeumannAlgebra H} (hM : (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M)) {p : M}
     (hp : IsStarProjection p) :
-    (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp)).IsFinite := by
+    (PaperLib.Analysis.VonNeumannAlgebra.IsFinite (cornerVonNeumannAlgebra M p.property
+      (isStarProjection_coe hp))) := by
   rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
   refine ⟨.one _, fun q hq _ heq ↦ ?_⟩
   let emb := cornerEmbed M p.property (isStarProjection_coe hp)
@@ -456,18 +462,21 @@ theorem IsTypeIn.exists_halving_of_even {M : VonNeumannAlgebra H} {k : ℕ}
 /-- A concrete von Neumann algebra `M` is **Type $\mathrm{II}_1$** if it is nontrivial, finite,
 and contains no nonzero abelian projections. -/
 def IsTypeII1 (M : VonNeumannAlgebra H) : Prop :=
-  Nontrivial M ∧ M.IsFinite ∧ ∀ p : M, StarProjection.IsAbelianProjection p → p = 0
+  Nontrivial M ∧ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ∧ ∀ p : M,
+    StarProjection.IsAbelianProjection p → p = 0
 
 /-- Definitional unfolding of `VonNeumannAlgebra.IsTypeII1`. -/
 theorem isTypeII1_def (M : VonNeumannAlgebra H) :
     M.IsTypeII1 =
-      (Nontrivial M ∧ M.IsFinite ∧ ∀ p : M, StarProjection.IsAbelianProjection p → p = 0) := by
+      (Nontrivial M ∧ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ∧ ∀ p : M,
+        StarProjection.IsAbelianProjection p → p = 0) := by
   rw [IsTypeII1]
 
 /-- Characterization of `VonNeumannAlgebra.IsTypeII1`. -/
 @[grind =] theorem isTypeII1_iff {M : VonNeumannAlgebra H} :
     M.IsTypeII1 ↔
-      Nontrivial M ∧ M.IsFinite ∧ ∀ p : M, StarProjection.IsAbelianProjection p → p = 0 := by
+      Nontrivial M ∧ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) ∧ ∀ p : M,
+        StarProjection.IsAbelianProjection p → p = 0 := by
   rw [isTypeII1_def]
 
 /-- Every Type $\mathrm{II}_1$ von Neumann algebra is nontrivial. -/
@@ -475,7 +484,8 @@ theorem IsTypeII1.nontrivial {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) : Nont
   (isTypeII1_iff.mp hM).1
 
 /-- Every Type $\mathrm{II}_1$ von Neumann algebra is finite. -/
-theorem IsTypeII1.isFinite {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) : M.IsFinite :=
+theorem IsTypeII1.isFinite {M : VonNeumannAlgebra H} (hM : M.IsTypeII1) :
+  (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) :=
   (isTypeII1_iff.mp hM).2.1
 
 /-- Every abelian projection in a Type $\mathrm{II}_1$ von Neumann algebra is zero. -/
@@ -521,7 +531,7 @@ theorem IsProperlyInfinite.isInfiniteProjection_one {M : VonNeumannAlgebra H}
 
 /-- A properly infinite von Neumann algebra is not finite. -/
 theorem IsProperlyInfinite.not_isFinite {M : VonNeumannAlgebra H} (hM : M.IsProperlyInfinite) :
-    ¬ M.IsFinite := fun hfin ↦
+    ¬ (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := fun hfin ↦
   hM.isInfiniteProjection_one.not_isFiniteProjection (isFinite_iff.mp hfin)
 
 /-- A concrete von Neumann algebra `M` has **no odd Type $\mathrm{I}$ direct summand** if no
@@ -789,7 +799,7 @@ theorem IsCenterValuedTrace.map_le_of_projLe {M : VonNeumannAlgebra H} {τ : M �
 
 /-- Any concrete von Neumann algebra admitting a faithful center-valued trace is finite. -/
 theorem IsCenterValuedTrace.isFinite {M : VonNeumannAlgebra H} {τ : M →ₗ[ℂ] M.center}
-    (hτ : IsCenterValuedTrace M τ) : M.IsFinite := by
+    (hτ : IsCenterValuedTrace M τ) : (PaperLib.Analysis.VonNeumannAlgebra.IsFinite M) := by
   rw [isFinite_iff, StarProjection.isFiniteProjection_iff]
   refine ⟨.one M, fun q hq hq1 heq ↦ ?_⟩
   have hr : IsStarProjection (1 - q) := hq1.isStarProjection_sub hq (.one M)

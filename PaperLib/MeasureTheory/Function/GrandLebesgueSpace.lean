@@ -1,34 +1,41 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
-public import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
-public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-public import Mathlib.MeasureTheory.Integral.Layercake
+public import PaperLib.MeasureTheory.Function.Equimeasurable
+public import PaperLib.MeasureTheory.Function.GrandLebesgue.Basic
+
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
-# Grand Lebesgue Spaces
+# Grand Lebesgue Spaces (Legacy Real-Valued `(a, b)` Interface)
 
-This module defines the tail measure function $T[f](t) = \mu\{x \mid |f(x)| > t\}$ and Grand
-Lebesgue Spaces $G\psi[a,b]$ on arbitrary measurable spaces $(X, \mathcal{M}, \mu)$ (including
-infinite-measure spaces $\mu(X) = \infty$), together with their basic seminorm, membership,
-scaling, monotonicity, and layer-cake moment properties.
+This module provides the legacy real-valued `(a, b)` Grand Lebesgue space interface
+`MeasureTheory.glsENorm`, `MeasureTheory.MemGLS`, and `MeasureTheory.glsNorm`, factored onto the
+canonical extended Grand Lebesgue infrastructure in
+`PaperLib.MeasureTheory.Function.GrandLebesgue.Basic` (`PaperLib.MeasureTheory.eGrandLpNorm`,
+`PaperLib.MeasureTheory.MemGrandLp`, `PaperLib.MeasureTheory.grandLpNorm`,
+`PaperLib.MeasureTheory.grandGenOn`, `PaperLib.MeasureTheory.grandInterval`) and the tail-measure
+infrastructure in `PaperLib.MeasureTheory.Function.Equimeasurable` (`MeasureTheory.tailMeasure`).
+
+For `1 ≤ a`, `glsENorm μ a b ψ f`, `MemGLS μ a b ψ f`, and `glsNorm μ a b ψ f` coincide directly
+with `PaperLib.MeasureTheory.eGrandLpNorm`, `PaperLib.MeasureTheory.MemGrandLp`, and
+`PaperLib.MeasureTheory.grandLpNorm` against `PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ`.
+For general `0 ≤ a`, `glsENorm` supplements `eGrandLpNorm` over `[1, ∞)` with the sub-unit
+exponent range `glsSupp a b ∩ Set.Iio 1`.
 
 ## Main declarations
 
-* `MeasureTheory.tailMeasure`: the extended-real tail measure $t \mapsto \mu\{x \mid |f(x)| > t\}$.
-* `MeasureTheory.glsSupp`: the open exponent interval $(a, b) \subseteq \mathbb{R}$, parameterized
-  by $a \in \mathbb{R}$ and $b \in \mathbb{R}_{\ge 0\infty}$.
-* `MeasureTheory.IsGLSGenerating`: positivity and positive-infimum predicate for a generating
-  function $\psi$ on $(a, b)$.
-* `MeasureTheory.glsENorm`, `MeasureTheory.MemGLS`, `MeasureTheory.glsNorm`: the extended-real
-  Grand Lebesgue seminorm $\sup_{p \in (a,b)} \|f\|_p / \psi(p)$, membership predicate, and
-  real-valued seminorm.
-* `MeasureTheory.mul_rpow_tailMeasure_le_eLpNorm_rpow`: Chebyshev–Markov tail estimate in terms of
-  `eLpNorm`.
-* `MeasureTheory.eLpNorm_rpow_eq_lintegral_tailMeasure`: layer-cake moment identity expressing
-  $\|f\|_p^p$ as $p \int_0^\infty t^{p-1} T[f](t)\,dt$.
-* `MeasureTheory.glsENorm_natural_eq_one`: unit Grand Lebesgue seminorm under the natural
-  generating function $\psi_f(p) = \|f\|_p$.
+* `MeasureTheory.glsSupp`, `MeasureTheory.glsSupp_eq_grandInterval`.
+* `MeasureTheory.IsGLSGenerating`, `MeasureTheory.IsGLSGenerating.isGrandGen`.
+* `MeasureTheory.glsENorm`, `MeasureTheory.MemGLS`, `MeasureTheory.glsNorm`,
+  `MeasureTheory.glsENorm_eq_eGrandLpNorm`, `MeasureTheory.memGLS_iff_memGrandLp`,
+  `MeasureTheory.glsNorm_eq_grandLpNorm`.
+* `MeasureTheory.glsENorm_mono_tail`, `MeasureTheory.glsENorm_natural_eq_one`.
+
+## References
+
+* M. R. Formica, E. Ostrovsky, L. Sirota, *Tail estimations for functions belonging to Grand
+  Lebesgue Spaces builded on the set with infinite measure*, arXiv:2110.02761 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -38,139 +45,12 @@ open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
-section TailMeasure
-
-variable {α : Type*} [MeasurableSpace α]
-
-/-- The tail measure function $T[f](t) = \mu\{x \mid |f(x)| > t\}$ taking values in
-$\mathbb{R}_{\ge 0\infty}$. -/
-@[expose] noncomputable def tailMeasure (μ : Measure α) (f : α → ℝ) (t : ℝ) : ℝ≥0∞ :=
-  μ {x | t < |f x|}
-
-lemma tailMeasure_def (μ : Measure α) (f : α → ℝ) (t : ℝ) :
-    tailMeasure μ f t = μ {x | t < |f x|} := rfl
-
-@[simp]
-lemma tailMeasure_zero (μ : Measure α) {t : ℝ} (ht : 0 ≤ t) :
-    tailMeasure μ (0 : α → ℝ) t = 0 := by
-  have hset : {x : α | t < |(0 : α → ℝ) x|} = ∅ := by
-    ext x
-    simp [not_lt.mpr ht]
-  rw [tailMeasure_def, hset, measure_empty]
-
-@[simp]
-lemma tailMeasure_neg (μ : Measure α) (f : α → ℝ) (t : ℝ) :
-    tailMeasure μ (-f) t = tailMeasure μ f t := by
-  simp [tailMeasure_def]
-
-@[simp]
-lemma tailMeasure_abs (μ : Measure α) (f : α → ℝ) (t : ℝ) :
-    tailMeasure μ (fun x ↦ |f x|) t = tailMeasure μ f t := by
-  simp [tailMeasure_def]
-
-lemma tailMeasure_antitone (μ : Measure α) (f : α → ℝ) :
-    Antitone (tailMeasure μ f) := by
-  intro s t hst
-  exact measure_mono fun x hx ↦ lt_of_le_of_lt hst hx
-
-lemma tailMeasure_le_univ (μ : Measure α) (f : α → ℝ) (t : ℝ) :
-    tailMeasure μ f t ≤ μ univ :=
-  measure_mono (subset_univ _)
-
-lemma tailMeasure_const_smul (μ : Measure α) {c : ℝ} (hc : c ≠ 0) (f : α → ℝ) (t : ℝ) :
-    tailMeasure μ (c • f) t = tailMeasure μ f (t / |c|) := by
-  have hc_pos : 0 < |c| := abs_pos.mpr hc
-  simp only [tailMeasure_def, Pi.smul_apply, smul_eq_mul, abs_mul]
-  congr 1
-  ext x
-  simp only [mem_ofPred_eq, div_lt_iff₀ hc_pos, mul_comm]
-
-lemma meas_le_ae_eq_tailMeasure (μ : Measure α) (f : α → ℝ) :
-    (fun t : ℝ ↦ μ {x | t ≤ |f x|}) =ᵐ[volume.restrict (Ioi 0)] tailMeasure μ f :=
-  meas_le_ae_eq_meas_lt μ (volume.restrict (Ioi 0)) (fun x ↦ |f x|)
-
-/-- Right-continuity of the tail measure function at every real threshold $t$. -/
-theorem tendsto_tailMeasure_nhdsGT (μ : Measure α) (f : α → ℝ) (t : ℝ) :
-    Tendsto (tailMeasure μ f) (𝓝[>] t) (𝓝 (tailMeasure μ f t)) := by
-  have h_seq : Tendsto (fun n : ℕ ↦ tailMeasure μ f (t + 1 / ((n : ℝ) + 1))) atTop
-      (𝓝 (tailMeasure μ f t)) := by
-    have hunion : (⋃ n : ℕ, {x : α | t + 1 / ((n : ℝ) + 1) < |f x|}) = {x | t < |f x|} := by
-      ext x
-      simp only [mem_iUnion, mem_ofPred_eq]
-      constructor
-      · rintro ⟨n, hn⟩
-        have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-        linarith
-      · intro hx
-        obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr hx)
-        refine ⟨n, ?_⟩
-        linarith
-    have hmono : Monotone (fun n : ℕ ↦ {x : α | t + 1 / ((n : ℝ) + 1) < |f x|}) := by
-      intro m n hmn x hx
-      simp only [mem_ofPred_eq] at hx ⊢
-      have hle : 1 / ((n : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) := by gcongr
-      linarith
-    rw [tailMeasure_def, ← hunion]
-    exact tendsto_measure_iUnion_atTop hmono
-  rw [tendsto_order]
-  refine ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-  · obtain ⟨N, hN⟩ := ((tendsto_order.1 h_seq).1 a ha).exists
-    have hpos : (0 : ℝ) < 1 / ((N : ℝ) + 1) := by positivity
-    filter_upwards [Ioo_mem_nhdsGT (lt_add_of_pos_right t hpos)] with s hs
-    exact lt_of_lt_of_le hN (tailMeasure_antitone μ f hs.2.le)
-  · filter_upwards [self_mem_nhdsWithin] with s hs
-    exact lt_of_le_of_lt (tailMeasure_antitone μ f (le_of_lt hs)) ha
-
-/-- Continuity from below as $t \to 0^+$: $T[f](t) \to \mu\{x \mid |f(x)| > 0\}$. -/
-theorem tendsto_tailMeasure_zero_nhdsGT (μ : Measure α) (f : α → ℝ) :
-    Tendsto (tailMeasure μ f) (𝓝[>] 0) (𝓝 (μ {x | 0 < |f x|})) := by
-  simpa [tailMeasure_def] using tendsto_tailMeasure_nhdsGT μ f 0
-
-/-- Chebyshev–Markov inequality in terms of `eLpNorm`:
-$t^p T[f](t) \le \|f\|_p^p$ for $t \in \mathbb{R}$ and $p > 0$. -/
-theorem mul_rpow_tailMeasure_le_eLpNorm_rpow (μ : Measure α) {f : α → ℝ}
-    {p : ℝ} (hp : 0 < p) (t : ℝ) :
-    ENNReal.ofReal t ^ p * tailMeasure μ f t ≤ eLpNorm f (ENNReal.ofReal p) μ ^ p := by
-  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-  have hptop : ENNReal.ofReal p ≠ ∞ := ENNReal.ofReal_ne_top
-  have htoReal : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp.le
-  calc
-    ENNReal.ofReal t ^ p * tailMeasure μ f t
-      ≤ ENNReal.ofReal t ^ (ENNReal.ofReal p).toReal * μ {x | ENNReal.ofReal t ≤ ‖f x‖ₑ} := by
-        rw [htoReal, tailMeasure_def]
-        gcongr
-        rw [Real.eNorm_eq_ofReal_abs]
-        exact fun h ↦ ENNReal.ofReal_le_ofReal (le_of_lt h)
-    _ ≤ eLpNorm f (ENNReal.ofReal p) μ ^ (ENNReal.ofReal p).toReal :=
-        mul_meas_ge_le_pow_eLpNorm' μ hp0 hptop (ENNReal.ofReal t)
-    _ = eLpNorm f (ENNReal.ofReal p) μ ^ p := by rw [htoReal]
-
-/-- Layer-cake moment formula: for `AEMeasurable f μ` and $p > 0$,
-$\|f\|_p^p = p \int_0^\infty t^{p-1} T[f](t)\,dt$. -/
-theorem eLpNorm_rpow_eq_lintegral_tailMeasure (μ : Measure α) {f : α → ℝ}
-    (hf : AEMeasurable f μ) {p : ℝ} (hp : 0 < p) :
-    eLpNorm f (ENNReal.ofReal p) μ ^ p =
-      ENNReal.ofReal p * ∫⁻ t in Ioi 0, tailMeasure μ f t * ENNReal.ofReal (t ^ (p - 1)) := by
-  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-  have hptop : ENNReal.ofReal p ≠ ∞ := ENNReal.ofReal_ne_top
-  have htoReal : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp.le
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hf.aestronglyMeasurable, htoReal,
-    ← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one]
-  have heq : (fun x ↦ ‖f x‖ₑ ^ p) = (fun x ↦ ENNReal.ofReal (|f x| ^ p)) := by
-    ext x
-    rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hp.le]
-  rw [heq]
-  exact lintegral_rpow_eq_lintegral_meas_lt_mul μ
-    (Eventually.of_forall fun _ ↦ abs_nonneg _) hf.norm hp
-
-end TailMeasure
-
 section GrandLebesgue
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- The open exponent support interval $(a, b) \subseteq \mathbb{R}$, parameterized by a real
-lower endpoint $a$ and an extended-real upper endpoint $b \in \mathbb{R}_{\ge 0\infty}$. -/
+/-- The open exponent support interval `(a, b) ⊆ ℝ`, parameterized by a real lower endpoint `a`
+and an extended-real upper endpoint `b ∈ ℝ≥0∞`. -/
 @[expose] def glsSupp (a : ℝ) (b : ℝ≥0∞) : Set ℝ :=
   {p : ℝ | a < p ∧ ENNReal.ofReal p < b}
 
@@ -203,8 +83,21 @@ lemma glsSupp_nonempty {a : ℝ} {b : ℝ≥0∞} (ha : 0 ≤ a) (hab : ENNReal.
       ENNReal.toReal_ofReal hb_pos.le]
     linarith
 
-/-- Predicate stating that $\psi : \mathbb{R} \to \mathbb{R}$ is a valid generating function on
-$(a, b)$: $0 \le a$, $a < b$, $\psi(p) > 0$ on $(a, b)$, and $\inf_{p \in (a,b)} \psi(p) > 0$. -/
+/-- For `0 ≤ a`, `glsSupp a b` coincides with `PaperLib.MeasureTheory.grandInterval a b.toEReal`. -/
+lemma glsSupp_eq_grandInterval {a : ℝ} (ha : 0 ≤ a) (b : ℝ≥0∞) :
+    glsSupp a b = PaperLib.MeasureTheory.grandInterval a b.toEReal := by
+  ext p
+  simp only [mem_glsSupp_iff, PaperLib.MeasureTheory.mem_grandInterval_iff, and_congr_right_iff]
+  intro hap
+  have hp_pos : 0 ≤ p := ha.trans hap.le
+  rcases eq_top_or_lt_top b with rfl | hb
+  · simp [EReal.coe_ennreal_top]
+  · lift b to ℝ≥0 using hb.ne
+    rw [ENNReal.ofReal_lt_coe_iff hp_pos, ← EReal.coe_lt_coe_iff]
+    rfl
+
+/-- Predicate stating that `ψ : ℝ → ℝ` is a valid generating function on `(a, b)`:
+`0 ≤ a`, `ENNReal.ofReal a < b`, `ψ p > 0` on `(a, b)`, and `inf_{p ∈ (a,b)} ψ p > 0`. -/
 @[expose] def IsGLSGenerating (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ) : Prop :=
   0 ≤ a ∧ ENNReal.ofReal a < b ∧ (∀ p ∈ glsSupp a b, 0 < ψ p) ∧
     ∃ c : ℝ, 0 < c ∧ ∀ p ∈ glsSupp a b, c ≤ ψ p
@@ -221,30 +114,88 @@ lemma IsGLSGenerating.exists_pos_le {a : ℝ} {b : ℝ≥0∞} {ψ : ℝ → ℝ
     (hψ : IsGLSGenerating a b ψ) : ∃ c : ℝ, 0 < c ∧ ∀ p ∈ glsSupp a b, c ≤ ψ p :=
   hψ.2.2.2
 
+/-- When `1 ≤ a`, every `IsGLSGenerating a b ψ` induces an admissible
+`PaperLib.MeasureTheory.IsGrandGen` profile via `grandGenOn (glsSupp a b) ψ`. -/
+lemma IsGLSGenerating.isGrandGen {a : ℝ} {b : ℝ≥0∞} {ψ : ℝ → ℝ}
+    (ha : 1 ≤ a) (hψ : IsGLSGenerating a b ψ) :
+    PaperLib.MeasureTheory.IsGrandGen (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) :=
+  PaperLib.MeasureTheory.isGrandGen_grandGenOn
+    (fun _ hp ↦ Set.mem_Ici.2 (ha.trans hp.1.le))
+    (glsSupp_nonempty (zero_le_one.trans ha) hψ.2.1)
+    hψ.2.2.1
+
 /-- The extended-real Grand Lebesgue Space seminorm
-$\|f\|_{G\psi[a,b]} = \sup_{p \in (a,b)} \|f\|_p / \psi(p)$. -/
+`‖f‖_{Gψ[a,b]} = sup_{p ∈ (a,b)} ‖f‖_p / ψ(p)`, factored onto
+`PaperLib.MeasureTheory.eGrandLpNorm` over `[1, ∞)` together with the sub-unit range
+`glsSupp a b ∩ Set.Iio 1`. -/
 @[expose] noncomputable def glsENorm (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ)
     (f : α → ℝ) : ℝ≥0∞ :=
-  ⨆ p ∈ glsSupp a b, eLpNorm f (ENNReal.ofReal p) μ / ENNReal.ofReal (ψ p)
+  (⨆ p ∈ glsSupp a b ∩ Iio 1, eLpNorm f (ENNReal.ofReal p) μ / ENNReal.ofReal (ψ p)) ⊔
+    PaperLib.MeasureTheory.eGrandLpNorm f (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) μ
 
-/-- Membership of a measurable function $f$ in the Grand Lebesgue Space $G\psi[a,b]$. -/
+/-- Membership of a measurable function `f` in the Grand Lebesgue Space `Gψ[a,b]`. -/
 @[expose] def MemGLS (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ) (f : α → ℝ) : Prop :=
   AEStronglyMeasurable f μ ∧ glsENorm μ a b ψ f < ⊤
 
-/-- The real-valued Grand Lebesgue Space seminorm $\|f\|_{G\psi[a,b]} \in [0, \infty)$. -/
+/-- The real-valued Grand Lebesgue Space seminorm `‖f‖_{Gψ[a,b]} ∈ [0, ∞)`. -/
 @[expose] noncomputable def glsNorm (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ)
     (f : α → ℝ) : ℝ :=
   (glsENorm μ a b ψ f).toReal
 
 lemma glsENorm_def (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ) (f : α → ℝ) :
     glsENorm μ a b ψ f =
-      ⨆ p ∈ glsSupp a b, eLpNorm f (ENNReal.ofReal p) μ / ENNReal.ofReal (ψ p) := rfl
+      ⨆ p ∈ glsSupp a b, eLpNorm f (ENNReal.ofReal p) μ / ENNReal.ofReal (ψ p) := by
+  apply le_antisymm
+  · refine sup_le (iSup₂_le fun p hp ↦ le_iSup₂
+        (f := fun q _ ↦ eLpNorm f (ENNReal.ofReal q) μ / ENNReal.ofReal (ψ q)) p hp.1) ?_
+    rw [PaperLib.MeasureTheory.eGrandLpNorm_def]
+    refine iSup₂_le fun p _ ↦ ?_
+    by_cases hp : p ∈ glsSupp a b
+    · rw [PaperLib.MeasureTheory.grandGenOn_of_mem hp]
+      exact le_iSup₂
+        (f := fun q _ ↦ eLpNorm f (ENNReal.ofReal q) μ / ENNReal.ofReal (ψ q)) p hp
+    · simp [PaperLib.MeasureTheory.grandGenOn_of_notMem hp]
+  · refine iSup₂_le fun p hp ↦ ?_
+    rcases lt_or_ge p 1 with hp1 | hp1
+    · exact le_sup_of_le_left (le_iSup₂
+        (f := fun q _ ↦ eLpNorm f (ENNReal.ofReal q) μ / ENNReal.ofReal (ψ q)) p ⟨hp, hp1⟩)
+    · refine le_sup_of_le_right ?_
+      rw [← PaperLib.MeasureTheory.grandGenOn_of_mem hp]
+      exact PaperLib.MeasureTheory.div_le_eGrandLpNorm hp1
+
+/-- When `1 ≤ a`, `glsENorm μ a b ψ f` equals
+`PaperLib.MeasureTheory.eGrandLpNorm f (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) μ`. -/
+lemma glsENorm_eq_eGrandLpNorm {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} (ha : 1 ≤ a)
+    (ψ : ℝ → ℝ) (f : α → ℝ) :
+    glsENorm μ a b ψ f =
+      PaperLib.MeasureTheory.eGrandLpNorm f
+        (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) μ := by
+  have hsub : glsSupp a b ⊆ Ici 1 := fun _ hp ↦ Set.mem_Ici.2 (ha.trans hp.1.le)
+  rw [glsENorm_def, PaperLib.MeasureTheory.eGrandLpNorm_grandGenOn hsub]
 
 lemma memGLS_iff {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} {ψ : ℝ → ℝ} {f : α → ℝ} :
     MemGLS μ a b ψ f ↔ AEStronglyMeasurable f μ ∧ glsENorm μ a b ψ f < ⊤ := Iff.rfl
 
+/-- When `1 ≤ a`, `MemGLS μ a b ψ f` is equivalent to
+`PaperLib.MeasureTheory.MemGrandLp f (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) μ`. -/
+lemma memGLS_iff_memGrandLp {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} (ha : 1 ≤ a)
+    {ψ : ℝ → ℝ} {f : α → ℝ} :
+    MemGLS μ a b ψ f ↔
+      PaperLib.MeasureTheory.MemGrandLp f
+        (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) μ := by
+  simp only [memGLS_iff, PaperLib.MeasureTheory.memGrandLp_iff, glsENorm_eq_eGrandLpNorm ha]
+
 lemma glsNorm_def (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ) (f : α → ℝ) :
     glsNorm μ a b ψ f = (glsENorm μ a b ψ f).toReal := rfl
+
+/-- When `1 ≤ a`, `glsNorm μ a b ψ f` equals
+`PaperLib.MeasureTheory.grandLpNorm f (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) μ`. -/
+lemma glsNorm_eq_grandLpNorm {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} (ha : 1 ≤ a)
+    (ψ : ℝ → ℝ) (f : α → ℝ) :
+    glsNorm μ a b ψ f =
+      PaperLib.MeasureTheory.grandLpNorm f
+        (PaperLib.MeasureTheory.grandGenOn (glsSupp a b) ψ) μ := by
+  simp only [glsNorm_def, PaperLib.MeasureTheory.grandLpNorm_def, glsENorm_eq_eGrandLpNorm ha]
 
 @[simp]
 lemma glsNorm_nonneg (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ) (f : α → ℝ) :
@@ -267,7 +218,7 @@ lemma eLpNorm_le_glsENorm_mul {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} {ψ :
     eLpNorm f (ENNReal.ofReal p) μ ≤ glsENorm μ a b ψ f * ENNReal.ofReal (ψ p) := by
   have hpos : ENNReal.ofReal (ψ p) ≠ 0 := (ENNReal.ofReal_pos.mpr hψp).ne'
   have htop : ENNReal.ofReal (ψ p) ≠ ∞ := ENNReal.ofReal_ne_top
-  rw [← ENNReal.div_le_iff hpos htop]
+  rw [← ENNReal.div_le_iff hpos htop, glsENorm_def]
   exact le_iSup₂ (f := fun p _ ↦ eLpNorm f (ENNReal.ofReal p) μ / ENNReal.ofReal (ψ p)) p hp
 
 lemma MemGLS.memLp {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} {ψ : ℝ → ℝ} {f : α → ℝ}
@@ -287,12 +238,12 @@ lemma lpNorm_le_glsNorm_mul {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} {ψ : �
 @[simp]
 lemma glsENorm_zero (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ) :
     glsENorm μ a b ψ (0 : α → ℝ) = 0 := by
-  simp [glsENorm_def]
+  simp [glsENorm, PaperLib.MeasureTheory.eGrandLpNorm_zero]
 
 @[simp]
 lemma glsENorm_neg (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ) (f : α → ℝ) :
     glsENorm μ a b ψ (-f) = glsENorm μ a b ψ f := by
-  simp [glsENorm_def]
+  simp [glsENorm, PaperLib.MeasureTheory.eGrandLpNorm_neg]
 
 lemma glsENorm_const_smul (μ : Measure α) (a : ℝ) (b : ℝ≥0∞) (ψ : ℝ → ℝ)
     (c : ℝ) (f : α → ℝ) :
@@ -313,23 +264,20 @@ theorem glsENorm_mono_tail {β : Type*} [MeasurableSpace β]
     {f : α → ℝ} {g : β → ℝ} (hf : AEMeasurable f μ) (hg : AEMeasurable g ν)
     (htail : ∀ t > 0, tailMeasure μ f t ≤ tailMeasure ν g t) :
     glsENorm μ a b ψ f ≤ glsENorm ν a b ψ g := by
-  rw [glsENorm_le_iff]
-  intro p hp
-  have hp_pos : 0 < p := lt_of_le_of_lt ha hp.1
-  have h_rpow : eLpNorm f (ENNReal.ofReal p) μ ^ p ≤ eLpNorm g (ENNReal.ofReal p) ν ^ p := by
-    rw [eLpNorm_rpow_eq_lintegral_tailMeasure μ hf hp_pos,
-      eLpNorm_rpow_eq_lintegral_tailMeasure ν hg hp_pos]
-    refine mul_le_mul_right (setLIntegral_mono' measurableSet_Ioi fun t ht ↦ ?_) _
-    exact mul_le_mul_left (htail t ht) _
-  have h_eLp : eLpNorm f (ENNReal.ofReal p) μ ≤ eLpNorm g (ENNReal.ofReal p) ν := by
-    have h1 := ENNReal.rpow_le_rpow h_rpow (one_div_nonneg.mpr hp_pos.le)
-    rwa [← ENNReal.rpow_mul, mul_one_div_cancel hp_pos.ne', ENNReal.rpow_one,
-      ← ENNReal.rpow_mul, mul_one_div_cancel hp_pos.ne', ENNReal.rpow_one] at h1
-  exact le_trans (ENNReal.div_le_div_right h_eLp _)
-    (le_iSup₂ (f := fun q _ ↦ eLpNorm g (ENNReal.ofReal q) ν / ENNReal.ofReal (ψ q)) p hp)
+  refine sup_le ?_ ?_
+  · refine iSup₂_le fun p hp ↦ ?_
+    have hp_pos : 0 < p := lt_of_le_of_lt ha hp.1.1
+    calc eLpNorm f (ENNReal.ofReal p) μ / ENNReal.ofReal (ψ p)
+        ≤ eLpNorm g (ENNReal.ofReal p) ν / ENNReal.ofReal (ψ p) :=
+          ENNReal.div_le_div_right (eLpNorm_le_of_tailMeasure_le hf hg htail hp_pos) _
+      _ ≤ glsENorm ν a b ψ g := by
+          rw [glsENorm_def]
+          exact le_iSup₂
+            (f := fun q _ ↦ eLpNorm g (ENNReal.ofReal q) ν / ENNReal.ofReal (ψ q)) p hp.1
+  · exact (PaperLib.MeasureTheory.eGrandLpNorm_mono_tail hf hg htail _).trans le_sup_right
 
-/-- Under the natural generating function $\psi_f(p) = \|f\|_p$, any function with finite nonzero
-$L^p$ norms on $(a, b)$ has Grand Lebesgue seminorm equal to $1$. -/
+/-- Under the natural generating function `ψ_f(p) = ‖f‖_p`, any function with finite nonzero
+`Lᵖ` norms on `(a, b)` has Grand Lebesgue seminorm equal to `1`. -/
 theorem glsENorm_natural_eq_one {μ : Measure α} {a : ℝ} {b : ℝ≥0∞}
     (ha : 0 ≤ a) (hab : ENNReal.ofReal a < b) {f : α → ℝ}
     (hf : ∀ p ∈ glsSupp a b, eLpNorm f (ENNReal.ofReal p) μ ≠ 0 ∧
@@ -352,8 +300,9 @@ theorem glsENorm_natural_eq_one {μ : Measure α} {a : ℝ} {b : ℝ≥0∞}
       (1 : ℝ≥0∞)
         = eLpNorm f (ENNReal.ofReal p₀) μ /
             ENNReal.ofReal (lpNorm f (ENNReal.ofReal p₀) μ) := (h_term p₀ hp₀).symm
-      _ ≤ glsENorm μ a b (fun p ↦ lpNorm f (ENNReal.ofReal p) μ) f :=
-          le_iSup₂ (f := fun p _ ↦
+      _ ≤ glsENorm μ a b (fun p ↦ lpNorm f (ENNReal.ofReal p) μ) f := by
+          rw [glsENorm_def]
+          exact le_iSup₂ (f := fun p _ ↦
             eLpNorm f (ENNReal.ofReal p) μ /
               ENNReal.ofReal (lpNorm f (ENNReal.ofReal p) μ)) p₀ hp₀
 

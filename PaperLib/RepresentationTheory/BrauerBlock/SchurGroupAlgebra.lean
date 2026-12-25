@@ -220,7 +220,8 @@ noncomputable def MonoidAlgebra.asModuleBaseChangeLinearEquiv {V : Type w} [AddC
             smul_eq_mul] }
 
 /-- Irreducible $k$-representations become equivalent over $L$ iff equivalent over $k$. -/
-theorem Representation.nonempty_equiv_baseChange_iff {V : Type w} {W : Type w'} [AddCommGroup V]
+theorem _root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff {V : Type w}
+  {W : Type w'} [AddCommGroup V]
     [Module k V] [AddCommGroup W] [Module k W] (ρ : Representation k G V)
     (σ : Representation k G W) [ρ.IsIrreducible] [σ.IsIrreducible] :
     Nonempty ((ρ.baseChange L).Equiv (σ.baseChange L)) ↔ Nonempty (ρ.Equiv σ) := by
@@ -426,7 +427,7 @@ theorem characterPairing_ofCharacter_orthonormal_of_isSchurSplit {K : Type u} {G
   rw [← characterPairing_map (algebraMap K (AlgebraicClosure K)), hρ, hσ,
     characterPairing_ofCharacter_orthonormal
       (ρ.baseChange (AlgebraicClosure K)) (σ.baseChange (AlgebraicClosure K))]
-  have hiff := _root_.Representation.nonempty_equiv_baseChange_iff
+  have hiff := _root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff
     (k := K) (L := AlgebraicClosure K) σ ρ
   by_cases h : Nonempty (_root_.Representation.Equiv σ ρ)
   · have hL := hiff.mpr h; simp [h, hL]
@@ -596,7 +597,7 @@ theorem asAlgebraHom_primitiveCentralIdempotent_of_isSchurSplit (hG : IsUnit (Na
   rw [← hcompat, mapRingHom_primitiveCentralIdempotent,
     asAlgebraHom_primitiveCentralIdempotent
       (ρ.baseChange (AlgebraicClosure K)) (σ.baseChange (AlgebraicClosure K))]
-  have hiff := _root_.Representation.nonempty_equiv_baseChange_iff
+  have hiff := _root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff
     (k := K) (L := AlgebraicClosure K) ρ σ
   by_cases h : Nonempty (ρ.Equiv σ)
   · have hL := hiff.mpr h; simp [h, hL, Module.End.one_eq_id]
@@ -674,7 +675,8 @@ theorem completeOrthogonalIdempotents_primitiveCentralIdempotent_of_isSchurSplit
     _root_.Representation.IsIrreducible.baseChange_of_isSchurSplit (L := AlgebraicClosure K)
       (inferInstance : (ρ i).IsIrreducible)
   have hindL : Pairwise fun i j ↦ IsEmpty ((ρL i).Equiv (ρL j)) := fun i j hij ↦
-    not_nonempty_iff.mp ((_root_.Representation.nonempty_equiv_baseChange_iff
+    not_nonempty_iff.mp
+      ((_root_.PaperLib.RepresentationTheory.BrauerBlock.nonempty_equiv_baseChange_iff
       (k := K) (L := AlgebraicClosure K) (ρ i) (ρ j)).not.mpr (not_nonempty_iff.mpr (hind hij)))
   have hcompL := completeOrthogonalIdempotents_primitiveCentralIdempotent ρL hindL
     (card_eq_card_conjClasses_of_isSchurSplit ρ hG hind hexh)

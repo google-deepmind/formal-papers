@@ -316,13 +316,13 @@ theorem orbitSetoid_le_ker {G : _root_.SimpleGraph V} {χ₀ : V → α}
 /-- A vertex partition `s : Setoid V` is **equitable** in `G` if its canonical quotient projection
 `Quotient.mk s` is an equitable coloring of `G`. -/
 @[expose]
-def IsEquitablePartition (G : _root_.SimpleGraph V) [G.LocallyFinite] (s : Setoid V) : Prop :=
+def IsEquitableSetoidPartition (G : _root_.SimpleGraph V) [G.LocallyFinite] (s : Setoid V) : Prop :=
   G.IsEquitable (Quotient.mk s)
 
 private theorem isEquitablePartition_ker_iff {β : Type*} {G : _root_.SimpleGraph V}
     [G.LocallyFinite] {χ : V → β} :
-    IsEquitablePartition G (Setoid.ker χ) ↔ G.IsEquitable χ := by
-  rw [IsEquitablePartition, _root_.SimpleGraph.isEquitable_iff_ker_le,
+    IsEquitableSetoidPartition G (Setoid.ker χ) ↔ G.IsEquitable χ := by
+  rw [IsEquitableSetoidPartition, _root_.SimpleGraph.isEquitable_iff_ker_le,
     _root_.SimpleGraph.isEquitable_iff_ker_le]
   have hker : Setoid.ker (Quotient.mk (Setoid.ker χ)) = Setoid.ker χ := by
     ext x y; exact Quotient.eq
@@ -346,7 +346,7 @@ private theorem isEquitable_stableColoring [Fintype V] {G : _root_.SimpleGraph V
 
 private theorem le_ker_stableColoring_of_isEquitable [Fintype V] {G : _root_.SimpleGraph V}
     [G.LocallyFinite] {χ₀ : V → α} {s : Setoid V} (hs : s ≤ Setoid.ker χ₀)
-    (heq : IsEquitablePartition G s) :
+    (heq : IsEquitableSetoidPartition G s) :
     s ≤ Setoid.ker (stableColoring G χ₀) := by
   have hker : Setoid.ker (Quotient.mk s) = s := by ext x y; exact Quotient.eq
   have hstep : ∀ n : ℕ, s ≤ Setoid.ker (G.refinementColoring χ₀ n) := by
@@ -365,8 +365,8 @@ private theorem le_ker_stableColoring_of_isEquitable [Fintype V] {G : _root_.Sim
 the orbit partition `orbitSetoid G χ₀ Γ` is an equitable partition of `G`. -/
 theorem isEquitablePartition_orbitSetoid {G : _root_.SimpleGraph V} [G.LocallyFinite]
     {χ₀ : V → α} (Γ : Subgroup (VertexColoredAut G χ₀)) :
-    IsEquitablePartition G (orbitSetoid G χ₀ Γ) := by
-  rw [IsEquitablePartition, _root_.SimpleGraph.isEquitable_iff_ker_le]
+    IsEquitableSetoidPartition G (orbitSetoid G χ₀ Γ) := by
+  rw [IsEquitableSetoidPartition, _root_.SimpleGraph.isEquitable_iff_ker_le]
   intro v w hvw
   rw [Setoid.ker_def] at hvw
   obtain ⟨φ, hφ, rfl⟩ := Quotient.exact hvw

@@ -59,7 +59,7 @@ equipped with its reduced induced closed subscheme structure.
   and factor splitting of effective Cartier divisors.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.of_isIso`,
   `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_comap_iff_of_isIso`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings`:
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings`:
   `radical_of_isEffectiveCartier_of_le_radical`, `smooth_irreducibleComponent`:
   isomorphism invariance, subdivisor radical stability, and component smoothness for algebraic
   normal crossings divisors.
@@ -415,10 +415,19 @@ and `D.comap f` is an algebraic normal crossings divisor over `K`, then `D` is a
 crossings divisor over `K`. -/
 theorem Scheme.IdealSheafData.IsNormalCrossings.of_isIso {X Y : Scheme.{u}}
     [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))] {D : Y.IdealSheafData}
-    {f : X ⟶ Y} [f.IsOver (Spec (.of K))] [IsIso f] (hD : (D.comap f).IsNormalCrossings K) :
-    D.IsNormalCrossings K := by
+    {f :
+      X ⟶
+      Y} [f.IsOver
+      (Spec
+      (.of
+      K))] [IsIso f] (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K
+        (D.comap f))) :
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D) := by
   have : (inv f).IsOver (Spec (.of K)) := ⟨by rw [IsIso.inv_comp_eq, CategoryTheory.comp_over]⟩
-  have h := hD.comap_of_isOpenImmersion (inv f)
+  have
+    h :=
+      _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.comap_of_etale
+      hD (inv f)
   rwa [← Scheme.IdealSheafData.comap_comp, IsIso.inv_hom_id, Scheme.IdealSheafData.comap_id] at h
 
 /-- **Isomorphism invariance of normal crossings**: for an isomorphism `f : X ⟶ Y` of `K`-schemes,
@@ -426,8 +435,11 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.of_isIso {X Y : Scheme.{u}}
 theorem Scheme.IdealSheafData.isNormalCrossings_comap_iff_of_isIso {X Y : Scheme.{u}}
     [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))] {D : Y.IdealSheafData}
     (f : X ⟶ Y) [f.IsOver (Spec (.of K))] [IsIso f] :
-    (D.comap f).IsNormalCrossings K ↔ D.IsNormalCrossings K :=
-  ⟨Scheme.IdealSheafData.IsNormalCrossings.of_isIso, fun h ↦ h.comap_of_isOpenImmersion f⟩
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K (D.comap f)) ↔
+      (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D) :=
+  ⟨Scheme.IdealSheafData.IsNormalCrossings.of_isIso, fun h ↦
+    _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.comap_of_etale
+      h f⟩
 
 private lemma mem_basicOpen_of_notMem_primeIdealOf {X : Scheme.{u}} {U : X.affineOpens}
     {x : X} (hxU : x ∈ U.val) {s : Γ(X, U)} (hs : s ∉ (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal) :
@@ -517,11 +529,12 @@ divisor over `K`, `B` is an effective Cartier divisor, and `D ≤ B.radical` (me
 `Supp(B) ⊆ Supp(D)`), then `B.radical` is an algebraic normal crossings divisor over `K`. -/
 theorem Scheme.IdealSheafData.IsNormalCrossings.radical_of_isEffectiveCartier_of_le_radical
     {X : Scheme.{u}} [X.Over (Spec (.of K))] {D B : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) (hB : B.IsEffectiveCartier) (hle : D ≤ B.radical) :
-    B.radical.IsNormalCrossings K := by
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D))
+      (hB : B.IsEffectiveCartier) (hle : D ≤ B.radical) :
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K B.radical) := by
   classical
   have : IsRegular X := hD.isRegular
-  rw [Scheme.IdealSheafData.isNormalCrossings_iff]
+  rw [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isNormalCrossings_iff]
   intro x
   obtain ⟨U₀, hxU₀, g₀, -, hBg₀⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff B).mp hB x
   obtain ⟨U, hUU₀, hxU, ⟨c⟩⟩ := hD.exists_algebraicChart_le U₀.val hxU₀
@@ -723,7 +736,8 @@ private lemma isPrime_and_minimal_vanishingIdeal_of_irreducibleComponent {X : Sc
 `Spec (.of K)`. -/
 theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
     {X : Scheme.{u}} [X.Over (Spec (.of K))] {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) (Z : Set D.subscheme)
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D))
+      (Z : Set D.subscheme)
     (hZ : Z ∈ irreducibleComponents D.subscheme) :
     Smooth ((Scheme.IdealSheafData.vanishingIdeal
       ⟨Z, isClosed_of_mem_irreducibleComponents Z hZ⟩).subscheme ↘ Spec (.of K)) := by
@@ -738,7 +752,11 @@ theorem Scheme.IdealSheafData.IsNormalCrossings.smooth_irreducibleComponent
   have hloc : ∀ z : IZ.subscheme, ∃ W : IZ.subscheme.affineOpens, z ∈ W.val ∧
       ((IZ.subscheme ↘ Spec (.of K)).appLE ⊤ W.val le_top).hom.Smooth := fun z ↦ by
     let x : X := j z
-    obtain ⟨U, hxU, ⟨c⟩⟩ := (Scheme.IdealSheafData.isNormalCrossings_iff K D).mp hD x
+    obtain
+      ⟨U,
+      hxU,
+      ⟨c⟩⟩
+      := (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isNormalCrossings_iff K D).mp hD x
     have hU : IsAffineOpen U.val := U.property
     have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
     let P : Ideal Γ(X, U) := (hU.primeIdealOf ⟨x, hxU⟩).asIdeal

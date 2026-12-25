@@ -25,7 +25,7 @@ proving Lorentzianity of `Matroid.basisGenPoly` for all finite matroids of arbit
 - `MvPolynomial.normalizePoly`, `MvPolynomial.{coeff,support}_normalizePoly`,
   `MvPolynomial.IsHomogeneous.normalizePoly`, `MvPolynomial.normalizePoly_coeff_nonneg`,
   `MvPolynomial.normalizePoly_eq_self_of_squarefree`, `Matroid.normalizePoly_basisGenPoly`.
-- `MvPolynomial.pderiv_rescale`, `MvPolynomial.blowUpVars`,
+- `PaperLib.MvPolynomial.pderiv_rescale`, `MvPolynomial.blowUpVars`,
   `MvPolynomial.IsLorentzian.{rename_injective,rename_equiv,rescale,killCompl,blowUpVars}`.
 - `isMConvex_finTwo_quad_full`, `not_isMConvex_finTwo_quad_pure`,
   `MvPolynomial.{not_isLorentzian_of_not_isMConvex,isLorentzian_X_mul_X_finTwo}`,
@@ -655,7 +655,7 @@ private lemma eval_aeval_eq {σ τ R : Type*} [CommSemiring R] (g : σ → MvPol
 variable {W I R : Type*} [CommSemiring R]
 
 /-- Partial differentiation commutes with diagonal variable rescaling up to $C(c_i)$. -/
-theorem pderiv_rescale (c : I → R) (i : I) (f : MvPolynomial I R) :
+theorem _root_.PaperLib.MvPolynomial.pderiv_rescale (c : I → R) (i : I) (f : MvPolynomial I R) :
     MvPolynomial.pderiv i (rescale c f) = C (c i) * rescale c (MvPolynomial.pderiv i f) := by
   classical
   ext m; rw [coeff_pderiv, coeff_C_mul, coeff_rescale, coeff_rescale, coeff_pderiv]
@@ -698,7 +698,8 @@ theorem IsLorentzian.rescale {K : Type*} [Field K] [LinearOrder K] [IsStrictOrde
       rw [one_mul, rescale_eq_aeval, eval_aeval_eq]; congr 1; simp [L]
     · refine isLorentzian_succ_succ_succ_iff.mpr
         ⟨hf.isHomogeneous.rescale c, hM f hf.isMConvex_support, fun i ↦ ?_⟩
-      rw [pderiv_rescale, ← smul_eq_C_mul]; exact (ih (hf.pderiv i)).smul_of_nonneg (hc i)
+      rw [PaperLib.MvPolynomial.pderiv_rescale, ← smul_eq_C_mul]
+      exact (ih (hf.pderiv i)).smul_of_nonneg (hc i)
 
 /-- Fiber-sum variable blow-up along $\pi : W \to I$, sending
 $X_i \mapsto \sum_{\pi(w) = i} X_w$. -/

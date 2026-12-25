@@ -9,7 +9,8 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.AFDStructure
 public import PaperLib.Analysis.OperatorAlgebraClassification.AbelianCorner
 public import PaperLib.Analysis.OperatorAlgebraClassification.LpMatrixAmplification.Basic
 public import PaperLib.Analysis.OperatorAlgebraClassification.LpMatrixAmplification.Functoriality
-public import PaperLib.Analysis.OperatorAlgebraClassification.LpMatrixAmplification.SpatialDecomposition
+public import
+  PaperLib.Analysis.OperatorAlgebraClassification.LpMatrixAmplification.SpatialDecomposition
 import PaperLib.Analysis.OperatorAlgebraClassification.FactorProjection
 import PaperLib.Analysis.OperatorAlgebraClassification.TypeIIInftyPartition.CantorBernstein
 import PaperLib.Analysis.OperatorAlgebraClassification.TypeIIInftyPartition.ColumnPartition
@@ -1113,10 +1114,12 @@ central projection `w ≤_proj centralSupport M q₀` whose corner is AFD. -/
 theorem exists_central_isAFD_of_abelian_proj [SeparableSpace H] {M : VonNeumannAlgebra H}
     {q₀ : M} (hq₀ : StarProjection.IsAbelianProjection q₀) (hq₀0 : q₀ ≠ 0) :
     ∃ (w : M) (hw : StarProjection.IsCentralStarProjection w),
-      w ≠ 0 ∧ StarProjection.ProjLe w (centralSupport M q₀) ∧
+      w ≠
+        0 ∧ StarProjection.ProjLe w (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+        M q₀) ∧
       (cornerVonNeumannAlgebra M w.property (isStarProjection_coe hw.isStarProjection)).IsAFD := by
   classical
-  let c₀ : M := centralSupport M q₀
+  let c₀ : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M q₀
   have hc₀ : StarProjection.IsCentralStarProjection c₀ :=
     isCentralStarProjection_centralSupport M q₀
   let P : Set (Set M) := {S |
@@ -1411,7 +1414,7 @@ theorem exists_central_isAFD_of_abelian_proj [SeparableSpace H] {M : VonNeumannA
     have hwq0_ab : StarProjection.IsAbelianProjection (w * q₀) :=
       isAbelianProjection_of_projLe hq₀ hwq0_proj <| by
         rw [StarProjection.projLe_iff, mul_assoc, hq₀.isStarProjection.isIdempotentElem.eq]
-    let cs : M := centralSupport M s
+    let cs : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M s
     have hcs : StarProjection.IsCentralStarProjection cs :=
       isCentralStarProjection_centralSupport M s
     have hcs_eq : cs * (w * q₀) = s := centralSupport_mul_abelian_eq M hwq0_ab hs_proj hs_le
@@ -1474,7 +1477,9 @@ theorem IsAFD.of_forall_nonzero_central_exists_abelian [SeparableSpace H]
   obtain ⟨q₀, hq₀_ab, hq₀0, hq₀_le⟩ := hI z hz hz0
   obtain ⟨w, hw_cent, hw0, hw_le_c0, hw_afd⟩ :=
     exists_central_isAFD_of_abelian_proj hq₀_ab hq₀0
-  have hc0_le_z : StarProjection.ProjLe (centralSupport M q₀) z :=
+  have
+    hc0_le_z : StarProjection.ProjLe (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+    M q₀) z :=
     projLe_central_of_mul_eq_self M hz
       (hq₀_le.mul_eq_right hq₀_ab.isStarProjection hz.isStarProjection)
   exact ⟨w, hw_cent, hw0, hw_le_c0.trans hc0_le_z, hw_afd⟩

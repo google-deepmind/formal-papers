@@ -15,10 +15,12 @@ of localizations at primes are geometrically regular), and J-2 (every finite-typ
 open regular locus). A scheme $X$ is *excellent* if every affine open section ring $\Gamma(X, U)$
 is an excellent ring.
 
-This module packages `TauCeti.Excellence.IsExcellentRing` and `AlgebraicGeometry.IsExcellentScheme`
+This module packages `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing` and
+`AlgebraicGeometry.IsExcellentScheme`
 directly on top of the canonical Layer 1–3 building blocks `IsNoetherianRing`,
 `TauCeti.Excellence.IsUniversallyCatenary`, `TauCeti.Excellence.IsGRing`, and
-`TauCeti.Excellence.IsJ2`, proves invariance under ring isomorphisms, stability under arbitrary
+`PaperLib.AlgebraicGeometry.RegularLocus.IsJ2`, proves invariance under ring isomorphisms, stability
+under arbitrary
 localizations, Zariski locality, stability under finite products, excellence of all perfect fields
 (including every characteristic-zero field and every finite field), affine and open-cover locality
 for excellent schemes, explicit positive and negative witnesses, and the (under standard Lean
@@ -29,16 +31,19 @@ maximal-contact derivations vanish identically in characteristic $p$.
 
 ## Main declarations
 
-* `TauCeti.Excellence.IsExcellentRing`, `TauCeti.Excellence.isExcellentRing_iff`: Grothendieck's
+* `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing`,
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff`: Grothendieck's
   excellence predicate for commutative rings extending `IsNoetherianRing`,
   `IsUniversallyCatenary`, `IsGRing`, and `IsJ2`.
-* `TauCeti.Excellence.IsExcellentRing.of_ringEquiv`, `RingEquiv.isExcellentRing_iff`,
-  `TauCeti.Excellence.IsExcellentRing.of_isLocalization`,
-  `TauCeti.Excellence.IsExcellentRing.localization`,
+* `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv`,
+  `RingEquiv.isExcellentRing_iff`,
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_isLocalization`,
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.localization`,
   `TauCeti.Excellence.isExcellentRing_iff_of_span_eq_top`,
-  `TauCeti.Excellence.IsExcellentRing.of_perfectField`,
-  `TauCeti.Excellence.IsExcellentRing.of_charZero_field`,
-  `TauCeti.Excellence.IsExcellentRing.prod`: functoriality, localization stability, Zariski
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_perfectField`,
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_charZero_field`,
+  `PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.prod`: functoriality,
+  localization stability, Zariski
   locality, finite-product closure, and excellence of perfect and characteristic-zero fields.
 * `TauCeti.Excellence.isExcellentRing_rat`, `TauCeti.Excellence.isExcellentRing_prod_rat`,
   `TauCeti.Excellence.not_isExcellentRing_nat_fun_rat`,
@@ -79,15 +84,19 @@ section ExcellentRing
 
 /-- A commutative ring `R` is *excellent* (Grothendieck, EGA IV₂ §7.8; Stacks, Definition
 15.52.2) if it is Noetherian, universally catenary, a G-ring, and J-2. -/
-class IsExcellentRing (R : Type u) [CommRing R] : Prop extends
-    IsNoetherianRing R, IsUniversallyCatenary R, IsGRing R, IsJ2 R
+class _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing (R : Type u)
+  [CommRing R] : Prop extends
+    IsNoetherianRing
+      R, IsUniversallyCatenary R, IsGRing R, PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R
 
 /-- A commutative ring `R` is excellent if and only if it is Noetherian, universally catenary,
 a G-ring, and J-2. -/
 @[grind =]
-theorem isExcellentRing_iff (R : Type u) [CommRing R] :
-    IsExcellentRing R ↔
-      IsNoetherianRing R ∧ IsUniversallyCatenary R ∧ IsGRing R ∧ IsJ2 R :=
+theorem _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff (R : Type u)
+  [CommRing R] :
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R ↔
+      IsNoetherianRing
+        R ∧ IsUniversallyCatenary R ∧ IsGRing R ∧ PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R :=
   ⟨fun _ ↦ ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩,
     fun ⟨hN, hUC, hG, hJ2⟩ ↦
       { toIsNoetherian := hN
@@ -96,44 +105,59 @@ theorem isExcellentRing_iff (R : Type u) [CommRing R] :
         toIsJ2 := hJ2 }⟩
 
 /-- Being an excellent ring is invariant under ring isomorphisms. -/
-theorem IsExcellentRing.of_ringEquiv {R : Type u} {S : Type v} [CommRing R] [CommRing S]
-    [IsExcellentRing R] (e : R ≃+* S) : IsExcellentRing S :=
-  (isExcellentRing_iff S).mpr
+theorem _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
+  {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R]
+      (e : R ≃+* S) : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing S :=
+  (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff S).mpr
     ⟨isNoetherianRing_of_ringEquiv R e, e.isUniversallyCatenary, IsGRing.of_ringEquiv e,
-      IsJ2.of_ringEquiv e⟩
+      PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_ringEquiv e⟩
 
 /-- Ring isomorphisms preserve and reflect being an excellent ring. -/
 theorem _root_.RingEquiv.isExcellentRing_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
-    (e : R ≃+* S) : IsExcellentRing R ↔ IsExcellentRing S :=
-  ⟨fun _ ↦ IsExcellentRing.of_ringEquiv e, fun _ ↦ IsExcellentRing.of_ringEquiv e.symm⟩
+    (e : R ≃+* S) : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R
+      ↔ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing S :=
+  ⟨fun _ ↦ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv e,
+    fun _ ↦ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
+    e.symm⟩
 
 /-- Every localization `S = M⁻¹R` of an excellent ring `R` at a multiplicative submonoid `M` is
 excellent. -/
-theorem IsExcellentRing.of_isLocalization {R : Type u} [CommRing R] [IsExcellentRing R]
+theorem
+  _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_isLocalization
+  {R : Type u} [CommRing R] [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R]
     (M : Submonoid R) (S : Type v) [CommRing S] [Algebra R S] [IsLocalization M S] :
-    IsExcellentRing S :=
-  (isExcellentRing_iff S).mpr
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing S :=
+  (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff S).mpr
     ⟨IsLocalization.isNoetherianRing M S inferInstance, M.isUniversallyCatenary_of_isLocalization,
-      IsGRing.of_isLocalization M, IsJ2.of_isLocalization M S⟩
+      IsGRing.of_isLocalization M, PaperLib.AlgebraicGeometry.RegularLocus.IsJ2.of_isLocalization M
+        S⟩
 
 namespace IsExcellentRing
 
 /-- The localization `Localization M` of an excellent ring `R` is excellent. -/
-instance localization {R : Type u} [CommRing R] [IsExcellentRing R]
-    (M : Submonoid R) : IsExcellentRing (Localization M) :=
-  IsExcellentRing.of_isLocalization M (Localization M)
+instance _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.localization
+  {R : Type u} [CommRing R] [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R]
+    (M : Submonoid R) : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing
+      (Localization M) :=
+  PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_isLocalization M
+    (Localization M)
 
 /-- Every perfect field (including every characteristic-zero field and every finite field) is an
 excellent ring. -/
-instance of_perfectField (k : Type u) [Field k] [PerfectField k] :
-    IsExcellentRing k :=
-  (isExcellentRing_iff k).mpr ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
+instance _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_perfectField
+  (k : Type u) [Field k] [PerfectField k] :
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing k :=
+  (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff k).mpr ⟨inferInstance,
+    inferInstance, inferInstance, inferInstance⟩
 
 end IsExcellentRing
 
 /-- Every field of characteristic zero is an excellent ring. -/
-theorem IsExcellentRing.of_charZero_field (k : Type u) [Field k] [CharZero k] :
-    IsExcellentRing k :=
+theorem
+  _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_charZero_field
+  (k : Type u) [Field k] [CharZero k] :
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing k :=
   inferInstance
 
 private lemma exists_localizationAway_atPrime_ringEquiv {R : Type u} [CommRing R] {f : R}
@@ -175,27 +199,33 @@ private lemma exists_mem_notMem_of_span_eq_top {R : Type u} [CommRing R] {s : Fi
 excellent if and only if `Localization.Away f` is excellent for every `f ∈ t`. -/
 theorem isExcellentRing_iff_of_span_eq_top {R : Type u} [CommRing R] {t : Set R}
     (ht : Ideal.span t = ⊤) :
-    IsExcellentRing R ↔ ∀ f ∈ t, IsExcellentRing (Localization.Away f) := by
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R ↔ ∀ f ∈ t,
+      PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing (Localization.Away f) :=
+      by
   refine ⟨fun _ f _ ↦ inferInstance, fun h ↦ ?_⟩
   obtain ⟨s, hst, hs1⟩ := Submodule.mem_span_finite_of_mem_span ((Ideal.eq_top_iff_one _).mp ht)
   have hs : Ideal.span (s : Set R) = ⊤ := (Ideal.eq_top_iff_one _).mpr hs1
   have hNoeth : IsNoetherianRing R :=
     AlgebraicGeometry.isNoetherianRing_of_away s hs fun ⟨f, hf⟩ ↦
       (h f (hst hf)).toIsNoetherian
-  have hJ2 : IsJ2 R := (isJ2_iff_of_span_eq_top ht).mpr fun f hf ↦ (h f hf).toIsJ2
+  have hJ2 : PaperLib.AlgebraicGeometry.RegularLocus.IsJ2 R := (isJ2_iff_of_span_eq_top ht).mpr
+    fun f hf ↦ (h f hf).toIsJ2
   have hUC : IsUniversallyCatenary R := by
     refine isUniversallyCatenary_iff_forall_isPrime.mpr fun p _ ↦ ?_
     obtain ⟨f, hf, hfp⟩ := exists_mem_notMem_of_span_eq_top hs p
-    have : IsExcellentRing (Localization.Away f) := h f (hst hf)
+    have : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing
+      (Localization.Away f) := h f (hst hf)
     obtain ⟨q, hq, ⟨e⟩⟩ := exists_localizationAway_atPrime_ringEquiv p hfp
     exact e.isUniversallyCatenary
   have hG : IsGRing R := by
     refine ⟨hNoeth, fun p _ ↦ ?_⟩
     obtain ⟨f, hf, hfp⟩ := exists_mem_notMem_of_span_eq_top hs p
-    have : IsExcellentRing (Localization.Away f) := h f (hst hf)
+    have : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing
+      (Localization.Away f) := h f (hst hf)
     obtain ⟨q, hq, ⟨e⟩⟩ := exists_localizationAway_atPrime_ringEquiv p hfp
     exact e.regularAlgebraMap_adicCompletion (IsLocalRing.map_ringEquiv_maximalIdeal e)
-  exact (isExcellentRing_iff R).mpr ⟨hNoeth, hUC, hG, hJ2⟩
+  exact (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isExcellentRing_iff R).mpr ⟨hNoeth,
+    hUC, hG, hJ2⟩
 
 private lemma isLocalization_away_fst (R : Type u) (S : Type v) [CommRing R] [CommRing S] :
     let : Algebra (R × S) R := (RingHom.fst R S).toAlgebra
@@ -238,8 +268,11 @@ private lemma isLocalization_away_snd (R : Type u) (S : Type v) [CommRing R] [Co
 namespace IsExcellentRing
 
 /-- The direct product `R × S` of two excellent rings is excellent. -/
-instance prod {R : Type u} {S : Type v} [CommRing R] [CommRing S]
-    [IsExcellentRing R] [IsExcellentRing S] : IsExcellentRing (R × S) := by
+instance _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.prod
+  {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R]
+      [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing S] :
+      PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing (R × S) := by
   have hspan : Ideal.span ({((1 : R), (0 : S)), ((0 : R), (1 : S))} : Set (R × S)) = ⊤ := by
     rw [Ideal.eq_top_iff_one]
     have h1 : ((1 : R), (0 : S)) ∈ Ideal.span ({((1 : R), (0 : S)), ((0 : R), (1 : S))} :
@@ -254,12 +287,14 @@ instance prod {R : Type u} {S : Type v} [CommRing R] [CommRing S]
     have : IsLocalization.Away ((1, 0) : R × S) R := isLocalization_away_fst R S
     let e := IsLocalization.algEquiv (.powers ((1, 0) : R × S))
       (Localization.Away ((1, 0) : R × S)) R
-    exact IsExcellentRing.of_ringEquiv e.symm.toRingEquiv
+    exact PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
+      e.symm.toRingEquiv
   · let : Algebra (R × S) S := (RingHom.snd R S).toAlgebra
     have : IsLocalization.Away ((0, 1) : R × S) S := isLocalization_away_snd R S
     let e := IsLocalization.algEquiv (.powers ((0, 1) : R × S))
       (Localization.Away ((0, 1) : R × S)) S
-    exact IsExcellentRing.of_ringEquiv e.symm.toRingEquiv
+    exact PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
+      e.symm.toRingEquiv
 
 end IsExcellentRing
 
@@ -268,16 +303,21 @@ end ExcellentRing
 section Witnesses
 
 /-- Positive non-vacuity witness: the rational numbers `ℚ` form an excellent ring. -/
-theorem isExcellentRing_rat : IsExcellentRing ℚ :=
+theorem isExcellentRing_rat : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing ℚ
+  :=
   inferInstance
 
 /-- Positive non-vacuity witness: the product ring `ℚ × ℚ` is excellent. -/
-theorem isExcellentRing_prod_rat : IsExcellentRing (ℚ × ℚ) :=
+theorem
+  isExcellentRing_prod_rat : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing
+  (ℚ × ℚ) :=
   inferInstance
 
 /-- Negative non-tautology witness: the countably infinite product `ℕ → ℚ` is not Noetherian,
 hence not an excellent ring. -/
-theorem not_isExcellentRing_nat_fun_rat : ¬ IsExcellentRing (ℕ → ℚ) := by
+theorem
+  not_isExcellentRing_nat_fun_rat
+  : ¬ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing (ℕ → ℚ) := by
   intro hExc
   let I : ℕ →o Ideal (ℕ → ℚ) :=
     { toFun n :=
@@ -298,12 +338,17 @@ theorem not_isExcellentRing_nat_fun_rat : ¬ IsExcellentRing (ℕ → ℚ) := by
 /-- Negative non-tautology witness: `eventuallyConstDualSubring` fails to be J-1, hence is not an
 excellent ring. -/
 theorem not_isExcellentRing_eventuallyConstDualSubring :
-    ¬ IsExcellentRing eventuallyConstDualSubring :=
+    ¬ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing
+      eventuallyConstDualSubring :=
   fun _ ↦ not_isOpen_regularLocus_eventuallyConstDualSubring IsJ1.isOpen_regularLocus
 
 /-- Non-tautology witness: there exists a nontrivial commutative ring that is not excellent. -/
 theorem exists_nontrivial_not_isExcellentRing :
-    ∃ (R : Type) (_ : CommRing R), Nontrivial R ∧ ¬ IsExcellentRing R :=
+    ∃ (R
+      : Type)
+      (_ :
+      CommRing
+      R), Nontrivial R ∧ ¬ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R :=
   ⟨ℕ → ℚ, inferInstance, inferInstance, not_isExcellentRing_nat_fun_rat⟩
 
 end Witnesses
@@ -320,7 +365,9 @@ section ExcellentScheme
 open subscheme `U ⊆ X`. -/
 class IsExcellentScheme (X : Scheme.{u}) : Prop where
   /-- Every affine open section ring of an excellent scheme is an excellent ring. -/
-  isExcellentRing_affineOpens : ∀ U : X.affineOpens, TauCeti.Excellence.IsExcellentRing Γ(X, U)
+  isExcellentRing_affineOpens
+    : ∀ U : X.affineOpens, PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(X,
+    U)
 
 attribute [instance] IsExcellentScheme.isExcellentRing_affineOpens
 
@@ -328,7 +375,9 @@ attribute [instance] IsExcellentScheme.isExcellentRing_affineOpens
 every affine open subscheme `U ⊆ X`. -/
 @[grind =]
 theorem isExcellentScheme_iff (X : Scheme.{u}) :
-    IsExcellentScheme X ↔ ∀ U : X.affineOpens, TauCeti.Excellence.IsExcellentRing Γ(X, U) :=
+    IsExcellentScheme
+      X ↔ ∀ U : X.affineOpens, PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing
+      Γ(X, U) :=
   ⟨fun ⟨h⟩ ↦ h, fun h ↦ ⟨h⟩⟩
 
 namespace IsExcellentScheme
@@ -354,9 +403,10 @@ theorem IsExcellentScheme.isOpen_regularLocus (X : Scheme.{u}) [IsExcellentSchem
 theorem IsExcellentScheme.of_isOpenImmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
     [IsExcellentScheme Y] : IsExcellentScheme X where
   isExcellentRing_affineOpens U :=
-    have : TauCeti.Excellence.IsExcellentRing Γ(Y, f ''ᵁ U) :=
+    have : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(Y, f ''ᵁ U) :=
       IsExcellentScheme.isExcellentRing_affineOpens ⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩
-    TauCeti.Excellence.IsExcellentRing.of_ringEquiv (f.appIso U).commRingCatIsoToRingEquiv
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
+      (f.appIso U).commRingCatIsoToRingEquiv
 
 namespace IsExcellentScheme
 
@@ -369,39 +419,46 @@ end IsExcellentScheme
 
 private lemma isExcellentScheme_of_affine_cover {X : Scheme.{u}} {ι : Type*}
     {S : ι → X.affineOpens} (hS : (⨆ i, S i : X.Opens) = ⊤)
-    (hS' : ∀ i, TauCeti.Excellence.IsExcellentRing Γ(X, S i)) : IsExcellentScheme X := by
+    (hS' : ∀ i, PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(X,
+      S i)) : IsExcellentScheme X := by
   refine ⟨fun U ↦ ?_⟩
   induction U using of_affine_open_cover S hS with
   | basicOpen U f hExc =>
     have := U.prop.isLocalization_basicOpen f
-    exact TauCeti.Excellence.IsExcellentRing.of_isLocalization (.powers f) Γ(X, X.basicOpen f)
+    exact PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_isLocalization
+      (.powers f) Γ(X, X.basicOpen f)
   | openCover U s hs hExc =>
     have htop : Ideal.span (s : Set Γ(X, U)) = ⊤ := hs
     refine (TauCeti.Excellence.isExcellentRing_iff_of_span_eq_top htop).mpr fun f hf ↦ ?_
-    have : TauCeti.Excellence.IsExcellentRing Γ(X, X.basicOpen f) := hExc ⟨f, hf⟩
+    have : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(X,
+      X.basicOpen f) := hExc ⟨f, hf⟩
     have := U.prop.isLocalization_basicOpen f
     let e := IsLocalization.algEquiv (.powers f) (Localization.Away f) Γ(X, X.basicOpen f)
-    exact TauCeti.Excellence.IsExcellentRing.of_ringEquiv e.symm.toRingEquiv
+    exact PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
+      e.symm.toRingEquiv
   | hU i => exact hS' i
 
 /-- For any commutative ring `R`, the affine scheme `Spec R` is excellent if and only if `R` is an
 excellent ring. -/
 @[simp 1100]
 theorem isExcellentScheme_spec_iff (R : CommRingCat.{u}) :
-    IsExcellentScheme (Spec R) ↔ TauCeti.Excellence.IsExcellentRing R := by
+    IsExcellentScheme
+      (Spec R) ↔ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R := by
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
-  · have : TauCeti.Excellence.IsExcellentRing
+  · have : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing
         Γ(Spec R, (⟨⊤, isAffineOpen_top (Spec R)⟩ : (Spec R).affineOpens)) :=
       h.isExcellentRing_affineOpens ⟨⊤, isAffineOpen_top (Spec R)⟩
-    exact TauCeti.Excellence.IsExcellentRing.of_ringEquiv
+    exact PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
       (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv
   · exact isExcellentScheme_of_affine_cover
       (S := fun _ : Unit ↦ ⟨⊤, isAffineOpen_top (Spec R)⟩) (by simp)
-      fun _ ↦ TauCeti.Excellence.IsExcellentRing.of_ringEquiv
+      fun _ ↦ PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
         (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv
 
 /-- The spectrum of an excellent commutative ring is an excellent scheme. -/
-instance isExcellentScheme_spec (R : CommRingCat.{u}) [TauCeti.Excellence.IsExcellentRing R] :
+instance
+  isExcellentScheme_spec
+  (R : CommRingCat.{u}) [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing R] :
     IsExcellentScheme (Spec R) :=
   (isExcellentScheme_spec_iff R).mpr ‹_›
 
@@ -422,8 +479,9 @@ theorem isExcellentScheme_iff_openCover {X : Scheme.{u}} (𝒰 : X.OpenCover) :
     exact Opens.mem_iSup.mpr ⟨⟨𝒰.idx x, ⟨V, hV⟩⟩, ⟨y, hyV, hy⟩⟩
   · rintro ⟨i, V⟩
     have : IsExcellentScheme (𝒰.X i) := h i
-    have : TauCeti.Excellence.IsExcellentRing Γ(𝒰.X i, V) := inferInstance
-    exact TauCeti.Excellence.IsExcellentRing.of_ringEquiv
+    have : PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing Γ(𝒰.X i, V) :=
+      inferInstance
+    exact PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsExcellentRing.of_ringEquiv
       ((𝒰.f i).appIso V.val).symm.commRingCatIsoToRingEquiv
 
 end ExcellentScheme

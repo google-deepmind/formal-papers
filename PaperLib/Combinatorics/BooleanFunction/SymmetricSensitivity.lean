@@ -69,7 +69,7 @@ public section
 
 namespace PaperLib
 
-namespace BooleanFunction
+namespace BooleanFunction.SymmetricSensitivity
 
 open Finset
 
@@ -621,6 +621,6 @@ example : Nat.card {f : BoolFun 3 | f.IsSymmetric ∧ sensitivity f = 3} = 12 :=
   rw [card_isSymmetric_and_sensitivity_eq 3]
   decide
 
-end BooleanFunction
+end BooleanFunction.SymmetricSensitivity
 
 end PaperLib

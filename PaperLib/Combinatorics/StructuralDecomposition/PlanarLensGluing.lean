@@ -309,7 +309,7 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
         linarith
     · rintro _ rfl; exact ⟨σ₁.symm.target_mem_range, ρ.source_mem_range⟩
   have h12_inj : Injective (σ₁.symm.trans ρ) :=
-    path_trans_injective_of_inter_eq_singleton ((_root_.Path.injective_symm_iff _).mpr hσ₁_inj)
+    path_trans_injective_of_inter_eq_singleton (_root_.Path.injective_symm_iff.mpr hσ₁_inj)
       hρ_inj hinter12
   have hinter123 : Set.range (σ₁.symm.trans ρ) ∩ Set.range σ₂Φ = {Φ p₂} := by
     apply Set.Subset.antisymm
@@ -635,11 +635,11 @@ theorem exists_isTopologicallyPlanar_sup_edge_of_two_separator [Finite V]
           Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
       · refine ⟨γ_ab.symm.cast (hν_B bB) (hν_A aA),
           (_root_.Path.injective_cast_iff _ _ _).mpr
-            ((_root_.Path.injective_symm_iff _).mpr hγ_ab_inj),
+            (_root_.Path.injective_symm_iff.mpr hγ_ab_inj),
           Or.inr (Or.inr (Or.inr ⟨Sym2.eq_swap, ?_⟩))⟩
         change γ_ab.symm '' Set.Ioo (0 : unitInterval) 1 = _
         rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-            ((_root_.Path.injective_symm_iff _).mpr hγ_ab_inj),
+            (_root_.Path.injective_symm_iff.mpr hγ_ab_inj),
           ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hγ_ab_inj,
           _root_.Path.symm_range, Set.pair_comm]
   choose γ hγ_cases using hγ_exists

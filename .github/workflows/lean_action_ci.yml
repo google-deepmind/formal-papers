@@ -156,53 +156,53 @@ jobs:
           set -euo pipefail
           python3 -m compileall -q scripts
           python3 scripts/reverse_cone_ci.py --check-dag-only
-          if [ -n "$DIFF_BASE" ]; then
-            python3 - << 'EOF'
-            import os
-            import subprocess
-            import sys
+          python3 - << 'EOF'
+          import os
+          import subprocess
+          import sys
 
-            base = os.environ["DIFF_BASE"]
-            out = subprocess.check_output(
-                ["git", "-c", "core.quotepath=false", "diff", "--name-only", "--diff-filter=ACMR", "-z", base, "HEAD"],
-                text=True,
-            )
-            changed = [p for p in out.split("\0") if p]
-            bad = [
+          base = os.environ.get("DIFF_BASE", "").strip()
+          if not base:
+            raise SystemExit(0)
+          out = subprocess.check_output(
+              ["git", "-c", "core.quotepath=false", "diff", "--name-only", "--diff-filter=ACMR", "-z", base, "HEAD"],
+              text=True,
+          )
+          changed = [p for p in out.split("\0") if p]
+          bad = [
+              p for p in changed
+              if p.startswith((".source/", "source/"))
+              or "/.source/" in p
+              or p.endswith((".pdf", ".tex"))
+              or (p.startswith("PaperLib/") and p.endswith(".lean") and p != "PaperLib/Meta.lean" and not p.startswith("PaperLib/Meta/") and p.count("/") < 3)
+          ]
+          if bad:
+            for p in bad:
+              print(f"error: forbidden path in diff: {p}", file=sys.stderr)
+            raise SystemExit(1)
+          lean_targets = [
+              p for p in changed
+              if p.startswith("PaperLib/")
+              and p.endswith(".lean")
+              and p != "PaperLib/Meta.lean"
+              and not p.startswith("PaperLib/Meta/")
+          ]
+          if lean_targets:
+            rc = subprocess.call(["python3", "scripts/check_source_options.py", *lean_targets])
+            if rc != 0:
+              raise SystemExit(rc)
+          if os.environ.get("RUN_ANNOTATIONS") == "true":
+            ann_targets = [
                 p for p in changed
-                if p.startswith((".source/", "source/"))
-                or "/.source/" in p
-                or p.endswith((".pdf", ".tex"))
-                or (p.startswith("PaperLib/") and p.endswith(".lean") and p != "PaperLib/Meta.lean" and not p.startswith("PaperLib/Meta/") and p.count("/") < 3)
+                if p.startswith("annotations/") and (p.endswith(".jsonl") or p.endswith("/_defaults.json"))
             ]
-            if bad:
-              for p in bad:
-                print(f"error: forbidden path in diff: {p}", file=sys.stderr)
-              raise SystemExit(1)
-            lean_targets = [
-                p for p in changed
-                if p.startswith("PaperLib/")
-                and p.endswith(".lean")
-                and p != "PaperLib/Meta.lean"
-                and not p.startswith("PaperLib/Meta/")
-            ]
-            if lean_targets:
-              rc = subprocess.call(["python3", "scripts/check_source_options.py", *lean_targets])
-              if rc != 0:
-                raise SystemExit(rc)
-            if os.environ.get("RUN_ANNOTATIONS") == "true":
-              ann_targets = [
-                  p for p in changed
-                  if p.startswith("annotations/") and (p.endswith(".jsonl") or p.endswith("/_defaults.json"))
-              ]
-              if ann_targets:
-                raise SystemExit(subprocess.call([
-                    "python3", "scripts/check_annotations.py",
-                    "--annotations-dir", "annotations", "--diff-base", base,
-                    *ann_targets,
-                ]))
-            EOF
-          fi
+            if ann_targets:
+              raise SystemExit(subprocess.call([
+                  "python3", "scripts/check_annotations.py",
+                  "--annotations-dir", "annotations", "--diff-base", base,
+                  *ann_targets,
+              ]))
+          EOF
 
   build:
     name: Build, Lint & Audit

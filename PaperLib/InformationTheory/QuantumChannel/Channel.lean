@@ -6,6 +6,7 @@ public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
+public import PaperLib.Analysis.OperatorAlgebraClassification.NuclearIntertwining.Nuclear
 
 /-!
 # Finite-Dimensional Quantum Channels, Density Matrices, and Heisenberg Duals
@@ -407,55 +408,9 @@ namespace CompletelyPositiveMap
 
 section Basic
 
-/-- Identity completely positive map on a non-unital C⋆-algebra `A`. -/
-def id (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] : A →CP A where
-  toLinearMap := LinearMap.id
-  map_cstarMatrix_nonneg' _ M hM := by
-    convert hM
-    ext
-    rfl
-
-/-- Definitional unfolding of `CompletelyPositiveMap.id`. -/
-theorem id_def (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
-    (CompletelyPositiveMap.id A).toLinearMap = LinearMap.id := rfl
-
 variable {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
-
-/-- Extensionality for completely positive maps: two CP maps agreeing pointwise are equal. -/
-@[ext] theorem ext {φ ψ : A →CP B} (h : ∀ a : A, φ a = ψ a) : φ = ψ := DFunLike.ext φ ψ h
-
-/-- Pointwise evaluation of `CompletelyPositiveMap.id`. -/
-@[simp, grind =] theorem id_apply (a : A) : CompletelyPositiveMap.id A a = a := rfl
-
-/-- Zero completely positive map between non-unital C⋆-algebras. -/
-instance instZero : Zero (A →CP B) where
-  zero :=
-    { toLinearMap := 0
-      map_cstarMatrix_nonneg' := fun _ M _ ↦ by
-        convert le_rfl
-        ext
-        simp }
-
-/-- Pointwise evaluation of the zero completely positive map. -/
-@[simp, grind =] theorem zero_apply (a : A) : (0 : A →CP B) a = 0 := rfl
-
-/-- Composition of completely positive maps. -/
-def comp (ψ : B →CP C) (φ : A →CP B) : A →CP C where
-  toLinearMap := ψ.toLinearMap.comp φ.toLinearMap
-  map_cstarMatrix_nonneg' k M hM := by
-    convert ψ.map_cstarMatrix_nonneg' k (M.map φ.toFun) (φ.map_cstarMatrix_nonneg' k M hM)
-    ext
-    rfl
-
-/-- Definitional unfolding of `CompletelyPositiveMap.comp`. -/
-theorem comp_def (ψ : B →CP C) (φ : A →CP B) :
-    (ψ.comp φ).toLinearMap = ψ.toLinearMap.comp φ.toLinearMap := rfl
-
-/-- Pointwise evaluation of `CompletelyPositiveMap.comp`. -/
-@[simp, grind =] theorem comp_apply (ψ : B →CP C) (φ : A →CP B) (a : A) :
-    (ψ.comp φ) a = ψ (φ a) := rfl
 
 end Basic
 
@@ -649,7 +604,7 @@ theorem dual_def {n k : Type*} [Fintype n] [Fintype k] [DecidableEq n]
 /-- Double Heisenberg dual is the identity: `Φ.dual.dual = Φ`. -/
 @[simp] theorem dual_dual {n k : Type*} [Fintype n] [Fintype k]
     (Φ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ) : Φ.dual.dual = Φ := by
-  refine CompletelyPositiveMap.ext fun ρ ↦ ?_
+  refine DFunLike.ext _ _ fun ρ ↦ ?_
   rw [CStarMatrix.ext_iff_trace_mul_right]
   intro X
   calc CStarMatrix.trace (Φ.dual.dual ρ * X)
@@ -663,21 +618,24 @@ theorem dual_eq_iff {n k : Type*} [Fintype n] [Fintype k]
     (Φ Ψ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ) : Φ.dual = Ψ.dual ↔ Φ = Ψ :=
   ⟨fun h ↦ by simpa [dual_dual] using congrArg dual h, fun h ↦ h ▸ rfl⟩
 
-/-- The Heisenberg dual reverses composition: `(Ψ.comp Φ).dual = Φ.dual.comp Ψ.dual`. -/
+/-- The Heisenberg dual reverses composition: `(PaperLib.Analysis.OperatorAlgebraClassification.comp
+Ψ Φ).dual = PaperLib.Analysis.OperatorAlgebraClassification.comp Φ.dual Ψ.dual`. -/
 theorem dual_comp {n k m : Type*} [Fintype n] [Fintype k] [Fintype m]
     (Ψ : CStarMatrix k k ℂ →CP CStarMatrix m m ℂ)
     (Φ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ) :
-    (Ψ.comp Φ).dual = Φ.dual.comp Ψ.dual := by
-  refine CompletelyPositiveMap.ext fun X ↦ ?_
+    (_root_.CompletelyPositiveMap.dual
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp Ψ Φ)) =
+        PaperLib.Analysis.OperatorAlgebraClassification.comp Φ.dual Ψ.dual := by
+  refine DFunLike.ext _ _ fun X ↦ ?_
   rw [CStarMatrix.ext_iff_trace_mul_left]
   intro ρ
   simp [trace_mul_dual]
 
 /-- The Heisenberg dual of the identity CP map is the identity CP map. -/
 @[simp] theorem dual_id (n : Type*) [Fintype n] :
-    (CompletelyPositiveMap.id (CStarMatrix n n ℂ)).dual =
-      CompletelyPositiveMap.id (CStarMatrix n n ℂ) := by
-  refine CompletelyPositiveMap.ext fun X ↦ ?_
+    (PaperLib.Analysis.OperatorAlgebraClassification.id (CStarMatrix n n ℂ)).dual =
+      PaperLib.Analysis.OperatorAlgebraClassification.id (CStarMatrix n n ℂ) := by
+  refine DFunLike.ext _ _ fun X ↦ ?_
   rw [CStarMatrix.ext_iff_trace_mul_left]
   intro ρ
   simp
@@ -686,7 +644,7 @@ theorem dual_comp {n k m : Type*} [Fintype n] [Fintype k] [Fintype m]
 theorem dual_addCP {n k : Type*} [Fintype n] [Fintype k]
     (Φ Ψ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ) :
     (addCP Φ Ψ).dual = addCP Φ.dual Ψ.dual := by
-  refine CompletelyPositiveMap.ext fun X ↦ ?_
+  refine DFunLike.ext _ _ fun X ↦ ?_
   rw [CStarMatrix.ext_iff_trace_mul_left]
   intro ρ
   simp [CStarMatrix.mul_add, CStarMatrix.add_mul]
@@ -695,7 +653,7 @@ theorem dual_addCP {n k : Type*} [Fintype n] [Fintype k]
 theorem dual_smulNonneg {n k : Type*} [Fintype n] [Fintype k] (c : ℝ) (hc : 0 ≤ c)
     (Φ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ) :
     (smulNonneg c hc Φ).dual = smulNonneg c hc Φ.dual := by
-  refine CompletelyPositiveMap.ext fun X ↦ ?_
+  refine DFunLike.ext _ _ fun X ↦ ?_
   rw [CStarMatrix.ext_iff_trace_mul_left]
   intro ρ
   rw [trace_mul_dual, smulNonneg_apply, smulNonneg_apply, CStarMatrix.smul_mul,
@@ -705,7 +663,7 @@ theorem dual_smulNonneg {n k : Type*} [Fintype n] [Fintype k] (c : ℝ) (hc : 0 
 theorem dual_sumCP {ι n k : Type*} [Fintype n] [Fintype k] (s : Finset ι)
     (f : ι → CStarMatrix n n ℂ →CP CStarMatrix k k ℂ) :
     (sumCP s f).dual = sumCP s fun i ↦ (f i).dual := by
-  refine CompletelyPositiveMap.ext fun X ↦ ?_
+  refine DFunLike.ext _ _ fun X ↦ ?_
   rw [CStarMatrix.ext_iff_trace_mul_left]
   intro ρ
   simp [Finset.mul_sum, Finset.sum_mul]
@@ -818,7 +776,7 @@ section Id
 
 /-- The identity quantum channel on `CStarMatrix n n ℂ`. -/
 def QuantumChannel.id (n : Type*) [Fintype n] : QuantumChannel n n :=
-  ⟨CompletelyPositiveMap.id (CStarMatrix n n ℂ), isTracePreserving_id n⟩
+  ⟨PaperLib.Analysis.OperatorAlgebraClassification.id (CStarMatrix n n ℂ), isTracePreserving_id n⟩
 
 end Id
 
@@ -903,11 +861,12 @@ theorem QuantumChannel.map_isDensityMatrix (Φ : QuantumChannel n k)
 /-- Composition of quantum channels. -/
 def QuantumChannel.comp {m : Type*} [Fintype m] (Ψ : QuantumChannel k m)
     (Φ : QuantumChannel n k) : QuantumChannel n m :=
-  ⟨Ψ.toCP.comp Φ.toCP, Ψ.property.comp Φ.property⟩
+  ⟨PaperLib.Analysis.OperatorAlgebraClassification.comp Ψ.toCP Φ.toCP, Ψ.property.comp Φ.property⟩
 
 /-- Underlying completely positive map of `QuantumChannel.comp`. -/
 @[simp] theorem QuantumChannel.toCP_comp {m : Type*} [Fintype m] (Ψ : QuantumChannel k m)
-    (Φ : QuantumChannel n k) : (Ψ.comp Φ).toCP = Ψ.toCP.comp Φ.toCP := rfl
+    (Φ : QuantumChannel n k) : (Ψ.comp Φ).toCP
+      = PaperLib.Analysis.OperatorAlgebraClassification.comp Ψ.toCP Φ.toCP := rfl
 
 /-- Pointwise evaluation of `QuantumChannel.comp`. -/
 @[simp, grind =] theorem QuantumChannel.comp_apply {m : Type*} [Fintype m]
@@ -985,7 +944,8 @@ section IdAPI
 
 /-- Underlying completely positive map of `QuantumChannel.id`. -/
 @[simp] theorem QuantumChannel.toCP_id (n : Type*) [Fintype n] :
-    (QuantumChannel.id n).toCP = CompletelyPositiveMap.id (CStarMatrix n n ℂ) := rfl
+    (QuantumChannel.id n).toCP = PaperLib.Analysis.OperatorAlgebraClassification.id
+      (CStarMatrix n n ℂ) := rfl
 
 /-- Evaluation of the identity quantum channel `QuantumChannel.id`. -/
 @[simp, grind =] theorem QuantumChannel.id_apply (n : Type*) [Fintype n]

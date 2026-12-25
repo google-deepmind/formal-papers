@@ -404,11 +404,9 @@ theorem SlidingReachable.trans {G : SimpleGraph V} {blank : T} {C₁ C₂ C₃ :
 @[symm]
 theorem SlidingReachable.symm {G : SimpleGraph V} {blank : T} {C₁ C₂ : V ≃ T}
     (h : G.SlidingReachable blank C₁ C₂) :
-    G.SlidingReachable blank C₂ C₁ := by
-  rw [slidingReachable_iff_reflTransGen] at h ⊢
-  induction h with
-  | refl => exact .refl
-  | tail _ hstep ih => exact .head hstep.symm ih
+    G.SlidingReachable blank C₂ C₁ :=
+  Relation.reflTransGen_swap.mp <|
+    Relation.ReflTransGen.mono (fun _ _ hs ↦ IsSlidingStep.symm hs) _ _ h
 
 /-- Symmetry equivalence for `SimpleGraph.SlidingReachable`. -/
 theorem slidingReachable_comm {G : SimpleGraph V} {blank : T} {C₁ C₂ : V ≃ T} :
@@ -439,26 +437,16 @@ lemma slidingSetoid_r (G : SimpleGraph V) (blank : T) :
 /-- On the edgeless graph `⊥`, sliding reachability reduces to configuration equality. -/
 @[simp high, grind =]
 theorem bot_slidingReachable_iff {blank : T} {C₁ C₂ : V ≃ T} :
-    (⊥ : SimpleGraph V).SlidingReachable blank C₁ C₂ ↔ C₁ = C₂ := by
-  rw [slidingReachable_iff_reflTransGen]
-  constructor
-  · intro h
-    induction h with
-    | refl => rfl
-    | tail _ hstep _ => exact (not_bot_isSlidingStep hstep).elim
-  · rintro rfl
-    exact .refl
+    (⊥ : SimpleGraph V).SlidingReachable blank C₁ C₂ ↔ C₁ = C₂ :=
+  (Relation.reflTransGen_iff_eq (fun _ ↦ not_bot_isSlidingStep)).trans eq_comm
 
 /-- Monotonicity of multi-step sliding reachability along a vertex equivalence `φ : V ≃ W` mapping
 edges of `G` to edges of `H`. -/
 theorem SlidingReachable.map_equiv {G : SimpleGraph V} {H : SimpleGraph W} (φ : V ≃ W)
     (hφ : ∀ ⦃x y : V⦄, G.Adj x y → H.Adj (φ x) (φ y)) {blank : T} {C₁ C₂ : V ≃ T}
     (h : G.SlidingReachable blank C₁ C₂) :
-    H.SlidingReachable blank (φ.symm.trans C₁) (φ.symm.trans C₂) := by
-  rw [slidingReachable_iff_reflTransGen] at h ⊢
-  induction h with
-  | refl => exact .refl
-  | tail _ hstep ih => exact ih.tail (hstep.map_equiv φ hφ)
+    H.SlidingReachable blank (φ.symm.trans C₁) (φ.symm.trans C₂) :=
+  Relation.ReflTransGen.lift (φ.symm.trans ·) (fun _ _ hs ↦ hs.map_equiv φ hφ) _ _ h
 
 /-- Bijective graph homomorphisms `f : G →g H` transport multi-step sliding reachability via
 `(Equiv.ofBijective f hf).symm`. -/
@@ -476,11 +464,9 @@ theorem SlidingReachable.mono {G H : SimpleGraph V} {blank : T} {C₁ C₂ : V �
 
 private lemma slidingReachable_trans_equiv {G : SimpleGraph V} {blank : T} {blank' : T'}
     (ψ : T ≃ T') (hψ : ψ blank = blank') {C₁ C₂ : V ≃ T} (h : G.SlidingReachable blank C₁ C₂) :
-    G.SlidingReachable blank' (C₁.trans ψ) (C₂.trans ψ) := by
-  rw [slidingReachable_iff_reflTransGen] at h ⊢
-  induction h with
-  | refl => exact .refl
-  | tail _ hstep ih => exact ih.tail ((isSlidingStep_trans_equiv_iff ψ hψ).mpr hstep)
+    G.SlidingReachable blank' (C₁.trans ψ) (C₂.trans ψ) :=
+  Relation.ReflTransGen.lift (fun C : V ≃ T ↦ C.trans ψ)
+    (fun _ _ hs ↦ isSlidingStep_trans_equiv ψ hψ hs) _ _ h
 
 /-- Pointed tile-bijection invariance of `SimpleGraph.SlidingReachable` along `ψ : T ≃ T'`
 satisfying `ψ blank = blank'`. -/
@@ -566,17 +552,6 @@ lemma isSlidingStepChain_cons {G : SimpleGraph V} {blank : T} {C₁ C₂ D : V �
       G.IsSlidingStep blank C₁ D ∧ G.IsSlidingStepChain blank D C₂ Ds :=
   Iff.rfl
 
-private lemma IsSlidingStepChain.snoc {G : SimpleGraph V} {blank : T} {C₁ C₂ C₃ : V ≃ T}
-    {Ds : List (V ≃ T)} (h₁₂ : G.IsSlidingStepChain blank C₁ C₂ Ds)
-    (h₂₃ : G.IsSlidingStep blank C₂ C₃) :
-    G.IsSlidingStepChain blank C₁ C₃ (Ds ++ [C₃]) := by
-  induction Ds generalizing C₁ with
-  | nil =>
-    subst h₁₂
-    exact ⟨h₂₃, rfl⟩
-  | cons D Ds ih =>
-    exact ⟨h₁₂.1, ih h₁₂.2⟩
-
 /-- Multi-step sliding reachability holds if and only if there exists a finite chain of elementary
 legal sliding steps `G.IsSlidingStepChain blank C₁ C₂ Ds`. -/
 theorem slidingReachable_iff_exists_isSlidingStepChain {G : SimpleGraph V} {blank : T}
@@ -586,11 +561,11 @@ theorem slidingReachable_iff_exists_isSlidingStepChain {G : SimpleGraph V} {blan
   rw [slidingReachable_iff_reflTransGen]
   constructor
   · intro h
-    induction h with
+    induction h using Relation.ReflTransGen.head_induction_on with
     | refl => exact ⟨[], rfl⟩
-    | tail _ hstep ih =>
+    | head hstep _ ih =>
       obtain ⟨Ds, hDs⟩ := ih
-      exact ⟨Ds ++ [_], hDs.snoc hstep⟩
+      exact ⟨_ :: Ds, hstep, hDs⟩
   · rintro ⟨Ds, hDs⟩
     induction Ds generalizing C₁ with
     | nil =>
@@ -779,37 +754,19 @@ theorem PosOfLabelReachable.trans {G : SimpleGraph V} {blank : T} {D₁ D₂ D�
 @[symm]
 theorem PosOfLabelReachable.symm {G : SimpleGraph V} {blank : T} {D₁ D₂ : T ≃ V}
     (h : G.PosOfLabelReachable blank D₁ D₂) :
-    G.PosOfLabelReachable blank D₂ D₁ := by
-  rw [posOfLabelReachable_iff_reflTransGen] at h ⊢
-  induction h with
-  | refl => exact .refl
-  | tail _ hstep ih => exact .head hstep.symm ih
-
-private lemma posOfLabelReachable_symm_of_slidingReachable {G : SimpleGraph V} {blank : T}
-    {C₁ C₂ : V ≃ T} (h : G.SlidingReachable blank C₁ C₂) :
-    G.PosOfLabelReachable blank C₁.symm C₂.symm := by
-  rw [slidingReachable_iff_reflTransGen] at h
-  rw [posOfLabelReachable_iff_reflTransGen]
-  induction h with
-  | refl => exact .refl
-  | tail _ hstep ih =>
-    refine ih.tail ?_
-    rwa [isPosOfLabelStep_iff_isSlidingStep_symm, Equiv.symm_symm, Equiv.symm_symm]
+    G.PosOfLabelReachable blank D₂ D₁ :=
+  Relation.reflTransGen_swap.mp <|
+    Relation.ReflTransGen.mono (fun _ _ hs ↦ IsPosOfLabelStep.symm hs) _ _ h
 
 /-- Inversion duality for multi-step reachability on general `T ≃ V`: `D ↦ D.symm` exchanges
 `PosOfLabelReachable` and `SlidingReachable`. -/
 theorem posOfLabelReachable_iff_slidingReachable_symm {G : SimpleGraph V} {blank : T}
     {D₁ D₂ : T ≃ V} :
-    G.PosOfLabelReachable blank D₁ D₂ ↔ G.SlidingReachable blank D₁.symm D₂.symm := by
-  constructor
-  · intro h
-    rw [posOfLabelReachable_iff_reflTransGen] at h
-    rw [slidingReachable_iff_reflTransGen]
-    induction h with
-    | refl => exact .refl
-    | tail _ hstep ih => exact ih.tail (isPosOfLabelStep_iff_isSlidingStep_symm.mp hstep)
-  · intro h
-    simpa only [Equiv.symm_symm] using posOfLabelReachable_symm_of_slidingReachable h
+    G.PosOfLabelReachable blank D₁ D₂ ↔ G.SlidingReachable blank D₁.symm D₂.symm :=
+  ⟨Relation.ReflTransGen.lift Equiv.symm (fun _ _ h ↦ isPosOfLabelStep_iff_isSlidingStep_symm.mp h)
+      _ _,
+    Relation.ReflTransGen.lift Equiv.symm
+      (fun _ _ h ↦ isPosOfLabelStep_iff_isSlidingStep_symm.mpr h) _ _⟩
 
 /-- Inversion duality for multi-step reachability on `Equiv.Perm V`: `τ ↦ τ⁻¹` exchanges
 `PosOfLabelReachable` and `SlidingReachable`. -/

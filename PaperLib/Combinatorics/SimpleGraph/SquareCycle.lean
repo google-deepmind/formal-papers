@@ -1262,7 +1262,7 @@ noncomputable def squareCycleMultigraphCriticalGroupEquiv {n : ℕ} (hn : 3 ≤ 
 `ZMod (Nat.gcd n (Nat.fib n)) × ZMod (Nat.fib n) ×
 ZMod (n * Nat.fib n / Nat.gcd n (Nat.fib n))`. -/
 noncomputable def squareCycleCriticalGroupEquiv {n : ℕ} (hn : 5 ≤ n) :
-    (squareCycleGraph n).criticalGroup ≃+
+    (PaperLib.Combinatorics.ChipFiring.criticalGroup (squareCycleGraph n)) ≃+
       ZMod (Nat.gcd n (Nat.fib n)) × ZMod (Nat.fib n) ×
         ZMod (n * Nat.fib n / Nat.gcd n (Nat.fib n)) :=
   (intCriticalGroupEquivOfEq (lapMatrix_squareCycleGraph_eq hn)).trans
@@ -1278,7 +1278,8 @@ theorem natCard_squareCycleMultigraphCriticalGroup {n : ℕ} (hn : 3 ≤ n) :
 
 /-- For `n ≥ 5`, `(squareCycleGraph n).criticalGroup` has cardinality `n * (Nat.fib n) ^ 2`. -/
 theorem natCard_squareCycleCriticalGroup {n : ℕ} (hn : 5 ≤ n) :
-    Nat.card (squareCycleGraph n).criticalGroup = n * (Nat.fib n) ^ 2 := by
+    Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup (squareCycleGraph n)) = n *
+      (Nat.fib n) ^ 2 := by
   rw [Nat.card_congr (intCriticalGroupEquivOfEq (lapMatrix_squareCycleGraph_eq hn)).toEquiv]
   exact natCard_squareCycleMultigraphCriticalGroup (by omega)
 
@@ -1307,7 +1308,8 @@ theorem not_isAddCyclic_squareCycleMultigraphCriticalGroup {n : ℕ} (hn : 3 ≤
 
 /-- For every `n ≥ 5`, `(squareCycleGraph n).criticalGroup` is never cyclic. -/
 theorem not_isAddCyclic_squareCycleCriticalGroup {n : ℕ} (hn : 5 ≤ n) :
-    ¬ IsAddCyclic (squareCycleGraph n).criticalGroup := fun hcyc ↦
+    ¬ IsAddCyclic (PaperLib.Combinatorics.ChipFiring.criticalGroup (squareCycleGraph n)) :=
+      fun hcyc ↦
   not_isAddCyclic_squareCycleMultigraphCriticalGroup (by omega)
     ((intCriticalGroupEquivOfEq (lapMatrix_squareCycleGraph_eq hn)).isAddCyclic.mp hcyc)
 
@@ -1323,17 +1325,20 @@ theorem squareCycleGraph_five_eq_top : squareCycleGraph 5 = ⊤ := by
 
 /-- The critical group of `C_5^2 = K_5` is isomorphic to `ZMod 5 × ZMod 5 × ZMod 5`. -/
 noncomputable def squareCycleCriticalGroupFiveEquiv :
-    (squareCycleGraph 5).criticalGroup ≃+ ZMod 5 × ZMod 5 × ZMod 5 :=
+    (PaperLib.Combinatorics.ChipFiring.criticalGroup
+      (squareCycleGraph 5)) ≃+ ZMod 5 × ZMod 5 × ZMod 5 :=
   (squareCycleCriticalGroupEquiv (by decide : 5 ≤ 5)).trans
     (zmodProd3Equiv (by decide) (by decide) (by decide))
 
 /-- `|(squareCycleGraph 5).criticalGroup| = 125`. -/
-theorem natCard_squareCycleCriticalGroup_five : Nat.card (squareCycleGraph 5).criticalGroup =
+theorem
+  natCard_squareCycleCriticalGroup_five : Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup
+  (squareCycleGraph 5)) =
     125 := by rw [natCard_squareCycleCriticalGroup (by decide)]; decide
 
 /-- `(squareCycleGraph 5).criticalGroup` is not cyclic. -/
 theorem not_isAddCyclic_squareCycleCriticalGroup_five :
-    ¬ IsAddCyclic (squareCycleGraph 5).criticalGroup :=
+    ¬ IsAddCyclic (PaperLib.Combinatorics.ChipFiring.criticalGroup (squareCycleGraph 5)) :=
   not_isAddCyclic_squareCycleCriticalGroup (by decide)
 
 /-- `squareCycleGraph 4` is the complete graph `⊤ : SimpleGraph (Fin 4)`. -/
@@ -1343,7 +1348,7 @@ theorem squareCycleGraph_four_eq_top : squareCycleGraph 4 = ⊤ := by
 /-- Sharpness at `n = 4`: `(squareCycleGraph 4).criticalGroup ≃+ ZMod 4 × ZMod 4`, whereas the
 `4`-regular multigraph formula would give `ZMod 1 × ZMod 3 × ZMod 12`. -/
 noncomputable def squareCycleCriticalGroupFourEquiv :
-    (squareCycleGraph 4).criticalGroup ≃+ ZMod 4 × ZMod 4 := by
+    (PaperLib.Combinatorics.ChipFiring.criticalGroup (squareCycleGraph 4)) ≃+ ZMod 4 × ZMod 4 := by
   let L := (squareCycleGraph 4).lapMatrix ℤ
   have hsymm : L.IsSymm := by ext i j; fin_cases i <;> fin_cases j <;> decide
   have hker : L *ᵥ (1 : Fin 4 → ℤ) = 0 := by
@@ -1374,7 +1379,7 @@ noncomputable def squareCycleCriticalGroupFourEquiv :
 
 /-- Sharpness at `n = 4`: `|(squareCycleGraph 4).criticalGroup| = 16 ≠ 36`. -/
 theorem natCard_squareCycleCriticalGroup_four :
-    Nat.card (squareCycleGraph 4).criticalGroup = 16 := by
+    Nat.card (PaperLib.Combinatorics.ChipFiring.criticalGroup (squareCycleGraph 4)) = 16 := by
   rw [Nat.card_congr squareCycleCriticalGroupFourEquiv.toEquiv, Nat.card_prod]; simp
 
 /-- The `4`-regular multigraph critical group at `n = 4` is `ZMod 1 × ZMod 3 × ZMod 12`. -/

@@ -51,7 +51,7 @@ rows and columns of `±1` sign matrices over fields.
 
 public section
 
-namespace PaperLib.Communication
+namespace PaperLib.Communication.MonochromaticCover
 
 open Finset
 
@@ -809,4 +809,4 @@ theorem card_cols_le_two_pow_rank_signMatrix {X Y : Type*} [Finite X] [Fintype Y
 
 end SignMatrixRows
 
-end PaperLib.Communication
+end PaperLib.Communication.MonochromaticCover

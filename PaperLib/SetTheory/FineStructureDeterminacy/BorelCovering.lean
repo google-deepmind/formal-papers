@@ -106,8 +106,8 @@ lemma StrategyTwo.isPruned {T : PrunedTree} (τ : StrategyTwo T) : Tree.IsPruned
 /-- Tree-intrinsic openness of `A ⊆ (ℕ → T.Alpha)` relative to `Tree.body T.tree`. -/
 @[expose]
 def IsOpenIn (T : PrunedTree) (A : Set (ℕ → T.Alpha)) : Prop :=
-  ∀ x ∈ Tree.body T.tree, x ∈ A →
-    ∃ n : ℕ, ∀ y ∈ Tree.body T.tree, seqPrefix y n = seqPrefix x n → y ∈ A
+  ∀ x ∈ PaperLib.SetTheory.Descriptive.body T.tree, x ∈ A →
+    ∃ n : ℕ, ∀ y ∈ PaperLib.SetTheory.Descriptive.body T.tree, seqPrefix y n = seqPrefix x n → y ∈ A
 
 /-- Tree-intrinsic closedness of `A ⊆ (ℕ → T.Alpha)` relative to `Tree.body T.tree`. -/
 @[expose]
@@ -146,11 +146,14 @@ lemma isOpenIn_of_isOpen_baire {A : Set (ℕ → ℕ)} (hA : IsOpen A) : IsOpenI
 tree. -/
 lemma IsClosedIn.eq_body_prefixTree {T : PrunedTree} {A : Set (ℕ → T.Alpha)}
     (hA : IsClosedIn T A) :
-    Tree.body T.tree ∩ A = Tree.body (Tree.prefixTree (Tree.body T.tree ∩ A)) := by
+    PaperLib.SetTheory.Descriptive.body T.tree ∩ A = PaperLib.SetTheory.Descriptive.body
+      (Tree.prefixTree (PaperLib.SetTheory.Descriptive.body T.tree ∩ A)) := by
   refine Subset.antisymm (Tree.subset_body_prefixTree _) fun x hx ↦ ?_
-  have hsub : Tree.prefixTree (Tree.body T.tree ∩ A) ≤ T.tree :=
+  have hsub : Tree.prefixTree (PaperLib.SetTheory.Descriptive.body T.tree ∩ A) ≤ T.tree :=
     Tree.prefixTree_le_iff_subset_body.mpr inter_subset_left
-  have hxT : x ∈ Tree.body T.tree := Tree.body_mono hsub hx
+  have
+    hxT : x ∈ PaperLib.SetTheory.Descriptive.body T.tree := PaperLib.SetTheory.Descriptive.body_mono
+    hsub hx
   refine ⟨hxT, ?_⟩
   by_contra hxA
   obtain ⟨n, hn⟩ := hA x hxT hxA
@@ -179,9 +182,11 @@ structure Covering (T₁ T₀ : PrunedTree) (k : ℕ) : Type 0 where
   /-- Pushforward of Player II strategies from `T₁` to `T₀`. -/
   pushTwo : StrategyTwo T₁ → StrategyTwo T₀
   lift_one : ∀ (σ : StrategyOne T₁) ⦃x : ℕ → T₀.Alpha⦄,
-    x ∈ Tree.body (pushOne σ).tree → ∃ y ∈ Tree.body σ.tree, proj ∘ y = x
+    x ∈ PaperLib.SetTheory.Descriptive.body (pushOne σ).tree → ∃ y ∈
+      PaperLib.SetTheory.Descriptive.body σ.tree, proj ∘ y = x
   lift_two : ∀ (τ : StrategyTwo T₁) ⦃x : ℕ → T₀.Alpha⦄,
-    x ∈ Tree.body (pushTwo τ).tree → ∃ y ∈ Tree.body τ.tree, proj ∘ y = x
+    x ∈ PaperLib.SetTheory.Descriptive.body (pushTwo τ).tree → ∃ y ∈
+      PaperLib.SetTheory.Descriptive.body τ.tree, proj ∘ y = x
   pushOne_agree_le : ∀ (σ : StrategyOne T₁) ⦃s : List T₁.Alpha⦄,
     s ∈ T₁.tree → s.length ≤ 2 * k → (s.map proj ∈ (pushOne σ).tree ↔ s ∈ σ.tree)
   pushTwo_agree_le : ∀ (τ : StrategyTwo T₁) ⦃s : List T₁.Alpha⦄,
@@ -199,7 +204,8 @@ private lemma map_seqPrefix_eq {α β : Type*} (f : α → β) (x : ℕ → α) 
 
 /-- The letter projection of a covering maps `Tree.body T₁.tree` into `Tree.body T₀.tree`. -/
 lemma Covering.map_body {T₁ T₀ : PrunedTree} {k : ℕ} (c : Covering T₁ T₀ k)
-    {x : ℕ → T₁.Alpha} (hx : x ∈ Tree.body T₁.tree) : c.proj ∘ x ∈ Tree.body T₀.tree := by
+    {x : ℕ → T₁.Alpha} (hx : x ∈ PaperLib.SetTheory.Descriptive.body T₁.tree) : c.proj ∘ x ∈
+      PaperLib.SetTheory.Descriptive.body T₀.tree := by
   intro n
   rw [← map_seqPrefix_eq]
   exact c.map_mem (hx n)
@@ -328,10 +334,12 @@ def Covering.comp {T₂ T₁ T₀ : PrunedTree} {k : ℕ}
 /-- Determinacy pushes forward along any covering. -/
 theorem Covering.determinacy {T₁ T₀ : PrunedTree} {k : ℕ} (c : Covering T₁ T₀ k)
     {A : Set (ℕ → T₀.Alpha)}
-    (hdet : (∃ σ : StrategyOne T₁, Tree.body σ.tree ⊆ (fun x ↦ c.proj ∘ x) ⁻¹' A) ∨
-      (∃ τ : StrategyTwo T₁, Tree.body τ.tree ⊆ ((fun x ↦ c.proj ∘ x) ⁻¹' A)ᶜ)) :
-    (∃ σ : StrategyOne T₀, Tree.body σ.tree ⊆ A) ∨
-      (∃ τ : StrategyTwo T₀, Tree.body τ.tree ⊆ Aᶜ) := by
+    (hdet : (∃ σ : StrategyOne T₁, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ (fun x ↦
+      c.proj ∘ x) ⁻¹' A) ∨
+      (∃ τ : StrategyTwo T₁, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ ((fun x ↦
+        c.proj ∘ x) ⁻¹' A)ᶜ)) :
+    (∃ σ : StrategyOne T₀, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo T₀, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ) := by
   rcases hdet with ⟨σ, hσ⟩ | ⟨τ, hτ⟩
   · refine Or.inl ⟨c.pushOne σ, fun x hx ↦ ?_⟩
     obtain ⟨y, hy, rfl⟩ := c.lift_one σ hx
@@ -1004,24 +1012,28 @@ private lemma pushTwo_invLimStratTwo_succ (C : ∀ n : ℕ, Covering (T (n + 1))
 
 private noncomputable def invLimLiftOne (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n))
     (σ : StrategyOne (invLimTree C)) (x₀ : ℕ → (T 0).Alpha)
-    (hx₀ : x₀ ∈ Tree.body (invLimStratOne C σ 0).tree) :
-    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ Tree.body (invLimStratOne C σ n).tree }
+    (hx₀ : x₀ ∈ PaperLib.SetTheory.Descriptive.body (invLimStratOne C σ 0).tree) :
+    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ PaperLib.SetTheory.Descriptive.body
+      (invLimStratOne C σ n).tree }
   | 0 => ⟨x₀, hx₀⟩
   | n + 1 =>
     let prev := invLimLiftOne C σ x₀ hx₀ n
-    have hprev : prev.val ∈ Tree.body ((C n).pushOne (invLimStratOne C σ (n + 1))).tree := by
+    have hprev : prev.val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushOne (invLimStratOne C σ
+      (n + 1))).tree := by
       rw [pushOne_invLimStratOne_succ C σ n]; exact prev.property
     let hex := (C n).lift_one (invLimStratOne C σ (n + 1)) hprev
     ⟨hex.choose, hex.choose_spec.1⟩
 
 private noncomputable def invLimLiftTwo (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + n))
     (τ : StrategyTwo (invLimTree C)) (x₀ : ℕ → (T 0).Alpha)
-    (hx₀ : x₀ ∈ Tree.body (invLimStratTwo C τ 0).tree) :
-    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ Tree.body (invLimStratTwo C τ n).tree }
+    (hx₀ : x₀ ∈ PaperLib.SetTheory.Descriptive.body (invLimStratTwo C τ 0).tree) :
+    ∀ n : ℕ, { x : ℕ → (T n).Alpha // x ∈ PaperLib.SetTheory.Descriptive.body
+      (invLimStratTwo C τ n).tree }
   | 0 => ⟨x₀, hx₀⟩
   | n + 1 =>
     let prev := invLimLiftTwo C τ x₀ hx₀ n
-    have hprev : prev.val ∈ Tree.body ((C n).pushTwo (invLimStratTwo C τ (n + 1))).tree := by
+    have hprev : prev.val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushTwo (invLimStratTwo C τ
+      (n + 1))).tree := by
       rw [pushTwo_invLimStratTwo_succ C τ n]; exact prev.property
     let hex := (C n).lift_two (invLimStratTwo C τ (n + 1)) hprev
     ⟨hex.choose, hex.choose_spec.1⟩
@@ -1041,7 +1053,8 @@ theorem exists_invLimCovering (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + 
     lift_one := fun σ x₀ hx₀ ↦ by
       let liftSeq := invLimLiftOne C σ x₀ hx₀
       have hcoh (n : ℕ) (i : ℕ) : (C n).proj ((liftSeq (n + 1)).val i) = (liftSeq n).val i := by
-        have hprev : (liftSeq n).val ∈ Tree.body ((C n).pushOne (invLimStratOne C σ (n +
+        have hprev : (liftSeq n).val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushOne
+          (invLimStratOne C σ (n +
             1))).tree :=
           by rw [pushOne_invLimStratOne_succ C σ n]; exact (liftSeq n).property
         dsimp only [liftSeq, invLimLiftOne]
@@ -1061,7 +1074,8 @@ theorem exists_invLimCovering (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) (k + 
     lift_two := fun τ x₀ hx₀ ↦ by
       let liftSeq := invLimLiftTwo C τ x₀ hx₀
       have hcoh (n : ℕ) (i : ℕ) : (C n).proj ((liftSeq (n + 1)).val i) = (liftSeq n).val i := by
-        have hprev : (liftSeq n).val ∈ Tree.body ((C n).pushTwo (invLimStratTwo C τ (n +
+        have hprev : (liftSeq n).val ∈ PaperLib.SetTheory.Descriptive.body ((C n).pushTwo
+          (invLimStratTwo C τ (n +
             1))).tree :=
           by rw [pushTwo_invLimStratTwo_succ C τ n]; exact (liftSeq n).property
         dsimp only [liftSeq, invLimLiftTwo]
@@ -1120,7 +1134,7 @@ lemma invLimProj_preimage_isOpenIn (C : ∀ n : ℕ, Covering (T (n + 1)) (T n) 
     {A : Set (ℕ → (T n).Alpha)} (hA : IsOpenIn (T n) A) :
     IsOpenIn (invLimTree C) ((fun x ↦ invLimProj C n ∘ x) ⁻¹' A) := by
   intro x hxT hxA
-  have hxn : invLimProj C n ∘ x ∈ Tree.body (T n).tree := fun m ↦ by
+  have hxn : invLimProj C n ∘ x ∈ PaperLib.SetTheory.Descriptive.body (T n).tree := fun m ↦ by
     rw [← map_seqPrefix_eq]; exact hxT m n
   obtain ⟨m, hm⟩ := hA (invLimProj C n ∘ x) hxn hxA
   refine ⟨m, fun y hyT hpref ↦ hm (invLimProj C n ∘ y) (fun r ↦ by
@@ -1147,10 +1161,10 @@ theorem isDeterminedIn_of_isDetermined_extension (T : PrunedTree)
       seqPrefix x (2 * r + 1) ∈ T.tree → seqPrefix x (2 * r + 2) ∉ T.tree → x ∈ X)
     (hE₁ : ∀ x : ℕ → T.Alpha, ∀ r : ℕ,
       seqPrefix x (2 * r) ∈ T.tree → seqPrefix x (2 * r + 1) ∉ T.tree → x ∉ X)
-    (hagree : ∀ x ∈ Tree.body T.tree, x ∈ X ↔ x ∈ A)
+    (hagree : ∀ x ∈ PaperLib.SetTheory.Descriptive.body T.tree, x ∈ X ↔ x ∈ A)
     (hdet : IsDetermined X) :
-    (∃ σ : StrategyOne T, Tree.body σ.tree ⊆ A) ∨
-      (∃ τ : StrategyTwo T, Tree.body τ.tree ⊆ Aᶜ) := by
+    (∃ σ : StrategyOne T, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo T, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ) := by
   rcases exists_tree_preserving_strategy_of_isDetermined_extension
       T.pruned T.nonempty hE₂ hE₁ hdet with ⟨σ, hT, hwin⟩ | ⟨τ, hT, hwin⟩
   · let S₁ : Set (List T.Alpha) :=
@@ -1188,7 +1202,7 @@ theorem isDeterminedIn_of_isDetermined_extension (T : PrunedTree)
           rw [List.getElem_append_left hlt]
           simpa [List.take_append_of_le_length hlt.le] using hu.2 j hlt }
     refine Or.inl ⟨σT, fun x hx ↦ ?_⟩
-    have hxT : x ∈ Tree.body T.tree := fun n ↦ σT.sub (hx n)
+    have hxT : x ∈ PaperLib.SetTheory.Descriptive.body T.tree := fun n ↦ σT.sub (hx n)
     have hx_fol : FollowsOne σ x := fun j ↦ by
       have h2j := (hx (2 * j + 1)).2 j (by simp)
       simpa using h2j
@@ -1227,7 +1241,7 @@ theorem isDeterminedIn_of_isDetermined_extension (T : PrunedTree)
             rw [List.getElem_append_right (by omega), List.getElem_singleton] at hstep
             exact hstep.trans (congrArg τ (Subtype.ext (by simp [hr]))) }
     refine Or.inr ⟨τT, fun x hx hxA ↦ ?_⟩
-    have hxT : x ∈ Tree.body T.tree := fun n ↦ τT.sub (hx n)
+    have hxT : x ∈ PaperLib.SetTheory.Descriptive.body T.tree := fun n ↦ τT.sub (hx n)
     have hx_fol : FollowsTwo τ x := fun j ↦ by
       have h2j1 := (hx (2 * j + 2)).2 j (by simp)
       simpa using h2j1
@@ -1236,8 +1250,8 @@ theorem isDeterminedIn_of_isDetermined_extension (T : PrunedTree)
 /-- **Open Determinacy on arbitrary pruned trees**: every `IsOpenIn T` payoff on a pruned tree `T`
 is determined via subtree strategies `StrategyOne T` / `StrategyTwo T`. -/
 theorem isDetermined_of_isOpenIn (T : PrunedTree) {A : Set (ℕ → T.Alpha)} (hA : IsOpenIn T A) :
-    (∃ σ : StrategyOne T, Tree.body σ.tree ⊆ A) ∨
-      (∃ τ : StrategyTwo T, Tree.body τ.tree ⊆ Aᶜ) := by
+    (∃ σ : StrategyOne T, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo T, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ) := by
   let : TopologicalSpace T.Alpha := ⊥
   have : DiscreteTopology T.Alpha := ⟨rfl⟩
   let E₂ : Set (ℕ → T.Alpha) :=
@@ -1248,14 +1262,15 @@ theorem isDetermined_of_isOpenIn (T : PrunedTree) {A : Set (ℕ → T.Alpha)} (h
       isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_wordCylinder _
   let U : Set (ℕ → T.Alpha) :=
     ⋃ (s : List T.Alpha) (_ : s ∈ T.tree)
-      (_ : ∀ y ∈ Tree.body T.tree, seqPrefix y s.length = s → y ∈ A),
+      (_ : ∀ y ∈ PaperLib.SetTheory.Descriptive.body T.tree, seqPrefix y s.length = s → y ∈ A),
       wordCylinder s
   have hU_open : IsOpen U :=
     isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_wordCylinder _
-  let X : Set (ℕ → T.Alpha) := E₂ ∪ (Tree.body T.tree ∩ U)
+  let X : Set (ℕ → T.Alpha) := E₂ ∪ (PaperLib.SetTheory.Descriptive.body T.tree ∩ U)
   have hX_obc : IsOpenBooleanComb X :=
     hE₂_open.isOpenBooleanComb.union
-      ((Tree.isClosed_body T.tree).isOpenBooleanComb.inter hU_open.isOpenBooleanComb)
+      ((PaperLib.SetTheory.Descriptive.isClosed_body T.tree).isOpenBooleanComb.inter
+        hU_open.isOpenBooleanComb)
   have hE₂_step : ∀ x : ℕ → T.Alpha, ∀ r : ℕ,
       seqPrefix x (2 * r + 1) ∈ T.tree → seqPrefix x (2 * r + 2) ∉ T.tree → x ∈ E₂ := by
     intro x r hin hout
@@ -1298,8 +1313,8 @@ theorem isDetermined_of_isOpenIn (T : PrunedTree) {A : Set (ℕ → T.Alpha)} (h
 
 /-- Bridge from subtree-strategy determinacy on `baireTree` to `Descriptive.IsDetermined`. -/
 theorem isDetermined_of_baireTree {A : Set (ℕ → ℕ)}
-    (hdet : (∃ σ : StrategyOne baireTree, Tree.body σ.tree ⊆ A) ∨
-      (∃ τ : StrategyTwo baireTree, Tree.body τ.tree ⊆ Aᶜ)) :
+    (hdet : (∃ σ : StrategyOne baireTree, PaperLib.SetTheory.Descriptive.body σ.tree ⊆ A) ∨
+      (∃ τ : StrategyTwo baireTree, PaperLib.SetTheory.Descriptive.body τ.tree ⊆ Aᶜ)) :
     IsDetermined A := by
   classical
   rcases hdet with ⟨σ, hσ⟩ | ⟨τ, hτ⟩

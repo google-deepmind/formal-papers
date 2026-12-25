@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 /-!
 # Walk-Regular Graphs, Subgraph Centrality, Walk Entropy, and Benzi's Theorem
 
-This module develops walk-regular simple graphs (`SimpleGraph.IsWalkRegular`), inverse-temperature
+This module develops walk-regular simple graphs
+(`PaperLib.Combinatorics.SpectralGraph.IsWalkRegular`), inverse-temperature
 subgraph centrality (`SimpleGraph.subgraphCentrality`), walk entropy (`SimpleGraph.walkEntropy`) and
 its Gibbs probability mass function (`SimpleGraph.subgraphCentralityPMF`), Benzi's 2014
 accumulation-point theorem resolving the Estrada–de la Peña–Hatano conjecture, and the canonical
@@ -33,14 +34,18 @@ open conjectures of Estrada and Kloster–Král'–Sullivan on walk-entropy maxi
 
 ## Main declarations
 
-- **Walk-regular simple graphs**: `SimpleGraph.IsWalkRegular`, `SimpleGraph.isWalkRegular_def`,
+- **Walk-regular simple graphs**: `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular`,
+  `SimpleGraph.isWalkRegular_def`,
   `SimpleGraph.isWalkRegular_iff_forall_one_le`,
   `SimpleGraph.isWalkRegular_iff_adjMatrix_pow_diag_eq`,
   `SimpleGraph.isWalkRegular_iff_adjMatrix_real_pow_diag_eq`,
-  `SimpleGraph.isWalkRegular_iff_spectralProj_diag_eq`, `SimpleGraph.IsWalkRegular.degree_eq`,
-  `SimpleGraph.IsWalkRegular.exists_isRegularOfDegree`, `SimpleGraph.Iso.isWalkRegular_iff`,
+  `SimpleGraph.isWalkRegular_iff_spectralProj_diag_eq`,
+  `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.degree_eq`,
+  `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.exists_isRegularOfDegree`,
+  `SimpleGraph.Iso.isWalkRegular_iff`,
   `SimpleGraph.isWalkRegular_of_forall_exists_aut`, `SimpleGraph.isWalkRegular_of_subsingleton`,
-  `SimpleGraph.IsWalkRegular.nontrivial_of_not`, `SimpleGraph.isWalkRegular_bot`,
+  `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.nontrivial_of_not`,
+  `SimpleGraph.isWalkRegular_bot`,
   `SimpleGraph.isWalkRegular_top`, `SimpleGraph.isWalkRegular_cycleGraph`,
   `SimpleGraph.not_isWalkRegular_pathGraph_three`.
 - **Subgraph centrality**: `SimpleGraph.subgraphCentrality`, `SimpleGraph.subgraphCentrality_def`,
@@ -65,8 +70,8 @@ open conjectures of Estrada and Kloster–Král'–Sullivan on walk-entropy maxi
   `SimpleGraph.toReal_subgraphCentralityPMF_apply`,
   `SimpleGraph.walkEntropy_eq_pmfShannonEntropyReal`, `SimpleGraph.walkEntropy_nonneg`,
   `SimpleGraph.walkEntropy_le_log_card`, `SimpleGraph.walkEntropy_eq_log_card_iff`,
-  `SimpleGraph.IsWalkRegular.subgraphCentrality_eq`,
-  `SimpleGraph.IsWalkRegular.walkEntropy_eq_log_card`,
+  `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.subgraphCentrality_eq`,
+  `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.walkEntropy_eq_log_card`,
   `SimpleGraph.isWalkRegular_of_accPt_walkEntropy_eq_log_card`,
   `SimpleGraph.isWalkRegular_iff_forall_nonneg_walkEntropy_eq_log_card`,
   `SimpleGraph.isWalkRegular_iff_forall_walkEntropy_eq_log_card`.
@@ -90,25 +95,27 @@ section WalkRegular
 /-- A finite simple graph `G` is **walk-regular** (Godsil–McKay, 1980) if for every walk length
 `ℓ : ℕ` and all vertices `u, v : V`, the finite closed-walk sets `{p : G.Walk u u | p.length = ℓ}`
 and `{p : G.Walk v v | p.length = ℓ}` have equal cardinality. -/
-def IsWalkRegular {V : Type*} [Fintype V] (G : SimpleGraph V) : Prop := by
+def _root_.PaperLib.Combinatorics.SpectralGraph.IsWalkRegular {V : Type*} [Fintype V]
+  (G : SimpleGraph V) : Prop := by
   classical
   exact ∀ ℓ : ℕ, ∀ u v : V,
     Fintype.card {p : G.Walk u u | p.length = ℓ} = Fintype.card {p : G.Walk v v | p.length = ℓ}
 
 variable {V : Type*} [Fintype V]
 
-/-- Characterization of `SimpleGraph.IsWalkRegular` via `Set.ncard` of closed walks of length `ℓ`.
+/-- Characterization of `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular` via `Set.ncard` of
+closed walks of length `ℓ`.
 -/
 theorem isWalkRegular_def (G : SimpleGraph V) :
-    G.IsWalkRegular ↔ ∀ ℓ : ℕ, ∀ u v : V,
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ ℓ : ℕ, ∀ u v : V,
       {p : G.Walk u u | p.length = ℓ}.ncard = {p : G.Walk v v | p.length = ℓ}.ncard := by
   classical
-  unfold IsWalkRegular
+  unfold PaperLib.Combinatorics.SpectralGraph.IsWalkRegular
   simp_rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
 
 /-- Walk-regularity need only be checked for positive walk lengths `1 ≤ ℓ`. -/
 theorem isWalkRegular_iff_forall_one_le (G : SimpleGraph V) :
-    G.IsWalkRegular ↔ ∀ ℓ : ℕ, 1 ≤ ℓ → ∀ u v : V,
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ ℓ : ℕ, 1 ≤ ℓ → ∀ u v : V,
       {p : G.Walk u u | p.length = ℓ}.ncard = {p : G.Walk v v | p.length = ℓ}.ncard := by
   rw [isWalkRegular_def]
   refine ⟨fun h ℓ _ u v ↦ h ℓ u v, fun h ℓ u v ↦ ?_⟩
@@ -123,18 +130,22 @@ private lemma ncard_walk_length_eq_adjMatrix_nat_pow (G : SimpleGraph V) [Decida
   rw [G.adjMatrix_pow_apply_eq_card_walk, Nat.cast_id, ← Nat.card_eq_fintype_card,
     Nat.card_coe_set_eq]
 
-/-- Characterization of `SimpleGraph.IsWalkRegular` via diagonal constancy of `G.adjMatrix ℕ ^ ℓ`.
+/-- Characterization of `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular` via diagonal constancy
+of `G.adjMatrix ℕ ^ ℓ`.
 -/
 theorem isWalkRegular_iff_adjMatrix_pow_diag_eq (G : SimpleGraph V) [DecidableEq V]
     [DecidableRel G.Adj] :
-    G.IsWalkRegular ↔ ∀ ℓ : ℕ, ∀ u v : V, (G.adjMatrix ℕ ^ ℓ) u u = (G.adjMatrix ℕ ^ ℓ) v v := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ ℓ : ℕ, ∀ u v : V,
+      (G.adjMatrix ℕ ^ ℓ) u u = (G.adjMatrix ℕ ^ ℓ) v v := by
   simp_rw [isWalkRegular_def, G.ncard_walk_length_eq_adjMatrix_nat_pow]
 
-/-- Characterization of `SimpleGraph.IsWalkRegular` via diagonal constancy of `G.adjMatrix ℝ ^ ℓ`.
+/-- Characterization of `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular` via diagonal constancy
+of `G.adjMatrix ℝ ^ ℓ`.
 -/
 theorem isWalkRegular_iff_adjMatrix_real_pow_diag_eq (G : SimpleGraph V) [DecidableEq V]
     [DecidableRel G.Adj] :
-    G.IsWalkRegular ↔ ∀ ℓ : ℕ, ∀ u v : V, (G.adjMatrix ℝ ^ ℓ) u u = (G.adjMatrix ℝ ^ ℓ) v v := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ ℓ : ℕ, ∀ u v : V,
+      (G.adjMatrix ℝ ^ ℓ) u u = (G.adjMatrix ℝ ^ ℓ) v v := by
   rw [isWalkRegular_iff_adjMatrix_pow_diag_eq]
   simp_rw [G.adjMatrix_pow_apply_eq_card_walk, Nat.cast_id, Nat.cast_inj]
 
@@ -143,7 +154,8 @@ and only if every orthogonal spectral projection `G.spectralProj θ` has constan
 -/
 theorem isWalkRegular_iff_spectralProj_diag_eq (G : SimpleGraph V) [DecidableEq V]
     [DecidableRel G.Adj] :
-    G.IsWalkRegular ↔ ∀ θ : ℝ, ∀ u v : V, G.spectralProj θ u u = G.spectralProj θ v v := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ θ : ℝ, ∀ u v : V,
+      G.spectralProj θ u u = G.spectralProj θ v v := by
   rw [isWalkRegular_iff_adjMatrix_real_pow_diag_eq]
   refine ⟨fun h θ u v ↦ ?_, fun h ℓ u v ↦ ?_⟩
   · let S := ((G.adjMatrix ℝ).charpoly).roots.toFinset
@@ -172,21 +184,25 @@ theorem isWalkRegular_iff_spectralProj_diag_eq (G : SimpleGraph V) [DecidableEq 
     exact Finset.sum_congr rfl fun θ _ ↦ by rw [h θ u v]
 
 /-- Any two vertices in a walk-regular finite simple graph have equal degrees. -/
-theorem IsWalkRegular.degree_eq {G : SimpleGraph V} [DecidableRel G.Adj] (h : G.IsWalkRegular)
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.degree_eq {G : SimpleGraph V}
+  [DecidableRel G.Adj] (h : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G))
     (u v : V) : G.degree u = G.degree v := by
   let _ : DecidableEq V := Classical.decEq V
   simpa only [sq, G.adjMatrix_mul_self_apply_self (α := ℕ), Nat.cast_id] using
     (G.isWalkRegular_iff_adjMatrix_pow_diag_eq.mp h) 2 u v
 
 /-- Every nonempty walk-regular finite simple graph is regular of some degree `d`. -/
-theorem IsWalkRegular.exists_isRegularOfDegree [Nonempty V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (h : G.IsWalkRegular) : ∃ d : ℕ, G.IsRegularOfDegree d :=
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.exists_isRegularOfDegree
+  [Nonempty V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] (h : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G)) : ∃ d : ℕ,
+      G.IsRegularOfDegree d :=
   let ⟨u₀⟩ := ‹Nonempty V›
   ⟨G.degree u₀, fun v ↦ h.degree_eq v u₀⟩
 
 /-- Graph isomorphisms preserve walk-regularity. -/
 theorem Iso.isWalkRegular_iff {W : Type*} [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.IsWalkRegular ↔ H.IsWalkRegular := by
+    (e : G ≃g H) : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔
+      (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular H) := by
   classical
   rw [G.isWalkRegular_iff_spectralProj_diag_eq, H.isWalkRegular_iff_spectralProj_diag_eq]
   refine ⟨fun h θ w₁ w₂ ↦ ?_, fun h θ u v ↦ ?_⟩
@@ -198,7 +214,8 @@ theorem Iso.isWalkRegular_iff {W : Type*} [Fintype W] {G : SimpleGraph V} {H : S
 
 /-- Every vertex-transitive finite simple graph is walk-regular. -/
 theorem isWalkRegular_of_forall_exists_aut {G : SimpleGraph V}
-    (h : ∀ u v : V, ∃ e : G ≃g G, e u = v) : G.IsWalkRegular := by
+    (h : ∀ u v : V, ∃ e : G ≃g G, e u = v) : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G)
+      := by
   classical
   rw [G.isWalkRegular_iff_spectralProj_diag_eq]
   intro θ u v; obtain ⟨e, rfl⟩ := h u v
@@ -206,11 +223,12 @@ theorem isWalkRegular_of_forall_exists_aut {G : SimpleGraph V}
 
 /-- Every simple graph on a subsingleton vertex type is walk-regular. -/
 theorem isWalkRegular_of_subsingleton [Subsingleton V] (G : SimpleGraph V) :
-    G.IsWalkRegular :=
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) :=
   G.isWalkRegular_def.mpr fun _ u v ↦ by rw [Subsingleton.elim u v]
 
 /-- If `G` is not walk-regular, its vertex type `V` is nontrivial. -/
-theorem IsWalkRegular.nontrivial_of_not {G : SimpleGraph V} (h : ¬ G.IsWalkRegular) :
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.nontrivial_of_not
+  {G : SimpleGraph V} (h : ¬ (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G)) :
     Nontrivial V := by
   by_contra hnot
   rw [not_nontrivial_iff_subsingleton] at hnot
@@ -218,20 +236,23 @@ theorem IsWalkRegular.nontrivial_of_not {G : SimpleGraph V} (h : ¬ G.IsWalkRegu
 
 /-- The edgeless graph `⊥` on any finite vertex type is walk-regular. -/
 @[simp]
-theorem isWalkRegular_bot : (⊥ : SimpleGraph V).IsWalkRegular := by
+theorem isWalkRegular_bot : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular (⊥ : SimpleGraph V))
+  := by
   classical
   exact isWalkRegular_of_forall_exists_aut fun u v ↦
     ⟨⟨Equiv.swap u v, by simp⟩, Equiv.swap_apply_left u v⟩
 
 /-- The complete graph `⊤` on any finite vertex type is walk-regular. -/
 @[simp]
-theorem isWalkRegular_top : (⊤ : SimpleGraph V).IsWalkRegular := by
+theorem isWalkRegular_top : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular (⊤ : SimpleGraph V))
+  := by
   classical
   exact isWalkRegular_of_forall_exists_aut fun u v ↦
     ⟨⟨Equiv.swap u v, by simp [(Equiv.swap u v).injective.ne_iff]⟩, Equiv.swap_apply_left u v⟩
 
 /-- Every cycle graph `cycleGraph n` (`n : ℕ`) is walk-regular. -/
-theorem isWalkRegular_cycleGraph (n : ℕ) : (cycleGraph n).IsWalkRegular := by
+theorem isWalkRegular_cycleGraph (n : ℕ) : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular
+  (cycleGraph n)) := by
   match n with
   | 0 | 1 => exact isWalkRegular_of_subsingleton _
   | m + 2 =>
@@ -243,7 +264,8 @@ theorem isWalkRegular_cycleGraph (n : ℕ) : (cycleGraph n).IsWalkRegular := by
     rw [add_sub_add_right_eq_sub, add_sub_add_right_eq_sub]
 
 /-- The three-vertex path graph `pathGraph 3` is not walk-regular. -/
-theorem not_isWalkRegular_pathGraph_three : ¬ (pathGraph 3).IsWalkRegular := by
+theorem not_isWalkRegular_pathGraph_three : ¬ (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular
+  (pathGraph 3)) := by
   intro h
   have hdeg := h.degree_eq 0 1
   have hd0 : (pathGraph 3).degree 0 = 1 := by decide
@@ -671,7 +693,8 @@ theorem walkEntropy_eq_log_card_iff [Nonempty V] (G : SimpleGraph V) (β : ℝ) 
       ENNReal.ofReal_inv_of_pos hcard_pos, ENNReal.ofReal_natCast]
 
 /-- In a walk-regular graph, all vertices have equal subgraph centrality at every `β : ℝ`. -/
-theorem IsWalkRegular.subgraphCentrality_eq {G : SimpleGraph V} (h : G.IsWalkRegular) (β : ℝ)
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.subgraphCentrality_eq
+  {G : SimpleGraph V} (h : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G)) (β : ℝ)
     (u v : V) : G.subgraphCentrality β u = G.subgraphCentrality β v := by
   classical
   rw [G.subgraphCentrality_eq_sum_spectralProj, G.subgraphCentrality_eq_sum_spectralProj]
@@ -680,8 +703,10 @@ theorem IsWalkRegular.subgraphCentrality_eq {G : SimpleGraph V} (h : G.IsWalkReg
 
 /-- Every nonempty walk-regular graph attains maximum walk entropy `Real.log (Fintype.card V)` at
 every `β : ℝ`. -/
-theorem IsWalkRegular.walkEntropy_eq_log_card [Nonempty V] {G : SimpleGraph V}
-    (h : G.IsWalkRegular) (β : ℝ) : G.walkEntropy β = Real.log (Fintype.card V) :=
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.IsWalkRegular.walkEntropy_eq_log_card
+  [Nonempty V] {G : SimpleGraph V}
+    (h : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G)) (β : ℝ) : G.walkEntropy β
+      = Real.log (Fintype.card V) :=
   (G.walkEntropy_eq_log_card_iff β).mpr (h.subgraphCentrality_eq β)
 
 /-- **Benzi's Theorem** (Benzi, *Linear Algebra Appl.* 443 (2014), Theorem 2.2): if a nonempty
@@ -689,7 +714,8 @@ finite simple graph `G` satisfies `G.walkEntropy β = Real.log (Fintype.card V)`
 subset `I ⊆ ℝ` admitting an accumulation point in `ℝ`, then `G` is walk-regular. -/
 theorem isWalkRegular_of_accPt_walkEntropy_eq_log_card [Nonempty V] {G : SimpleGraph V}
     {I : Set ℝ} (hI : ∃ β₀ : ℝ, AccPt β₀ (Filter.principal I))
-    (hS : ∀ β ∈ I, G.walkEntropy β = Real.log (Fintype.card V)) : G.IsWalkRegular := by
+    (hS : ∀ β ∈ I, G.walkEntropy β = Real.log (Fintype.card V)) :
+      (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) := by
   classical
   obtain ⟨β₀, hβ₀⟩ := hI
   have hnb : (𝓝[I \ {β₀}] β₀).NeBot := accPt_principal_iff_nhdsWithin.mp hβ₀
@@ -714,7 +740,8 @@ theorem isWalkRegular_of_accPt_walkEntropy_eq_log_card [Nonempty V] {G : SimpleG
 (2014)): a nonempty finite simple graph `G` is walk-regular if and only if
 `G.walkEntropy β = Real.log (Fintype.card V)` for every `β ≥ 0`. -/
 theorem isWalkRegular_iff_forall_nonneg_walkEntropy_eq_log_card [Nonempty V] (G : SimpleGraph V) :
-    G.IsWalkRegular ↔ ∀ β : ℝ, 0 ≤ β → G.walkEntropy β = Real.log (Fintype.card V) := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ β : ℝ,
+      0 ≤ β → G.walkEntropy β = Real.log (Fintype.card V) := by
   refine ⟨fun h β _ ↦ h.walkEntropy_eq_log_card β, fun h ↦ ?_⟩
   refine isWalkRegular_of_accPt_walkEntropy_eq_log_card (I := Set.Ici 0) ⟨0, ?_⟩ h
   rw [accPt_principal_iff_nhdsWithin]
@@ -723,9 +750,11 @@ theorem isWalkRegular_iff_forall_nonneg_walkEntropy_eq_log_card [Nonempty V] (G 
   exact Filter.Eventually.of_forall fun n ↦
     ⟨le_of_lt (by positivity), Set.notMem_singleton_iff.mpr (ne_of_gt (by positivity))⟩
 
-/-- Characterization of `SimpleGraph.IsWalkRegular` by maximum walk entropy at all `β : ℝ`. -/
+/-- Characterization of `PaperLib.Combinatorics.SpectralGraph.IsWalkRegular` by maximum walk entropy
+at all `β : ℝ`. -/
 theorem isWalkRegular_iff_forall_walkEntropy_eq_log_card [Nonempty V] (G : SimpleGraph V) :
-    G.IsWalkRegular ↔ ∀ β : ℝ, G.walkEntropy β = Real.log (Fintype.card V) :=
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∀ β : ℝ,
+      G.walkEntropy β = Real.log (Fintype.card V) :=
   ⟨fun h β ↦ h.walkEntropy_eq_log_card β, fun h ↦
     (G.isWalkRegular_iff_forall_nonneg_walkEntropy_eq_log_card).mpr fun β _ ↦ h β⟩
 
@@ -748,20 +777,22 @@ arXiv:1708.09700v1, Conjecture 4): every nonempty finite simple graph `G` is wal
 only if `G.walkEntropy 1 = Real.log (Fintype.card V)`. -/
 def EstradaWalkEntropyAtOneConjecture : Prop :=
   ∀ ⦃V : Type⦄ [Fintype V] [Nonempty V] (G : SimpleGraph V),
-    G.IsWalkRegular ↔ G.walkEntropy 1 = Real.log (Fintype.card V)
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ G.walkEntropy 1 = Real.log
+      (Fintype.card V)
 
 /-- Definitional unfolding of `SimpleGraph.EstradaWalkEntropyAtOneConjecture`. -/
 theorem estradaWalkEntropyAtOneConjecture_def :
     EstradaWalkEntropyAtOneConjecture ↔
       ∀ ⦃V : Type⦄ [Fintype V] [Nonempty V] (G : SimpleGraph V),
-        G.IsWalkRegular ↔ G.walkEntropy 1 = Real.log (Fintype.card V) := by rfl
+        (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ G.walkEntropy 1 = Real.log
+          (Fintype.card V) := by rfl
 
 /-- Equivalence of `SimpleGraph.EstradaWalkEntropyAtOneConjecture` with quantification over `Fin n`.
 -/
 theorem estradaWalkEntropyAtOneConjecture_iff_fin :
     EstradaWalkEntropyAtOneConjecture ↔
       ∀ (n : ℕ) [NeZero n] (G : SimpleGraph (Fin n)),
-        G.IsWalkRegular ↔ G.walkEntropy 1 = Real.log n := by
+        (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ G.walkEntropy 1 = Real.log n := by
   refine ⟨fun h n _ G ↦ by simpa only [Fintype.card_fin] using h G, fun h V _ _ G ↦ ?_⟩
   obtain ⟨n, _, H, hn, ⟨iso⟩⟩ := exists_iso_fin G
   rw [← iso.isWalkRegular_iff, ← iso.walkEntropy_eq 1, ← hn, h n H]
@@ -769,7 +800,8 @@ theorem estradaWalkEntropyAtOneConjecture_iff_fin :
 /-- Universe-polymorphic elimination of `SimpleGraph.EstradaWalkEntropyAtOneConjecture`. -/
 theorem EstradaWalkEntropyAtOneConjecture.isWalkRegular_iff.{u}
     (h : EstradaWalkEntropyAtOneConjecture) {V : Type u} [Fintype V] [Nonempty V]
-    (G : SimpleGraph V) : G.IsWalkRegular ↔ G.walkEntropy 1 = Real.log (Fintype.card V) := by
+    (G : SimpleGraph V) : (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ G.walkEntropy 1
+      = Real.log (Fintype.card V) := by
   obtain ⟨n, _, H, hn, ⟨iso⟩⟩ := exists_iso_fin G
   rw [← iso.isWalkRegular_iff, ← iso.walkEntropy_eq 1, ← hn,
     estradaWalkEntropyAtOneConjecture_iff_fin.mp h n H]
@@ -780,18 +812,21 @@ nonempty finite simple graph `G` is walk-regular if and only if there exists `q 
 and `G.walkEntropy (q : ℝ) = Real.log (Fintype.card V)`. -/
 def WalkEntropyRationalTempConjecture : Prop :=
   ∀ ⦃V : Type⦄ [Fintype V] [Nonempty V] (G : SimpleGraph V),
-    G.IsWalkRegular ↔ ∃ q : ℚ, 0 < q ∧ G.walkEntropy (q : ℝ) = Real.log (Fintype.card V)
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∃ q : ℚ,
+      0 < q ∧ G.walkEntropy (q : ℝ) = Real.log (Fintype.card V)
 
 /-- Definitional unfolding of `SimpleGraph.WalkEntropyRationalTempConjecture`. -/
 theorem walkEntropyRationalTempConjecture_def :
     WalkEntropyRationalTempConjecture ↔ ∀ ⦃V : Type⦄ [Fintype V] [Nonempty V] (G : SimpleGraph V),
-      G.IsWalkRegular ↔ ∃ q : ℚ, 0 < q ∧ G.walkEntropy (q : ℝ) = Real.log (Fintype.card V) := by rfl
+      (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∃ q : ℚ,
+        0 < q ∧ G.walkEntropy (q : ℝ) = Real.log (Fintype.card V) := by rfl
 
 /-- Equivalence of `SimpleGraph.WalkEntropyRationalTempConjecture` with `Fin n` quantification. -/
 theorem walkEntropyRationalTempConjecture_iff_fin :
     WalkEntropyRationalTempConjecture ↔
       ∀ (n : ℕ) [NeZero n] (G : SimpleGraph (Fin n)),
-        G.IsWalkRegular ↔ ∃ q : ℚ, 0 < q ∧ G.walkEntropy (q : ℝ) = Real.log n := by
+        (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∃ q : ℚ,
+          0 < q ∧ G.walkEntropy (q : ℝ) = Real.log n := by
   refine ⟨fun h n _ G ↦ by simpa only [Fintype.card_fin] using h G, fun h V _ _ G ↦ ?_⟩
   obtain ⟨n, _, H, hn, ⟨iso⟩⟩ := exists_iso_fin G
   rw [← iso.isWalkRegular_iff, ← hn, h n H]
@@ -801,7 +836,8 @@ theorem walkEntropyRationalTempConjecture_iff_fin :
 theorem WalkEntropyRationalTempConjecture.isWalkRegular_iff.{u}
     (h : WalkEntropyRationalTempConjecture) {V : Type u} [Fintype V] [Nonempty V]
     (G : SimpleGraph V) :
-    G.IsWalkRegular ↔ ∃ q : ℚ, 0 < q ∧ G.walkEntropy (q : ℝ) = Real.log (Fintype.card V) := by
+    (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) ↔ ∃ q : ℚ,
+      0 < q ∧ G.walkEntropy (q : ℝ) = Real.log (Fintype.card V) := by
   obtain ⟨n, _, H, hn, ⟨iso⟩⟩ := exists_iso_fin G
   rw [← iso.isWalkRegular_iff, ← hn, walkEntropyRationalTempConjecture_iff_fin.mp h n H]
   exact exists_congr fun q ↦ and_congr_right fun _ ↦ by rw [iso.walkEntropy_eq]
@@ -818,14 +854,18 @@ theorem WalkEntropyRationalTempConjecture.estradaWalkEntropyAtOneConjecture
 finite simple graph `G` that is not walk-regular, `{β : ℝ | 0 < β ∧ G.walkEntropy β = log |V|}` is
 finite and has cardinality at most `Fintype.card V - 1`. -/
 def WalkEntropyMaxRootsConjecture : Prop :=
-  ∀ ⦃V : Type⦄ [Fintype V] [Nonempty V] (G : SimpleGraph V), ¬ G.IsWalkRegular →
+  ∀ ⦃V
+    : Type⦄
+    [Fintype
+    V] [Nonempty V] (G : SimpleGraph V), ¬ (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) →
     {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)}.Finite ∧
       {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)}.ncard ≤ Fintype.card V - 1
 
 /-- Definitional unfolding of `SimpleGraph.WalkEntropyMaxRootsConjecture`. -/
 theorem walkEntropyMaxRootsConjecture_def :
     WalkEntropyMaxRootsConjecture ↔
-      ∀ ⦃V : Type⦄ [Fintype V] [Nonempty V] (G : SimpleGraph V), ¬ G.IsWalkRegular →
+      ∀ ⦃V : Type⦄ [Fintype V] [Nonempty V] (G : SimpleGraph V), ¬
+        (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G) →
         {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)}.Finite ∧
           {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)}.ncard ≤
             Fintype.card V - 1 := by rfl
@@ -833,12 +873,16 @@ theorem walkEntropyMaxRootsConjecture_def :
 /-- Equivalence of `SimpleGraph.WalkEntropyMaxRootsConjecture` with quantification over `Fin n`. -/
 theorem walkEntropyMaxRootsConjecture_iff_fin :
     WalkEntropyMaxRootsConjecture ↔
-      ∀ (n : ℕ) [NeZero n] (G : SimpleGraph (Fin n)), ¬ G.IsWalkRegular →
+      ∀ (n
+        : ℕ)
+        [NeZero n] (G : SimpleGraph (Fin n)), ¬ (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular
+        G) →
         {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log n}.Finite ∧
           {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log n}.ncard ≤ n - 1 := by
   refine ⟨fun h n _ G hG ↦ by simpa only [Fintype.card_fin] using h G hG, fun h V _ _ G hG ↦ ?_⟩
   obtain ⟨n, _, H, hn, ⟨iso⟩⟩ := exists_iso_fin G
-  have hH : ¬ H.IsWalkRegular := fun hc ↦ hG (iso.isWalkRegular_iff.mp hc)
+  have hH : ¬ (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular H) := fun hc ↦
+    hG (iso.isWalkRegular_iff.mp hc)
   have hset : {β : ℝ | 0 < β ∧ H.walkEntropy β = Real.log n} =
       {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)} := by
     ext β; simp [iso.walkEntropy_eq β, hn]
@@ -847,12 +891,13 @@ theorem walkEntropyMaxRootsConjecture_iff_fin :
 /-- Universe-polymorphic elimination of `SimpleGraph.WalkEntropyMaxRootsConjecture`. -/
 theorem WalkEntropyMaxRootsConjecture.finite_and_ncard_le.{u}
     (h : WalkEntropyMaxRootsConjecture) {V : Type u} [Fintype V] [Nonempty V] {G : SimpleGraph V}
-    (hG : ¬ G.IsWalkRegular) :
+    (hG : ¬ (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular G)) :
     {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)}.Finite ∧
       {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)}.ncard ≤
         Fintype.card V - 1 := by
   obtain ⟨n, _, H, hn, ⟨iso⟩⟩ := exists_iso_fin G
-  have hH : ¬ H.IsWalkRegular := fun hc ↦ hG (iso.isWalkRegular_iff.mp hc)
+  have hH : ¬ (PaperLib.Combinatorics.SpectralGraph.IsWalkRegular H) := fun hc ↦
+    hG (iso.isWalkRegular_iff.mp hc)
   have hset : {β : ℝ | 0 < β ∧ H.walkEntropy β = Real.log n} =
       {β : ℝ | 0 < β ∧ G.walkEntropy β = Real.log (Fintype.card V)} := by
     ext β; simp [iso.walkEntropy_eq β, hn]

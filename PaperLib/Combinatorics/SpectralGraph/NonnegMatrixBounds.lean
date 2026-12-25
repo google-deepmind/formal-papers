@@ -784,7 +784,17 @@ theorem isSpexExtremal_completeBipartiteGraph_fin_two_two_and_not_isMinorSpexExt
         | 2, 0 => ⟨Sum.inr 0, Or.inr rfl, Sum.inl 1, rfl, by simp [C4]⟩
         | 2, 1 => ⟨Sum.inl 0, Or.inl rfl, Sum.inr 1, rfl, by simp [C4]⟩
         | 0, 0 | 1, 1 | 2, 2 => absurd rfl hij
-  exact ⟨hC4_spex, hC4_min, fun hminor ↦ hminor.not_isMinor hC4_min⟩
+  have hsp : @IsSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4 (Classical.decRel C4.Adj) ⊤ :=
+    @Eq.ndrec (DecidableRel C4.Adj) _
+      (fun d ↦ @IsSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4 d ⊤) hC4_spex _
+      (Subsingleton.elim _ _)
+  refine ⟨hsp, hC4_min, fun hminor ↦ ?_⟩
+  have hm : @IsMinorSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4
+      instDecidableRelCompleteBipartiteGraphAdj ⊤ :=
+    @Eq.ndrec (DecidableRel C4.Adj) _
+      (fun d ↦ @IsMinorSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4 d ⊤) hminor _
+      (Subsingleton.elim _ _)
+  exact hm.not_isMinor hC4_min
 
 end SimpleGraph
 

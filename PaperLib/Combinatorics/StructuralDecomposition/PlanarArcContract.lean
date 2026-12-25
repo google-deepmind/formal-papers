@@ -548,7 +548,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         | zL => exact False.elim hab
       | atPt =>
         cases b with
-        | out y => exact (_root_.Path.injective_symm_iff _).mpr (hinj_out_at hab.symm)
+        | out y => exact _root_.Path.injective_symm_iff.mpr (hinj_out_at hab.symm)
         | atPt => exact False.elim hab
         | star => exact injective_diameterPath
         | zL => exact injective_upperSemicircleLeft
@@ -556,16 +556,16 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         cases b with
         | out y =>
           let w := wit y hab.symm
-          exact (_root_.Path.injective_symm_iff _).mpr
+          exact _root_.Path.injective_symm_iff.mpr
             (hinj_out_star w.property.2 (hSR_adj y.val y.property w.val w.property.1 w.property.2).1
               (hSR_adj y.val y.property w.val w.property.1 w.property.2).2)
-        | atPt => exact (_root_.Path.injective_symm_iff _).mpr injective_diameterPath
+        | atPt => exact _root_.Path.injective_symm_iff.mpr injective_diameterPath
         | star => exact False.elim hab
-        | zL => exact (_root_.Path.injective_symm_iff _).mpr injective_upperSemicircleRight
+        | zL => exact _root_.Path.injective_symm_iff.mpr injective_upperSemicircleRight
       | zL =>
         cases b with
         | out _ => exact False.elim hab
-        | atPt => exact (_root_.Path.injective_symm_iff _).mpr injective_upperSemicircleLeft
+        | atPt => exact _root_.Path.injective_symm_iff.mpr injective_upperSemicircleLeft
         | star => exact injective_upperSemicircleRight
         | zL => exact False.elim hab
     · intro a b hab

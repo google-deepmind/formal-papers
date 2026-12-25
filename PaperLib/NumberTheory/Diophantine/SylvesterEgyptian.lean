@@ -570,59 +570,6 @@ theorem not_isSylvesterEgyptian_of_three_le {n : ℕ} (h1 : 1 ≤ n) (h7 : n ≤
 
 /-! ### Verified `n = 13` solution with `y i ≥ 3` and existence for `n ≥ 13` -/
 
-private def listProd : List ℕ → ℕ
-  | [] => 1
-  | z :: zs => z * listProd zs
-
-private def listCoSum : List ℕ → ℕ
-  | [] => 0
-  | z :: zs => listProd zs + z * listCoSum zs
-
-private lemma listProd_ofFn {n : ℕ} (y : Fin n → ℕ) :
-    listProd (List.ofFn y) = ∏ i, y i := by
-  induction n with
-  | zero => simp [listProd]
-  | succ n ih => rw [List.ofFn_succ, listProd, ih, Fin.prod_univ_succ]
-
-private lemma listCoSum_ofFn {n : ℕ} (y : Fin n → ℕ) :
-    listCoSum (List.ofFn y) = ∑ i, ∏ j ∈ univ.erase i, y j := by
-  induction n with
-  | zero => simp [listCoSum]
-  | succ n ih =>
-    have hy : y = Fin.cons (y 0) (fun i ↦ y i.succ) := by
-      ext i; refine Fin.cases rfl (fun _ ↦ rfl) i
-    rw [List.ofFn_succ, listCoSum, listProd_ofFn, ih]
-    conv_rhs => rw [hy]
-    rw [sum_prod_erase_cons]
-
-private def sylvesterCheckAux (P r : ℕ) : List ℕ → Bool
-  | [] => r == 1
-  | [z] => r * z == P + 1
-  | z :: z' :: zs =>
-    decide (P < r * z) && sylvesterCheckAux (P * z) (r * z - P) (z' :: zs)
-
-private lemma sylvesterCheckAux_sound :
-    ∀ (l : List ℕ) (P r : ℕ),
-      sylvesterCheckAux P r l = true → r * listProd l = P * listCoSum l + 1
-  | [], P, r, h => by
-    simp only [sylvesterCheckAux, beq_iff_eq] at h; simp [listProd, listCoSum, h]
-  | [z], P, r, h => by
-    simp only [sylvesterCheckAux, beq_iff_eq] at h; simpa [listProd, listCoSum] using h
-  | z :: z' :: zs, P, r, h => by
-    simp only [sylvesterCheckAux, Bool.and_eq_true, decide_eq_true_eq] at h
-    have ih := sylvesterCheckAux_sound (z' :: zs) (P * z) (r * z - P) h.2
-    have hsub : (r * z - P) * listProd (z' :: zs) + P * listProd (z' :: zs) =
-        (r * z) * listProd (z' :: zs) := by
-      rw [← add_mul, Nat.sub_add_cancel (Nat.le_of_lt h.1)]
-    change r * (z * listProd (z' :: zs)) =
-      P * (listProd (z' :: zs) + z * listCoSum (z' :: zs)) + 1
-    nlinarith
-
-private lemma isSylvesterEgyptian_of_check {n : ℕ} {y : Fin n → ℕ}
-    (h : sylvesterCheckAux 1 1 (List.ofFn y) = true) : IsSylvesterEgyptian y := by
-  rw [isSylvesterEgyptian_iff_prod_eq, ← listProd_ofFn, ← listCoSum_ofFn]
-  simpa using sylvesterCheckAux_sound (List.ofFn y) 1 1 h
-
 /-- Explicit strictly increasing $13$-term solution to the Sylvester–Znám equation with all
 entries $\ge 3$ (largest entry $115$ decimal digits). -/
 def sylvesterWitness13 : Fin 13 → ℕ :=
@@ -653,8 +600,9 @@ theorem strictMono_sylvesterWitness13 : StrictMono sylvesterWitness13 := by
 
 /-- `sylvesterWitness13` solves the Sylvester–Znám Egyptian fraction equation. -/
 theorem isSylvesterEgyptian_sylvesterWitness13 :
-    IsSylvesterEgyptian sylvesterWitness13 :=
-  isSylvesterEgyptian_of_check (by decide)
+    IsSylvesterEgyptian sylvesterWitness13 := by
+  rw [isSylvesterEgyptian_iff_prod_eq]
+  decide
 
 /-- Existence of solutions with all entries $\ge 3$ for every length $n \ge 13$. -/
 theorem exists_isSylvesterEgyptian_three_le {n : ℕ} (hn : 13 ≤ n) :
@@ -677,8 +625,9 @@ theorem isSylvesterEgyptian_singleton_two : IsSylvesterEgyptian ![2] := by
 
 /-- The tuple `![2, 3, 7]` solves the Sylvester–Znám equation ($1/2 + 1/3 + 1/7 + 1/42 = 1$),
 showing that the hypothesis $y_i \ge 3$ in `not_isSylvesterEgyptian_of_three_le` is sharp. -/
-theorem isSylvesterEgyptian_two_three_seven : IsSylvesterEgyptian ![2, 3, 7] :=
-  isSylvesterEgyptian_of_check (by decide)
+theorem isSylvesterEgyptian_two_three_seven : IsSylvesterEgyptian ![2, 3, 7] := by
+  rw [isSylvesterEgyptian_iff_prod_eq]
+  decide
 
 /-- Negative witness: `![3, 4, 5]` does not solve the Sylvester–Znám equation
 ($3 \cdot 4 \cdot 5 = 60 \ne 47 + 1$). -/

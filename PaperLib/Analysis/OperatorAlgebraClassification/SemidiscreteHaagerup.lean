@@ -231,12 +231,14 @@ theorem HasUltraweakCPAP.isInjective {M : VonNeumannAlgebra H} (hM : M.HasUltraw
         (EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) :=
       (CStarMatrix.ofMatrixStarAlgEquiv (n := Fin n) (A := ℂ)).symm.trans Matrix.toEuclideanCLM
     let φE : M →CP (EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) :=
-      (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.toNonUnitalStarAlgHom).comp φ
+      PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.toNonUnitalStarAlgHom) φ
     obtain ⟨φ_extE, hφ_extE⟩ :=
       PaperLib.CStarAlgebra.arveson_extension_euclideanSpace
         (ι := M.toStarSubalgebra.subtype) Subtype.val_injective φE
     let φ_ext : (H →L[ℂ] H) →CP CStarMatrix (Fin n) (Fin n) ℂ :=
-      (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.symm.toNonUnitalStarAlgHom).comp φ_extE
+      PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CompletelyPositiveMap.ofNonUnitalStarAlgHom e.symm.toNonUnitalStarAlgHom) φ_extE
     have hφ_ext_1 : φ_ext 1 = 1 := by
       change e.symm (φ_extE (M.toStarSubalgebra.subtype 1)) = 1
       rw [hφ_extE 1]
@@ -258,7 +260,12 @@ theorem HasUltraweakCPAP.isInjective {M : VonNeumannAlgebra H} (hM : M.HasUltraw
         exact norm_one.le
     let inclM : M →CP (H →L[ℂ] H) :=
       CompletelyPositiveMap.ofNonUnitalStarAlgHom M.toStarSubalgebra.subtype.toNonUnitalStarAlgHom
-    let Φa : (H →L[ℂ] H) →CP (H →L[ℂ] H) := inclM.comp (ψ.comp φ_ext)
+    let
+      Φa :
+      (H →L[ℂ]
+      H) →CP
+      (H →L[ℂ] H) := PaperLib.Analysis.OperatorAlgebraClassification.comp inclM
+        (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ φ_ext)
     refine ⟨Φa, fun T ↦ (ψ (φ_ext T)).property, fun T ↦ ?_, fun x hx ξ hξ η hη ↦ ?_⟩
     · change ‖(ψ (φ_ext T) : H →L[ℂ] H)‖ ≤ ‖T‖
       exact (hψc (φ_ext T)).trans (hφ_ext_c T)
@@ -388,9 +395,11 @@ theorem HasUltraweakCPAP.hasStrongCPAP {M : VonNeumannAlgebra H} (hM : M.HasUltr
           CStarMatrix (Fin (n₁ + n₂)) (Fin (n₁ + n₂)) ℂ :=
       CompletelyPositiveMap.ofNonUnitalStarAlgHom (CStarMatrix.blockDiagStarAlgHom n₁ n₂)
     let φ : M →CP CStarMatrix (Fin (n₁ + n₂)) (Fin (n₁ + n₂)) ℂ :=
-      incl.comp (φ₁.prod φ₂)
-    let ψL := ψ₁.comp (CStarMatrix.compressLeftCP n₁ n₂)
-    let ψR := ψ₂.comp (CStarMatrix.compressRightCP n₁ n₂)
+      _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp incl (φ₁.prod φ₂)
+    let ψL := _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp ψ₁
+      (CStarMatrix.compressLeftCP n₁ n₂)
+    let ψR := _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp ψ₂
+      (CStarMatrix.compressRightCP n₁ n₂)
     let ψ : CStarMatrix (Fin (n₁ + n₂)) (Fin (n₁ + n₂)) ℂ →CP M :=
       { toLinearMap := (a : ℂ) • ψL.toLinearMap + (b : ℂ) • ψR.toLinearMap
         map_cstarMatrix_nonneg' := fun k X hX ↦ by
@@ -570,9 +579,11 @@ theorem HasStrongCPAP.of_starAlgEquiv {H₁ H₂ : Type*}
         · exact hsa p hp'
   obtain ⟨a, ha⟩ := (hev_sub (F₁ ×ˢ V₂) fun _ h ↦ h).exists
   let φ : M₂ →CP CStarMatrix (Fin (n a)) (Fin (n a)) ℂ :=
-    (φ₁ a).comp (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (φ₁ a)
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
   let ψ : CStarMatrix (Fin (n a)) (Fin (n a)) ℂ →CP M₂ :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom).comp (ψ₁ a)
+    PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom) (ψ₁ a)
   refine ⟨n a, φ, ψ,
     (hφ₁c a).comp (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _),
     (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp (hψ₁c a), ?_, ?_,

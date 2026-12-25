@@ -105,12 +105,12 @@ theorem syntaxCheck_iff (φ : CNF ℕ) :
 end PositiveOneInExactThreeSATThree
 
 /-- Canonical LSB-first binary embedding of natural numbers. -/
-def encNat : ℕ ↪ List Bool where
+def rxcEncNat : ℕ ↪ List Bool where
   toFun := encodeBinaryNat
   inj' := encodeBinaryNat_injective
 
 @[simp]
-theorem encNat_apply (n : ℕ) : encNat n = encodeBinaryNat n := by rfl
+theorem rxcEncNat_apply (n : ℕ) : rxcEncNat n = encodeBinaryNat n := by rfl
 
 /-- An instance of Restricted Exact Cover by 3-Sets (RXC3): a size parameter `n` representing the
 element set `{0, …, 3 * n - 1}` and a list of `3 * n` clauses, each a list of 3 elements. -/
@@ -123,18 +123,18 @@ structure RXC3Instance where
   deriving DecidableEq, Repr
 
 /-- List encoding of clauses. -/
-abbrev encClauseList : List (List ℕ) ↪ List Bool := encList (encList encNat)
+abbrev encClauseList : List (List ℕ) ↪ List Bool := encList (encList rxcEncNat)
 
 /-- Binary encoding of an `RXC3Instance` as `(n, clauses)`. -/
 def encRXC3 : RXC3Instance ↪ List Bool where
-  toFun x := encPair encNat encClauseList (x.n, x.clauses)
+  toFun x := encPair rxcEncNat encClauseList (x.n, x.clauses)
   inj' x₁ x₂ h := by
-    have hp := (encPair encNat encClauseList).injective h
+    have hp := (encPair rxcEncNat encClauseList).injective h
     exact RXC3Instance.ext (congrArg Prod.fst hp) (congrArg Prod.snd hp)
 
 @[simp]
 theorem encRXC3_apply (x : RXC3Instance) :
-    encRXC3 x = encPair encNat encClauseList (x.n, x.clauses) := by rfl
+    encRXC3 x = encPair rxcEncNat encClauseList (x.n, x.clauses) := by rfl
 
 /-- A well-formed RXC3 instance has `1 ≤ n`, `3 * n` clauses representing pairwise distinct
 3-element subsets of `{0, …, 3 * n - 1}`, each consisting of three distinct elements `< 3 * n`,
@@ -291,7 +291,7 @@ private theorem encList_getD {α : Type} (enc : α ↪ List Bool) (d : α) :
   · simp only [h, decide_false, Bool.false_eq_true, ↓reduceIte,
       List.getD_eq_default _ _ (Nat.le_of_not_lt h)]
 
-private theorem natList_br : HasCslibEncoding encodeBinaryNatList (encList encNat) :=
+private theorem natList_br : HasCslibEncoding encodeBinaryNatList (encList rxcEncNat) :=
   HasCslibEncoding.of_framedList fun xs => encodeBinaryNatList_def xs
 
 private theorem mem_binNatList_poly :
@@ -369,16 +369,16 @@ private theorem filter_length_eq_count_range {α : Type*} (L : List α) (d : α)
 
 theorem computableInPolyTime_wellFormedBool :
     MultiTapePolyTime wellFormedBool encRXC3 encBool := by
-  have hp : ComputableInPolyTime encRXC3 (encodeProdList encNat encClauseList)
+  have hp : ComputableInPolyTime encRXC3 (encodeProdList rxcEncNat encClauseList)
       (fun x : RXC3Instance => (x.n, x.clauses)) :=
     computableInPolyTime_reencode_along
-      (instHasCslibEncodingProd (ea := fun a => encNat a)
+      (instHasCslibEncodingProd (ea := fun a => rxcEncNat a)
         (eb := fun b => encClauseList b)).of_cslib
       (fun x : RXC3Instance => (x.n, x.clauses)) (fun _ => rfl) (fun _ => rfl)
   have hn : ComputableInPolyTime encRXC3 encodeBinaryNat RXC3Instance.n := hp.comp pfst
   have hcl : ComputableInPolyTime encRXC3 encClauseList RXC3Instance.clauses := hp.comp psnd
   have hlen : ComputableInPolyTime encRXC3 unaryUnit (fun x : RXC3Instance => x.clauses.length) :=
-    hcl.comp (encList_len (encList encNat))
+    hcl.comp (encList_len (encList rxcEncNat))
   have h3n : ComputableInPolyTime encRXC3 encodeBinaryNat (fun x : RXC3Instance => 3 * x.n) :=
     ((pconst 3).prodMk hn).comp computableInPolyTime_binaryNat_mul
   have h1 : ComputableInPolyTime encRXC3 encodeBool (fun x : RXC3Instance => decide (1 ≤ x.n)) :=
@@ -390,7 +390,8 @@ theorem computableInPolyTime_wellFormedBool :
         by_cases h : x.clauses.length = 3 * x.n <;> simp [h]
   have hgetC : ComputableInPolyTime (encodeProdList encRXC3 unaryUnit) encodeBinaryNatList
       (fun p : RXC3Instance × ℕ => p.1.clauses.getD p.2 []) :=
-    (((pfst.comp hcl).prodMk psnd).comp (encList_getD (encList encNat) [])).comp natList_br.of_cslib
+    (((pfst.comp hcl).prodMk psnd).comp (encList_getD (encList rxcEncNat) [])).comp
+      natList_br.of_cslib
   have h3 : ComputableInPolyTime encRXC3 encodeBool
       (fun x : RXC3Instance =>
         x.clauses.all fun c => (x.clauses.filter fun c' => sameSetBool c c').length == 1) := by
@@ -450,7 +451,7 @@ def checkCover (p : RXC3Instance × List (List ℕ)) : Bool :=
       (p.2.filter (fun c => decide (u ∈ c))).length == 1
 
 theorem computableInPolyTime_checkCover :
-    MultiTapePolyTime checkCover (encPair encRXC3 (encList (encList encNat))) encBool := by
+    MultiTapePolyTime checkCover (encPair encRXC3 (encList (encList rxcEncNat))) encBool := by
   have hp := (instHasCslibEncodingProd (ea := fun a => encRXC3 a)
     (eb := fun b => encClauseList b)).of_cslib
   have hx : ComputableInPolyTime (encPair encRXC3 encClauseList) encRXC3 Prod.fst := hp.comp pfst
@@ -460,15 +461,16 @@ theorem computableInPolyTime_checkCover :
   have hclX : ComputableInPolyTime (encPair encRXC3 encClauseList) encClauseList
       (fun p : RXC3Instance × List (List ℕ) => p.1.clauses) :=
     hx.comp (computableInPolyTime_reencode_along
-      ((instHasCslibEncodingProd (ea := fun a => encNat a)
+      ((instHasCslibEncodingProd (ea := fun a => rxcEncNat a)
         (eb := fun b => encClauseList b)).of_cslib.comp psnd)
       (fun x : RXC3Instance => (x.n, x.clauses)) (fun _ => rfl) (fun _ => rfl))
-  have hlenX := hclX.comp (encList_len (encList encNat))
-  have hlenL := hl.comp (encList_len (encList encNat))
+  have hlenX := hclX.comp (encList_len (encList rxcEncNat))
+  have hlenL := hl.comp (encList_len (encList rxcEncNat))
   have hgetL : ComputableInPolyTime
       (encodeProdList (encPair encRXC3 encClauseList) unaryUnit) encodeBinaryNatList
       (fun q : (RXC3Instance × List (List ℕ)) × ℕ => q.1.2.getD q.2 []) :=
-    (((pfst.comp hl).prodMk psnd).comp (encList_getD (encList encNat) [])).comp natList_br.of_cslib
+    (((pfst.comp hl).prodMk psnd).comp (encList_getD (encList rxcEncNat) [])).comp
+      natList_br.of_cslib
   have hcnt : ComputableInPolyTime (encodeProdList (encPair encRXC3 encClauseList) unaryUnit)
       unaryUnit (fun q : (RXC3Instance × List (List ℕ)) × ℕ =>
         ((List.range q.1.2.length).filter fun j => decide (q.2 ∈ q.1.2.getD j [])).length) :=

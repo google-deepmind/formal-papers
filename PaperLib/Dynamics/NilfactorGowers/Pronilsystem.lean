@@ -727,7 +727,11 @@ theorem IsPronilsystem.compactSpace {s : ℕ} {ν : Measure Z} {S : Z → Z} (h 
   obtain ⟨_, _, _, _, G, _, _, _, _, Γ, _, _, _, φ, hlat, e,
     _, _, _, _, hφ_cont, _, _, _, _, _⟩ := h
   let X : ℕ → Type := fun m ↦ G m ⧸ Γ m
-  have htc (m : ℕ) := Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ m)
+  have
+    htc
+    (m :
+    ℕ) :=
+    Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ m)
   have _ : ∀ m, T2Space (X m) := fun m ↦ (htc m).1
   have _ : ∀ m, CompactSpace (X m) := fun m ↦ (htc m).2
   let p : ∀ m, X (m + 1) → X m := fun m ↦ QuotientGroup.mapOfLe (φ m) (hlat m)
@@ -742,7 +746,8 @@ theorem IsPronilsystem.metrizableSpace {s : ℕ} {ν : Measure Z} {S : Z → Z}
     _, hinv, _, _, _, _, _, _, _, _⟩ := h
   let X : ℕ → Type := fun m ↦ G m ⧸ Γ m
   have _ : ∀ m, CompactSpace (X m) := fun m ↦
-    (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ m)).2
+    (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient
+      (Γ m)).2
   have _ : ∀ m, TopologicalSpace.MetrizableSpace (X m) := fun m ↦
     QuotientGroup.metrizableSpace_quotient_of_isClosed (Γ m) (hinv m)
       (Subgroup.IsUniformLattice.isClosed (Γ m))
@@ -895,7 +900,11 @@ theorem exists_nilmanifold_factor_lipschitz_pullback_approx {ι X Z : Type*} [Fi
   choose H hH_err using fun i ↦
     exists_continuous_pullback_eLpNorm_two_approx hm hΦ_mp hΦ_surj (hg_sm i) (hg_top i) h2
   let Y : ℕ → Type := fun k ↦ G k ⧸ Γ k
-  have htc (k : ℕ) := Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ k)
+  have
+    htc
+    (k :
+    ℕ) :=
+    Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient (Γ k)
   have _ : ∀ k, T2Space (Y k) := fun k ↦ (htc k).1
   have _ : ∀ k, CompactSpace (Y k) := fun k ↦ (htc k).2
   let p : ∀ k, Y (k + 1) → Y k := fun k ↦ QuotientGroup.mapOfLe (φ k) (hlat k)

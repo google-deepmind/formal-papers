@@ -8,6 +8,7 @@ import PaperLib.Combinatorics.SpectralGraph.JoinSpectrum
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Spectrum
 
 /-!
 # Spectra and Energy of Line Graphs and Iterated Line Graphs
@@ -40,10 +41,10 @@ Ramane–Walikar 2004), building on `TauCeti.Combinatorics.SimpleGraph.IncMatrix
 ## Main declarations
 
 - **Line graph decidability & combinatorics**: `SimpleGraph.instDecidableRelLineGraphAdj`,
-  `SimpleGraph.degree_lineGraph`, `SimpleGraph.IsRegularOfDegree.lineGraph`,
+  `SimpleGraph.degree_lineGraph`, 
   `SimpleGraph.card_edgeFinset_lineGraph_of_isRegularOfDegree`.
 - **Sachs' theorem, `-2` bound & single-step energy**:
-  `SimpleGraph.neg_two_le_adjEigenvalues_lineGraph`,
+  
   `SimpleGraph.IsRegularOfDegree.X_add_two_pow_mul_charpoly_lineGraph`,
   `SimpleGraph.IsRegularOfDegree.charpoly_lineGraph_of_two_le`,
   `SimpleGraph.IsRegularOfDegree.charpoly_lineGraph_real`,
@@ -190,16 +191,6 @@ theorem degree_lineGraph (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
   dsimp only [e] at hgram
   omega
 
-/-- If `G` is `r`-regular, then `G.lineGraph` is `(2 * r - 2)`-regular. -/
-theorem IsRegularOfDegree.lineGraph [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    [DecidableRel G.lineGraph.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r) :
-    G.lineGraph.IsRegularOfDegree (2 * r - 2) := by
-  rintro ⟨s, hs⟩
-  induction s using Sym2.ind with
-  | _ u w =>
-    rw [G.degree_lineGraph (G.mem_edgeSet.mp hs), hG.degree_eq u, hG.degree_eq w]
-    omega
-
 /-- If `G` is `r`-regular, then `G.lineGraph` has `G.edgeFinset.card * (r - 1)` edges. -/
 theorem card_edgeFinset_lineGraph_of_isRegularOfDegree {G : SimpleGraph V} [Fintype V]
     [DecidableRel G.Adj] [DecidableRel G.lineGraph.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r) :
@@ -255,18 +246,6 @@ private lemma energy_eq_sum_map_abs_adjSpectrum {V : Type*} [Fintype V] [Decidab
   rfl
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
-/-- Every real adjacency eigenvalue of a line graph `G.lineGraph` is at least `-2`. -/
-theorem neg_two_le_adjEigenvalues_lineGraph (G : SimpleGraph V) [DecidableRel G.Adj]
-    [DecidableRel G.lineGraph.Adj] (i : Fin (Fintype.card G.edgeSet)) :
-    -2 ≤ G.lineGraph.adjEigenvalues i := by
-  refine (G.lineGraph.forall_le_adjEigenvalues_iff_posSemidef (-2)).mpr ?_ i
-  have h : G.lineGraph.adjMatrix ℝ - (-2 : ℝ) • (1 : Matrix G.edgeSet G.edgeSet ℝ) =
-      (G.unsignedIncMatrix ℝ)ᴴ * G.unsignedIncMatrix ℝ := by
-    rw [Matrix.conjTranspose_eq_transpose_of_trivial, transpose_mul_unsignedIncMatrix_aux G ℝ,
-      neg_smul, sub_neg_eq_add]
-  rw [h]
-  exact Matrix.posSemidef_conjTranspose_mul_self _
 
 /-- **Sachs' polynomial identity** (Sachs 1967, unrestricted degree `r : ℕ`): for any `r`-regular
 finite simple graph `G` and commutative ring `R`,

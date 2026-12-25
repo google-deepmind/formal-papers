@@ -75,11 +75,11 @@ private lemma length_le_encList {α : Type} (enc : α ↪ List Bool) (xs : List 
     have hpos : 1 ≤ (frameBits (enc a)).length := by cases enc a <;> simp [frameBits]
     omega
 
-private lemma natList_br : HasCslibEncoding encodeBinaryNatList (encList encNat) :=
-  HasCslibEncoding.of_framedList fun xs ↦ by simp only [encodeBinaryNatList_def, encNat_apply]
+private lemma natList_br : HasCslibEncoding encodeBinaryNatList (encList rxcEncNat) :=
+  HasCslibEncoding.of_framedList fun xs ↦ by simp only [encodeBinaryNatList_def, rxcEncNat_apply]
 
 private lemma clauseList_br :
-    HasCslibEncoding (fun cs : List (List ℕ) ↦ encodeFramedBoolLists (cs.map (encList encNat)))
+    HasCslibEncoding (fun cs : List (List ℕ) ↦ encodeFramedBoolLists (cs.map (encList rxcEncNat)))
       encClauseList :=
   HasCslibEncoding.of_framedList fun cs ↦ by
     rw [encodeFramedBoolLists_def, List.flatMap_map]
@@ -111,10 +111,10 @@ private lemma binClauseList_to_cslib :
         List.getD_eq_default _ _ (Nat.le_of_not_lt h)]
   have hstep : ComputableInPolyTime (encodeProdList encBinClauseList unaryUnit)
       (id : List Bool → List Bool)
-      (fun p : List (List ℕ) × ℕ ↦ encList encNat (p.fst.getD p.snd [])) :=
+      (fun p : List (List ℕ) × ℕ ↦ encList rxcEncNat (p.fst.getD p.snd [])) :=
     computableInPolyTime_of_encode_eq (hget.comp natList_br.to_cslib) fun _ ↦ rfl
   have hbuilt : ComputableInPolyTime encBinClauseList
-      (fun cs : List (List ℕ) ↦ encodeFramedBoolLists (cs.map (encList encNat))) id :=
+      (fun cs : List (List ℕ) ↦ encodeFramedBoolLists (cs.map (encList rxcEncNat))) id :=
     computableInPolyTime_of_encode_eq (computableInPolyTime_framedBoolLists_build hlen hstep)
       fun cs ↦ by
         dsimp only [Function.comp_apply, id_eq]; congr 1
@@ -124,14 +124,14 @@ private lemma binClauseList_to_cslib :
   exact hbuilt.comp clauseList_br.to_cslib
 
 private lemma rxc3_fields_pt :
-    ComputableInPolyTime encRXC3 (encodeProdList encNat encClauseList)
+    ComputableInPolyTime encRXC3 (encodeProdList rxcEncNat encClauseList)
       (fun x : RXC3Instance ↦ (x.n, x.clauses)) :=
   computableInPolyTime_reencode_along
-    (instHasCslibEncodingProd (ea := fun a ↦ encNat a) (eb := fun b ↦ encClauseList b)).of_cslib
+    (instHasCslibEncodingProd (ea := fun a ↦ rxcEncNat a) (eb := fun b ↦ encClauseList b)).of_cslib
     (fun x : RXC3Instance ↦ (x.n, x.clauses)) (fun x ↦ encRXC3_apply x) (fun _ ↦ rfl)
 
 private lemma rxc3_n_pt : ComputableInPolyTime encRXC3 encodeBinaryNat RXC3Instance.n :=
-  computableInPolyTime_of_encode_eq (rxc3_fields_pt.comp pfst) fun x ↦ (encNat_apply x.n).symm
+  computableInPolyTime_of_encode_eq (rxc3_fields_pt.comp pfst) fun x ↦ (rxcEncNat_apply x.n).symm
 
 private lemma rxc3_clauses_pt :
     ComputableInPolyTime encRXC3 encClauseList RXC3Instance.clauses :=
@@ -141,20 +141,20 @@ private lemma rxc3_clausesLen_pt :
     ComputableInPolyTime encRXC3 unaryUnit (fun x : RXC3Instance ↦ x.clauses.length) :=
   rxc3_clauses_pt.comp (clauseList_br.of_cslib.comp
     (computableInPolyTime_reencode_along computableInPolyTime_framedBoolLists_length
-      (List.map (encList encNat)) (fun _ ↦ rfl) (fun cs ↦ by simp)))
+      (List.map (encList rxcEncNat)) (fun _ ↦ rfl) (fun cs ↦ by simp)))
 
 private lemma rxc3_getClause_pt :
     ComputableInPolyTime (encodeProdList encRXC3 unaryUnit) encodeBinaryNatList
       (fun p : RXC3Instance × ℕ ↦ p.fst.clauses.getD p.snd []) := by
   have h1 : ComputableInPolyTime (encodeProdList encRXC3 unaryUnit)
       (encodeProdList encodeFramedBoolLists unaryUnit)
-      (fun p : RXC3Instance × ℕ ↦ (p.fst.clauses.map (encList encNat), p.snd)) :=
+      (fun p : RXC3Instance × ℕ ↦ (p.fst.clauses.map (encList rxcEncNat), p.snd)) :=
     (pfst.comp (rxc3_clauses_pt.comp (computableInPolyTime_reencode_along
       clauseList_br.of_cslib id (fun _ ↦ rfl) (fun _ ↦ rfl)))).prodMk psnd
   have hcond := plt psnd (pfst.comp rxc3_clausesLen_pt)
   have hite := ComputableInPolyTime.ite hcond
-    (h1.comp computableInPolyTime_framedBoolLists_getD) (pconst (encList encNat []))
-  have hcs : ComputableInPolyTime (encodeProdList encRXC3 unaryUnit) (encList encNat)
+    (h1.comp computableInPolyTime_framedBoolLists_getD) (pconst (encList rxcEncNat []))
+  have hcs : ComputableInPolyTime (encodeProdList encRXC3 unaryUnit) (encList rxcEncNat)
       (fun p : RXC3Instance × ℕ ↦ p.fst.clauses.getD p.snd []) :=
     computableInPolyTime_of_encode_eq hite fun p ↦ by
       dsimp only [Function.comp_apply, id_eq]
@@ -198,14 +198,14 @@ private lemma rxc3_mk_pt {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
     (hn : ComputableInPolyTime ea encodeBinaryNat fn)
     (hc : ComputableInPolyTime ea (id : List Bool → List Bool) (fun x ↦ encBinClauseList (fc x))) :
     ComputableInPolyTime ea encRXC3 (fun x ↦ ⟨fn x, fc x⟩) := by
-  have hn' : ComputableInPolyTime ea encNat fn :=
-    computableInPolyTime_of_encode_eq hn fun x ↦ encNat_apply (fn x)
+  have hn' : ComputableInPolyTime ea rxcEncNat fn :=
+    computableInPolyTime_of_encode_eq hn fun x ↦ rxcEncNat_apply (fn x)
   have hc' : ComputableInPolyTime ea encClauseList fc :=
     (computableInPolyTime_of_encode_eq (ec := encBinClauseList) hc fun _ ↦ rfl).comp
       binClauseList_to_cslib
   exact computableInPolyTime_of_encode_eq
     ((hn'.prodMk hc').comp
-      (instHasCslibEncodingProd (ea := fun a ↦ encNat a)
+      (instHasCslibEncodingProd (ea := fun a ↦ rxcEncNat a)
         (eb := fun b ↦ encClauseList b)).to_cslib) fun x ↦ encRXC3_apply ⟨fn x, fc x⟩
 
 private lemma filter_mem_length_eq_sum (L : List (List ℕ)) (u : ℕ) :
@@ -1145,7 +1145,7 @@ theorem RXC3_mem_NP : RXC3 ∈ NP encRXC3 := by
     have hwlen : w.length ≤ Polynomial.X.eval (encRXC3 x).length := by
       simp only [w, List.length_map, List.length_range, Polynomial.eval_X, encRXC3_apply,
         encPair_apply, List.length_append]
-      exact (length_le_encList (encList encNat) x.clauses).trans (Nat.le_add_left _ _)
+      exact (length_le_encList (encList rxcEncNat) x.clauses).trans (Nat.le_add_left _ _)
     refine ⟨w, hwlen, ?_⟩
     simp only [V, Bool.and_eq_true, wellFormedBool_eq_true_iff, List.all_eq_true, List.mem_range,
       beq_iff_eq]

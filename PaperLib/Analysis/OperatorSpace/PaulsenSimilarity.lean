@@ -598,11 +598,13 @@ theorem exists_similarity_isCompleteContraction_cstar {B : Type u} {H : Type v}
       rw [map_one]
       have h1V : (1 : K₀ →L[ℂ] K₀).comp V = V := by ext; simp
       rw [h1V, hV_adj_V]
-    have hΦ_cc : Φ_CP.toContinuousLinearMap.IsCompleteContraction ℂ :=
+    have hΦ_cc : (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Φ_CP).IsCompleteContraction
+      ℂ :=
       Φ_CP.isCompleteContraction_of_map_one hΦ1
     let θS : A →L[ℂ] (H →L[ℂ] H) :=
       ContinuousLinearMap.mk (θ.conjCLM S_unit).toLinearMap (θ.continuous_conjCLM S_unit hθ)
-    have hθS_comp : θS = Φ_CP.toContinuousLinearMap.comp A.valCLM := by
+    have hθS_comp : θS = (PaperLib.Analysis.OperatorSpace.toContinuousLinearMap Φ_CP).comp A.valCLM
+      := by
       ext a v
       exact DFunLike.congr_fun (hconj_eq a) v
     have hθS_cc : θS.IsCompleteContraction ℂ := by

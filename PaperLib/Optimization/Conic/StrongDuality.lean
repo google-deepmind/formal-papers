@@ -81,7 +81,8 @@ namespace Matrix
 
 /-- A real square matrix `A : Matrix ι ι ℝ` is **copositive** if `v ⬝ᵥ (A *ᵥ v) ≥ 0` for every
 entrywise nonnegative vector `v : ι → ℝ`. -/
-@[expose] def IsCopositive {ι : Type*} [Fintype ι] (A : Matrix ι ι ℝ) : Prop :=
+@[expose] def _root_.PaperLib.ConicOptimization.IsCopositive {ι : Type*} [Fintype ι] (A : Matrix ι
+  ι ℝ) : Prop :=
   ∀ v : ι → ℝ, (∀ i, 0 ≤ v i) → 0 ≤ v ⬝ᵥ (A *ᵥ v)
 
 end Matrix
@@ -596,7 +597,7 @@ theorem continuous_entry (i j : Fin n) : Continuous (fun X : SymmMat n ↦ X.val
 
 /-- The copositive cone `COP_n` in `SymmMat n`. -/
 @[expose] def copCone (n : ℕ) : Set (SymmMat n) :=
-  {X : SymmMat n | X.val.IsCopositive}
+  {X : SymmMat n | (_root_.PaperLib.ConicOptimization.IsCopositive X.val)}
 
 theorem mem_psdCone_iff {X : SymmMat n} :
     X ∈ psdCone n ↔ ∀ v : Fin n → ℝ, 0 ≤ v ⬝ᵥ (X.val *ᵥ v) :=

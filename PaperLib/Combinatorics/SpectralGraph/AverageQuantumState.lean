@@ -195,7 +195,7 @@ theorem quantumWalk_boxProd (G : SimpleGraph V) (H : SimpleGraph W)
       adjMatrix_apply] using congrArg (fun M : Matrix W W ℂ ↦ M u v) hB.symm
   let c : ℝ × ℝ → ℂ := fun p ↦ Complex.I * (t : ℂ) * ((p.1 : ℂ) + (p.2 : ℂ))
   have hadjGH : (Complex.I * (t : ℂ)) • (G □ H).adjMatrix ℂ = ∑ p ∈ S, c p • P p := by
-    rw [adjMatrix_boxProd, kroneckerSum_eq_add, hadjG, hadjH, ← hsumE, ← hsumF]
+    rw [adjMatrix_boxProd, hadjG, hadjH, ← hsumE, ← hsumF]
     simp_rw [sum_kronecker_left, sum_kronecker_right, Matrix.smul_kronecker,
       Matrix.kronecker_smul]
     rw [← Finset.sum_add_distrib, Finset.smul_sum, Finset.sum_product]

@@ -996,17 +996,17 @@ theorem IsJordanCurve.exists_disjoint_path_of_not_curveSeparates {C : Set ℂ} {
       · exact exists_disjoint_disc_paths_of_cyclic hc₁ hc₂
       · obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj⟩ := exists_disjoint_disc_paths_of_cyclic
           (hc₁.trans hc₂.rotate.rotate).rotate.rotate (hc₂.trans hc₁.rotate.rotate).rotate.rotate
-        exact ⟨γ₀.symm, δ₀.symm, (Path.injective_symm_iff _).mpr hγi,
-          (Path.injective_symm_iff _).mpr hδi, (symm_Ioo γ₀).trans hγb,
+        exact ⟨γ₀.symm, δ₀.symm, Path.injective_symm_iff.mpr hγi,
+          Path.injective_symm_iff.mpr hδi, (symm_Ioo γ₀).trans hγb,
           (symm_Ioo δ₀).trans hδb, by simpa only [Path.symm_range] using hdisj⟩
     · rcases Circle.separates_iff.mp h2 with ⟨hc₁, hc₂⟩ | ⟨hc₁, hc₂⟩
       · obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj⟩ :=
           exists_disjoint_disc_paths_of_cyclic hc₁ hc₂
-        exact ⟨γ₀, δ₀.symm, hγi, (Path.injective_symm_iff _).mpr hδi, hγb,
+        exact ⟨γ₀, δ₀.symm, hγi, Path.injective_symm_iff.mpr hδi, hγb,
           (symm_Ioo δ₀).trans hδb, by simpa only [Path.symm_range] using hdisj⟩
       · obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj⟩ := exists_disjoint_disc_paths_of_cyclic
           (hc₁.trans hc₂.rotate.rotate).rotate.rotate (hc₂.trans hc₁.rotate.rotate).rotate.rotate
-        exact ⟨γ₀.symm, δ₀, (Path.injective_symm_iff _).mpr hγi, hδi,
+        exact ⟨γ₀.symm, δ₀, Path.injective_symm_iff.mpr hγi, hδi,
           (symm_Ioo γ₀).trans hγb, hδb, by simpa only [Path.symm_range] using hdisj⟩
   obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj₀⟩ := hdisc
   let γ : Path a b := (γ₀.map e.continuous).cast (by simp [u₁]) (by simp [u₂])

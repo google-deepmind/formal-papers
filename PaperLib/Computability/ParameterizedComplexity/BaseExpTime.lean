@@ -42,7 +42,7 @@ block-grouping reduction from $k$-SAT to $q$-CSP-$B$ under standard Lean axioms.
 
 public section
 
-namespace PaperLib.Computability
+namespace PaperLib.Computability.BaseExpTime
 
 open _root_.Computability Turing
 
@@ -1490,4 +1490,4 @@ example : baseExpFactor 6 3 = 216 := by
   rw [baseExpFactor_eq_pow_of_one_le (by norm_num)]
   norm_num
 
-end PaperLib.Computability
+end PaperLib.Computability.BaseExpTime

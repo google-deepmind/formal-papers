@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.Matrix.GramFactorization
+public import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 
 /-!
 # Semidefinite Cholesky Factorization and Euclidean Gram Norms
@@ -21,8 +22,8 @@ indefinite non-factorizability witnesses.
 
 ## Main declarations
 
-- `Matrix.mul_toEuclideanLin_apply`, `Matrix.inner_toEuclideanLin_eq_inner_conjTranspose`,
-  `Matrix.inner_toEuclideanLin_eq_inner_transpose`, `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
+- `Matrix.mul_toEuclideanLin_apply`, 
+  `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
   `Matrix.inner_sub_toEuclideanLin_sub`, `Matrix.inner_sub_toEuclideanLin_sub_of_isSymm`:
   Euclidean composition, adjointness, and quadratic difference expansions.
 - `Matrix.inner_conjTranspose_mul_self_toEuclideanLin`,
@@ -70,8 +71,8 @@ indefinite non-factorizability witnesses.
 - `Matrix.l2OpNormMaximizer`, `Matrix.l2OpNormMaximizer_def`,
   `Matrix.PosSemidef.choleskyLower`, `Matrix.PosSemidef.choleskyLower_def`.
 - `Matrix.mul_toEuclideanLin_apply`,
-  `Matrix.inner_toEuclideanLin_eq_inner_conjTranspose`,
-  `Matrix.inner_toEuclideanLin_eq_inner_transpose`, `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
+  
+  `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
   `Matrix.inner_sub_toEuclideanLin_sub`, `Matrix.inner_sub_toEuclideanLin_sub_of_isSymm`,
   `Matrix.inner_conjTranspose_mul_self_toEuclideanLin`,
   `Matrix.inner_transpose_mul_self_toEuclideanLin`,
@@ -152,22 +153,6 @@ theorem mul_toEuclideanLin_apply {𝕜 l m n : Type*} [RCLike 𝕜] [Fintype m] 
     [Fintype n] [DecidableEq n] (A : Matrix l m 𝕜) (B : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) :
     (A * B).toEuclideanLin x = A.toEuclideanLin (B.toEuclideanLin x) := by
   simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
-
-/-- With respect to the standard Euclidean inner product, the conjugate transpose `Mᴴ` is the
-adjoint of `M.toEuclideanLin`. -/
-theorem inner_toEuclideanLin_eq_inner_conjTranspose {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (M : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 m) (y : EuclideanSpace 𝕜 n) :
-    ⟪x, M.toEuclideanLin y⟫_𝕜 = ⟪Mᴴ.toEuclideanLin x, y⟫_𝕜 := by
-  rw [← LinearMap.adjoint_inner_left, toEuclideanLin_conjTranspose_eq_adjoint]
-
-/-- Over `ℝ`, the matrix transpose `Mᵀ` is the Euclidean adjoint of `M.toEuclideanLin`. -/
-theorem inner_toEuclideanLin_eq_inner_transpose {m n : Type*}
-    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (M : Matrix m n ℝ) (x : EuclideanSpace ℝ m) (y : EuclideanSpace ℝ n) :
-    ⟪x, M.toEuclideanLin y⟫_ℝ = ⟪Mᵀ.toEuclideanLin x, y⟫_ℝ := by
-  simpa only [conjTranspose_eq_transpose_of_trivial] using
-    inner_toEuclideanLin_eq_inner_conjTranspose M x y
 
 /-- A symmetric real matrix defines a symmetric bilinear pairing on `EuclideanSpace ℝ n`. -/
 theorem inner_toEuclideanLin_comm_of_isSymm {n : Type*} [Fintype n] [DecidableEq n]

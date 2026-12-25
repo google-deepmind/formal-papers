@@ -54,6 +54,8 @@ cd arxiv/2407.14091 && lake exe cache get && lake build
 Before pushing, verify diff hygiene and use [`.github/pull_request_template.md`](.github/pull_request_template.md) for the PR body:
 
 ```bash
+# `period_ci.py` ships in PaperLib v4.37.0+; on an existing v4.36.0-pinned work,
+# run `formalization_yaml.py validate` and `check_source_options.py` instead.
 python3 .lake/packages/PaperLib/scripts/period_ci.py check-static --paper-dir .
 python3 .lake/packages/PaperLib/scripts/period_ci.py audit --paper-dir .
 git -C formal-papers-2024 status --short   # confirm zero .source/, source/, .tex, or .pdf files
@@ -108,7 +110,7 @@ lake exe cache get
 FP_DIR="$(for d in .lake/packages/PaperLib .lake/packages/FormalPapers .lake/packages/formal-papers; do [ -d "$d" ] && printf '%s\n' "$d" && break; done)"
 ```
 
-*(If Lake's `--filter=tree:0` clone stalls on `PaperLib`, pre-clone `.lake/packages/PaperLib` with `git clone --depth=1 --branch v4.36.0 https://github.com/google-deepmind/formal-papers.git .lake/packages/PaperLib` and re-run `lake exe cache get`.)*
+*(If Lake's `--filter=tree:0` clone stalls on `PaperLib`, pre-clone `.lake/packages/PaperLib` with `git clone --depth=1 --branch v4.37.0 https://github.com/google-deepmind/formal-papers.git .lake/packages/PaperLib` and re-run `lake exe cache get`.)*
 
 #### Step 4: Stage the paper source locally (gitignored `.source/`)
 
@@ -132,7 +134,9 @@ lake exe module-system "Papers.$MOD_ID"
 lake exe axioms --root Papers
 python3 "$FP_DIR/scripts/check_source_options.py" "Papers/$MOD_ID"
 python3 "$FP_DIR/scripts/formalization_yaml.py" validate formalization.yaml
-python3 "$FP_DIR/scripts/period_ci.py" check-static --paper-dir .
+if [ -f "$FP_DIR/scripts/period_ci.py" ]; then
+  python3 "$FP_DIR/scripts/period_ci.py" check-static --paper-dir .
+fi
 ```
 
 #### Step 7: Commit, push to fork, and open the PR
@@ -177,7 +181,8 @@ If reviewers request changes and label the PR `awaiting-author`, push your fixes
   - Improving performance, proof quality, code quality, upstream reuse, documentation, or tooling.
 - **Out of scope:**
   - Extending `PaperLib/` with new mathematical material that does not discharge an existing `megatheorem` — including standalone library additions or preparatory PRs adding prerequisites ahead of a future paper formalization.
-  - **What to do instead:** Include all prerequisites needed for a paper formalization inside the paper package (`Papers/<mod_id>/` in `formal-papers-<period>`) alongside the paper formalization itself. Maintainers periodically run passes across formalized papers to extract suitable shared prerequisites into `PaperLib/`.
+    - **What to do instead:** Include all prerequisites needed for a paper formalization inside the paper package (`Papers/<mod_id>/` in `formal-papers-<period>`) alongside the paper formalization itself. Maintainers periodically run passes across formalized papers to extract suitable shared prerequisites into `PaperLib/`.
+  - **Retrofitting conjectures with external proof links:** Do not open docstring-only PRs to add links to later papers or external Lean repositories claiming to resolve an already-formalized conjecture. Docstrings document the declaration as stated in its source paper; we do not maintain a live index of subsequent external resolutions (and cannot verify or vouch for unmerged external repositories). To contribute a resolution, formalize the proving paper in `formal-papers-<period>` (or discharge an open `PaperLib` `megatheorem` directly in this repository).
 
 ```bash
 git clone --filter=blob:none https://github.com/google-deepmind/formal-papers

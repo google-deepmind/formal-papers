@@ -548,7 +548,8 @@ variable {K ι : Type*} [Field K] [DecidableEq ι] {s : Finset ι} {r : ι → K
 
 omit [DecidableEq ι] in
 /-- When `r` is injective on `s` and `n ∈ s`, `(nodal s r).derivative.eval (r n) ≠ 0`. -/
-theorem eval_derivative_nodal_ne_zero (hrs : Set.InjOn r s) {n : ι} (hn : n ∈ s) :
+theorem _root_.PaperLib.Algebra.eval_derivative_nodal_ne_zero (hrs : Set.InjOn r s) {n : ι}
+  (hn : n ∈ s) :
     (nodal s r).derivative.eval (r n) ≠ 0 := by
   classical
   rw [eval_derivative_nodal_eq_prod hn, Finset.prod_ne_zero_iff]
@@ -566,7 +567,7 @@ theorem eval_nodal_erase_div_eval_derivative_nodal (hrs : Set.InjOn r s) {m n : 
   by_cases hmn : m = n
   · subst hmn
     rw [ite_eq_left rfl, ← eval_nodal_derivative_eval_node_eq hn,
-      div_self (eval_derivative_nodal_ne_zero hrs hn)]
+      div_self (PaperLib.Algebra.eval_derivative_nodal_ne_zero hrs hn)]
   · rw [ite_eq_right hmn, eval_nodal_erase_of_ne hn hmn, zero_div]
 
 /-- For `r` injective on `s` and `n ∈ s`,
@@ -632,7 +633,7 @@ theorem eval_second_derivative_nodal_erase_div_eval_derivative_nodal_of_ne (hrs 
   have hn_mem : n ∈ s.erase m := Finset.mem_erase.mpr ⟨hmn.symm, hn⟩
   have hrs_m : Set.InjOn r (s.erase m) := hrs.mono (Finset.erase_subset m s)
   have hQm' : (nodal (s.erase m) r).derivative.eval (r n) ≠ 0 :=
-    eval_derivative_nodal_ne_zero hrs_m hn_mem
+    PaperLib.Algebra.eval_derivative_nodal_ne_zero hrs_m hn_mem
   have h1 := eval_second_derivative_nodal_div_eval_derivative_nodal hrs_m hn_mem
   have h2 := eval_derivative_nodal_erase_div_eval_derivative_nodal_of_ne hrs hm hn hmn
   have hmul : (derivative^[2] (nodal (s.erase m) r)).eval (r n) /

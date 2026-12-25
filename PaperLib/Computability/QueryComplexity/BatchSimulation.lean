@@ -139,12 +139,12 @@ private def readSortedWords {S Q w : ℕ} (M : Memory S w) (l : List (Fin S)) :
     Fin Q → Word w :=
   fun r ↦ if hr : r.val < l.length then M l[r.val] else fun _ ↦ false
 
-private def packBatchWords {Q w : ℕ} (W_vec : Fin Q → Word w) : BitString (Q * w) :=
+private def packBatchWords {Q w : ℕ} (W_vec : Fin Q → Word w) : FixedBitString (Q * w) :=
   fun idx ↦
     let p := finProdFinEquiv.symm idx
     W_vec p.1 p.2
 
-private def unpackBatchWords {Q w : ℕ} (bits : BitString (Q * w)) : Fin Q → Word w :=
+private def unpackBatchWords {Q w : ℕ} (bits : FixedBitString (Q * w)) : Fin Q → Word w :=
   fun r i ↦ bits (finProdFinEquiv (r, i))
 
 private lemma unpackBatchWords_packBatchWords {Q w : ℕ} (W_vec : Fin Q → Word w) :

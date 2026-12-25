@@ -1,38 +1,41 @@
 module
 
 public import PaperLib.Analysis.Complex.HilbertTransform.Basic
+public import PaperLib.Analysis.RadonTransform.FilteredBackprojection
 public import PaperLib.Analysis.RadonTransform.RealPlanar
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 import PaperLib.Analysis.Fourier.RieszPotential
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.Decay
 
 /-!
-# Two-Dimensional Filtered Backprojection Radon Inversion
+# Two-Dimensional Fourier-Slice Inversion and Hilbert-Derivative Integrability
 
-Develops Fourier-slice inversion and filtered backprojection (FBP) on $\mathbb{R}^2$
-(`EuclideanSpace ℝ (Fin 2)`):
+Develops polar Fourier-slice inversion and $C^3_c$ Fourier-analytic Hilbert-derivative identities
+on $\mathbb{R}^2$ (`EuclideanSpace ℝ (Fin 2)`), complementing and re-exporting
+`PaperLib.Analysis.RadonTransform.FilteredBackprojection`:
 
 1. **Half-circle polar reduction and Fourier-slice Radon inversion**
    (`integral_eq_intervalIntegral_unitCircleMap`, `radonTransform_fourier_inversion`,
    `realRadonTransform_fourier_inversion`).
-2. **$C^3_c$ Fourier decay and Hilbert transform of derivatives**
+2. **$C^3_c$ Fourier decay, Hilbert transform of derivatives, and 2D Fourier integrability**
    (`exists_one_add_norm_pow_mul_norm_fourier_le_of_contDiff`,
-   `deriv_sub_deriv_add_eq_fourier_integral`, `hilbertTransformPV_deriv_eq_fourier`).
-3. **Regularity of `realRadonTransform` and 2D Filtered Backprojection**
-   (`hasCompactSupport_realRadonTransform`, `contDiff_realRadonTransform`,
-   `realRadonTransform_filtered_backprojection`, `realRadonTransform_filtered_backprojection_lim`,
-   `exists_realRadonTransform_filtered_backprojection_witness`).
+   `deriv_sub_deriv_add_eq_fourier_integral`, `hilbertTransformPV_deriv_eq_fourier`,
+   `integrable_fourier_euclideanTwo_of_contDiff_three`,
+   `integrable_fourier_ofReal_of_contDiff_three`).
+
+## References
+
+* Matvei Fedin, Kirill Gubarev, Andrey Morozov, *Limits of the inverse scattering problem*,
+  arXiv:2608.13105 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -632,78 +635,6 @@ theorem hilbertTransformPV_deriv_eq_fourier {u : ℝ → ℂ} (hsupp : HasCompac
     dsimp only; rw [← h_sign_abs r]; push_cast; ring, ← mul_assoc, ← mul_assoc]
   congr 1; field_simp [hpi]; ring
 
-end HilbertDerivFourier
-
-section FilteredBackprojection
-
-private lemma norm_smul_add_smul_perpUnit2_sq
-    (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (s t : ℝ) :
-    ‖s • ω.val + t • perpUnit2 ω.val‖ ^ 2 = s ^ 2 + t ^ 2 := by
-  simp only [norm_add_sq_real, inner_smul_left, inner_smul_right, inner_perpUnit2_right,
-    mul_zero, add_zero, norm_smul, norm_perpUnit2, norm_eq_of_mem_sphere, mul_one,
-    Real.norm_eq_abs, sq_abs]
-
-private lemma eq_zero_of_norm_sq_gt_closedBall {f : EuclideanSpace ℝ (Fin 2) → ℝ} {R₀ : ℝ}
-    (hR₀ : tsupport f ⊆ Metric.closedBall 0 R₀)
-    {ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} {s t : ℝ}
-    (hgt : (max R₀ 0) ^ 2 < s ^ 2 + t ^ 2) : f (s • ω.val + t • perpUnit2 ω.val) = 0 := by
-  have hnorm : max R₀ 0 < ‖s • ω.val + t • perpUnit2 ω.val‖ := by
-    refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
-    rwa [norm_smul_add_smul_perpUnit2_sq]
-  exact image_eq_zero_of_notMem_tsupport fun hm ↦ by
-    have hb := hR₀ hm
-    rw [Metric.mem_closedBall, dist_zero_right] at hb
-    linarith [le_max_left R₀ 0]
-
-/-- If $f \colon \mathbb{R}^2 \to \mathbb{R}$ has compact support, then for every direction
-$\omega \in \mathbb{S}^1$, the slice $s \mapsto R f(\omega, s)$ also has compact support. -/
-theorem hasCompactSupport_realRadonTransform {f : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hsupp : HasCompactSupport f) (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
-    HasCompactSupport (realRadonTransform f ω) := by
-  obtain ⟨R₀, hR₀⟩ := hsupp.isCompact.isBounded.subset_closedBall (0 : EuclideanSpace ℝ (Fin 2))
-  let R : ℝ := max R₀ 0
-  refine HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (a := -R) (b := R))
-    fun s hs ↦ ?_
-  by_contra hnot
-  have hgt : R < |s| := by
-    rw [Set.mem_Icc, not_and_or, not_le, not_le] at hnot
-    exact hnot.elim (fun h ↦ lt_abs.mpr (.inr (by linarith)))
-      (fun h ↦ lt_abs.mpr (.inl (by linarith)))
-  refine Function.mem_support.mp hs ?_
-  rw [realRadonTransform_apply, show (fun t : ℝ ↦ f (s • ω.val + t • perpUnit2 ω.val)) = 0 from
-    funext fun t ↦ eq_zero_of_norm_sq_gt_closedBall hR₀
-      ((sq_lt_sq' (by linarith [le_max_right R₀ 0]) hgt).trans_le
-        (by rw [sq_abs]; linarith [sq_nonneg t])), Pi.zero_def, integral_zero]
-
-/-- If $f \colon \mathbb{R}^2 \to \mathbb{R}$ has compact support and is $C^n$, then for every
-direction $\omega \in \mathbb{S}^1$, the Radon slice $s \mapsto R f(\omega, s)$ is $C^n$. -/
-theorem contDiff_realRadonTransform {f : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hsupp : HasCompactSupport f) {n : ℕ∞} (hf : ContDiff ℝ n f)
-    (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
-    ContDiff ℝ n (realRadonTransform f ω) := by
-  obtain ⟨R₀, hR₀⟩ := hsupp.isCompact.isBounded.subset_closedBall (0 : EuclideanSpace ℝ (Fin 2))
-  let R : ℝ := max R₀ 0 + 1
-  have h_eq : realRadonTransform f ω =
-      fun s : ℝ ↦ ∫ t in Set.Ioc (-R) R, f (s • ω.val + t • perpUnit2 ω.val) := by
-    ext s
-    rw [realRadonTransform_apply, ← integral_indicator measurableSet_Ioc]
-    refine integral_congr_ae (.of_forall fun t ↦ ?_)
-    by_cases ht : t ∈ Set.Ioc (-R) R
-    · rw [Set.indicator_of_mem ht]
-    · rw [Set.indicator_of_notMem ht]
-      have hgt : R - 1 < |t| := by
-        rw [Set.mem_Ioc, not_and_or, not_lt, not_le] at ht
-        exact ht.elim (fun h ↦ lt_abs.mpr (.inr (by linarith)))
-          (fun h ↦ lt_abs.mpr (.inl (by linarith)))
-      exact eq_zero_of_norm_sq_gt_closedBall hR₀
-        ((sq_lt_sq' (by linarith [le_max_right R₀ 0]) (by linarith)).trans_le
-          (by rw [sq_abs]; linarith [sq_nonneg s]))
-  rw [h_eq]
-  have h_param : ContDiff ℝ n
-      (Function.uncurry fun s t : ℝ ↦ f (s • ω.val + t • perpUnit2 ω.val)) :=
-    hf.comp ((contDiff_fst.smul contDiff_const).add (contDiff_snd.smul contDiff_const))
-  exact h_param.parametric_integral isCompact_Icc Set.Ioc_subset_Icc_self measure_Ioc_lt_top.ne
-
 /-- If $g \colon \mathbb{R}^2 \to \mathbb{C}$ has compact support and is $C^3$, then its 2D
 Fourier transform $\mathcal{F} g$ is integrable on $\mathbb{R}^2$. -/
 theorem integrable_fourier_euclideanTwo_of_contDiff_three {g : EuclideanSpace ℝ (Fin 2) → ℂ}
@@ -730,172 +661,6 @@ theorem integrable_fourier_ofReal_of_contDiff_three {f : EuclideanSpace ℝ (Fin
   integrable_fourier_euclideanTwo_of_contDiff_three (hsupp.comp_left Complex.ofReal_zero)
     (Complex.ofRealCLM.contDiff.comp hf)
 
-/-- **Two-dimensional Filtered Backprojection (FBP) inversion theorem** via
-`Complex.hilbertTransformPV`: for every $f \in C^3_c(\mathbb{R}^2, \mathbb{R})$ and every
-$x \in \mathbb{R}^2$,
-$f(x) = (2\pi)^{-1} \int_0^\pi \mathrm{Re}\bigl(H(\partial_s (R f)(\omega(\theta), \cdot))
-(\langle x, \omega(\theta)\rangle)\bigr)\,d\theta$. -/
-theorem realRadonTransform_filtered_backprojection {f : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hsupp : HasCompactSupport f) (hf : ContDiff ℝ 3 f) (x : EuclideanSpace ℝ (Fin 2)) :
-    f x = (2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..Real.pi,
-      (Complex.hilbertTransformPV
-        (fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ))
-        ⟪x, (unitCircleMap θ).val⟫_ℝ).re := by
-  let fC : EuclideanSpace ℝ (Fin 2) → ℂ := fun y ↦ (f y : ℂ)
-  have hf_int : Integrable f volume := hf.continuous.integrable_of_hasCompactSupport hsupp
-  have hfC_int : Integrable fC volume := Complex.ofRealCLM.integrable_comp hf_int
-  have hfC_supp : HasCompactSupport fC := hsupp.comp_left Complex.ofReal_zero
-  have hfC_cd : ContDiff ℝ 3 fC := Complex.ofRealCLM.contDiff.comp hf
-  have hinv := realRadonTransform_fourier_inversion hf.continuous hf_int
-    (integrable_fourier_ofReal_of_contDiff_three hsupp hf) x
-  have hslice_eq : ∀ θ : ℝ,
-      (∫ r : ℝ, ((|r| : ℝ) : ℂ) * 𝓕 (fun s ↦ (realRadonTransform f (unitCircleMap θ) s : ℂ)) r *
-        Complex.exp (2 * Real.pi * Complex.I * r * ⟪x, (unitCircleMap θ).val⟫_ℝ)) =
-      (2 * Real.pi : ℂ)⁻¹ * Complex.hilbertTransformPV
-        (fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ))
-        ⟪x, (unitCircleMap θ).val⟫_ℝ := fun θ ↦ by
-    have hg_supp := hasCompactSupport_realRadonTransform hsupp (unitCircleMap θ)
-    have hg_cd : ContDiff ℝ 3 (realRadonTransform f (unitCircleMap θ)) := by
-      simpa using contDiff_realRadonTransform hsupp (n := 3) (by simpa using hf) (unitCircleMap θ)
-    let gC : ℝ → ℂ := fun s ↦ (realRadonTransform f (unitCircleMap θ) s : ℂ)
-    have hdu : deriv gC = fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ) :=
-      funext fun s ↦ (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt s
-        ((hg_cd.differentiable (by norm_num)) s).hasDerivAt).deriv
-    rw [← hdu, hilbertTransformPV_deriv_eq_fourier (u := gC)
-      (hg_supp.comp_left Complex.ofReal_zero) (Complex.ofRealCLM.contDiff.comp hg_cd)
-      ⟪x, (unitCircleMap θ).val⟫_ℝ, ← mul_assoc,
-      inv_mul_cancel₀ (by exact_mod_cast Real.two_pi_pos.ne'), one_mul]
-  have hcont_H : Continuous fun θ : ℝ ↦ Complex.hilbertTransformPV
-      (fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ))
-      ⟪x, (unitCircleMap θ).val⟫_ℝ := by
-    obtain ⟨C, _, hC⟩ := exists_one_add_norm_pow_mul_norm_fourier_le_of_contDiff
-      hfC_supp (N := 3) (by simpa using hfC_cd)
-    have hFfC_cont := continuous_fourier_of_compact hfC_supp hfC_cd.continuous
-    rw [show (fun θ : ℝ ↦ Complex.hilbertTransformPV
-        (fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ))
-        ⟪x, (unitCircleMap θ).val⟫_ℝ) = fun θ : ℝ ↦ (2 * Real.pi : ℂ) * ∫ r : ℝ,
-        ((|r| : ℝ) : ℂ) * 𝓕 fC (r • (unitCircleMap θ).val) *
-          Complex.exp (2 * Real.pi * Complex.I * r *
-            ⟪x, (unitCircleMap θ).val⟫_ℝ) from funext fun θ ↦ by
-      have h2 := congr_arg (fun z : ℂ ↦ (2 * Real.pi : ℂ) * z) (hslice_eq θ)
-      rw [← mul_assoc, mul_inv_cancel₀ (by exact_mod_cast Real.two_pi_pos.ne'), one_mul] at h2
-      rw [← h2]
-      refine congr_arg _ (integral_congr_ae (ae_of_all _ fun r ↦ ?_))
-      dsimp only
-      rw [show (fun s ↦ (realRadonTransform f (unitCircleMap θ) s : ℂ)) =
-          radonTransform fC (unitCircleMap θ).val from funext fun s ↦
-          (radonTransform_ofReal_eq_realRadonTransform f (unitCircleMap θ) s).symm,
-        fourier_radonTransform (unitCircleMap θ).val (by simp) hfC_int r]]
-    refine continuous_const.mul (continuous_of_dominated
-      (bound := fun r : ℝ ↦ C * (1 + |r|) ^ (-(2 : ℝ))) ?_ ?_ ?_ ?_)
-    · exact fun θ ↦ (((Complex.continuous_ofReal.comp continuous_abs).mul
-        (hFfC_cont.comp (continuous_id.smul continuous_const))).mul
-        (by fun_prop : Continuous fun r : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * (r : ℂ) *
-          (⟪x, (unitCircleMap θ).val⟫_ℝ : ℂ)))).aestronglyMeasurable
-    · refine fun θ ↦ ae_of_all _ fun r ↦ ?_
-      rw [norm_mul, norm_mul, norm_exp_two_pi_I_rs r ⟪x, (unitCircleMap θ).val⟫_ℝ, mul_one,
-        Complex.norm_real, Real.norm_of_nonneg (abs_nonneg r)]
-      have hpos : 0 < 1 + |r| := by positivity
-      have hC_r := hC (r • (unitCircleMap θ).val)
-      rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs] at hC_r
-      rw [Real.rpow_neg hpos.le, Real.rpow_two, ← div_eq_mul_inv,
-        le_div_iff₀ (sq_pos_of_pos hpos)]
-      exact ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-        (le_add_of_nonneg_left zero_le_one) (norm_nonneg _)) (by positivity)).trans_eq
-        (by ring)).trans hC_r
-    · exact (integrable_one_add_norm (E := ℝ) (r := 2) (by simp)).const_mul C
-    · exact ae_of_all _ fun r ↦ by
-        have : Continuous fun θ : ℝ ↦ (unitCircleMap θ).val :=
-          continuous_subtypeVal.comp continuous_unitCircleMap
-        fun_prop
-  have hre := congr_arg Complex.re (show (f x : ℂ) = (2 * Real.pi : ℂ)⁻¹ *
-      ∫ θ in (0 : ℝ)..Real.pi, Complex.hilbertTransformPV
-        (fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ))
-        ⟪x, (unitCircleMap θ).val⟫_ℝ by
-    rw [hinv, intervalIntegral.integral_congr fun θ _ ↦ hslice_eq θ,
-      intervalIntegral.integral_const_mul])
-  rw [Complex.ofReal_re, show (2 * Real.pi : ℂ)⁻¹ = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) by
-    push_cast; rfl, Complex.re_ofReal_mul] at hre
-  rw [hre]
-  exact congr_arg ((2 * Real.pi)⁻¹ * ·)
-    (Complex.reCLM.intervalIntegral_comp_comm (μ := volume)
-      (hcont_H.intervalIntegrable 0 Real.pi)).symm
-
-/-- **Two-dimensional Filtered Backprojection (FBP) inversion theorem** in explicit Cauchy
-principal-value limit form: for every $f \in C^3_c(\mathbb{R}^2, \mathbb{R})$ and every
-$x \in \mathbb{R}^2$,
-$f(x) = (2\pi^2)^{-1} \int_0^\pi \lim_{\delta \to 0^+}
-\int_{|\langle x, \omega(\theta)\rangle - \rho| \ge \delta}
-\frac{\partial_s (R f)(\omega(\theta), \rho)}{\langle x, \omega(\theta)\rangle - \rho}
-\,d\rho\,d\theta$. -/
-theorem realRadonTransform_filtered_backprojection_lim {f : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hsupp : HasCompactSupport f) (hf : ContDiff ℝ 3 f) (x : EuclideanSpace ℝ (Fin 2)) :
-    f x = (2 * Real.pi ^ 2)⁻¹ * ∫ θ in (0 : ℝ)..Real.pi,
-      Filter.limUnder (𝓝[>] (0 : ℝ)) fun δ ↦
-        ∫ ρ in {ρ : ℝ | δ ≤ |⟪x, (unitCircleMap θ).val⟫_ℝ - ρ|},
-          deriv (realRadonTransform f (unitCircleMap θ)) ρ /
-            (⟪x, (unitCircleMap θ).val⟫_ℝ - ρ) := by
-  have hlim_eq : ∀ θ : ℝ,
-      (Filter.limUnder (𝓝[>] (0 : ℝ)) fun δ ↦
-        ∫ ρ in {ρ : ℝ | δ ≤ |⟪x, (unitCircleMap θ).val⟫_ℝ - ρ|},
-          deriv (realRadonTransform f (unitCircleMap θ)) ρ /
-            (⟪x, (unitCircleMap θ).val⟫_ℝ - ρ)) =
-      Real.pi * (Complex.hilbertTransformPV
-        (fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ))
-        ⟪x, (unitCircleMap θ).val⟫_ℝ).re := fun θ ↦ by
-    let g := realRadonTransform f (unitCircleMap θ)
-    let g' := deriv g
-    let g'C : ℝ → ℂ := fun s ↦ (g' s : ℂ)
-    have hg_cd : ContDiff ℝ 3 g := by
-      simpa using contDiff_realRadonTransform hsupp (n := 3) (by simpa using hf) (unitCircleMap θ)
-    have hgs : HasCompactSupport g'C :=
-      (hasCompactSupport_realRadonTransform hsupp (unitCircleMap θ)).deriv.comp_left
-        Complex.ofReal_zero
-    have hgc : ContDiff ℝ 1 g'C := Complex.ofRealCLM.contDiff.comp
-      ((show ContDiff ℝ 2 g' by simpa using hg_cd.iterate_deriv' 2 1).of_le (by norm_num))
-    have htend := (Complex.continuous_re.tendsto _).comp
-      (((Complex.hilbertTransformPV_eq_folded_integral hgs hgc ⟪x, (unitCircleMap θ).val⟫_ℝ) ▸
-        Complex.tendsto_hilbertTransformPV_trunc hgs hgc ⟪x, (unitCircleMap θ).val⟫_ℝ).const_mul
-        (Real.pi : ℂ))
-    change Tendsto (Complex.re ∘ _) (𝓝[>] 0) (𝓝 ((Real.pi : ℂ) *
-      Complex.hilbertTransformPV g'C ⟪x, (unitCircleMap θ).val⟫_ℝ).re) at htend
-    rw [Complex.re_ofReal_mul] at htend
-    refine (htend.congr' ?_).limUnder_eq
-    filter_upwards with δ
-    simp only [Function.comp_apply, g'C, g', g, ← mul_assoc,
-      mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero), one_mul,
-      ← Complex.ofReal_div, integral_complex_ofReal, Complex.ofReal_re]
-  simp_rw [hlim_eq]
-  rw [intervalIntegral.integral_const_mul, ← mul_assoc,
-    show (2 * Real.pi ^ 2)⁻¹ * Real.pi = (2 * Real.pi)⁻¹ by field_simp [Real.pi_ne_zero]]
-  exact realRadonTransform_filtered_backprojection hsupp hf x
-
-/-- Non-vacuity witness: there exists a nontrivial function
-$f \in C^3_c(\mathbb{R}^2, \mathbb{R})$ with $f(0) = 1 \neq 0$ satisfying the Filtered
-Backprojection inversion formula. -/
-theorem exists_realRadonTransform_filtered_backprojection_witness :
-    ∃ f : EuclideanSpace ℝ (Fin 2) → ℝ, HasCompactSupport f ∧ ContDiff ℝ 3 f ∧ f 0 ≠ 0 ∧
-      f 0 = (2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..Real.pi,
-        (Complex.hilbertTransformPV
-          (fun s ↦ ((deriv (realRadonTransform f (unitCircleMap θ)) s : ℝ) : ℂ))
-          ⟪(0 : EuclideanSpace ℝ (Fin 2)), (unitCircleMap θ).val⟫_ℝ).re := by
-  let f : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ Real.smoothTransition (1 - ‖x‖ ^ 2)
-  have hf_supp : HasCompactSupport f := HasCompactSupport.of_support_subset_isCompact
-    (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) fun x hx ↦ by
-      rw [Metric.mem_closedBall, dist_zero_right]
-      by_contra hlt; push Not at hlt
-      exact Function.mem_support.mp hx
-        (Real.smoothTransition.zero_of_nonpos (by nlinarith [norm_nonneg x]))
-  have hf_norm_sq : ContDiff ℝ (⊤ : ℕ∞) (fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖x‖ ^ 2) := by
-    rw [show (fun x : EuclideanSpace ℝ (Fin 2) ↦ ‖x‖ ^ 2) = fun x ↦ ⟪x, x⟫_ℝ from
-      funext fun x ↦ (real_inner_self_eq_norm_sq x).symm]
-    exact (isBoundedBilinearMap_inner (𝕜 := ℝ)).contDiff.comp (contDiff_id.prodMk contDiff_id)
-  have hf_cd : ContDiff ℝ 3 f :=
-    (Real.smoothTransition.contDiff.comp (contDiff_const.sub hf_norm_sq)).of_le (by norm_num)
-  have hf0 : f 0 = 1 := by simp [f]
-  refine ⟨f, hf_supp, hf_cd, by rw [hf0]; norm_num,
-    realRadonTransform_filtered_backprojection hf_supp hf_cd 0⟩
-
-end FilteredBackprojection
+end HilbertDerivFourier
 
 end MeasureTheory

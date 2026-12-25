@@ -446,6 +446,10 @@ unsafe def collectNonFoundAxiomsBatch (kenv : Kernel.Environment) (skipPure : Na
   (go.run { kenv, skipPure }).run' { seen := Std.HashMap.emptyWithCapacity capHint }
 
 private def isDigitsOnly (s : String) : Bool := !s.isEmpty && s.all Char.isDigit
+private def matchCongrEqIdx? (s : String) : Option Nat :=
+  (s.dropPrefix? Meta.Match.congrEqnThmSuffixBasePrefix).bind fun tail =>
+    let t := tail.toString
+    if !t.startsWith "0" && isDigitsOnly t then t.toNat? else none
 private def isAuxIndexTail (s : String) : Bool :=
   !s.isEmpty && (s.splitOn "_").all isDigitsOnly
 private def isCompilerEqOrSplitter (s : String) : Bool :=
@@ -459,21 +463,58 @@ private def isNonMatchCompilerAuxSegment (s : String) : Bool :=
 private def isCompilerAuxDeclName (n : Name) : Bool :=
   n.isInternalDetail || match n with | .str _ s => isCompilerEqOrSplitter s | _ => false
 
+/-- Look up a compiler matcher's `MatcherInfo` directly from its owning module's serialized
+`Meta.Match.Extension` entries (safe under `importModules (loadExts := false)`). -/
+private def lookupMatcherInfoNoExts? (privEnv : Environment) (cand : Name) :
+    Option Meta.MatcherInfo :=
+  match privEnv.getModuleIdxFor? cand with
+  | some modIdx =>
+    ((Meta.Match.Extension.extension.getModuleEntries privEnv modIdx).find? (·.name == cand)).map
+      (·.info)
+  | none => Meta.getMatcherInfoCore? privEnv cand
+
 /-- True iff `n` is registered as a Lean compiler matcher in `Meta.Match.Extension` for `modIdx?`
 (safe under `loadExts := false`). When `allowPublicUser` is true (only after stripping an outer
 aux suffix such as `.splitter`/`.eq_1`), a private name may also match its same-module public
-matcher. -/
+matcher. When `validIdx? = some k`, additionally requires `0 < k ∧ k ≤ info.numAlts`. -/
 private def isMatcherInMod (privEnv : Environment) (declMod : Name)
-    (modIdx? : Option ModuleIdx) (allowPublicUser : Bool) (n : Name) : Bool :=
+    (modIdx? : Option ModuleIdx) (allowPublicUser : Bool) (n : Name)
+    (validIdx? : Option Nat := none) : Bool :=
   let check (cand : Name) : Bool :=
-    match modIdx? with
-    | some modIdx =>
-      privEnv.getModuleIdxFor? cand == some modIdx &&
-        (Meta.Match.Extension.extension.getModuleEntries privEnv modIdx).any (·.name == cand)
-    | none =>
-      privEnv.getModuleIdxFor? cand == none && Meta.isMatcherCore privEnv cand
+    privEnv.getModuleIdxFor? cand == modIdx? &&
+      (lookupMatcherInfoNoExts? privEnv cand).any fun info =>
+        match validIdx? with | none => true | some k => 0 < k && k ≤ info.numAlts
   check n || (allowPublicUser && (privateToUserName? n).any fun u =>
     !isPrivateName u && n == mkPrivateNameCore declMod u && check u)
+
+/-- True iff `n` is a `<matcher>.congr_eq_<k>` theorem (`1 ≤ k ≤ info.numAlts`) on a same-module
+matcher registered in `Meta.Match.Extension`. -/
+private def isMatcherCongrEqInMod (privEnv : Environment) (declMod : Name)
+    (modIdx? : Option ModuleIdx) (n : Name) : Bool :=
+  match n with
+  | .str p s =>
+    (matchCongrEqIdx? s).any fun k =>
+      ((privEnv.find? n) matches some (.thmInfo _)) &&
+        isMatcherInMod privEnv declMod modIdx? false p (validIdx? := some k)
+  | _ => false
+
+/-- `isReservedName` safe under `importModules (loadExts := false)`: Lean's `MatchEqs`
+reserved-name predicates gate `<matcher>.congr_eq_<k>` (and matcher `splitter`) on `isMatcherCore`,
+which reads `Meta.Match.Extension` state (empty when `loadExts := false`), so consult the owning
+module's serialized `Meta.Match.Extension` entries directly and enforce `1 ≤ k ≤ numAlts` plus
+theorem kind on `congr_eq_<k>`. -/
+def isReservedNameNoExts (env : Environment) (n : Name) : Bool :=
+  isReservedName env n || match n with
+    | .str p s =>
+      let privEnv := env.setExporting false
+      match matchCongrEqIdx? s with
+      | some k =>
+        ((privEnv.find? n) matches some (.thmInfo _)) &&
+          (lookupMatcherInfoNoExts? privEnv p).any fun info => 0 < k && k ≤ info.numAlts
+      | none =>
+        s == "splitter" &&
+          (privateToUserName? p).any fun u => (lookupMatcherInfoNoExts? privEnv u).isSome
+    | _ => false
 
 private partial def stripCompilerAuxParent (privEnv : Environment) (declMod : Name)
     (modIdx? : Option ModuleIdx) (n : Name) : Option Name :=
@@ -482,6 +523,9 @@ private partial def stripCompilerAuxParent (privEnv : Environment) (declMod : Na
     | .str p s =>
       if isMatchAuxSegment s then
         if isMatcherInMod privEnv declMod modIdx? stripped cur then go p true
+        else none
+      else if let some k := matchCongrEqIdx? s then
+        if isMatcherInMod privEnv declMod modIdx? stripped p (validIdx? := some k) then go p true
         else none
       else if isNonMatchCompilerAuxSegment s then go p true
       else if stripped then some cur else none
@@ -515,7 +559,8 @@ def hasAllowanceInSets (env : Environment) (megaSet corSet : Std.HashSet Name)
   let sameModAllowed (p : Name) :=
     privEnv.getModuleIdxFor? p == declModIdx && allowed p
   allowed decl ||
-    (hasNoDeclRange privEnv decl && isCompilerAuxDeclName decl &&
+    (hasNoDeclRange privEnv decl &&
+      (isCompilerAuxDeclName decl || isMatcherCongrEqInMod privEnv declMod declModIdx decl) &&
       (stripCompilerAuxParent privEnv declMod declModIdx decl).any fun parent =>
         sameModAllowed parent ||
           (privateToUserName? parent).any fun u =>
@@ -777,7 +822,7 @@ heap-detached values so `env.freeRegions` can safely release compacted `.olean` 
     for i in [:modNames.size] do for (name, _) in declRangeExt.getModuleEntries env i do
       if crossDupNames.contains name then explicitCross := explicitCross.insert (detachName name)
     for name in crossDupNames do
-      if isReservedName env name then reservedCross := reservedCross.push (detachName name)
+      if isReservedNameNoExts env name then reservedCross := reservedCross.push (detachName name)
   return {
     envModCount := modNames.size, auditedCount := candidates.size
     megaAxs := distinctMegaAxs.toArray.map (detachString ∘ toString)
@@ -839,7 +884,7 @@ def check (env : Environment) (localModules : Std.HashSet Name) : IO UInt32 := d
       if collisionNames.contains name then explicitNames := explicitNames.insert name
   let mut bad := 0
   for (name, prev, mod) in collisions do
-    if explicitNames.contains name || !isReservedName env name then
+    if explicitNames.contains name || !AxiomAudit.isReservedNameNoExts env name then
       IO.eprintln s!"duplicate-declarations: {name} is declared in both {prev} and {mod}"
       bad := bad + 1
   if bad != 0 then

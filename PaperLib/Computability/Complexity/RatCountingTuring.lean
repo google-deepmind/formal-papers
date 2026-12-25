@@ -26,13 +26,11 @@ import PaperLib.Computability.Complexity.PolynomialTime.Combinators
 import PaperLib.Computability.Complexity.PolynomialTime.Composition
 import PaperLib.Computability.Complexity.PolynomialTime.Defs
 import PaperLib.Computability.Complexity.PolynomialTime.ExtendedGCD
-
 /-!
 # Rational Counting Turing Reductions, Batch Composition, and Lagrange Interpolation
 Polynomial-time rational counting Turing reductions, batch reductions, and exact Lagrange
 interpolation over `ℚ`, under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 -/
-
 public section
 namespace PaperLib
 namespace Computability
@@ -43,7 +41,7 @@ open PaperLib.Computability.Complexity Polynomial Turing
 /-- Prefix-free binary encoding of rationals `q ↦ (q.num, q.den)` via `encPair`. -/
 @[expose] def encRat : ℚ ↪ List Bool :=
   (⟨fun q : ℚ ↦ (q.num, q.den), fun _ _ h ↦ Rat.ext (Prod.mk.inj h).1 (Prod.mk.inj h).2⟩ :
-    ℚ ↪ ℤ × ℕ).trans (encPair encIntBin encNat)
+    ℚ ↪ ℤ × ℕ).trans (encPair encIntBin sharpModEncNat)
 private abbrev PT := @ComputableInPolyTime
 private abbrev U1 := unaryUnit
 private abbrev PL := @encodeProdList
@@ -127,8 +125,7 @@ private lemma LTake [Finite αΓ] (eb : β ↪ List Bool) (d : β) {xs : α → 
         (min_le_right _ _))]
 private lemma LDrop [Finite αΓ] (eb : β ↪ List Bool) (d : β) {xs : α → List β} {k : α → ℕ}
     (hxs : PT ea (encList eb) xs) (hk : PT ea U1 k) :
-    PT ea (encList eb) (fun a ↦ (xs a).drop (k a)) :=
-  (LBuild eb (psub (hxs.comp (LLen eb)) hk)
+    PT ea (encList eb) (fun a ↦ (xs a).drop (k a)) := (LBuild eb (psub (hxs.comp (LLen eb)) hk)
     (((pfst.comp hxs).prodMk (padd (pfst.comp hk) psnd)).comp (LGet eb d))).of_eq fun a ↦
       List.ext_getElem (by simp) fun i hi _ ↦ by
         have hi0 : i < (xs a).length - k a := by simpa using hi
@@ -252,11 +249,13 @@ private lemma pZMul {f g : α → ℤ} (hf : PT ea encIntBin f) (hg : PT ea encI
     PT ea encIntBin (fun x ↦ f x * g x) := (hf.prodMk hg).comp computableInPolyTime_mul_int
 private lemma pZEdiv {f g : α → ℤ} (hf : PT ea encIntBin f) (hg : PT ea encIntBin g) :
     PT ea encIntBin (fun x ↦ (f x).ediv (g x)) := (hf.prodMk hg).comp computableInPolyTime_ediv_int
-private lemma pNMul {f g : α → ℕ} (hf : PT ea encNat f) (hg : PT ea encNat g) :
-    PT ea encNat (fun x ↦ f x * g x) := (hf.prodMk hg).comp computableInPolyTime_mul_nat_binary
-private lemma pNDiv {f g : α → ℕ} (hf : PT ea encNat f) (hg : PT ea encNat g) :
-    PT ea encNat (fun x ↦ f x / g x) := (hf.prodMk hg).comp computableInPolyTime_div_nat_binary
-private lemma len_encNat_eq_size (n : ℕ) : (encNat n).length = n.size := by
+private lemma pNMul {f g : α → ℕ} (hf : PT ea sharpModEncNat f) (hg : PT ea sharpModEncNat g) :
+    PT ea sharpModEncNat (fun x ↦ f x * g x) := (hf.prodMk hg).comp
+      computableInPolyTime_mul_nat_binary
+private lemma pNDiv {f g : α → ℕ} (hf : PT ea sharpModEncNat f) (hg : PT ea sharpModEncNat g) :
+    PT ea sharpModEncNat (fun x ↦ f x / g x) := (hf.prodMk hg).comp
+      computableInPolyTime_div_nat_binary
+private lemma len_encNat_eq_size (n : ℕ) : (sharpModEncNat n).length = n.size := by
   change (encodeBinaryNat n).length = n.size; rw [encodeBinaryNat_def, Nat.size_eq_bits_len]
 private lemma len_encIntBin_bd (z : ℤ) :
     z.natAbs.size ≤ (encIntBin z).length ∧ (encIntBin z).length ≤ z.natAbs.size + 1 := by
@@ -278,25 +277,27 @@ private lemma size_prod_le_sum_r : ∀ l : List ℕ, l.prod.size ≤ (l.map Nat.
     simp only [List.prod_cons, List.map_cons, List.sum_cons]
     have := size_mul_le_r x (y * xs.prod); have h2 := size_prod_le_sum_r (y :: xs)
     simp only [List.prod_cons, List.map_cons, List.sum_cons] at h2; omega
-private lemma pNatListProd : PT (encList encNat) encNat List.prod := by
+private lemma pNatListProd : PT (encList sharpModEncNat) sharpModEncNat List.prod := by
   let step : (List ℕ × ℕ) × List Bool → List Bool := fun q ↦
-    encNat (ofBinaryBits q.2 * q.1.1.getD q.1.2 1)
-  have hstep : PT (PL (PL (encList encNat) U1) RawB) RawB step :=
-    ofEnc (pNMul (psnd.comp computableInPolyTime_ofBinaryBits) (pfst.comp (LGet encNat 1)))
+    sharpModEncNat (ofBinaryBits q.2 * q.1.1.getD q.1.2 1)
+  have hstep : PT (PL (PL (encList sharpModEncNat) U1) RawB) RawB step :=
+    ofEnc (pNMul (psnd.comp computableInPolyTime_ofBinaryBits) (pfst.comp (LGet sharpModEncNat 1)))
       fun _ ↦ rfl
   have hinv : ∀ (l : List ℕ) (j : ℕ), j ≤ l.length →
-      iterUnary step (fun _ ↦ encNat 1) l j = encNat (l.take j).prod := fun l j ↦ by
+      iterUnary step (fun _ ↦ sharpModEncNat 1) l j = sharpModEncNat (l.take j).prod := fun l j ↦ by
     induction j with | zero => intro _; simp [iterUnary_zero] | succ k ih =>
       intro hk; rw [iterUnary_succ, ih (Nat.le_of_succ_le hk)]; have hk' := Nat.lt_of_succ_le hk
-      dsimp only [step]; rw [show ofBinaryBits (encNat (l.take k).prod) = (l.take k).prod from
+      dsimp only [step]; rw [show ofBinaryBits (sharpModEncNat (l.take k).prod) = (l.take k).prod
+        from
         ofBinaryBits_encodeBinaryNat _, List.getD_eq_getElem _ _ hk',
         List.take_succ_eq_append_getElem hk', List.prod_append, List.prod_singleton]
-  exact ofEnc ((LLen encNat).iterate_unary (pconst (encNat 1)) hstep (Polynomial.X + Polynomial.C 1)
+  exact ofEnc ((LLen sharpModEncNat).iterate_unary (pconst (sharpModEncNat 1)) hstep (Polynomial.X
+    + Polynomial.C 1)
     fun l j hj ↦ by
       rw [hinv l j hj, len_encNat_eq_size]; have := size_prod_le_sum_r (l.take j)
-      have : ((l.take j).map Nat.size).sum ≤ (encList encNat (l.take j)).length := by
-        simpa [len_encNat_eq_size] using sum_len_encL encNat (l.take j)
-      have hs := congrArg (fun xs ↦ (encList encNat xs).length) (List.take_append_drop j l)
+      have : ((l.take j).map Nat.size).sum ≤ (encList sharpModEncNat (l.take j)).length := by
+        simpa [len_encNat_eq_size] using sum_len_encL sharpModEncNat (l.take j)
+      have hs := congrArg (fun xs ↦ (encList sharpModEncNat xs).length) (List.take_append_drop j l)
       rw [encList_app, List.length_append] at hs; simp; omega) fun l ↦ by
         rw [hinv l l.length le_rfl, List.take_length]; rfl
 private lemma pIntListProd : PT (encList encIntBin) encIntBin List.prod := by
@@ -344,9 +345,9 @@ private lemma pIntListSum : PT (encList encIntBin) encIntBin List.sum := by
           List.getD_eq_getElem _ _ (by simpa using hi : i < l.length)])).comp
     computableInPolyTime_binaryIntList_sum).comp hb2s
 private lemma pRatNum : PT encRat encIntBin Rat.num :=
-  reenc (pPairFst encIntBin encNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
-private lemma pRatDen : PT encRat encNat Rat.den :=
-  reenc (pPairSnd encIntBin encNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
+  reenc (pPairFst encIntBin sharpModEncNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
+private lemma pRatDen : PT encRat sharpModEncNat Rat.den :=
+  reenc (pPairSnd encIntBin sharpModEncNat) (fun q : ℚ ↦ (q.num, q.den)) (fun _ ↦ rfl) (fun _ ↦ rfl)
 private lemma rat_divInt_num_den_pos (a : ℤ) {b : ℕ} (hb : b ≠ 0) :
     (Rat.divInt a (b : ℤ)).num = a.ediv (Nat.gcd a.natAbs b : ℤ) ∧
     (Rat.divInt a (b : ℤ)).den = b / Nat.gcd a.natAbs b := by
@@ -377,11 +378,12 @@ private lemma pRatDivInt [Finite αΓ] {fn fd : α → ℤ} (hfn : PT ea encIntB
     computableInPolyTime_toNat_int
   have hg := (((hsn.comp computableInPolyTime_natAbs_int).prodMk hsd).comp
     computableInPolyTime_extGcdG).of_eq fun _ ↦ extGcdG_eq_gcd ..
-  refine ofEnc (pPairMk encIntBin encNat
+  refine ofEnc (pPairMk encIntBin sharpModEncNat
     (pite hd0 (pconst (0 : ℤ)) (pZEdiv hsn (hg.comp computableInPolyTime_natCast_int)))
-    (pite hd0 (pconst (eb := encNat) (1 : ℕ)) (pNDiv hsd hg))) fun x ↦ ?_
-  change encPair encIntBin encNat ((Rat.divInt (fn x) (fd x)).num, (Rat.divInt (fn x) (fd x)).den)
-    = encPair encIntBin encNat _; congr 1; dsimp only [Function.comp_apply]
+    (pite hd0 (pconst (eb := sharpModEncNat) (1 : ℕ)) (pNDiv hsd hg))) fun x ↦ ?_
+  change encPair encIntBin sharpModEncNat ((Rat.divInt (fn x) (fd x)).num, (Rat.divInt (fn x) (fd
+    x)).den)
+    = encPair encIntBin sharpModEncNat _; congr 1; dsimp only [Function.comp_apply]
   by_cases h0 : fd x = 0; · simp [h0]
   · by_cases hlt : fd x < 0
     · obtain ⟨h1, h2⟩ := rat_divInt_num_den_pos (-fn x) (b := (-fd x).toNat) (by omega)
@@ -406,8 +408,7 @@ private lemma pRatSub [Finite αΓ] {f g : α → ℚ} (hf : PT ea encRat f) (hg
           mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr (f x).den_pos.ne'),
           Rat.num_div_den, Rat.num_div_den]
 private lemma pRatMul [Finite αΓ] {f g : α → ℚ} (hf : PT ea encRat f) (hg : PT ea encRat g) :
-    PT ea encRat (fun x ↦ f x * g x) :=
-  (pRatDivInt (pZMul (hf.comp pRatNum) (hg.comp pRatNum))
+    PT ea encRat (fun x ↦ f x * g x) := (pRatDivInt (pZMul (hf.comp pRatNum) (hg.comp pRatNum))
     ((pNMul (hf.comp pRatDen) (hg.comp pRatDen)).comp computableInPolyTime_natCast_int)).of_eq
       fun _ ↦ by
         simp only [Function.comp_apply, Rat.divInt_eq_div]; push_cast
@@ -452,11 +453,11 @@ def ratListProd (l : List ℚ) : ℚ :=
 /-- Computing the product of a list of rationals is polynomial-time. -/
 theorem computableInPolyTime_ratListProd : MultiTapePolyTime ratListProd (encList encRat) encRat :=
   pRatDivInt ((LMap encRat encIntBin (computableInPolyTime_id _) (psnd.comp pRatNum) 0).comp
-    pIntListProd) (((LMap encRat encNat (computableInPolyTime_id _) (psnd.comp pRatDen) 0).comp
+    pIntListProd) (((LMap encRat sharpModEncNat (computableInPolyTime_id _) (psnd.comp pRatDen)
+      0).comp
       pNatListProd).comp computableInPolyTime_natCast_int)
 /-- Sum of a list of rational numbers computed via the product of all denominators. -/
-def ratListSum (l : List ℚ) : ℚ :=
-  let D : ℕ := (l.map Rat.den).prod
+def ratListSum (l : List ℚ) : ℚ := let D : ℕ := (l.map Rat.den).prod
   Rat.divInt ((l.map fun q ↦ q.num * ((D / q.den : ℕ) : ℤ)).sum) (D : ℤ)
 /-- `ratListSum` agrees with `List.sum` on every list of rationals. -/
 @[simp] theorem ratListSum_eq_sum (l : List ℚ) : ratListSum l = l.sum := by
@@ -476,8 +477,8 @@ def ratListSum (l : List ℚ) : ℚ :=
     fun _ hq ↦ List.dvd_prod (List.mem_map_of_mem hq)
 /-- Computing the sum of a list of rationals is polynomial-time. -/
 theorem computableInPolyTime_ratListSum : MultiTapePolyTime ratListSum (encList encRat) encRat := by
-  have hD : PT (encList encRat) encNat (fun l ↦ (l.map Rat.den).prod) :=
-    (LMap encRat encNat (computableInPolyTime_id _) (psnd.comp pRatDen) 0).comp pNatListProd
+  have hD : PT (encList encRat) sharpModEncNat (fun l ↦ (l.map Rat.den).prod) :=
+    (LMap encRat sharpModEncNat (computableInPolyTime_id _) (psnd.comp pRatDen) 0).comp pNatListProd
   exact pRatDivInt ((LMap encRat encIntBin (computableInPolyTime_id _)
     (pZMul (psnd.comp pRatNum) ((pNDiv (pfst.comp hD) (psnd.comp pRatDen)).comp
       computableInPolyTime_natCast_int)) 0).comp pIntListSum)
@@ -492,7 +493,7 @@ theorem ratRoundNat_eq_of_abs_sub_lt_half {q : ℚ} {z : ℕ} (h : |q - (z : ℚ
     (Int.floor_eq_iff (R := ℚ)).mpr (by rw [Int.cast_natCast]; constructor <;> linarith)
   simp only [ratRoundNat, hf, Int.toNat_natCast]
 /-- Nearest-natural rounding `ratRoundNat` is computable in polynomial time. -/
-theorem computableInPolyTime_ratRoundNat : MultiTapePolyTime ratRoundNat encRat encNat :=
+theorem computableInPolyTime_ratRoundNat : MultiTapePolyTime ratRoundNat encRat sharpModEncNat :=
   (((pRatDivInt (((pZMul (pconst (2 : ℤ)) pRatNum).prodMk
     (pRatDen.comp computableInPolyTime_natCast_int)).comp computableInPolyTime_add_int)
     (pZMul (pconst (2 : ℤ)) (pRatDen.comp computableInPolyTime_natCast_int))).of_eq
@@ -504,8 +505,7 @@ theorem computableInPolyTime_ratRoundNat : MultiTapePolyTime ratRoundNat encRat 
     computableInPolyTime_toNat_int
 /-! ### Polynomial-time exact univariate Lagrange interpolation over `ℚ` -/
 /-- Multiply a coefficient list `p` (representing `∑ i, p[i] X^i ∈ ℤ[X]`) by `ab.2 * X - ab.1`. -/
-def intPolyMulLinear (p : List ℤ) (ab : ℤ × ℤ) : List ℤ :=
-  (List.range (p.length + 1)).map fun i ↦
+def intPolyMulLinear (p : List ℤ) (ab : ℤ × ℤ) : List ℤ := (List.range (p.length + 1)).map fun i ↦
     (if i = 0 then 0 else ab.2 * p.getD (i - 1) 0) - ab.1 * p.getD i 0
 /-- Expand `∏ (a, b) ∈ l, (b * X - a) ∈ ℤ[X]` into its coefficient list of length `l.length + 1`. -/
 def intPolyOfLinearFactors (l : List (ℤ × ℤ)) : List ℤ := l.foldl intPolyMulLinear [1]
@@ -707,17 +707,18 @@ theorem computableInPolyTime_lagrangeBasisCoeffs :
     computableInPolyTime_intPolyOfLinearFactors
   have hdenCast : PT EP encRat (fun p ↦ (((((p.1.zipIdx.filter fun q ↦ decide (q.2 ≠ p.2)).map
       Prod.fst).map Rat.den).prod : ℕ) : ℚ)) :=
-    ofEnc (pPairMk encIntBin encNat (((LMap encRat encNat hothers (psnd.comp pRatDen) 0).comp
-      pNatListProd).comp computableInPolyTime_natCast_int) (pconst (eb := encNat) (1 : ℕ)))
+    ofEnc (pPairMk encIntBin sharpModEncNat (((LMap encRat sharpModEncNat hothers (psnd.comp
+      pRatDen) 0).comp
+      pNatListProd).comp computableInPolyTime_natCast_int) (pconst (eb := sharpModEncNat) (1 : ℕ)))
       fun _ ↦ rfl
   have hdenom := pRatMul hdenCast ((LMap encRat encRat hothers
     (pRatSub (pfst.comp hxm) psnd) 0).comp computableInPolyTime_ratListProd)
   have hnumCast : PT (PL EP U1) encRat (fun q ↦
       (((intPolyOfLinearFactors (((q.1.1.zipIdx.filter fun p ↦ decide (p.2 ≠ q.1.2)).map
         Prod.fst).map fun x ↦ (x.num, (x.den : ℤ)))).getD q.2 0 : ℤ) : ℚ)) :=
-    ofEnc (pPairMk encIntBin encNat
+    ofEnc (pPairMk encIntBin sharpModEncNat
       (((pfst.comp hnumCoeffs).prodMk psnd).comp (LGet encIntBin 0))
-      (pconst (eb := encNat) (1 : ℕ))) fun _ ↦ rfl
+      (pconst (eb := sharpModEncNat) (1 : ℕ))) fun _ ↦ rfl
   exact (@instHasCslibEncodingProd _ _ _ _ _ _ _ _ _ _ (instHasCslibEncodingEmb (encList encRat))
     instHasCslibEncodingUnary).of_cslib.comp
       (LBuild encRat hlen (pRatDiv hnumCast (pfst.comp hdenom)))
@@ -781,8 +782,7 @@ private lemma getD_lagrangeBasisCoeffs_eq (xs : List ℚ) {m c : ℕ} (hc : c < 
       rw [hothers, List.map_map]; exact list_prod_filter_range_erase xs.length m _,
     show (others.map fun x ↦ xs.getD m 0 - x).prod =
       ∏ j ∈ (Finset.range xs.length).erase m, (xs.getD m 0 - xs.getD j 0) by
-      rw [hothers, List.map_map]; exact list_prod_filter_range_erase xs.length m _,
-    Lagrange.basis,
+      rw [hothers, List.map_map]; exact list_prod_filter_range_erase xs.length m _, Lagrange.basis,
     show ∏ j ∈ (Finset.range xs.length).erase m, Lagrange.basisDivisor (xs.getD m 0) (xs.getD j 0) =
       C (∏ j ∈ (Finset.range xs.length).erase m, (xs.getD m 0 - xs.getD j 0))⁻¹ *
         ∏ j ∈ (Finset.range xs.length).erase m, (X - C (xs.getD j 0)) by
@@ -838,8 +838,8 @@ theorem computableInPolyTime_geomRatNodes (r : ℚ) :
     (pconst 1)) ((pRatDivInt
       (((LBuild encIntBin (padd (psnd (ea := U1) (eb := U1)) (pconst 1)) (pconst r.num)).comp
         pIntListProd).of_eq (g := fun p : ℕ × ℕ ↦ (r.num ^ (p.2 + 1) : ℤ)) fun _ ↦ by simp)
-      ((((LBuild encNat (padd (psnd (ea := U1) (eb := U1)) (pconst 1))
-        (pconst (eb := encNat) r.den)).comp pNatListProd).comp
+      ((((LBuild sharpModEncNat (padd (psnd (ea := U1) (eb := U1)) (pconst 1))
+        (pconst (eb := sharpModEncNat) r.den)).comp pNatListProd).comp
         computableInPolyTime_natCast_int).of_eq
           (g := fun p : ℕ × ℕ ↦ ((r.den ^ (p.2 + 1) : ℕ) : ℤ)) fun _ ↦ by simp)).of_eq
             (g := fun p : ℕ × ℕ ↦ r ^ (p.2 + 1)) fun _ ↦ by
@@ -848,13 +848,11 @@ theorem computableInPolyTime_geomRatNodes (r : ℚ) :
 theorem getD_lagrangeInterpCoeffs_geomRatNodes {r : ℚ} (hr0 : 0 < r) (hr1 : r ≠ 1)
     (P : ℚ[X]) {d c : ℕ} (hdeg : P.natDegree ≤ d) (hc : c ≤ d) :
     (lagrangeInterpCoeffs (geomRatNodes r d) ((geomRatNodes r d).map P.eval)).getD c 0 =
-      P.coeff c :=
-  getD_lagrangeInterpCoeffs_eq_coeff_of_natDegree_lt P (geomRatNodes r d)
+      P.coeff c := getD_lagrangeInterpCoeffs_eq_coeff_of_natDegree_lt P (geomRatNodes r d)
     (nodup_geomRatNodes hr0 hr1 d) (by simp; omega) (by simp; omega)
 /-! ### Bit-graph oracle representation and counting Turing hardness for rational functions -/
 /-- Bit index `k` of a normalized rational `q : ℚ`. -/
-def ratTestBit (q : ℚ) (k : ℕ) : Bool :=
-  if k = 0 then decide (q.num < 0)
+def ratTestBit (q : ℚ) (k : ℕ) : Bool := if k = 0 then decide (q.num < 0)
   else if k.testBit 0 then q.num.natAbs.testBit (k / 2)
   else q.den.testBit (k / 2 - 1)
 /-- Maximum binary bit-size of `|q.num|` and `q.den` for a normalized rational `q : ℚ`. -/
@@ -914,16 +912,17 @@ theorem computableInPolyTime_ratOfBits :
       computableInPolyTime_list_headD) (hnumMag.comp computableInPolyTime_neg_int) hnumMag) hdenInt)
 /-- An oracle language `A` answers sign, numerator, and denominator bits of `g : β → ℚ`. -/
 def AnswersRatBits {β : Type} (encB : β ↪ List Bool) (g : β → ℚ) (A : Set (List Bool)) : Prop :=
-  ∀ b k, encPair2 encB encNat (b, k) ∈ A ↔ ratTestBit (g b) k = true
+  ∀ b k, encPair2 encB sharpModEncNat (b, k) ∈ A ↔ ratTestBit (g b) k = true
 /-- The canonical rational bit-graph language of `g : β → ℚ` under `encB`. -/
 def bitGraphRat {β : Type} (encB : β ↪ List Bool) (g : β → ℚ) : Set (List Bool) :=
-  encPair2 encB encNat '' {x | ratTestBit (g x.1) x.2 = true}
+  encPair2 encB sharpModEncNat '' {x | ratTestBit (g x.1) x.2 = true}
 /-- `bitGraphRat encB g` satisfies `AnswersRatBits encB g`. -/
 theorem answersRatBits_bitGraphRat {β : Type} (encB : β ↪ List Bool) (g : β → ℚ) :
     AnswersRatBits encB g (bitGraphRat encB g) :=
-  fun _ _ ↦ (encPair2 encB encNat).injective.mem_set_image
-private lemma getD_encNat_eq_testBit_r (n i : ℕ) : (encNat n).getD i false = n.testBit i := by
-  rw [encNat, Function.Embedding.coeFn_mk, encodeBinaryNat_def, List.getD_eq_getElem?_getD]
+  fun _ _ ↦ (encPair2 encB sharpModEncNat).injective.mem_set_image
+private lemma getD_encNat_eq_testBit_r (n i : ℕ) : (sharpModEncNat n).getD i false = n.testBit i :=
+  by
+  rw [sharpModEncNat, Function.Embedding.coeFn_mk, encodeBinaryNat_def, List.getD_eq_getElem?_getD]
   induction n using Nat.binaryRec' generalizing i with | zero => simp | bit b m hm ih =>
     rw [Nat.bits_append_bit m b hm]; cases i with | zero => simp | succ j =>
       rw [List.getElem?_cons_succ, ih j, Nat.testBit_bit_succ]
@@ -932,19 +931,21 @@ theorem bitGraphRat_mem_P {β : Type} {encB : β ↪ List Bool} {g : β → ℚ}
     (D : Decoder encB) (hg : MultiTapePolyTime g encB encRat) :
     InP encBits (bitGraphRat encB g) := by
   let D' := D.pair Decoder.nat
-  have hdec : PT RawB (encPair2 encB encNat) D'.decode := D'.computableInPolyTime
+  have hdec : PT RawB (encPair2 encB sharpModEncNat) D'.decode := D'.computableInPolyTime
   have hq : PT RawB encRat (fun w ↦ g (D'.decode w).1) :=
-    (hdec.comp (pPair2Fst encB encNat)).comp hg
-  have hk : PT RawB encNat (fun w ↦ (D'.decode w).2) := hdec.comp (pPair2Snd encB encNat)
+    (hdec.comp (pPair2Fst encB sharpModEncNat)).comp hg
+  have hk : PT RawB sharpModEncNat (fun w ↦ (D'.decode w).2) := hdec.comp (pPair2Snd encB
+    sharpModEncNat)
   have hnumAbs := (hq.comp pRatNum).comp computableInPolyTime_natAbs_int
-  have hden := hq.comp pRatDen; have hkHalf := pNDiv hk (pconst (eb := encNat) 2)
+  have hden := hq.comp pRatDen; have hkHalf := pNDiv hk (pconst (eb := sharpModEncNat) 2)
   have hrtb : PT RawB encodeBool (fun w ↦ ratTestBit (g (D'.decode w).1) (D'.decode w).2) := by
     have hcap (n i : ℕ) : (encodeBinaryNat n).getD (min i n.size) false = n.testBit i := by
-      change (encNat n).getD (min i n.size) false = n.testBit i
+      change (sharpModEncNat n).getD (min i n.size) false = n.testBit i
       rw [getD_encNat_eq_testBit_r]; rcases le_total i n.size with h | h; · rw [min_eq_left h]
       · rw [min_eq_right h, Nat.testBit_lt_two_pow (Nat.lt_size_self n),
           Nat.testBit_lt_two_pow ((Nat.lt_size_self n).trans_le (Nat.pow_le_pow_right two_pos h))]
-    exact (pite ((hk.prodMk (pconst (eb := encNat) 0)).comp computableInPolyTime_eq_nat_binary)
+    exact (pite ((hk.prodMk (pconst (eb := sharpModEncNat) 0)).comp
+      computableInPolyTime_eq_nat_binary)
       (((hq.comp pRatNum).prodMk (pconst (0 : ℤ))).comp computableInPolyTime_lt_int)
       (pite (pget_d (ofEnc (ec := RawB) hk fun _ ↦ rfl) (pconst 0))
         (pget_d (ofEnc (ec := RawB) hnumAbs fun _ ↦ rfl) ((computableInPolyTime_clampBinToUnary
@@ -952,16 +953,16 @@ theorem bitGraphRat_mem_P {β : Type} {encB : β ↪ List Bool} {g : β → ℚ}
           hkHalf).of_eq fun _ ↦ clampBinToUnary_eq_min ..))
         (pget_d (ofEnc (ec := RawB) hden fun _ ↦ rfl) ((computableInPolyTime_clampBinToUnary
           ((plen (ofEnc (ec := RawB) hden fun _ ↦ rfl)).of_eq fun _ ↦ len_encNat_eq_size _)
-          ((hkHalf.prodMk (pconst (eb := encNat) 1)).comp
+          ((hkHalf.prodMk (pconst (eb := sharpModEncNat) 1)).comp
             computableInPolyTime_sub_nat_binary)).of_eq fun _ ↦ clampBinToUnary_eq_min ..)))).of_eq
       fun w ↦ by
         dsimp only [Function.comp_apply, ratTestBit]
-        rw [getD_encNat_eq_testBit_r, hcap, show (encNat (g (D'.decode w).1).den).getD
+        rw [getD_encNat_eq_testBit_r, hcap, show (sharpModEncNat (g (D'.decode w).1).den).getD
           (min ((D'.decode w).2 / 2 - 1) (g (D'.decode w).1).den.size) false = _ from hcap _ _]
         simp [decide_eq_true_eq]
   have hP := InP.of_bool_computableInPolyTime _ ((pListBeq (ofEnc (ec := RawB) hdec fun _ ↦ rfl)
     (computableInPolyTime_id RawB)).and hrtb)
-  have hEq : {w : List Bool | (decide (encPair2 encB encNat (D'.decode w) = id w) &&
+  have hEq : {w : List Bool | (decide (encPair2 encB sharpModEncNat (D'.decode w) = id w) &&
       ratTestBit (g (D'.decode w).1) (D'.decode w).2) = true} = bitGraphRat encB g :=
     Set.ext fun w ↦ by
       simp only [Set.mem_ofPred_eq, bitGraphRat, Set.mem_image, Bool.and_eq_true, decide_eq_true_eq,
@@ -1099,16 +1100,16 @@ private lemma oracle_elim_empty {α β αΓ βΓ : Type} {ea : α → List αΓ}
       using (Classical.choose_spec hex).1.trans (Nat.mul_le_mul_right _ hout.cost_le_m)⟩
 private lemma computableInPolyTime_of_oracle_inP {α β αΓ βΓ : Type}
     {ea : α → List αΓ} {eb : β → List βΓ} {A : Set (List Bool)} {f : α → β}
-    (hf : ComputableInPolyTimeWithOracle ea eb (languageOracle A) f)
+    (hf : ComputableInPolyTimeWithOracle ea eb (sharpModLanguageOracle A) f)
     (hA : InP (id : List Bool → List Bool) A) : ComputableInPolyTime ea eb f := by
   obtain ⟨dec, hdec_iff, hdec_pt⟩ := inP_iff.mp hA
   exact oracle_elim_empty (hf.comp_oracle (((polyTime_list_cons hdec_pt (pconst [])).of_eq
-    (g := languageOracle A) fun w ↦ by
+    (g := sharpModLanguageOracle A) fun w ↦ by
       classical change [dec w] = [decide (w ∈ A)]
       have hiff : dec w = true ↔ w ∈ A := (hdec_iff w).symm; cases hd : dec w <;> simp_all
     ).computableInPolyTimeWithOracle (oracle := fun _ : List Unit ↦ ([] : List Unit))))
 private lemma computableInPolyTimeWithOracle_queryWords_r (A : Set (List Bool)) :
-    ComputableInPolyTimeWithOracle (encList encBits) RawB (languageOracle A)
+    ComputableInPolyTimeWithOracle (encList encBits) RawB (sharpModLanguageOracle A)
       (fun ws ↦ ws.map fun w ↦ @decide (w ∈ A) (Classical.propDecidable _)) := by
   classical
   let dA : List Bool → Bool := fun w ↦ decide (w ∈ A)
@@ -1137,23 +1138,25 @@ private lemma computableInPolyTimeWithOracle_queryWords_r (A : Set (List Bool)) 
     (pconst 1) hcombine (fun _ _ _ ↦ by change [dA _].length ≤ 1; simp) (fun _ ↦ rfl))
     _ (answersEncodedBits_encodedBitGraph encBits encBool dA)
   let D3 := Decoder.bits.pair (Decoder.bool.pair Decoder.nat)
-  let E3 := encPair2 encBits (encPair2 encBool encNat)
+  let E3 := encPair2 encBits (encPair2 encBool sharpModEncNat)
   have hdec := D3.computableInPolyTime; have hbi := hdec.comp (pPair2Snd encBits _)
-  have hsim : ComputableInPolyTimeWithOracle RawB RawB (languageOracle A)
-      (languageOracle (encodedBitGraph encBits encBool dA)) :=
+  have hsim : ComputableInPolyTimeWithOracle RawB RawB (sharpModLanguageOracle A)
+      (sharpModLanguageOracle (encodedBitGraph encBits encBool dA)) :=
     (ComputableInPolyTimeWithOracle.ite
       (((pListBeq (ofEnc (ec := RawB) hdec fun _ ↦ rfl) (computableInPolyTime_id RawB)).and
-        (((hbi.comp (pPair2Snd encBool encNat)).prodMk (pconst (eb := encNat) 0)).comp
+        (((hbi.comp (pPair2Snd encBool sharpModEncNat)).prodMk (pconst (eb := sharpModEncNat)
+          0)).comp
           computableInPolyTime_eq_nat_binary)).computableInPolyTimeWithOracle
-        (oracle := languageOracle A))
+        (oracle := sharpModLanguageOracle A))
       (ComputableInPolyTimeWithOracle.ite
-        (((hbi.comp (pPair2Fst encBool encNat)).comp
+        (((hbi.comp (pPair2Fst encBool sharpModEncNat)).comp
           instHasCslibEncodingBool.of_cslib).computableInPolyTimeWithOracle
-          (oracle := languageOracle A))
-        (ComputableInPolyTimeWithOracle.query_of_poly_bound (languageOracle A) _
-          (hdec.comp (pPair2Fst encBits _)) ⟨Polynomial.C 1, fun _ ↦ by simp [languageOracle]⟩)
-        ((pconst [true]).computableInPolyTimeWithOracle (oracle := languageOracle A)))
-      ((pconst [false]).computableInPolyTimeWithOracle (oracle := languageOracle A))).of_eq
+          (oracle := sharpModLanguageOracle A))
+        (ComputableInPolyTimeWithOracle.query_of_poly_bound (sharpModLanguageOracle A) _
+          (hdec.comp (pPair2Fst encBits _)) ⟨Polynomial.C 1, fun _ ↦ by simp
+            [sharpModLanguageOracle]⟩)
+        ((pconst [true]).computableInPolyTimeWithOracle (oracle := sharpModLanguageOracle A)))
+      ((pconst [false]).computableInPolyTimeWithOracle (oracle := sharpModLanguageOracle A))).of_eq
       fun u ↦ by
         have hP : u ∈ encodedBitGraph encBits encBool dA ↔ E3 (D3.decode u) = u ∧
             (D3.decode u).2.2 = 0 ∧ ((D3.decode u).2.1 = false ∨ (D3.decode u).1 ∈ A) := by
@@ -1173,7 +1176,8 @@ private lemma computableInPolyTimeWithOracle_queryWords_r (A : Set (List Bool)) 
               change 0 < [dA _].length; simp
             · rcases hdisj with hf | hm; · rw [hb] at hf; cases hf
               · simp only [↓reduceIte, hi]; exact decide_eq_true hm
-        simp only [languageOracle, Function.comp_apply, id_eq, Bool.and_eq_true, decide_eq_true_eq]
+        simp only [sharpModLanguageOracle, Function.comp_apply, id_eq, Bool.and_eq_true,
+          decide_eq_true_eq]
         change (if E3 (D3.decode u) = u ∧ (D3.decode u).2.2 = 0 then
           if (D3.decode u).2.1 = true then [decide ((D3.decode u).1 ∈ A)] else [true]
           else [false]) = [decide (u ∈ encodedBitGraph encBits encBool dA)]
@@ -1199,11 +1203,11 @@ end OracleElim
 /-- Polynomial-time counting Turing reduction from `f : α → ℕ` to `g : β → ℚ`. -/
 def RatCountingTuringReducible {α β : Type} (encA : α ↪ List Bool) (encB : β ↪ List Bool)
     (f : α → ℕ) (g : β → ℚ) : Prop :=
-  PolyTimeOracleProgram encA encNat (AnswersRatBits encB g) (· = f)
+  PolyTimeOracleProgram encA sharpModEncNat (AnswersRatBits encB g) (· = f)
 /-- `#P`-hardness of `g : β → ℚ` under polynomial-time rational counting Turing reductions. -/
 def RatCountingTuringHard {β : Type} (encB : β ↪ List Bool) (g : β → ℚ) : Prop :=
   ∀ ⦃α : Type⦄ (encA : α ↪ List Bool) (f : α → ℕ),
-    f ∈ SharpP encA → RatCountingTuringReducible encA encB f g
+    f ∈ SharpPClass encA → RatCountingTuringReducible encA encB f g
 /-- Precomposing a rational counting Turing reduction with a parsimonious reduction. -/
 theorem RatCountingTuringReducible.comp_parsimonious {α β γ : Type}
     {encA : α ↪ List Bool} {encB : β ↪ List Bool} {encC : γ ↪ List Bool}
@@ -1216,14 +1220,14 @@ theorem RatCountingTuringReducible.comp_parsimonious {α β γ : Type}
 theorem RatCountingTuringReducible.computableInPolyTime_of_decoder {α β : Type}
     {encA : α ↪ List Bool} {encB : β ↪ List Bool} (D : Decoder encB) {f : α → ℕ} {g : β → ℚ}
     (hfg : RatCountingTuringReducible encA encB f g) (hg : MultiTapePolyTime g encB encRat) :
-    MultiTapePolyTime f encA encNat := by
+    MultiTapePolyTime f encA sharpModEncNat := by
   obtain ⟨f', rfl, hf'⟩ := hfg (bitGraphRat encB g) (answersRatBits_bitGraphRat encB g)
   exact computableInPolyTime_of_oracle_inP hf' (bitGraphRat_mem_P D hg)
 /-- A polynomial-time `RatCountingTuringHard` function collapses `#P` to `FP`. -/
 theorem RatCountingTuringHard.computableInPolyTime_of_decoder {α β : Type}
     {encA : α ↪ List Bool} {encB : β ↪ List Bool} (D : Decoder encB) {g : β → ℚ}
     (hhard : RatCountingTuringHard encB g) (hg : MultiTapePolyTime g encB encRat) {f : α → ℕ}
-    (hf : f ∈ SharpP encA) : MultiTapePolyTime f encA encNat :=
+    (hf : f ∈ SharpPClass encA) : MultiTapePolyTime f encA sharpModEncNat :=
   (hhard encA f hf).computableInPolyTime_of_decoder D hg
 /-- A polynomial-time `RatCountingTuringHard` function implies `P = NP` under every encoding. -/
 theorem RatCountingTuringHard.P_eq_NP_of_decoder {α β : Type}
@@ -1231,7 +1235,7 @@ theorem RatCountingTuringHard.P_eq_NP_of_decoder {α β : Type}
     (hg : MultiTapePolyTime g encB encRat) (encA : α ↪ List Bool) :
     {L : Set α | InP encA L} = {L : Set α | InNP encA L} := by
   have h3 := hhard.computableInPolyTime_of_decoder D hg (encA := encThreeSAT) threeSATCount_inSharpP
-  have hP := InP.of_bool_computableInPolyTime _ (((pconst (eb := encNat) 0).prodMk h3).comp
+  have hP := InP.of_bool_computableInPolyTime _ (((pconst (eb := sharpModEncNat) 0).prodMk h3).comp
     computableInPolyTime_lt_nat_binary)
   have hEq : {Φ : ThreeSATInstance | decide (0 < threeSATCount Φ) = true} = threeSATLanguage :=
     Set.ext fun Φ ↦ by simp [mem_threeSATLanguage_iff, threeSATCount_pos_iff]
@@ -1264,8 +1268,7 @@ theorem PolyTimeBatchReducible.of_guardedSingle {α β Y Z : Type}
     pite ((pPairFst encA (encList encZ)).comp hg')
       ((pPairMk encA encZ (pPairFst encA (encList encZ))
         ((pPairSnd encA (encList encZ)).comp (LHeadD encZ defaultZ))).comp hrecover)
-      ((pPairFst encA (encList encZ)).comp htriv),
-    fun a b hb ↦ by
+      ((pPairFst encA (encList encZ)).comp htriv), fun a b hb ↦ by
       cases hga : guard a
       · simp only [hga, Bool.false_eq_true, ↓reduceIte, List.not_mem_nil] at hb
       · simp only [hga, ↓reduceIte, List.mem_singleton] at hb; subst hb; exact hsize a hga,
@@ -1365,8 +1368,7 @@ theorem PolyTimeBatchReducible.trans {α β γ X Y Z : Type}
             (LGet (encList encZ) []))).comp hc₂))).comp hc₁)
       refine ⟨fun a ↦ (q₁ a).flatMap q₂, fun a ↦ ((q₁ a).map b₂).foldl max 0, _,
         ((LMap encB (encList encC) hq₁ (psnd.comp hq₂) dB).comp (LFlatten encC)).of_eq
-          fun _ ↦ List.flatMap_def ..,
-        ((LMap encB encUnary hq₁ (psnd.comp hb₂) dB).comp hmaxP).comp
+          fun _ ↦ List.flatMap_def .., ((LMap encB encUnary hq₁ (psnd.comp hb₂) dB).comp hmaxP).comp
           instHasCslibEncodingUnary.to_cslib, hcombine, fun a c hc ↦ ?_, fun a ↦ ?_⟩
       · obtain ⟨b, hb, hcb⟩ := List.mem_flatMap.mp hc
         have hm' : ∀ (zs : List ℕ) (a : ℕ), a ≤ zs.foldl max a := fun zs ↦ by
@@ -1380,12 +1382,10 @@ theorem PolyTimeBatchReducible.trans {α β γ X Y Z : Type}
         exact (hsize₂ b c hcb).trans (hmax _ 0 _ (List.mem_map_of_mem hb))
       · dsimp only
         rw [show ((q₁ a).flatMap q₂).map h = ((q₁ a).map fun b ↦ (q₂ b).map h).flatten by
-              rw [List.map_flatMap, List.flatMap_def],
-          show ((q₁ a).map fun b ↦ (q₂ b).length) =
+              rw [List.map_flatMap, List.flatMap_def], show ((q₁ a).map fun b ↦ (q₂ b).length) =
               ((q₁ a).map fun b ↦ (q₂ b).map h).map List.length by
               rw [List.map_map]; exact List.map_congr_left fun _ _ ↦ (List.length_map _).symm,
-          unflattenByLengths_flatten,
-          show ((List.range (q₁ a).length).map fun i ↦
+          unflattenByLengths_flatten, show ((List.range (q₁ a).length).map fun i ↦
               c₂ ((q₁ a).getD i dB, ((q₁ a).map fun b ↦ (q₂ b).map h).getD i [])) = (q₁ a).map g
             from List.ext_getElem (by simp) fun i hi _ ↦ by
               have hi' : i < (q₁ a).length := by simpa using hi
@@ -1408,19 +1408,21 @@ theorem PolyTimeBatchReducible.trans {α β γ X Y Z : Type}
       (fun _ _ hc ↦ by cases hc), fun a ↦ by simpa [hq₁_nil a] using hspec₁ a⟩
 private lemma batch_oracle_reduce {α β Z : Type} {encA : α ↪ List Bool} {encB : β ↪ List Bool}
     {encZ : Z ↪ List Bool} {sizeZ : Z → ℕ} {f : α → ℕ} {g : β → Z} {Admissible : Set (List Bool) →
-      Prop} (h : PolyTimeBatchReducible encA encNat encB encZ sizeZ f g) (W : ℕ → ℕ)
+      Prop} (h : PolyTimeBatchReducible encA sharpModEncNat encB encZ sizeZ f g) (W : ℕ → ℕ)
     (hW : PT U1 U1 W) (bitFn : Z → ℕ → Bool) (decFn : ℕ → List Bool → Z)
     (hdecFn : PT (PL U1 RawB) encZ (fun p ↦ decFn p.1 p.2))
     (hrec : ∀ {z K}, sizeZ z ≤ K → decFn K ((List.range (W K)).map (bitFn z)) = z)
-    (hAd : ∀ A, Admissible A → ∀ b k, encPair2 encB encNat (b, k) ∈ A ↔ bitFn (g b) k = true) :
-    PolyTimeOracleProgram encA encNat Admissible (· = f) := fun A hA ↦ by
+    (hAd : ∀ A, Admissible A → ∀ b k, encPair2 encB sharpModEncNat (b, k) ∈ A ↔ bitFn (g b) k =
+      true) :
+    PolyTimeOracleProgram encA sharpModEncNat Admissible (· = f) := fun A hA ↦ by
   classical
   obtain ⟨queries, bound, combine, hq, hb, hc, hsize, hspec⟩ := h
   have hb' : PT encA U1 bound := hb.comp instHasCslibEncodingUnary.of_cslib
   by_cases hB : Nonempty β
   · obtain ⟨dB⟩ := hB
     let qWords (a : α) : List (List Bool) :=
-      (queries a).flatMap fun b ↦ (List.range (W (bound a))).map fun k ↦ encPair2 encB encNat (b, k)
+      (queries a).flatMap fun b ↦ (List.range (W (bound a))).map fun k ↦ encPair2 encB
+        sharpModEncNat (b, k)
     let decBatch (p : α × List Bool) : List Z := (List.range (queries p.1).length).map fun j ↦
       decFn (bound p.1) ((p.2.drop (j * W (bound p.1))).take (W (bound p.1)))
     have hK : PT (PL (PL encA RawB) U1) U1 (fun q ↦ bound q.1.1) := (pfst.comp pfst).comp hb'
@@ -1428,10 +1430,10 @@ private lemma batch_oracle_reduce {α β Z : Type} {encA : α ↪ List Bool} {en
       (pfst.comp (hq.comp (LLen encB))) ((hK.prodMk (pListTake (polyTime_list_drop (pfst.comp psnd)
         (pmul psnd (hK.comp hW))) (hK.comp hW))).comp hdecFn)
     have h1 := ((computableInPolyTime_id encA).computableInPolyTimeWithOracle
-      (oracle := languageOracle A)).prodMk
+      (oracle := sharpModLanguageOracle A)).prodMk
       ((computableInPolyTimeWithOracle_queryWords_r A).comp_poly_left
         (((LMap encB (encList encBits) hq (LBuild encBits ((pfst.comp hb').comp hW)
-          (ofEnc (ec := RawB) (pPair2Mk encB encNat (pfst.comp psnd)
+          (ofEnc (ec := RawB) (pPair2Mk encB sharpModEncNat (pfst.comp psnd)
             (psnd.comp computableInPolyTime_unary_to_binary)) fun _ ↦ rfl)) dB).comp
           (LFlatten encBits)).of_eq (g := qWords) fun _ ↦ List.flatMap_def ..))
     refine ⟨f, rfl, (h1.comp_poly_right ((pPairMk encA (encList encZ) pfst hdec).comp hc)).of_eq
@@ -1461,11 +1463,12 @@ private lemma batch_oracle_reduce {α β Z : Type} {encA : α ↪ List Bool} {en
       cases hqa : queries a with | nil => rfl | cons b _ => exact (hB ⟨b⟩).elim
     exact ⟨f, rfl, (((pPairMk encA (encList encZ) (computableInPolyTime_id encA)
       (pconst (eb := encList encZ) [])).comp hc).of_eq fun a ↦ by
-        simpa [hq_nil a] using hspec a).computableInPolyTimeWithOracle (oracle := languageOracle A)⟩
+        simpa [hq_nil a] using hspec a).computableInPolyTimeWithOracle (oracle :=
+          sharpModLanguageOracle A)⟩
 /-- Every `ℕ → ℕ` batch reduction yields a `CountingTuringReducible` reduction. -/
 theorem PolyTimeBatchReducible.toCountingTuringReducible {α β : Type}
     {encA : α ↪ List Bool} {encB : β ↪ List Bool} {f : α → ℕ} {g : β → ℕ}
-    (h : PolyTimeBatchReducible encA encNat encB encNat Nat.size f g) :
+    (h : PolyTimeBatchReducible encA sharpModEncNat encB sharpModEncNat Nat.size f g) :
     CountingTuringReducible encA encB f g :=
   batch_oracle_reduce h id (computableInPolyTime_id U1) Nat.testBit (fun _ bs ↦ ofBinaryBits bs)
     (psnd.comp computableInPolyTime_ofBinaryBits) (fun hK ↦ ofBinaryBits_map_testBit hK)
@@ -1473,9 +1476,8 @@ theorem PolyTimeBatchReducible.toCountingTuringReducible {α β : Type}
 /-- Every `ℕ ← ℚ` batch reduction yields a `RatCountingTuringReducible` reduction. -/
 theorem PolyTimeBatchReducible.toRatCountingTuringReducible {α β : Type}
     {encA : α ↪ List Bool} {encB : β ↪ List Bool} {f : α → ℕ} {g : β → ℚ}
-    (h : PolyTimeBatchReducible encA encNat encB encRat ratBitSize f g) :
-    RatCountingTuringReducible encA encB f g :=
-  batch_oracle_reduce h (fun K ↦ 2 * K + 1)
+    (h : PolyTimeBatchReducible encA sharpModEncNat encB encRat ratBitSize f g) :
+    RatCountingTuringReducible encA encB f g := batch_oracle_reduce h (fun K ↦ 2 * K + 1)
     (padd (pmul (pconst 2) (computableInPolyTime_id U1)) (pconst 1)) ratTestBit ratOfBits
     ((@instHasCslibEncodingProd _ _ _ _ _ _ _ _ _ _ instHasCslibEncodingUnary
       instHasCslibEncodingBits).to_cslib.comp computableInPolyTime_ratOfBits)

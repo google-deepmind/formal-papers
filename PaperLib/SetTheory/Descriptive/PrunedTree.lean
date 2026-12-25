@@ -17,13 +17,15 @@ canonical `Descriptive.tree A` (`Mathlib.SetTheory.Descriptive.Tree`), `TauCeti`
    `Descriptive.seqPrefix x n := List.ofFn (fun i : Fin n ↦ x i)` with `@[simp]` length, indexing,
    zero/one/successor, prefix, and `PiNat.wordCylinder` / `PiNat.res` bridge lemmas.
 2. **Tree bodies, terminal nodes, pruned trees, and prefix trees (`Descriptive.Tree`)**:
-   `Descriptive.Tree.body`, `Descriptive.Tree.IsTerminal`, `Descriptive.Tree.IsPruned`, and
+   `PaperLib.SetTheory.Descriptive.body`, `Descriptive.Tree.IsTerminal`,
+   `Descriptive.Tree.IsPruned`, and
    `Descriptive.Tree.prefixTree`, with `Descriptive.Tree.not_isWellFounded_iff_nonempty_body`
-   and `Descriptive.Tree.isWellFounded_iff_body_eq_empty` bridging `TauCeti`'s well-foundedness
+   and `PaperLib.SetTheory.Descriptive.isWellFounded_iff_body_eq_empty` bridging `TauCeti`'s
+   well-foundedness
    directly to `body T`, and Dependent Choice infinite branch extraction
    (`Descriptive.Tree.IsPruned.nonempty_body`) for nonempty pruned trees (`[] ∈ T`).
 3. **Closed sets and Galois / order correspondence (`Descriptive.Tree`)**:
-   closedness `Descriptive.Tree.isClosed_body` over `[DiscreteTopology A]`,
+   closedness `PaperLib.SetTheory.Descriptive.isClosed_body` over `[DiscreteTopology A]`,
    `Descriptive.Tree.isPruned_prefixTree`, `Descriptive.Tree.body_prefixTree_eq_closure`,
    `Descriptive.Tree.body_prefixTree_eq_of_isClosed`,
    `Descriptive.Tree.prefixTree_body_eq_of_isPruned`,
@@ -43,14 +45,14 @@ canonical `Descriptive.tree A` (`Mathlib.SetTheory.Descriptive.Tree`), `TauCeti`
 - `Descriptive.seqPrefix`, `Descriptive.mem_wordCylinder_iff_seqPrefix_eq`,
   `Descriptive.wordCylinder_seqPrefix_eq_cylinder`: finite sequence prefixes and word-cylinder
   bridges.
-- `Descriptive.Tree.body`, `Descriptive.Tree.IsTerminal`, `Descriptive.Tree.IsPruned`,
+- `PaperLib.SetTheory.Descriptive.body`, `Descriptive.Tree.IsTerminal`, `Descriptive.Tree.IsPruned`,
   `Descriptive.Tree.prefixTree`: tree bodies, terminal nodes, pruned trees, and prefix trees on
   `Descriptive.tree A`.
 - `Descriptive.Tree.not_isWellFounded_iff_nonempty_body`,
-  `Descriptive.Tree.isWellFounded_iff_body_eq_empty`,
+  `PaperLib.SetTheory.Descriptive.isWellFounded_iff_body_eq_empty`,
   `Descriptive.Tree.IsPruned.branch`, `Descriptive.Tree.IsPruned.nonempty_body`: bridge to
   `Descriptive.Tree.IsWellFounded` and infinite branches in nonempty pruned trees.
-- `Descriptive.Tree.isClosed_body`, `Descriptive.Tree.isPruned_prefixTree`,
+- `PaperLib.SetTheory.Descriptive.isClosed_body`, `Descriptive.Tree.isPruned_prefixTree`,
   `Descriptive.Tree.body_prefixTree_eq_closure`, `Descriptive.Tree.body_prefixTree_eq_of_isClosed`,
   `Descriptive.Tree.prefixTree_body_eq_of_isPruned`,
   `Descriptive.Tree.galoisConnection_prefixTree_body`,
@@ -178,46 +180,52 @@ variable {A : Type*} {S T : tree A}
 /-- The **body** `[T]` (`Descriptive.Tree.body T`) of a descriptive tree `T : Descriptive.tree A`,
 consisting of all infinite branches `x : ℕ → A` whose finite prefixes `seqPrefix x n` belong to `T`
 for all `n : ℕ`. -/
-def body (T : tree A) : Set (ℕ → A) :=
+def _root_.PaperLib.SetTheory.Descriptive.body (T : tree A) : Set (ℕ → A) :=
   {x : ℕ → A | ∀ n : ℕ, seqPrefix x n ∈ T}
 
-lemma body_def (T : tree A) : body T = {x : ℕ → A | ∀ n : ℕ, seqPrefix x n ∈ T} :=
+lemma body_def (T : tree A) : PaperLib.SetTheory.Descriptive.body T = {x : ℕ → A | ∀ n : ℕ,
+  seqPrefix x n ∈ T} :=
   rfl
 
 @[simp, grind =]
-lemma mem_body_iff {x : ℕ → A} : x ∈ body T ↔ ∀ n : ℕ, seqPrefix x n ∈ T :=
+lemma mem_body_iff {x : ℕ → A} : x ∈ PaperLib.SetTheory.Descriptive.body T ↔ ∀ n : ℕ,
+  seqPrefix x n ∈ T :=
   Iff.rfl
 
 /-- Inclusion of descriptive trees induces inclusion of their bodies. -/
 @[gcongr]
-lemma body_mono (hST : S ≤ T) : body S ⊆ body T :=
+lemma _root_.PaperLib.SetTheory.Descriptive.body_mono (hST : S ≤ T) :
+  PaperLib.SetTheory.Descriptive.body S ⊆ PaperLib.SetTheory.Descriptive.body T :=
   fun _ hx n ↦ hST (hx n)
 
 /-- If `body T` is nonempty, then the root `[]` belongs to `T`. -/
-lemma nil_mem_of_nonempty_body (h : (body T).Nonempty) : [] ∈ T := by
+lemma nil_mem_of_nonempty_body (h : (PaperLib.SetTheory.Descriptive.body T).Nonempty) : [] ∈ T := by
   rcases h with ⟨x, hx⟩
   simpa using hx 0
 
 @[simp, grind =]
-lemma body_bot : body (⊥ : tree A) = ∅ := by
+lemma _root_.PaperLib.SetTheory.Descriptive.body_bot : PaperLib.SetTheory.Descriptive.body
+  (⊥ : tree A) = ∅ := by
   ext x
   simp
 
 @[simp, grind =]
-lemma body_top : body (⊤ : tree A) = univ := by
+lemma body_top : PaperLib.SetTheory.Descriptive.body (⊤ : tree A) = univ := by
   ext x
   simp
 
 /-- Body of an infimum of two descriptive trees is the intersection of their bodies. -/
 @[simp, grind =]
-lemma body_inf (S T : tree A) : body (S ⊓ T) = body S ∩ body T := by
+lemma body_inf (S T : tree A) : PaperLib.SetTheory.Descriptive.body (S ⊓ T)
+  = PaperLib.SetTheory.Descriptive.body S ∩ PaperLib.SetTheory.Descriptive.body T := by
   ext x
   simp [forall_and]
 
 /-- Body of the residual subtree `subAt T u` is the preimage of `body T` under `prependWord u`. -/
 @[simp, grind =]
 lemma body_subAt (T : tree A) (u : List A) :
-    body (subAt T u) = prependWord u ⁻¹' body T := by
+    PaperLib.SetTheory.Descriptive.body
+      (subAt T u) = prependWord u ⁻¹' PaperLib.SetTheory.Descriptive.body T := by
   ext x
   simp only [mem_body_iff, mem_subAt, mem_preimage]
   refine ⟨fun h n ↦ ?_, fun h n ↦ ?_⟩
@@ -242,14 +250,14 @@ lemma body_subAt (T : tree A) (u : List A) :
 /-- **Bridge to `TauCeti`'s `Descriptive.Tree.IsWellFounded`**: a descriptive tree `T` fails to be
 well-founded if and only if its body `body T` is nonempty. -/
 theorem not_isWellFounded_iff_nonempty_body :
-    ¬ IsWellFounded T ↔ (body T).Nonempty := by
+    ¬ IsWellFounded T ↔ (PaperLib.SetTheory.Descriptive.body T).Nonempty := by
   rw [not_isWellFounded_iff]
   rfl
 
 /-- **Well-foundedness via empty body**: a descriptive tree `T` is well-founded if and only if
 `body T = ∅`. -/
-theorem isWellFounded_iff_body_eq_empty :
-    IsWellFounded T ↔ body T = ∅ := by
+theorem _root_.PaperLib.SetTheory.Descriptive.isWellFounded_iff_body_eq_empty :
+    IsWellFounded T ↔ PaperLib.SetTheory.Descriptive.body T = ∅ := by
   rw [← not_nonempty_iff_eq_empty, ← not_isWellFounded_iff_nonempty_body, not_not]
 
 /-- A node `u` is **terminal** in `T` (`Descriptive.Tree.IsTerminal T u`) if `u ∈ T` and `u` has no
@@ -333,28 +341,32 @@ lemma IsPruned.val_prefixNodeSeq_eq_seqPrefix (hP : IsPruned T) (h0 : [] ∈ T) 
 
 /-- The branch `hP.branch h0` of a pruned tree `T` with `[] ∈ T` belongs to `body T`. -/
 theorem IsPruned.branch_mem_body (hP : IsPruned T) (h0 : [] ∈ T) :
-    hP.branch h0 ∈ body T := by
+    hP.branch h0 ∈ PaperLib.SetTheory.Descriptive.body T := by
   intro n
   rw [← hP.val_prefixNodeSeq_eq_seqPrefix h0 n]
   exact (hP.prefixNodeSeq h0 n).property
 
 /-- Every nonempty pruned tree (`[] ∈ T`) has a nonempty body. -/
-theorem IsPruned.nonempty_body (hP : IsPruned T) (h0 : [] ∈ T) : (body T).Nonempty :=
+theorem
+  IsPruned.nonempty_body
+  (hP : IsPruned T) (h0 : [] ∈ T) : (PaperLib.SetTheory.Descriptive.body T).Nonempty :=
   ⟨hP.branch h0, hP.branch_mem_body h0⟩
 
 /-- For a pruned tree `T`, `body T` is nonempty if and only if `[] ∈ T`. -/
-theorem IsPruned.nonempty_body_iff (hP : IsPruned T) : (body T).Nonempty ↔ [] ∈ T :=
+theorem IsPruned.nonempty_body_iff (hP : IsPruned T) : (PaperLib.SetTheory.Descriptive.body
+  T).Nonempty ↔ [] ∈ T :=
   ⟨nil_mem_of_nonempty_body, hP.nonempty_body⟩
 
 /-- A pruned tree is well-founded if and only if it is the empty tree `⊥`. -/
 theorem IsPruned.isWellFounded_iff_eq_bot (hP : IsPruned T) : IsWellFounded T ↔ T = ⊥ := by
-  rw [isWellFounded_iff_body_eq_empty, ← not_nonempty_iff_eq_empty, hP.nonempty_body_iff,
+  rw [PaperLib.SetTheory.Descriptive.isWellFounded_iff_body_eq_empty, ← not_nonempty_iff_eq_empty,
+    hP.nonempty_body_iff,
     tree_eq_bot]
 
 /-- In a pruned tree `T`, a finite word `u` belongs to `T` if and only if `wordCylinder u` meets
 `body T`. -/
 theorem IsPruned.mem_iff_nonempty_wordCylinder_inter_body (hP : IsPruned T) {u : List A} :
-    u ∈ T ↔ (wordCylinder u ∩ body T).Nonempty := by
+    u ∈ T ↔ (wordCylinder u ∩ PaperLib.SetTheory.Descriptive.body T).Nonempty := by
   refine ⟨fun hu ↦ ?_, fun ⟨x, hxu, hxT⟩ ↦ ?_⟩
   · have hnil : [] ∈ Tree.subAt T u := by simpa using hu
     obtain ⟨y, hy⟩ := (hP.subAt u).nonempty_body hnil
@@ -371,7 +383,7 @@ variable {A : Type*}
 
 /-- Complement of `body T` as the union of word cylinders `wordCylinder u` over words `u ∉ T`. -/
 lemma compl_body_eq_biUnion_wordCylinder (T : tree A) :
-    (body T)ᶜ = ⋃ u ∉ T, wordCylinder u := by
+    (PaperLib.SetTheory.Descriptive.body T)ᶜ = ⋃ u ∉ T, wordCylinder u := by
   ext x
   simp only [mem_compl_iff, mem_body_iff, not_forall, mem_iUnion, exists_prop,
     mem_wordCylinder_iff_seqPrefix_eq]
@@ -380,8 +392,9 @@ lemma compl_body_eq_biUnion_wordCylinder (T : tree A) :
 
 /-- Over a discrete alphabet `A`, the body `body T` of every descriptive tree `T` is closed in the
 product topology on `ℕ → A`. -/
-theorem isClosed_body [TopologicalSpace A] [DiscreteTopology A] (T : tree A) :
-    IsClosed (body T) := by
+theorem _root_.PaperLib.SetTheory.Descriptive.isClosed_body [TopologicalSpace A]
+  [DiscreteTopology A] (T : tree A) :
+    IsClosed (PaperLib.SetTheory.Descriptive.body T) := by
   rw [← isOpen_compl_iff, compl_body_eq_biUnion_wordCylinder]
   exact isOpen_iUnion fun u ↦ isOpen_iUnion fun _ ↦ isOpen_wordCylinder u
 
@@ -431,78 +444,87 @@ theorem isPruned_prefixTree (s : Set (ℕ → A)) : IsPruned (prefixTree s) := b
   exact ⟨x n, x, hxs, n + 1, seqPrefix_succ x n⟩
 
 /-- Every subset `s ⊆ (ℕ → A)` is contained in `body (prefixTree s)`. -/
-theorem subset_body_prefixTree (s : Set (ℕ → A)) : s ⊆ body (prefixTree s) :=
+theorem subset_body_prefixTree (s : Set (ℕ → A)) : s ⊆ PaperLib.SetTheory.Descriptive.body
+  (prefixTree s) :=
   fun x hxs n ↦ ⟨x, hxs, n, rfl⟩
 
 /-- **Galois connection** between subsets of `ℕ → A` and descriptive trees on `A`:
 `prefixTree s ≤ T ↔ s ⊆ body T`. -/
 theorem prefixTree_le_iff_subset_body {s : Set (ℕ → A)} {T : tree A} :
-    prefixTree s ≤ T ↔ s ⊆ body T := by
+    prefixTree s ≤ T ↔ s ⊆ PaperLib.SetTheory.Descriptive.body T := by
   refine ⟨fun h x hxs n ↦ h ⟨x, hxs, n, rfl⟩, fun h u ⟨x, hxs, n, hxn⟩ ↦ hxn ▸ h hxs n⟩
 
 /-- Bundled `GaloisConnection` `prefixTree ⊣ body` between `Set (ℕ → A)` and `Descriptive.tree A`.
 -/
 theorem galoisConnection_prefixTree_body (A : Type*) :
-    GaloisConnection (prefixTree : Set (ℕ → A) → tree A) body :=
+    GaloisConnection (prefixTree : Set (ℕ → A) → tree A) PaperLib.SetTheory.Descriptive.body :=
   fun _ _ ↦ prefixTree_le_iff_subset_body
 
 /-- For any descriptive tree `T`, `prefixTree (body T)` is the largest pruned subtree of `T`, and
 equality `prefixTree (body T) = T` holds if and only if `T` is pruned. -/
-theorem prefixTree_body_le (T : tree A) : prefixTree (body T) ≤ T :=
+theorem prefixTree_body_le (T : tree A) : prefixTree (PaperLib.SetTheory.Descriptive.body T) ≤ T :=
   (galoisConnection_prefixTree_body A).l_u_le T
 
 /-- If `T` is pruned, recovering prefixes from `body T` returns `T` identically. -/
 theorem prefixTree_body_eq_of_isPruned {T : tree A} (hT : IsPruned T) :
-    prefixTree (body T) = T := by
+    prefixTree (PaperLib.SetTheory.Descriptive.body T) = T := by
   ext u
   rw [mem_prefixTree_iff_nonempty_wordCylinder_inter, hT.mem_iff_nonempty_wordCylinder_inter_body]
 
 /-- A descriptive tree `T` is pruned if and only if `prefixTree (body T) = T`. -/
 theorem isPruned_iff_prefixTree_body_eq {T : tree A} :
-    IsPruned T ↔ prefixTree (body T) = T :=
-  ⟨prefixTree_body_eq_of_isPruned, fun h ↦ h ▸ isPruned_prefixTree (body T)⟩
+    IsPruned T ↔ prefixTree (PaperLib.SetTheory.Descriptive.body T) = T :=
+  ⟨prefixTree_body_eq_of_isPruned,
+    fun h ↦ h ▸ isPruned_prefixTree (PaperLib.SetTheory.Descriptive.body T)⟩
 
 /-- Over a discrete alphabet `A`, the body of `prefixTree s` equals the topological closure
 `closure s` in `ℕ → A`. -/
 theorem body_prefixTree_eq_closure [TopologicalSpace A] [DiscreteTopology A] (s : Set (ℕ → A)) :
-    body (prefixTree s) = closure s := by
+    PaperLib.SetTheory.Descriptive.body (prefixTree s) = closure s := by
   refine Subset.antisymm (fun y hy ↦ mem_closure_iff.mpr fun U hU hyU ↦ ?_)
-    (closure_minimal (subset_body_prefixTree s) (isClosed_body (prefixTree s)))
+    (closure_minimal (subset_body_prefixTree s) (PaperLib.SetTheory.Descriptive.isClosed_body
+      (prefixTree s)))
   obtain ⟨n, hn⟩ := exists_wordCylinder_seqPrefix_subset hU hyU
   obtain ⟨x, hxy, hxs⟩ := mem_prefixTree_iff_nonempty_wordCylinder_inter.mp (hy n)
   exact ⟨x, hn hxy, hxs⟩
 
 /-- Over a discrete alphabet `A`, if `s ⊆ (ℕ → A)` is closed, then `body (prefixTree s) = s`. -/
 theorem body_prefixTree_eq_of_isClosed [TopologicalSpace A] [DiscreteTopology A]
-    {s : Set (ℕ → A)} (hs : IsClosed s) : body (prefixTree s) = s := by
+    {s : Set (ℕ → A)} (hs : IsClosed s) : PaperLib.SetTheory.Descriptive.body (prefixTree s) = s :=
+      by
   rw [body_prefixTree_eq_closure, hs.closure_eq]
 
 /-- Over a discrete alphabet `A`, a subset `s ⊆ (ℕ → A)` is closed if and only if it is the body
 of some pruned descriptive tree on `A`. -/
 theorem isClosed_iff_exists_isPruned_body_eq [TopologicalSpace A] [DiscreteTopology A]
-    {s : Set (ℕ → A)} : IsClosed s ↔ ∃ T : tree A, IsPruned T ∧ s = body T :=
+    {s : Set (ℕ → A)} : IsClosed s ↔ ∃ T : tree A, IsPruned T ∧ s
+      = PaperLib.SetTheory.Descriptive.body T :=
   ⟨fun hs ↦ ⟨prefixTree s, isPruned_prefixTree s, (body_prefixTree_eq_of_isClosed hs).symm⟩,
-    fun ⟨T, _, hs⟩ ↦ hs ▸ isClosed_body T⟩
+    fun ⟨T, _, hs⟩ ↦ hs ▸ PaperLib.SetTheory.Descriptive.isClosed_body T⟩
 
 /-- **Order isomorphism between pruned descriptive trees and closed subsets of `ℕ → A`** over a
 discrete alphabet `A`, mapping `T` to `⟨body T, isClosed_body T⟩` and `F` to
 `⟨prefixTree F, isPruned_prefixTree F⟩`. -/
 def prunedTreeOrderIsoCloseds (A : Type*) [TopologicalSpace A] [DiscreteTopology A] :
     {T : tree A // IsPruned T} ≃o Closeds (ℕ → A) where
-  toFun T := ⟨body T.val, isClosed_body T.val⟩
+  toFun
+    T :=
+    ⟨PaperLib.SetTheory.Descriptive.body T.val, PaperLib.SetTheory.Descriptive.isClosed_body T.val⟩
   invFun F := ⟨prefixTree F.carrier, isPruned_prefixTree F.carrier⟩
   left_inv T := Subtype.ext (prefixTree_body_eq_of_isPruned T.property)
   right_inv F := Closeds.ext (body_prefixTree_eq_of_isClosed F.isClosed')
   map_rel_iff' {T₁ T₂} := by
-    change body T₁.val ⊆ body T₂.val ↔ T₁.val ≤ T₂.val
-    refine ⟨fun h ↦ ?_, body_mono⟩
+    change PaperLib.SetTheory.Descriptive.body T₁.val ⊆ PaperLib.SetTheory.Descriptive.body T₂.val
+      ↔ T₁.val ≤ T₂.val
+    refine ⟨fun h ↦ ?_, PaperLib.SetTheory.Descriptive.body_mono⟩
     rw [← prefixTree_body_eq_of_isPruned T₁.property, prefixTree_le_iff_subset_body]
     exact h
 
 @[simp, grind =]
 lemma coe_prunedTreeOrderIsoCloseds_apply [TopologicalSpace A] [DiscreteTopology A]
     (T : {T : tree A // IsPruned T}) :
-    ((prunedTreeOrderIsoCloseds A T : Closeds (ℕ → A)) : Set (ℕ → A)) = body T.val :=
+    ((prunedTreeOrderIsoCloseds A T : Closeds (ℕ → A)) : Set (ℕ → A))
+      = PaperLib.SetTheory.Descriptive.body T.val :=
   rfl
 
 @[simp, grind =]
@@ -521,7 +543,8 @@ variable {A : Type*}
 its body `body T` is the countable intersection over levels `n : ℕ` of the union of
 `PiNat.wordCylinder u` over words `u ∈ T` of length `n`. -/
 theorem body_eq_iInter_biUnion_wordCylinder (T : tree A) :
-    body T = ⋂ n : ℕ, ⋃ u ∈ {w : List A | w ∈ T ∧ w.length = n}, wordCylinder u := by
+    PaperLib.SetTheory.Descriptive.body T = ⋂ n : ℕ, ⋃ u ∈ {w : List A | w ∈ T ∧ w.length = n},
+      wordCylinder u := by
   ext x
   simp only [mem_body_iff, mem_iInter, mem_iUnion, mem_ofPred_eq,
     mem_wordCylinder_iff_seqPrefix_eq, exists_prop]
@@ -553,34 +576,36 @@ lemma finite_level_of_finitelyBranching {T : tree A}
 every node `u ∈ T` has only finitely many immediate children `{a : A | u ++ [a] ∈ T}`, then
 `body T` is compact in `ℕ → A`. -/
 theorem isCompact_body_of_finitelyBranching [TopologicalSpace A] [DiscreteTopology A] {T : tree A}
-    (hfin : ∀ u ∈ T, {a : A | u ++ [a] ∈ T}.Finite) : IsCompact (body T) := by
+    (hfin : ∀ u ∈ T, {a : A | u ++ [a] ∈ T}.Finite) : IsCompact (PaperLib.SetTheory.Descriptive.body
+      T) := by
   let S : ℕ → Set A := fun n ↦
     ⋃ u ∈ {w : List A | w ∈ T ∧ w.length = n}, {a : A | u ++ [a] ∈ T}
   have hS_fin (n : ℕ) : (S n).Finite :=
     (finite_level_of_finitelyBranching hfin n).biUnion fun u hu ↦ hfin u hu.1
   have hS_compact : IsCompact (univ.pi S) :=
     isCompact_univ_pi fun n ↦ (hS_fin n).isCompact
-  refine hS_compact.of_isClosed_subset (isClosed_body T) fun x hx n _ ↦ ?_
+  refine hS_compact.of_isClosed_subset (PaperLib.SetTheory.Descriptive.isClosed_body T) fun x hx n _
+    ↦ ?_
   refine mem_biUnion ⟨hx n, length_seqPrefix x n⟩ ?_
   simpa only [mem_ofPred_eq, ← seqPrefix_succ] using hx (n + 1)
 
 /-- Over a finite discrete alphabet `A`, the body `body T` of every descriptive tree `T` is compact
 in `ℕ → A`. -/
 theorem isCompact_body [TopologicalSpace A] [DiscreteTopology A] [Finite A] (T : tree A) :
-    IsCompact (body T) :=
+    IsCompact (PaperLib.SetTheory.Descriptive.body T) :=
   isCompact_body_of_finitelyBranching fun _ _ ↦ toFinite _
 
 /-- Over a finite discrete alphabet `A`, `body T` is a `CompactSpace` in the subspace topology. -/
 theorem compactSpace_body [TopologicalSpace A] [DiscreteTopology A] [Finite A] (T : tree A) :
-    CompactSpace (body T) :=
+    CompactSpace (PaperLib.SetTheory.Descriptive.body T) :=
   isCompact_iff_compactSpace.mp (isCompact_body T)
 
 /-- Over a countable discrete alphabet `A`, the body `body T` of every descriptive tree `T` is a
 `PolishSpace` in the subspace topology. -/
 theorem polishSpace_body [TopologicalSpace A] [DiscreteTopology A] [Countable A] (T : tree A) :
-    PolishSpace (body T) :=
+    PolishSpace (PaperLib.SetTheory.Descriptive.body T) :=
   have : PolishSpace A := inferInstance
-  (isClosed_body T).polishSpace
+  (PaperLib.SetTheory.Descriptive.isClosed_body T).polishSpace
 
 end CompactAndPolish
 
@@ -601,7 +626,7 @@ lemma mem_rootOnlyTree_iff {A : Type*} {u : List A} : u ∈ rootOnlyTree A ↔ u
   mem_singleton_iff
 
 @[simp, grind =]
-lemma body_rootOnlyTree (A : Type*) : body (rootOnlyTree A) = ∅ :=
+lemma body_rootOnlyTree (A : Type*) : PaperLib.SetTheory.Descriptive.body (rootOnlyTree A) = ∅ :=
   eq_empty_iff_forall_notMem.mpr fun x hx ↦ by simpa using hx 1
 
 /-- In `rootOnlyTree A`, the root `[]` is a terminal node. -/
@@ -615,13 +640,14 @@ lemma not_isPruned_rootOnlyTree (A : Type*) : ¬ IsPruned (rootOnlyTree A) :=
 /-- Positive `[Nontrivial]` witness: on Cantor alphabet `Bool`, the full tree `⊤ : tree Bool` is
 a nonempty pruned tree with nonempty compact Polish body. -/
 lemma isPruned_and_nonempty_body_top_bool :
-    IsPruned (⊤ : tree Bool) ∧ (body (⊤ : tree Bool)).Nonempty :=
+    IsPruned (⊤ : tree Bool) ∧ (PaperLib.SetTheory.Descriptive.body (⊤ : tree Bool)).Nonempty :=
   ⟨isPruned_top, ⟨fun _ ↦ false, by simp⟩⟩
 
 /-- Negative `[Nontrivial]` witness: on `ℕ`, the body `(⊤ : tree ℕ).body = univ` of Baire space is
 Polish (`polishSpace_body`) and pruned, whereas Baire space is not compact (not finitely
 branching). -/
-lemma not_isCompact_body_top_nat : ¬ IsCompact (body (⊤ : tree ℕ)) := by
+lemma not_isCompact_body_top_nat : ¬ IsCompact (PaperLib.SetTheory.Descriptive.body (⊤ : tree ℕ)) :=
+  by
   rw [body_top]
   intro hcomp
   have hproj : IsCompact (range fun x : ℕ → ℕ ↦ x 0) := by

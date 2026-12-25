@@ -44,7 +44,8 @@ theorem exists_nonzero_equiv_orthogonal_subproj {M : VonNeumannAlgebra H}
       StarProjection.ProjLe a r ∧ StarProjection.ProjLe b r ∧ a * b = 0 ∧
       StarProjection.MurrayVonNeumannEquiv a b := by
   have hnot_all : ¬ ∀ p : M, IsStarProjection p → StarProjection.ProjLe p r →
-      centralSupport M p * centralSupport M (r - p) = 0 := by
+      PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p) = 0 := by
     intro hall
     have hr_ab : StarProjection.IsAbelianProjection r := by
       refine ⟨hr, fun x y ↦ ?_⟩
@@ -66,14 +67,18 @@ theorem exists_nonzero_equiv_orthogonal_subproj {M : VonNeumannAlgebra H}
           rw [StarProjection.projLe_iff]
           apply Subtype.ext
           exact (mul_liftCornerOp_eq (M.isStarProjection_coe hr) q.val).2
-        have hdisj : centralSupport M p * centralSupport M (r - p) = 0 := hall p hp_proj hp_le
-        let z := centralSupport M p
+        have hdisj : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+          * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p) = 0 :=
+          hall p hp_proj hp_le
+        let z := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
         have hz : StarProjection.IsCentralStarProjection z :=
           isCentralStarProjection_centralSupport M p
         have hz_rp : z * (r - p) = 0 := by
-          calc z * (r - p) = z * (centralSupport M (r - p) * (r - p)) := by
+          calc z * (r - p) = z * (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M
+            (r - p) * (r - p)) := by
                 rw [mul_centralSupport_eq_self]
-            _ = (z * centralSupport M (r - p)) * (r - p) := by rw [mul_assoc]
+            _ = (z * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)) *
+              (r - p) := by rw [mul_assoc]
             _ = 0 := by rw [hdisj, zero_mul]
         have hp_eq : p = z * r := by
           calc p = z * p := (mul_centralSupport_eq_self M p).symm
@@ -127,7 +132,8 @@ theorem exists_nonzero_equiv_orthogonal_subproj {M : VonNeumannAlgebra H}
     exact hr0 (hno_ab r hr_ab)
   push Not at hnot_all
   obtain ⟨p, hp, hp_le, hw0⟩ := hnot_all
-  let w : M := centralSupport M p * centralSupport M (r - p)
+  let w : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+    * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)
   have hcp := isCentralStarProjection_centralSupport M p
   have hcrp := isCentralStarProjection_centralSupport M (r - p)
   have hw : StarProjection.IsCentralStarProjection w := isCentralStarProjection_mul' hcp hcrp
@@ -150,26 +156,37 @@ theorem exists_nonzero_equiv_orthogonal_subproj {M : VonNeumannAlgebra H}
       _ = (w * w) * 0 := by rw [mul_sub, hp.isIdempotentElem.eq, hp_le.mul_eq, sub_self]
       _ = 0 := mul_zero _
   obtain ⟨z, hz, hz1, hz2⟩ := generalized_projection_comparison M he₁ he₂
-  have hw_cs1 : centralSupport M e₁ = w := by
-    calc centralSupport M e₁ = w * centralSupport M p := centralSupport_mul_central M hw
-      _ = centralSupport M p * (centralSupport M (r - p) * centralSupport M p) := mul_assoc _ _ _
-      _ = centralSupport M p * (centralSupport M p * centralSupport M (r - p)) := by
+  have hw_cs1 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M e₁ = w := by
+    calc PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M e₁ = w
+      * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p :=
+      centralSupport_mul_central M hw
+      _ = PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p *
+        (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p) := mul_assoc _ _ _
+      _ = PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p *
+        (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p)) := by
           rw [hcrp.mul_comm]
-      _ = (centralSupport M p * centralSupport M p) * centralSupport M (r - p) :=
+      _ = (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M p)
+        * PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (r - p) :=
           (mul_assoc _ _ _).symm
       _ = w := by rw [hcp.isStarProjection.isIdempotentElem.eq]
-  have hw_cs2 : centralSupport M e₂ = w := by
+  have hw_cs2 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M e₂ = w := by
     dsimp [e₂]; rw [centralSupport_mul_central M hw]
     dsimp [w]; rw [mul_assoc, hcrp.isStarProjection.isIdempotentElem.eq]
   have hdisj : z * e₁ ≠ 0 ∨ (1 - z) * e₂ ≠ 0 := by
     by_contra hboth
     push Not at hboth
-    have hc : ∀ x : M, centralSupport M x = 0 ↔ x = 0 := centralSupport_eq_zero_iff M
+    have hc : ∀ x : M, PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M x = 0 ↔ x
+      = 0 := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport_eq_zero_iff M
     have hz_w : z * w = 0 := by
-      have hc0 : centralSupport M (z * e₁) = 0 := (hc _).mpr hboth.1
+      have hc0 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (z * e₁) = 0 :=
+        (hc _).mpr hboth.1
       rwa [centralSupport_mul_central M hz, hw_cs1] at hc0
     have h1z_w : (1 - z) * w = 0 := by
-      have hc0 : centralSupport M ((1 - z) * e₂) = 0 := (hc _).mpr hboth.2
+      have hc0 : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M ((1 - z) * e₂) = 0
+        := (hc _).mpr hboth.2
       rwa [centralSupport_mul_central M (isCentralStarProjection_one_sub' hz), hw_cs2] at hc0
     have hw_zero : w = 0 := by
       calc w = z * w + (1 - z) * w := by rw [← add_mul, add_sub_cancel, one_mul]

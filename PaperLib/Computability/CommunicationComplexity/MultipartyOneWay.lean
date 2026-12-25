@@ -73,7 +73,7 @@ open Finset
 open scoped ENNReal
 
 /-- Length-`b` bit-string (`Fin b → Bool`). -/
-abbrev BitString (b : ℕ) := Fin b → Bool
+abbrev BlockBitString (b : ℕ) := Fin b → Bool
 
 namespace Streaming
 
@@ -117,7 +117,7 @@ lemma stateFrom_append {σ α Z : Type*} (A : Algorithm σ α Z) (s : σ) (u v :
 
 /-- `A` uses at most `b` bits of space on streams of length at most `m`. -/
 @[expose] def SpaceLE {σ α Z : Type*} (A : Algorithm σ α Z) (m b : ℕ) : Prop :=
-  ∃ enc : σ → BitString b, Set.InjOn enc (A.reachable m)
+  ∃ enc : σ → BlockBitString b, Set.InjOn enc (A.reachable m)
 
 lemma state_mem_reachable {σ α Z : Type*} (A : Algorithm σ α Z) {w : List α} {m : ℕ}
     (hw : w.length ≤ m) : A.state w ∈ A.reachable m :=
@@ -129,8 +129,8 @@ lemma state_append {σ α Z : Type*} (A : Algorithm σ α Z) (u v : List α) :
 
 lemma spaceLE_of_card_le {σ α Z : Type*} [Fintype σ] (A : Algorithm σ α Z) {m b : ℕ}
     (hcard : Fintype.card σ ≤ 2 ^ b) : A.SpaceLE m b := by
-  have hle : Fintype.card σ ≤ Fintype.card (BitString b) := by
-    simpa [BitString, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using hcard
+  have hle : Fintype.card σ ≤ Fintype.card (BlockBitString b) := by
+    simpa [BlockBitString, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] using hcard
   obtain ⟨f, hf⟩ := Function.Embedding.nonempty_of_card_le hle
   exact ⟨f, hf.injOn⟩
 
@@ -492,7 +492,7 @@ theorem isRectangle_leafSet (P : NIHProtocol X Z) (ℓ : Fin P.leafCount) :
 
 /-- Player `p` broadcasts a `b`-bit string `msg (x p)` and execution continues with `cont`. -/
 def playerSend (p : Fin t) :
-    (b : ℕ) → (X p → BitString b) → (BitString b → NIHProtocol X Z) → NIHProtocol X Z
+    (b : ℕ) → (X p → BlockBitString b) → (BlockBitString b → NIHProtocol X Z) → NIHProtocol X Z
   | 0, _, cont => cont Fin.elim0
   | b + 1, msg, cont =>
       send p (fun u ↦ msg u 0)
@@ -500,8 +500,8 @@ def playerSend (p : Fin t) :
         (playerSend p b (fun u ↦ Fin.tail (msg u)) fun m ↦ cont (Fin.cons true m))
 
 @[simp]
-theorem run_playerSend (p : Fin t) (b : ℕ) (msg : X p → BitString b)
-    (cont : BitString b → NIHProtocol X Z) (x : ∀ i, X i) :
+theorem run_playerSend (p : Fin t) (b : ℕ) (msg : X p → BlockBitString b)
+    (cont : BlockBitString b → NIHProtocol X Z) (x : ∀ i, X i) :
     (playerSend p b msg cont).run x = (cont (msg (x p))).run x := by
   induction b with
   | zero => rw [playerSend, Subsingleton.elim (msg (x p)) Fin.elim0]
@@ -511,8 +511,8 @@ theorem run_playerSend (p : Fin t) (b : ℕ) (msg : X p → BitString b)
     cases msg (x p) 0 <;> rfl
 
 /-- Broadcasting `b` bits adds at most `b` to the protocol depth. -/
-theorem depth_playerSend_le (p : Fin t) {b d : ℕ} {msg : X p → BitString b}
-    {cont : BitString b → NIHProtocol X Z} (h : ∀ m, (cont m).depth ≤ d) :
+theorem depth_playerSend_le (p : Fin t) {b d : ℕ} {msg : X p → BlockBitString b}
+    {cont : BlockBitString b → NIHProtocol X Z} (h : ∀ m, (cont m).depth ≤ d) :
     (playerSend p b msg cont).depth ≤ b + d := by
   induction b generalizing d with
   | zero => simpa [playerSend] using h _
@@ -625,11 +625,11 @@ structure OneWayProtocol {t : ℕ} (X : Fin (t + 1) → Type*) (Z : Type*) where
   /-- First message function when `t > 0`, or step transition taking incoming bits to outgoing
   bits. -/
   step : ∀ i : Fin t, X i.castSucc →
-    (if h : 0 < i.val then BitString (msgLen ⟨i.val - 1, by omega⟩) else Unit) →
-      BitString (msgLen i)
+    (if h : 0 < i.val then BlockBitString (msgLen ⟨i.val - 1, by omega⟩) else Unit) →
+      BlockBitString (msgLen i)
   /-- Local output map of the final player `Fin.last t`. -/
   finish : X (Fin.last t) →
-    (if h : 0 < t then BitString (msgLen ⟨t - 1, by omega⟩) else Unit) → Z
+    (if h : 0 < t then BlockBitString (msgLen ⟨t - 1, by omega⟩) else Unit) → Z
 
 namespace OneWayProtocol
 
@@ -642,9 +642,10 @@ variable {t : ℕ} {X : Fin (t + 1) → Type*} {Z : Type*}
 @[simp]
 theorem cost_mk (m : Fin t → ℕ)
     (s : ∀ i : Fin t, X i.castSucc →
-      (if h : 0 < i.val then BitString (m ⟨i.val - 1, by omega⟩) else Unit) → BitString (m i))
+      (if h : 0 < i.val then BlockBitString (m ⟨i.val - 1, by omega⟩) else Unit) → BlockBitString
+        (m i))
     (f : X (Fin.last t) →
-      (if h : 0 < t then BitString (m ⟨t - 1, by omega⟩) else Unit) → Z) :
+      (if h : 0 < t then BlockBitString (m ⟨t - 1, by omega⟩) else Unit) → Z) :
     ({ msgLen := m, step := s, finish := f } : OneWayProtocol X Z).cost = ∑ i : Fin t, m i := rfl
 
 /-- Sum formula for `OneWayProtocol.cost`. -/
@@ -657,13 +658,13 @@ theorem cost_eq_sum (P : OneWayProtocol X Z) : P.cost = ∑ i : Fin t, P.msgLen 
 /-- Message produced after the first `s` speakers (`0 ≤ s ≤ t`) on input profile `x`. -/
 @[expose] def prefixMsg (P : OneWayProtocol X Z) (x : ∀ i, X i) :
     (s : ℕ) → (hs : s ≤ t) →
-      if h : 0 < s then BitString (P.msgLen ⟨s - 1, by omega⟩) else Unit
+      if h : 0 < s then BlockBitString (P.msgLen ⟨s - 1, by omega⟩) else Unit
   | 0, _ => ()
   | s + 1, hs =>
       let prev := P.prefixMsg x s (by omega)
       have hsub : (if h : 0 < (⟨s, hs⟩ : Fin t).val then
-          BitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) =
-          (if h : 0 < s then BitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) := rfl
+          BlockBitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) =
+          (if h : 0 < s then BlockBitString (P.msgLen ⟨s - 1, by omega⟩) else Unit) := rfl
       P.step ⟨s, hs⟩ (x (Fin.castSucc ⟨s, hs⟩)) (hsub ▸ prev)
 
 @[simp]
@@ -724,7 +725,7 @@ private def extractMsg {P : Prop} [inst : Decidable P] {α β : Type} (hP : P)
 /-- Simulate a single-pass `b`-bit streaming algorithm `A : Streaming.Algorithm σ α Z` on streams
 `u 0 (x 0) ++ … ++ u t (x t)` whose prefix up to player `t - 1` has total length at most `m`. -/
 noncomputable def ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z)
-    (m b : ℕ) (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
+    (m b : ℕ) (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
     OneWayProtocol X Z where
   msgLen _ := b
   step i xi prev :=
@@ -745,10 +746,10 @@ noncomputable def ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z)
     A.output (A.stateFrom q (u (Fin.last t) xt))
 
 private theorem ofStreaming_step {σ α : Type*} (A : Streaming.Algorithm σ α Z) (m b : ℕ)
-    (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α)
+    (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α)
     (i : Fin t) (xi : X i.castSucc)
     (prev : if h : 0 < i.val then
-      BitString ((ofStreaming A m b enc u).msgLen ⟨i.val - 1, by omega⟩) else Unit) :
+      BlockBitString ((ofStreaming A m b enc u).msgLen ⟨i.val - 1, by omega⟩) else Unit) :
     (ofStreaming A m b enc u).step i xi prev =
       have : Nonempty σ := ⟨A.init⟩
       enc (A.stateFrom
@@ -757,10 +758,10 @@ private theorem ofStreaming_step {σ α : Type*} (A : Streaming.Algorithm σ α 
         (u i.castSucc xi)) := rfl
 
 private theorem ofStreaming_finish {σ α : Type*} (A : Streaming.Algorithm σ α Z) (m b : ℕ)
-    (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α)
+    (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α)
     (xt : X (Fin.last t))
     (lastMsg : if h : 0 < t then
-      BitString ((ofStreaming A m b enc u).msgLen ⟨t - 1, by omega⟩) else Unit) :
+      BlockBitString ((ofStreaming A m b enc u).msgLen ⟨t - 1, by omega⟩) else Unit) :
     (ofStreaming A m b enc u).finish xt lastMsg =
       have : Nonempty σ := ⟨A.init⟩
       A.output (A.stateFrom
@@ -771,7 +772,7 @@ private theorem ofStreaming_finish {σ α : Type*} (A : Streaming.Algorithm σ �
 /-- The one-way protocol simulating a `b`-bit streaming algorithm across `t + 1` players sends
 exactly `t * b` bits in total. -/
 theorem cost_ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z) (m b : ℕ)
-    (enc : σ → BitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
+    (enc : σ → BlockBitString b) (u : ∀ i : Fin (t + 1), X i → List α) :
     (ofStreaming A m b enc u).cost = t * b := by
   simp [cost, ofStreaming]
 
@@ -791,7 +792,7 @@ theorem streamPrefix_succ {α : Type*} (u : ∀ i : Fin (t + 1), X i → List α
     streamPrefix u x (s + 1) hs = streamPrefix u x s (by omega) ++ u ⟨s, hs⟩ (x ⟨s, hs⟩) := by rfl
 
 private theorem prefixMsg_ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z) {m b : ℕ}
-    {enc : σ → BitString b} (henc : Set.InjOn enc (A.reachable m))
+    {enc : σ → BlockBitString b} (henc : Set.InjOn enc (A.reachable m))
     (u : ∀ i : Fin (t + 1), X i → List α) (x : ∀ i, X i) :
     ∀ (s : ℕ) (hs : s ≤ t),
       (streamPrefix u x s (by omega)).length ≤ m →
@@ -821,7 +822,7 @@ private theorem prefixMsg_ofStreaming {σ α : Type*} (A : Streaming.Algorithm �
 stream blocks have combined length at most `m`, `(ofStreaming A m b enc u).run x` equals the
 streaming output `A.run` on the full concatenated stream. -/
 theorem run_ofStreaming {σ α : Type*} (A : Streaming.Algorithm σ α Z) {m b : ℕ}
-    {enc : σ → BitString b} (henc : Set.InjOn enc (A.reachable m))
+    {enc : σ → BlockBitString b} (henc : Set.InjOn enc (A.reachable m))
     (u : ∀ i : Fin (t + 1), X i → List α) (x : ∀ i, X i)
     (hlen : (streamPrefix u x t (by omega)).length ≤ m) :
     (ofStreaming A m b enc u).run x = A.run (streamPrefix u x (t + 1) le_rfl) := by
@@ -901,9 +902,9 @@ structure SimProtocol {t : ℕ} (X : Fin (t + 1) → Type*) (Z : Type*) where
   /-- Bit-length of player `i.castSucc`'s message to the referee. -/
   msgLen : Fin t → ℕ
   /-- Message map of non-referee player `i.castSucc`. -/
-  send : ∀ i : Fin t, X i.castSucc → BitString (msgLen i)
+  send : ∀ i : Fin t, X i.castSucc → BlockBitString (msgLen i)
   /-- Referee decision map using `x (Fin.last t)` and all `t` received messages. -/
-  decide : X (Fin.last t) → (∀ i : Fin t, BitString (msgLen i)) → Z
+  decide : X (Fin.last t) → (∀ i : Fin t, BlockBitString (msgLen i)) → Z
 
 namespace SimProtocol
 
@@ -915,8 +916,8 @@ variable {t : ℕ} {X : Fin (t + 1) → Type*} {Z : Type*}
 
 @[simp]
 theorem cost_mk (m : Fin t → ℕ)
-    (s : ∀ i : Fin t, X i.castSucc → BitString (m i))
-    (d : X (Fin.last t) → (∀ i : Fin t, BitString (m i)) → Z) :
+    (s : ∀ i : Fin t, X i.castSucc → BlockBitString (m i))
+    (d : X (Fin.last t) → (∀ i : Fin t, BlockBitString (m i)) → Z) :
     ({ msgLen := m, send := s, decide := d } : SimProtocol X Z).cost = ∑ i : Fin t, m i := rfl
 
 /-- Sum formula for `SimProtocol.cost`. -/
@@ -1032,22 +1033,22 @@ theorem glueSplit_sliceVec {α : Type*} {m : ℕ} (k : ℕ) (hk : k ≤ m) (x : 
 /-- **Deterministic 2-player one-way communication simulates in single-pass streaming**: if for
 every split `0 ≤ k ≤ m` of `Fin m` (`m ≥ 1`) there is a deterministic 2-player one-way protocol of
 message length at most `c` computing `f : (Fin m → α) → β`, then there is a deterministic
-single-pass streaming algorithm over finite state `Fin m × BitString c` using at most
+single-pass streaming algorithm over finite state `Fin m × BlockBitString c` using at most
 `c + Nat.clog 2 m` bits of memory that computes `f` on every `m`-item stream. -/
 theorem streaming_spaceLE_of_twoPartyOneWay {α β : Type*} [Nonempty α] {m c : ℕ} (hm : 0 < m)
     (f : (Fin m → α) → β)
     (hprot : ∀ (k : ℕ) (hk : k ≤ m),
-      ∃ (send : (Fin k → α) → BitString c) (dec : (Fin (m - k) → α) → BitString c → β),
+      ∃ (send : (Fin k → α) → BlockBitString c) (dec : (Fin (m - k) → α) → BlockBitString c → β),
         ∀ (u : Fin k → α) (v : Fin (m - k) → α), dec v (send u) = f (glueSplit k hk u v)) :
-    ∃ A : Streaming.Algorithm (Fin m × BitString c) α β,
+    ∃ A : Streaming.Algorithm (Fin m × BlockBitString c) α β,
       A.SpaceLE m (c + Nat.clog 2 m) ∧ ∀ x : Fin m → α, A.run (vecToList x) = f x := by
   classical
   choose send dec hcorrect using hprot
-  let guess (k : ℕ) (hk : k ≤ m) (msg : BitString c) : Fin k → α :=
+  let guess (k : ℕ) (hk : k ≤ m) (msg : BlockBitString c) : Fin k → α :=
     if h : ∃ u : Fin k → α, send k hk u = msg then Classical.choose h
     else fun _ ↦ Classical.arbitrary α
   let emp : Fin (m - m) → α := fun q ↦ absurd q.isLt (by omega)
-  let A : Streaming.Algorithm (Fin m × BitString c) α β :=
+  let A : Streaming.Algorithm (Fin m × BlockBitString c) α β :=
     { init := (⟨0, hm⟩, send 0 (Nat.zero_le m) Fin.elim0)
       update := fun ⟨idx, msg⟩ a ↦
         let uPrev : Fin idx.val → α :=
@@ -1059,7 +1060,7 @@ theorem streaming_spaceLE_of_twoPartyOneWay {α β : Type*} [Nonempty α] {m c :
       output := fun ⟨_, msg⟩ ↦ dec m le_rfl emp msg }
   refine ⟨A, ?_, fun x ↦ ?_⟩
   · refine A.spaceLE_of_card_le ?_
-    calc Fintype.card (Fin m × BitString c)
+    calc Fintype.card (Fin m × BlockBitString c)
         = m * 2 ^ c := by simp [Fintype.card_prod]
       _ ≤ 2 ^ Nat.clog 2 m * 2 ^ c :=
           Nat.mul_le_mul_right _ (Nat.le_pow_clog one_lt_two m)
@@ -1254,7 +1255,7 @@ theorem iid_strictMajority_odd_tail {q : PMF Bool} {δ : ℝ} (hq : (q true).toR
 end Amplification
 
 -- Non-vacuity sanity check on concrete 2-party XOR streaming equivalence
-example : ∃ A : Streaming.Algorithm (Fin 2 × BitString 1) Bool Bool,
+example : ∃ A : Streaming.Algorithm (Fin 2 × BlockBitString 1) Bool Bool,
     A.SpaceLE 2 (1 + Nat.clog 2 2) ∧
       ∀ x : Fin 2 → Bool, A.run (vecToList x) = xor (x 0) (x 1) := by
   refine streaming_spaceLE_of_twoPartyOneWay (by decide) (fun x ↦ xor (x 0) (x 1)) fun k hk ↦ ?_

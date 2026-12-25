@@ -1175,7 +1175,7 @@ $\chi_G(X) = \sum_{\pi \in \mathcal{P}(V)} (-1)^{|V| - |\pi|}
   \left(\prod_{S \in \pi} \mathrm{ao}(G[S], \min(S))\right) X^{|\pi|}$. -/
 theorem chromaticPolynomial_eq_sum_finpartition_uniqueSourceAOCount {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) (linV : LinearOrder V) :
-    G.chromaticPolynomial = ∑ π : Finpartition (Finset.univ : Finset V),
+    (PaperLib.Combinatorics.chromaticPolynomial G) = ∑ π : Finpartition (Finset.univ : Finset V),
       (-1 : Polynomial ℤ) ^ (Fintype.card V - π.parts.card) *
         (∏ S ∈ π.parts.attach, ((G.induce (S.val : Set V)).uniqueSourceAOCount
           ⟨@Finset.min' V linV S.val (π.nonempty_of_mem_parts S.property),
@@ -1217,7 +1217,7 @@ theorem chromaticPolynomial_eq_sum_finpartition_uniqueSourceAOCount {V : Type*} 
 over any field `K` (`x ≠ 0`). -/
 theorem aeval_chromaticPolynomial_eq_pow_mul_acyclicExpansionPoly {V K : Type*} [Finite V]
     [Field K] (G : SimpleGraph V) (linV : LinearOrder V) {x : K} (hx : x ≠ 0) :
-    Polynomial.aeval x G.chromaticPolynomial =
+    Polynomial.aeval x (PaperLib.Combinatorics.chromaticPolynomial G) =
       x ^ Nat.card V * Polynomial.aeval (-1 / x) (G.acyclicExpansionPoly linV) := by
   rw [G.acyclicExpansionPoly_eq_forestPolynomial linV,
     G.aeval_chromaticPolynomial_eq_pow_mul_forestPolynomial hx]
@@ -1227,7 +1227,8 @@ theorem aeval_chromaticPolynomial_eq_pow_mul_acyclicExpansionPoly {V K : Type*} 
 theorem aeval_acyclicExpansionPoly_eq_neg_pow_mul_chromaticPolynomial {V K : Type*} [Finite V]
     [Field K] (G : SimpleGraph V) (linV : LinearOrder V) {x : K} (hx : x ≠ 0) :
     Polynomial.aeval x (G.acyclicExpansionPoly linV) =
-      (-x) ^ Nat.card V * Polynomial.aeval (-1 / x) G.chromaticPolynomial := by
+      (-x) ^ Nat.card V * Polynomial.aeval (-1 / x) (PaperLib.Combinatorics.chromaticPolynomial G)
+        := by
   rw [G.acyclicExpansionPoly_eq_forestPolynomial linV,
     G.aeval_forestPolynomial_eq_neg_pow_mul_chromaticPolynomial hx]
 
@@ -1286,7 +1287,7 @@ theorem uniqueSourceAOCount_eq_coeff_forestPolynomial {W : Type*} [Finite W]
 /-- Signed linear-coefficient identity $\mathrm{ao}(H, u) = (-1)^{|W| - 1} [X^1]\,\chi_H(X)$. -/
 theorem uniqueSourceAOCount_eq_signed_coeff_chromaticPolynomial {W : Type*} [Finite W]
     (H : SimpleGraph W) (u : W) : (H.uniqueSourceAOCount u : ℤ) =
-      (-1 : ℤ) ^ (Nat.card W - 1) * H.chromaticPolynomial.coeff 1 := by
+      (-1 : ℤ) ^ (Nat.card W - 1) * (PaperLib.Combinatorics.chromaticPolynomial H).coeff 1 := by
   have hpos : 1 ≤ Nat.card W :=
     Nat.one_le_iff_ne_zero.mpr (Nat.card_ne_zero.mpr ⟨⟨u⟩, inferInstance⟩)
   rw [H.uniqueSourceAOCount_eq_coeff_forestPolynomial u,

@@ -725,7 +725,7 @@ theorem charpoly_adjMatrix_boxProd_top_fin_prod {m n : ℕ} (hm : 1 ≤ m) (hn :
         (Polynomial.X - Polynomial.C ((n : ℝ) - 2)) ^ (m - 1) *
         (Polynomial.X - Polynomial.C ((m : ℝ) - 2)) ^ (n - 1) *
         (Polynomial.X + 2) ^ ((m - 1) * (n - 1)) := by
-  rw [adjMatrix_boxProd, Matrix.charpoly_kroneckerSum_of_splits
+  rw [adjMatrix_boxProd, ← Matrix.kroneckerSum_def, Matrix.charpoly_kroneckerSum_of_splits
     (splits_charpoly_adjMatrix_real _) (splits_charpoly_adjMatrix_real _),
     roots_charpoly_adjMatrix_top_fin hm, roots_charpoly_adjMatrix_top_fin hn]
   rw [Multiset.add_product, Multiset.product_add, Multiset.product_add,

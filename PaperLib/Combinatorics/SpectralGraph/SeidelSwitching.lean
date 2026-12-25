@@ -15,7 +15,8 @@ public import PaperLib.LinearAlgebra.Matrix.EquitablePartition
 Theory of Seidel matrices, Seidel switching across vertex subsets, and the spectral effect of
 Seidel switching across equitable two-partitions:
 
-1. **Seidel matrices (`SimpleGraph.seidelMatrix`)**: entrywise characterization, symmetry, and
+1. **Seidel matrices (`PaperLib.Combinatorics.SpectralGraph.seidelMatrix`)**: entrywise
+characterization, symmetry, and
    diagonal conjugation under Seidel switching (`SimpleGraph.seidelMatrix_seidelSwitch`).
 2. **Equitable two-partitions and Muzychuk–Klin's switching spectrum identity**:
    `SimpleGraph.seidelSwitchQuotient`, `SimpleGraph.isEquitablePartition_seidelSwitch`, and
@@ -27,8 +28,10 @@ Seidel switching across equitable two-partitions:
 
 ## Main declarations
 
-- `SimpleGraph.seidelMatrix`, `SimpleGraph.seidelMatrix_def`, `SimpleGraph.seidelMatrix_apply`,
-  `SimpleGraph.seidelMatrix_apply_self`, `SimpleGraph.isSymm_seidelMatrix`,
+- `PaperLib.Combinatorics.SpectralGraph.seidelMatrix`, `SimpleGraph.seidelMatrix_def`,
+  `PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply`,
+  `PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply_self`,
+  `PaperLib.Combinatorics.SpectralGraph.isSymm_seidelMatrix`,
   `SimpleGraph.instDecidableRelSeidelSwitchAdj`, `SimpleGraph.seidelSwitch_adj_iff`,
   `SimpleGraph.seidelMatrix_seidelSwitch`, `SimpleGraph.seidelSwitchQuotient`,
   `SimpleGraph.seidelSwitchQuotient_def`, `SimpleGraph.seidelSwitchQuotient_apply`,
@@ -58,21 +61,26 @@ section SeidelSwitching
 variable {V : Type*}
 
 /-- The **Seidel matrix** `S(G) = J - I - 2 A(G)` of a simple graph `G` over a ring `R`. -/
-def seidelMatrix (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [Ring R] [DecidableEq V] :
+def _root_.PaperLib.Combinatorics.SpectralGraph.seidelMatrix (G : SimpleGraph V)
+  [DecidableRel G.Adj] (R : Type*) [Ring R] [DecidableEq V] :
     Matrix V V R :=
   AssociationScheme.allOnes V R - 1 - (2 : R) • G.adjMatrix R
 
-/-- Definitional unfolding of `SimpleGraph.seidelMatrix`. -/
+/-- Definitional unfolding of `PaperLib.Combinatorics.SpectralGraph.seidelMatrix`. -/
 theorem seidelMatrix_def (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [Ring R]
     [DecidableEq V] :
-    G.seidelMatrix R = AssociationScheme.allOnes V R - 1 - (2 : R) • G.adjMatrix R := rfl
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) R = AssociationScheme.allOnes V R - 1 -
+      (2 : R) • G.adjMatrix R := rfl
 
-/-- Entrywise formula for `SimpleGraph.seidelMatrix`: `0` on the diagonal, `-1` on edges, and `1`
+/-- Entrywise formula for `PaperLib.Combinatorics.SpectralGraph.seidelMatrix`: `0` on the diagonal,
+`-1` on edges, and `1`
 on distinct non-edges. -/
 @[simp, grind =]
-theorem seidelMatrix_apply (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [Ring R]
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply (G : SimpleGraph V)
+  [DecidableRel G.Adj] (R : Type*) [Ring R]
     [DecidableEq V] (x y : V) :
-    G.seidelMatrix R x y = if x = y then 0 else if G.Adj x y then -1 else 1 := by
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) R x y = if x
+      = y then 0 else if G.Adj x y then -1 else 1 := by
   simp only [seidelMatrix_def, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
     AssociationScheme.allOnes_apply, adjMatrix_apply]
   by_cases hxy : x = y
@@ -83,15 +91,20 @@ theorem seidelMatrix_apply (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) 
         sub_self, zero_sub]
     · rw [mul_zero, sub_zero]
 
-/-- Diagonal entries of `SimpleGraph.seidelMatrix` vanish. -/
-theorem seidelMatrix_apply_self (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*)
-    [Ring R] [DecidableEq V] (x : V) : G.seidelMatrix R x x = 0 := by
+/-- Diagonal entries of `PaperLib.Combinatorics.SpectralGraph.seidelMatrix` vanish. -/
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply_self (G : SimpleGraph V)
+  [DecidableRel G.Adj] (R : Type*)
+    [Ring R] [DecidableEq V] (x : V) : (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) R x x
+      = 0 := by
   simp
 
 /-- The Seidel matrix of a simple graph is symmetric. -/
-theorem isSymm_seidelMatrix (G : SimpleGraph V) [DecidableRel G.Adj] (R : Type*) [Ring R]
-    [DecidableEq V] : (G.seidelMatrix R).IsSymm := by
-  ext x y; simp only [Matrix.transpose_apply, seidelMatrix_apply, eq_comm (a := y), G.adj_comm]
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.isSymm_seidelMatrix (G : SimpleGraph V)
+  [DecidableRel G.Adj] (R : Type*) [Ring R]
+    [DecidableEq V] : ((PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) R).IsSymm := by
+  ext
+    x y; simp only [Matrix.transpose_apply, PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply,
+    eq_comm (a := y), G.adj_comm]
 
 /-- Decidability of adjacency in `G.seidelSwitch U`. -/
 instance instDecidableRelSeidelSwitchAdj (G : SimpleGraph V) (U : Set V)
@@ -109,12 +122,16 @@ theorem seidelSwitch_adj_iff (G : SimpleGraph V) (U : Set V) [DecidablePred (· 
 `±1` matrix `D = diag(1 on U, -1 on Uᶜ)`. -/
 theorem seidelMatrix_seidelSwitch [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (U : Set V) [DecidablePred (· ∈ U)] (R : Type*) [Ring R] :
-    (G.seidelSwitch U).seidelMatrix R =
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix (G.seidelSwitch U)) R =
       Matrix.diagonal (fun x ↦ if x ∈ U then (1 : R) else -1) *
-        G.seidelMatrix R *
+        (PaperLib.Combinatorics.SpectralGraph.seidelMatrix G) R *
         Matrix.diagonal (fun x ↦ if x ∈ U then (1 : R) else -1) := by
   ext x y
-  simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, seidelMatrix_apply, seidelSwitch_adj_iff]
+  simp
+    only
+    [Matrix.diagonal_mul,
+    Matrix.mul_diagonal, PaperLib.Combinatorics.SpectralGraph.seidelMatrix_apply,
+    seidelSwitch_adj_iff]
   by_cases hxy : x = y
   · subst hxy; simp
   · by_cases hx : x ∈ U <;> by_cases hy : y ∈ U <;> by_cases hadj : G.Adj x y <;>
@@ -363,7 +380,7 @@ theorem seidelSwitch_bot_singleton_fin_two :
 
 /-- Positive witness: the Seidel matrix of the empty graph on `Fin 2` is nonzero. -/
 theorem seidelMatrix_bot_fin_two_ne_zero :
-    (⊥ : SimpleGraph (Fin 2)).seidelMatrix ℝ ≠ 0 := by
+    (PaperLib.Combinatorics.SpectralGraph.seidelMatrix (⊥ : SimpleGraph (Fin 2))) ℝ ≠ 0 := by
   intro h
   have h01 := congr_fun (congr_fun h 0) 1
   simp at h01

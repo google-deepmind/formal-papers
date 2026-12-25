@@ -269,7 +269,7 @@ private lemma malcev_right_shift_coords {G : Type*} [Group G] {d : ℕ} {a : Fin
       · subst hrj; simp [hi]
       · by_cases hlt : j.val < r.val + 1
         · simp [hi, hrj, hlt, show ¬ r ≤ j from fun hle ↦ hrj (Fin.ext (by
-            have : r.val ≤ j.val := hle; omega))]
+          have : r.val ≤ j.val := hle; omega))]
         · simp [hrj, hlt]
     have hhi_r : (fun j : Fin d ↦ if r.val + 1 ≤ j.val then hi j else 0) =
         fun j ↦ if r.val + 1 ≤ j.val then x j else 0 := by
@@ -639,7 +639,8 @@ theorem exists_malcevCompletion_of_fg_isNilpotent_isMulTorsionFree
       (_ : ChartedSpace (EuclideanSpace ℝ (Fin (Group.hirschLength Γ))) G)
       (_ : LieGroup (𝓡 (Group.hirschLength Γ)) ∞ G)
       (_ : ConnectedSpace G) (_ : SimplyConnectedSpace G) (_ : Group.IsNilpotent G)
-      (N : Subgroup G) (_ : N.IsUniformLattice), Nonempty (Γ ≃* N) := by
+      (N : Subgroup G) (_ : (PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N)),
+        Nonempty (Γ ≃* N) := by
   classical
   let d := Group.hirschLength Γ
   obtain ⟨a, ha⟩ := Group.exists_isMalcevBasis_hirschLength_of_fg_isNilpotent_isMulTorsionFree Γ
@@ -769,7 +770,8 @@ theorem exists_malcevCompletion_of_fg_isNilpotent_isMulTorsionFree
     obtain ⟨γ, hγN, hγ_cube⟩ := hfund d le_rfl u
     refine Set.mem_mul.mpr ⟨u * γ, ?_, γ⁻¹, inv_mem hγN, mul_inv_cancel_right u γ⟩
     exact ⟨(u * γ).coord, ⟨(u * γ).coord.ofLp, fun i _ ↦ hγ_cube i i.isLt, rfl⟩, rfl⟩
-  let _ : N.IsUniformLattice := { toIsCocompact := hN_cocompact, discreteTopology := hN_disc }
+  let _ : _root_.PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N :=
+    { toIsCocompact := hN_cocompact, discreteTopology := hN_disc }
   exact ⟨HallCarrier d, hallGroup, hallTopologicalSpace d, hHall_t2, hHall_sc,
     hallChartedSpace d, hHall_lie, hHall_conn, hHall_simply, hHall_nilp, N, inferInstance,
     ⟨MonoidHom.ofInjective hι_inj⟩⟩

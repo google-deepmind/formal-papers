@@ -1432,7 +1432,7 @@ end
 namespace PaperLib.Geometry.RetractRational
 
 open Filter Set Topology
-open MvPolynomial
+open _root_.MvPolynomial
 
 /-- **Conditional curve approximation into compact nonsingular retract rational targets**
 (compact-open closure form): assuming `KucharzCurveApproximationConjecture`, every continuous map

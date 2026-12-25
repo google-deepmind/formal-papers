@@ -13,8 +13,11 @@ import TauCeti.RingTheory.Derivation.Localization
 /-!
 # Normal Crossings Divisors, Log Resolutions, and Coordinate Hyperplane Blowup Charts
 
-This module develops algebraic normal crossings divisors (`Scheme.IdealSheafData.IsNormalCrossings`)
-and logarithmic resolutions (`IsLogResolution`) on schemes over a field `K`, proves their Cartier,
+This module develops algebraic normal crossings divisors
+  (`Scheme.IdealSheafData.IsNormalCrossings`)
+and logarithmic resolutions (`IsLogResolution`) on schemes over a field
+  `K`,
+  proves their Cartier,
 reduced-subscheme, smooth-locus, étale-pullback, and open-restriction properties, constructs the
 explicit polynomial presentation (`coordBlowupAlgEquiv`) and normal crossings chart
 (`coordBlowupAlgebraicChart`) on every affine Rees chart of a coordinate subspace blowup of `𝔸ⁿ_K`
@@ -26,7 +29,9 @@ with respect to a coordinate hyperplane boundary, and gives concrete witnesses o
   `isReduced_subscheme`, `radical_eq`, `smooth_over`, `isRegular`, `isNormalCrossings_top_iff`,
   `comap_of_etale`, `comap_of_isOpenImmersion`.
 * `AlgebraicGeometry`: `IsLogResolution`, `isLogResolution_top_iff`,
-  `IsPrincipalization.morphismRestrict`, `IsLogResolution.morphismRestrict`, `coordBoundaryIdeal`,
+  `IsPrincipalization.morphismRestrict`,
+    `IsLogResolution.morphismRestrict`,
+    `coordBoundaryIdeal`,
   `coordCenterIdeal`, `coordBlowupAlgEquiv`, `coordBlowupAlgebraicChart`,
   `affinePlanePrincipalIdealSheafRat`, `isNormalCrossings_coordCross_affinePlaneRat`,
   `not_isNormalCrossings_doubledAxis_affinePlaneRat`,
@@ -51,37 +56,51 @@ section Definitions
 variable (K : Type u) [Field K] {X : Scheme.{u}} [Scheme.Over X (Spec (.of K))]
 /-- A quasi-coherent ideal sheaf `D` on a `K`-scheme `X` is an *algebraic normal crossings divisor*
 over `K` if every `x : X` admits an affine open `U ∋ x` and an `AlgebraicChart` for `D.ideal U`. -/
-def IsNormalCrossings (D : X.IdealSheafData) : Prop :=
+def _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings
+  (D : X.IdealSheafData) : Prop :=
   ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ Nonempty (AlgebraicChart K
     (((Scheme.ΓSpecIso (.of K)).inv ≫ (X ↘ Spec (.of K)).appLE ⊤ U.val le_top).hom) (D.ideal U))
 
 /-- Definitional unfolding of `Scheme.IdealSheafData.IsNormalCrossings`. -/
 theorem isNormalCrossings_def (D : X.IdealSheafData) :
-    D.IsNormalCrossings K = ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ Nonempty (AlgebraicChart K
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D) = ∀ x : X,
+      ∃ U : X.affineOpens, x ∈ U.val ∧ Nonempty (AlgebraicChart K
       (((Scheme.ΓSpecIso (.of K)).inv ≫ (X ↘ Spec (.of K)).appLE ⊤ U.val le_top).hom)
           (D.ideal U)) :=
   by rfl
 
 /-- Characterization of `Scheme.IdealSheafData.IsNormalCrossings`. -/
-@[grind =] theorem isNormalCrossings_iff (D : X.IdealSheafData) :
-    D.IsNormalCrossings K ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ Nonempty (AlgebraicChart K
+@[grind =] theorem
+  _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isNormalCrossings_iff
+  (D : X.IdealSheafData) :
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D) ↔ ∀ x : X,
+      ∃ U : X.affineOpens, x ∈ U.val ∧ Nonempty (AlgebraicChart K
       (((Scheme.ΓSpecIso (.of K)).inv ≫ (X ↘ Spec (.of K)).appLE ⊤ U.val le_top).hom)
           (D.ideal U)) :=
   Iff.rfl
 
 /-- Characterization of `D.IsNormalCrossings K` via `Scheme.baseRingToStructurePresheaf K`. -/
 theorem isNormalCrossings_iff_baseRingToStructurePresheaf (D : X.IdealSheafData) :
-    D.IsNormalCrossings K ↔ ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D) ↔ ∀ x : X,
+      ∃ U : X.affineOpens, x ∈ U.val ∧
       Nonempty (AlgebraicChart K (((X.baseRingToStructurePresheaf K).app (.op U.val)).hom)
         (D.ideal U)) := by
-  simp only [isNormalCrossings_iff, X.baseRingToStructurePresheaf_app_eq_appLE K]
+  simp only [PaperLib.AlgebraicGeometry.ResolutionOfSingularities.isNormalCrossings_iff,
+    X.baseRingToStructurePresheaf_app_eq_appLE K]
 end Definitions
 
-section Properties
+end Scheme.IdealSheafData
+end AlgebraicGeometry
+namespace PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings
+open _root_.AlgebraicGeometry
+section
 variable {K : Type u} [Field K] {X : Scheme.{u}} [Scheme.Over X (Spec (.of K))]
-/-- Local refinement of normal crossings charts into any prescribed open neighborhood `W` of `x`. -/
-theorem IsNormalCrossings.exists_algebraicChart_le {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) (W : X.Opens) {x : X} (hx : x ∈ W) :
+/-- Local refinement of normal crossings charts into any prescribed open neighborhood `W`
+of `x`. -/
+theorem exists_algebraicChart_le
+  {D : X.IdealSheafData}
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D))
+      (W : X.Opens) {x : X} (hx : x ∈ W) :
     ∃ U : X.affineOpens, U.val ≤ W ∧ x ∈ U.val ∧ Nonempty (AlgebraicChart K
       (((Scheme.ΓSpecIso (.of K)).inv ≫ (X ↘ Spec (.of K)).appLE ⊤ U.val le_top).hom)
           (D.ideal U)) :=
@@ -99,20 +118,40 @@ theorem IsNormalCrossings.exists_algebraicChart_le {D : X.IdealSheafData}
       ← X.baseRingToStructurePresheaf_app_eq_appLE K, ← CommRingCat.hom_comp,
       ← (X.baseRingToStructurePresheaf K).naturality]; rfl
   exact ⟨U', hrW, hxr, ⟨hσ ▸ c.map res het (D.map_ideal_basicOpen U r)⟩⟩
+end
+end PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings
+namespace AlgebraicGeometry
+namespace Scheme.IdealSheafData
+section Properties
+variable {K : Type u} [Field K] {X : Scheme.{u}} [Scheme.Over X (Spec (.of K))]
 
 /-- Every algebraic normal crossings divisor over `K` is an effective Cartier divisor. -/
-theorem IsNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) : D.IsEffectiveCartier := by
+theorem
+  _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.isEffectiveCartier
+  {D : X.IdealSheafData}
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D)) :
+      D.IsEffectiveCartier := by
   rw [isEffectiveCartier_iff]; intro x; obtain ⟨U, hxU, ⟨c⟩⟩ := hD x
   exact ⟨U, hxU, c.generator, (isRegular_iff_mem_nonZeroDivisors.mpr
     c.generator_mem_nonZeroDivisors).isSMulRegular, c.ideal_eq_span_generator⟩
 
 /-- The closed subscheme `D.subscheme` of an algebraic normal crossings divisor is reduced. -/
-theorem IsNormalCrossings.isReduced_subscheme {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) : IsReduced D.subscheme := by
+theorem
+  _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.isReduced_subscheme
+  {D : X.IdealSheafData}
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D)) : IsReduced
+      D.subscheme := by
   rw [D.isReduced_subscheme_iff_isRadical_ideal]; intro V; rw [← Ideal.radical_eq_iff]
   refine V.property.ideal_ext_iff.mpr fun x hxV ↦ ?_
-  obtain ⟨U, hUV, hxU, ⟨c⟩⟩ := hD.exists_algebraicChart_le V.val hxV
+  obtain
+    ⟨U,
+    hUV,
+    hxU,
+    ⟨c⟩⟩
+    :=
+      (open _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings in
+        exists_algebraicChart_le
+    hD) V.val hxV
   have hgerm : (X.presheaf.germ V.val x hxV).hom =
       (X.presheaf.germ U.val x hxU).hom.comp (X.presheaf.map (homOfLE hUV).op).hom := by
     rw [← CommRingCat.hom_comp, X.presheaf.germ_res]
@@ -120,13 +159,17 @@ theorem IsNormalCrossings.isReduced_subscheme {D : X.IdealSheafData}
     ← D.map_radical_ideal_germ U x hxU, Ideal.radical_eq_iff.mpr c.isRadical]
 
 /-- Every algebraic normal crossings divisor is radical (`D.radical = D`). -/
-theorem IsNormalCrossings.radical_eq {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) : D.radical = D :=
+theorem _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.radical_eq
+  {D : X.IdealSheafData}
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D)) : D.radical
+      = D :=
   D.isReduced_subscheme_iff_radical_eq.mp hD.isReduced_subscheme
 
 /-- Any `K`-scheme carrying an algebraic normal crossings divisor over `K` is smooth over `K`. -/
-theorem IsNormalCrossings.smooth_over {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) : Smooth (X ↘ Spec (.of K)) := by
+theorem _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.smooth_over
+  {D : X.IdealSheafData}
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D)) : Smooth
+      (X ↘ Spec (.of K)) := by
   choose U hxU hc using hD
   refine HasRingHomProperty.of_iSup_eq_top (P := @Smooth) U
     (eq_top_iff.mpr fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hxU x⟩) fun x ↦ ?_
@@ -145,14 +188,17 @@ theorem IsNormalCrossings.smooth_over {D : X.IdealSheafData}
   rw [heq]; exact (RingHom.isStandardSmooth_respectsIso.right _ e.symm hK).smooth
 
 /-- Any `K`-scheme carrying an algebraic normal crossings divisor over `K` is regular. -/
-theorem IsNormalCrossings.isRegular {D : X.IdealSheafData}
-    (hD : D.IsNormalCrossings K) : IsRegular X :=
+theorem _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.isRegular
+  {D : X.IdealSheafData}
+    (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D)) : IsRegular
+      X :=
   have := hD.smooth_over; IsRegular.of_smooth (X ↘ Spec (.of K))
 
 variable (K) in
 /-- On a scheme `X` smooth over `Spec (.of K)`, `⊤` is an algebraic normal crossings divisor. -/
 theorem isNormalCrossings_top_of_smooth [Smooth (X ↘ Spec (.of K))] :
-    (⊤ : X.IdealSheafData).IsNormalCrossings K := by
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K
+      (⊤ : X.IdealSheafData)) := by
   intro x; obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
   have hsm : (((Scheme.ΓSpecIso (.of K)).inv ≫
       (X ↘ Spec (.of K)).appLE ⊤ U le_top).hom).Smooth := by
@@ -184,14 +230,20 @@ theorem isNormalCrossings_top_of_smooth [Smooth (X ↘ Spec (.of K))] :
 variable (K) in
 /-- `⊤ : X.IdealSheafData` is normal crossings over `K` iff `X` is smooth over `Spec (.of K)`. -/
 @[simp, grind =] theorem isNormalCrossings_top_iff :
-    (⊤ : X.IdealSheafData).IsNormalCrossings K ↔ Smooth (X ↘ Spec (.of K)) :=
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K
+      (⊤ : X.IdealSheafData)) ↔ Smooth (X ↘ Spec (.of K)) :=
   ⟨fun h ↦ h.smooth_over, fun _ ↦ isNormalCrossings_top_of_smooth K⟩
 
 /-- **Étale permanence**: pulling back along an étale `K`-morphism preserves normal crossings. -/
-theorem IsNormalCrossings.comap_of_etale {X' : Scheme.{u}} [Scheme.Over X' (Spec (.of K))]
-    {D : X.IdealSheafData} (hD : D.IsNormalCrossings K) (g : X' ⟶ X) [g.IsOver (Spec (.of K))]
+theorem
+  _root_.PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.comap_of_etale
+  {X' : Scheme.{u}} [Scheme.Over X' (Spec (.of K))]
+    {D :
+      X.IdealSheafData}
+      (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D))
+      (g : X' ⟶ X) [g.IsOver (Spec (.of K))]
     [Etale g] :
-    (D.comap g).IsNormalCrossings K := by
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K (D.comap g)) := by
   intro x'; obtain ⟨U, hxU, ⟨c⟩⟩ := hD (g x')
   obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
     X'.isBasis_affineOpens.exists_subset_of_mem_open hxU (g ⁻¹ᵁ U.val).isOpen
@@ -211,10 +263,19 @@ theorem IsNormalCrossings.comap_of_etale {X' : Scheme.{u}} [Scheme.Over X' (Spec
   exact ⟨V', hxV, ⟨hσ ▸ c.map _ het (D.ideal_comap_of_le g U V' hVU).symm⟩⟩
 
 /-- **Open-immersion permanence**: open immersions preserve algebraic normal crossings divisors. -/
-theorem IsNormalCrossings.comap_of_isOpenImmersion {X' : Scheme.{u}}
-    [Scheme.Over X' (Spec (.of K))] {D : X.IdealSheafData} (hD : D.IsNormalCrossings K)
+theorem
+  _root_.Scheme.IdealSheafData.IsNormalCrossings.comap_of_isOpenImmersion
+  {X' : Scheme.{u}}
+    [Scheme.Over
+      X' (Spec
+      (.of
+      K))]
+      {D :
+      X.IdealSheafData}
+      (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D))
     (g : X' ⟶ X) [g.IsOver (Spec (.of K))] [IsOpenImmersion g] :
-    (D.comap g).IsNormalCrossings K := hD.comap_of_etale g
+    (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K (D.comap g)) :=
+      (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings.comap_of_etale hD) g
 end Properties
 end Scheme.IdealSheafData
 
@@ -226,14 +287,21 @@ class IsLogResolution (K : Type u) [Field K] {X Y : Scheme.{u}}
     (f : Y ⟶ X) [f.IsOver (Spec (.of K))] : Prop
     extends IsPrincipalization I f where
   /-- The reduced pullback `(I.comap f).radical` is normal crossings over `K`. -/
-  isNormalCrossings_radical_comap : (I.comap f).radical.IsNormalCrossings K
+  isNormalCrossings_radical_comap
+    : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K (I.comap
+      f).radical)
 
 /-- Characterization of `IsLogResolution` in terms of `IsPrincipalization` and normal crossings of
 the reduced pullback. -/
 @[simp, grind =] theorem isLogResolution_iff (K : Type u) [Field K] {X Y : Scheme.{u}}
     [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))]
     (I : X.IdealSheafData) (f : Y ⟶ X) [f.IsOver (Spec (.of K))] :
-    IsLogResolution K I f ↔ IsPrincipalization I f ∧ (I.comap f).radical.IsNormalCrossings K :=
+    IsLogResolution
+      K I
+      f ↔
+      IsPrincipalization
+      I f ∧ (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K
+        (I.comap f).radical) :=
   ⟨fun h ↦ ⟨h.toIsPrincipalization, h.isNormalCrossings_radical_comap⟩,
     fun ⟨hp, hnc⟩ ↦ { toIsPrincipalization := hp, isNormalCrossings_radical_comap := hnc }⟩
 
@@ -286,17 +354,21 @@ theorem IsPrincipalization.morphismRestrict {X Y : Scheme.{u}} {I : X.IdealSheaf
             (I := I) (f := f) (W.ι ''ᵁ V) hV')))
 
 /-- **Open-subscheme restriction of log resolutions**: if `f` is a log resolution of `(X, I)` over
-`K` and `f ∣_ W` is birational, then `f ∣_ W` is a log resolution of `(W, I.comap W.ι)` over `K`. -/
+`K` and `f ∣_ W` is birational, then `f ∣_ W` is a log resolution of `(W, I.comap W.ι)` over
+  `K`. -/
 theorem IsLogResolution.morphismRestrict (K : Type u) [Field K] {X Y : Scheme.{u}}
-    [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))] (I : X.IdealSheafData) (f : Y ⟶ X)
+    [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))] (I : X.IdealSheafData) (f : Y
+      ⟶ X)
     [f.IsOver (Spec (.of K))] (W : X.Opens) [IsLogResolution K I f] [IsBirational (f ∣_ W)] :
     IsLogResolution K (I.comap W.ι) (f ∣_ W) where
   toIsPrincipalization := IsPrincipalization.morphismRestrict f W
   isNormalCrossings_radical_comap := by
     rw [← Scheme.IdealSheafData.comap_comp, morphismRestrict_ι,
       Scheme.IdealSheafData.comap_comp, ← comap_radical_of_isOpenImmersion]
-    exact (IsLogResolution.isNormalCrossings_radical_comap (K := K) (I := I)
-      (f := f)).comap_of_isOpenImmersion (f ⁻¹ᵁ W).ι
+    exact
+      (Scheme.IdealSheafData.IsNormalCrossings.comap_of_isOpenImmersion
+      (IsLogResolution.isNormalCrossings_radical_comap (K := K) (I := I)
+      (f := f))) (f ⁻¹ᵁ W).ι
 
 namespace IsLogResolution
 
@@ -305,7 +377,8 @@ open subscheme `W` yields a log resolution of `(W, I.comap W.ι)` over `K`. -/
 instance morphismRestrict_of_irreducibleSpace (K : Type u) [Field K]
     {X Y : Scheme.{u}} [Scheme.Over X (Spec (.of K))] [Scheme.Over Y (Spec (.of K))]
     [IrreducibleSpace X] (I : X.IdealSheafData) (f : Y ⟶ X) [f.IsOver (Spec (.of K))]
-    (W : X.Opens) [Nonempty W] [IsLogResolution K I f] : IsLogResolution K (I.comap W.ι) (f ∣_ W) :=
+    (W : X.Opens) [Nonempty W] [IsLogResolution K I f] : IsLogResolution K (I.comap W.ι) (f ∣_
+      W) :=
   IsLogResolution.morphismRestrict K I f W
 
 end IsLogResolution
@@ -380,7 +453,8 @@ private lemma coordBlowupAlgEquiv_bijective (hr : r ≤ n) (i₀ : Fin r) :
     simp [coordBlowupBaseSubst, i₀.isLt, x₀]
   let φ : A →+* S := (algebraMap A S).comp ψ.toRingHom
   have hu : IsUnit (φ x₀) := by
-    change IsUnit (algebraMap A S (ψ x₀)); rw [hx₀ψ]; exact IsLocalization.Away.algebraMap_isUnit x₀
+    change IsUnit (algebraMap A S (ψ x₀)); rw [hx₀ψ]; exact
+      IsLocalization.Away.algebraMap_isUnit x₀
   let liftS : S →+* S := IsLocalization.Away.lift x₀ hu
   have hcomp_id : liftS.comp ((B.val.restrictScalars K).comp fwd).toRingHom = algebraMap A S := by
     refine MvPolynomial.ringHom_ext (fun c ↦ ?_) (fun k ↦ ?_)
@@ -390,7 +464,8 @@ private lemma coordBlowupAlgEquiv_bijective (hr : r ≤ n) (i₀ : Fin r) :
       change algebraMap A S (ψ (algebraMap K A c)) = _; rw [ψ.commutes]
     · rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply,
         AlgHom.restrictScalars_apply, Subalgebra.coe_val,
-        show fwd (MvPolynomial.X k) = coordBlowupForwardGen K hr i₀ k from MvPolynomial.aeval_X _ k]
+        show fwd (MvPolynomial.X k) = coordBlowupForwardGen K hr i₀ k from MvPolynomial.aeval_X
+          _ k]
       have hkψ : ψ (MvPolynomial.X k) = coordBlowupBaseSubst K hr i₀ k := MvPolynomial.aeval_X _ k
       dsimp [coordBlowupForwardGen]; split_ifs with hkr hki
       · subst hki; change liftS (algebraMap A S x₀) = algebraMap A S x₀
@@ -464,7 +539,8 @@ theorem coordBlowupAlgEquiv_apply_X (hr : r ≤ n) (i₀ : Fin r) (k : Fin n) :
 theorem coordBlowupAlgEquiv_apply_X_eq_divBy (hr : r ≤ n) (i₀ j : Fin r) (hj : j ≠ i₀) :
     coordBlowupAlgEquiv K hr i₀ (MvPolynomial.X (Fin.castLE hr j)) =
       ⟨divBy (MvPolynomial.X (Fin.castLE hr j)) (MvPolynomial.X (Fin.castLE hr i₀)),
-        Ideal.divBy_mem_affineBlowup (coordCenterIdeal_def K hr ▸ Ideal.subset_span ⟨j, rfl⟩)⟩ := by
+        Ideal.divBy_mem_affineBlowup (coordCenterIdeal_def K hr ▸ Ideal.subset_span ⟨j, rfl⟩)⟩
+          := by
   have hjne : Fin.castLE hr j ≠ Fin.castLE hr i₀ := fun h ↦ hj (Fin.castLE_injective hr h)
   rw [coordBlowupAlgEquiv_apply_X]; simp [j.isLt, hjne]
 
@@ -720,7 +796,9 @@ private lemma localOrder_le_one_of_algebraicChart_prime
 
 private lemma stalkOrder_le_one_of_isNormalCrossings_of_isPrime_stalkIdeal
     {K : Type u} [Field K] {X : Scheme.{u}} [Scheme.Over X (Spec (.of K))]
-    {D : X.IdealSheafData} (hD : D.IsNormalCrossings K) (x : X)
+    {D :
+      X.IdealSheafData}
+      (hD : (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings K D)) (x : X)
     (hprime : (D.stalkIdeal x).IsPrime) : D.stalkOrder x ≤ 1 := by
   obtain ⟨U, hxU, ⟨c⟩⟩ := hD x
   let hU : IsAffineOpen U.val := U.property; let P := (hU.primeIdealOf ⟨x, hxU⟩).asIdeal
@@ -769,8 +847,8 @@ private lemma isEffectiveCartier_affinePlanePrincipalIdealSheafRat_of_ne_zero
 
 /-- **Coordinate cross witness on `𝔸²_ℚ`**: `(X 0 * X 1)` is normal crossings over `ℚ`. -/
 theorem isNormalCrossings_coordCross_affinePlaneRat :
-    (affinePlanePrincipalIdealSheafRat (MvPolynomial.X 0 * MvPolynomial.X 1)).IsNormalCrossings
-      ℚ := by
+    PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings ℚ
+      (affinePlanePrincipalIdealSheafRat (MvPolynomial.X 0 * MvPolynomial.X 1)) := by
   let Utop : (Spec (.of (MvPolynomial (Fin 2) ℚ))).affineOpens := ⟨⊤, isAffineOpen_top _⟩
   let φ : MvPolynomial (Fin 2) ℚ →+* Γ(Spec (.of (MvPolynomial (Fin 2) ℚ)), Utop) :=
     (Scheme.ΓSpecIso (.of (MvPolynomial (Fin 2) ℚ))).inv.hom
@@ -817,7 +895,8 @@ theorem not_isReduced_subscheme_doubledAxis_affinePlaneRat :
 
 /-- **Doubled axis negative witness on `𝔸²_ℚ`**: `(X 0 ^ 2)` is not normal crossings over `ℚ`. -/
 theorem not_isNormalCrossings_doubledAxis_affinePlaneRat :
-    ¬ (affinePlanePrincipalIdealSheafRat (MvPolynomial.X 0 ^ 2)).IsNormalCrossings ℚ :=
+    ¬ (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings ℚ
+      (affinePlanePrincipalIdealSheafRat (MvPolynomial.X 0 ^ 2))) :=
   fun h ↦ not_isReduced_subscheme_doubledAxis_affinePlaneRat h.isReduced_subscheme
 
 private lemma prime_cuspidal_mvPoly :
@@ -871,8 +950,9 @@ private noncomputable def originPrimePlaneRat :
 /-- **Cuspidal cubic negative witness on `𝔸²_ℚ`**: although `(X 1 ^ 2 - X 0 ^ 3)` is a reduced
 effective Cartier divisor on `𝔸²_ℚ`, it is not an algebraic normal crossings divisor over `ℚ`. -/
 theorem not_isNormalCrossings_cuspidalCubic_affinePlaneRat :
-    ¬ (affinePlanePrincipalIdealSheafRat
-        (MvPolynomial.X 1 ^ 2 - MvPolynomial.X 0 ^ 3)).IsNormalCrossings ℚ := by
+    ¬ (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings ℚ
+      (affinePlanePrincipalIdealSheafRat
+        (MvPolynomial.X 1 ^ 2 - MvPolynomial.X 0 ^ 3))) := by
   intro hnc; let f : MvPolynomial (Fin 2) ℚ := MvPolynomial.X 1 ^ 2 - MvPolynomial.X 0 ^ 3
   let D := affinePlanePrincipalIdealSheafRat f
   let x : PrimeSpectrum (CommRingCat.of (MvPolynomial (Fin 2) ℚ)) := originPrimePlaneRat
@@ -926,7 +1006,9 @@ private lemma isPrincipalization_id_of_isEffectiveCartier {X : Scheme.{u}} [IsRe
 /-- Positive non-vacuity witness for `Scheme.IdealSheafData.IsNormalCrossings`. -/
 theorem exists_nontrivial_isNormalCrossings :
     ∃ (X : Scheme.{0}) (_ : X.Over (Spec (.of ℚ))) (D : X.IdealSheafData),
-      Nontrivial X ∧ D ≠ ⊤ ∧ D.IsNormalCrossings ℚ := by
+      Nontrivial X ∧ D ≠ ⊤ ∧
+        (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings
+        ℚ D) := by
   let D := affinePlanePrincipalIdealSheafRat (MvPolynomial.X 0 * MvPolynomial.X 1)
   have hne_top : D ≠ ⊤ := fun htop ↦ by
     let e := (Scheme.ΓSpecIso (.of (MvPolynomial (Fin 2) ℚ))).symm.commRingCatIsoToRingEquiv
@@ -945,7 +1027,9 @@ theorem exists_nontrivial_isNormalCrossings :
 theorem exists_nontrivial_isEffectiveCartier_isReduced_not_isNormalCrossings :
     ∃ (X : Scheme.{0}) (_ : X.Over (Spec (.of ℚ))) (D : X.IdealSheafData),
       Nontrivial X ∧ Smooth (X ↘ Spec (.of ℚ)) ∧ D.IsEffectiveCartier ∧
-        IsReduced D.subscheme ∧ ¬ D.IsNormalCrossings ℚ :=
+        IsReduced
+          D.subscheme
+          ∧ ¬ (PaperLib.AlgebraicGeometry.ResolutionOfSingularities.IsNormalCrossings ℚ D) :=
   ⟨Spec (.of (MvPolynomial (Fin 2) ℚ)), inferInstance,
     affinePlanePrincipalIdealSheafRat (MvPolynomial.X 1 ^ 2 - MvPolynomial.X 0 ^ 3),
     nontrivial_affinePlaneRat, isNormalCrossings_coordCross_affinePlaneRat.smooth_over,

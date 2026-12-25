@@ -61,8 +61,9 @@ matrix formulas for the adjacency matrix `SimpleGraph.adjMatrix` and degree matr
   (disjoint-union matrices `SimpleGraph.adjMatrix_sum` and `SimpleGraph.degMatrix_sum` are
   re-exported from `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`).
 - **Product degrees and matrices**: `SimpleGraph.degMatrix_boxProd`,
-  `SimpleGraph.degree_tensorProd`, `SimpleGraph.adjMatrix_tensorProd`,
-  `SimpleGraph.degMatrix_tensorProd`, `SimpleGraph.degree_strongProd`,
+  `SimpleGraph.degree_tensorProd`,
+  `PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd`,
+  `SimpleGraph.degMatrix_tensorProd`, `PaperLib.Combinatorics.SpectralGraph.degree_strongProd`,
   `SimpleGraph.adjMatrix_strongProd`, `SimpleGraph.degMatrix_strongProd`,
   `SimpleGraph.adjMatrix_strongProd_eq_add`, `SimpleGraph.degMatrix_strongProd_eq_add`.
 - **Concrete nontriviality witnesses**: `SimpleGraph.splittingGraph_fin_two_witness`,
@@ -580,11 +581,13 @@ theorem degMatrix_boxProd [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [Deci
 
 /-- Every vertex `(u, v)` in the direct (tensor) product `G.tensorProd H` has degree
 `G.degree u * H.degree v`. -/
-theorem degree_tensorProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (u : V₁) (v : V₂)
-    [Fintype ((G.tensorProd H).neighborSet (u, v))]
+theorem _root_.SimpleGraph.degree_tensorProd (G : SimpleGraph V₁)
+  (H : SimpleGraph V₂) (u : V₁) (v : V₂)
+    [Fintype (((SimpleGraph.tensorProd G) H).neighborSet (u, v))]
     [Fintype (G.neighborSet u)] [Fintype (H.neighborSet v)] :
-    (G.tensorProd H).degree (u, v) = G.degree u * H.degree v := by
-  have hnb : (G.tensorProd H).neighborFinset (u, v) =
+    ((SimpleGraph.tensorProd G) H).degree (u,
+      v) = G.degree u * H.degree v := by
+  have hnb : ((SimpleGraph.tensorProd G) H).neighborFinset (u, v) =
       G.neighborFinset u ×ˢ H.neighborFinset v := by
     ext ⟨u', v'⟩
     simp
@@ -593,9 +596,11 @@ theorem degree_tensorProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (u : V�
 
 /-- Over any semiring `R`, the adjacency matrix of the direct (tensor) product `G.tensorProd H`
 equals the Kronecker product `A(G) ⊗ A(H)`. -/
-theorem adjMatrix_tensorProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd (G : SimpleGraph V₁)
+  (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G.tensorProd H).adjMatrix R = (G.adjMatrix R) ⊗ₖ (H.adjMatrix R) := by
+    ((SimpleGraph.tensorProd G) H).adjMatrix R = (G.adjMatrix R) ⊗ₖ
+      (H.adjMatrix R) := by
   ext ⟨u₁, v₁⟩ ⟨u₂, v₂⟩
   by_cases hG : G.Adj u₁ u₂ <;> by_cases hH : H.Adj v₁ v₂ <;> simp [adjMatrix_apply, hG, hH]
 
@@ -604,18 +609,20 @@ the Kronecker product `D(G) ⊗ D(H)`. -/
 theorem degMatrix_tensorProd [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [DecidableEq V₂]
     (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G.tensorProd H).degMatrix R = (G.degMatrix R) ⊗ₖ (H.degMatrix R) := by
+    ((SimpleGraph.tensorProd G) H).degMatrix R = (G.degMatrix R) ⊗ₖ
+      (H.degMatrix R) := by
   ext ⟨u₁, v₁⟩ ⟨u₂, v₂⟩
   by_cases hu : u₁ = u₂ <;> by_cases hv : v₁ = v₂
   · subst hu hv
-    simp [degMatrix, degree_tensorProd]
+    simp [degMatrix, SimpleGraph.degree_tensorProd]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
 
 /-- Every vertex `(u, v)` in the strong product `G ⊠ H` has degree
 `G.degree u * H.degree v + G.degree u + H.degree v`. -/
-theorem degree_strongProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (u : V₁) (v : V₂)
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.degree_strongProd (G : SimpleGraph V₁)
+  (H : SimpleGraph V₂) (u : V₁) (v : V₂)
     [Fintype ((G ⊠ H).neighborSet (u, v))]
     [Fintype (G.neighborSet u)] [Fintype (H.neighborSet v)] :
     (G ⊠ H).degree (u, v) = G.degree u * H.degree v + G.degree u + H.degree v := by
@@ -670,8 +677,11 @@ adjacency matrices of `G □ H` and `G.tensorProd H`. -/
 theorem adjMatrix_strongProd_eq_add [DecidableEq V₁] [DecidableEq V₂]
     (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G ⊠ H).adjMatrix R = (G □ H).adjMatrix R + (G.tensorProd H).adjMatrix R := by
-  rw [adjMatrix_strongProd, adjMatrix_boxProd, Matrix.kroneckerSum_def, adjMatrix_tensorProd]
+    (G ⊠
+      H).adjMatrix R = (G □ H).adjMatrix R + ((SimpleGraph.tensorProd
+      G) H).adjMatrix R := by
+  rw [adjMatrix_strongProd, adjMatrix_boxProd,
+    PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd]
   abel
 
 /-- Over any semiring `R`, the degree matrix of the strong product `G ⊠ H` equals
@@ -686,7 +696,7 @@ theorem degMatrix_strongProd [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [D
   ext ⟨u₁, v₁⟩ ⟨u₂, v₂⟩
   by_cases hu : u₁ = u₂ <;> by_cases hv : v₁ = v₂
   · subst hu hv
-    simp [degMatrix, degree_strongProd]
+    simp [degMatrix, PaperLib.Combinatorics.SpectralGraph.degree_strongProd]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
@@ -696,7 +706,9 @@ matrices of `G □ H` and `G.tensorProd H`. -/
 theorem degMatrix_strongProd_eq_add [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [DecidableEq V₂]
     (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G ⊠ H).degMatrix R = (G □ H).degMatrix R + (G.tensorProd H).degMatrix R := by
+    (G ⊠
+      H).degMatrix R = (G □ H).degMatrix R + ((SimpleGraph.tensorProd
+      G) H).degMatrix R := by
   rw [degMatrix_strongProd, degMatrix_boxProd, degMatrix_tensorProd]
   abel
 
@@ -742,21 +754,22 @@ theorem vertexGlue_fin_two_witness :
   · rw [degree_vertexGlue_inl_of_ne _ (by decide : (1 : Fin 2) ≠ 0)]; decide
   · rw [degree_vertexGlue_inr]; decide
 
-/-- Concrete nontriviality witness for `SimpleGraph.tensorProd` of `K_2` and `K_3`: `(0, 0)` is
+/-- Concrete nontriviality witness for `SimpleGraph.tensorProd` of
+`K_2` and `K_3`: `(0, 0)` is
 adjacent to `(1, 1)` but not `(0, 1)`, has degree `1 * 2 = 2`, and its adjacency/degree matrix
 entries agree with the Kronecker product formulas. -/
 theorem tensorProd_fin_two_witness :
     let G : SimpleGraph (Fin 2) := ⊤
     let H : SimpleGraph (Fin 3) := ⊤
-    (G.tensorProd H).Adj (0, 0) (1, 1) ∧
-    ¬ (G.tensorProd H).Adj (0, 0) (0, 1) ∧
-    (G.tensorProd H).degree (0, 0) = 2 ∧
-    (G.tensorProd H).adjMatrix ℤ (0, 0) (1, 1) = 1 ∧
-    (G.tensorProd H).degMatrix ℤ (0, 0) (0, 0) = 2 := by
+    ((SimpleGraph.tensorProd G) H).Adj (0, 0) (1, 1) ∧
+    ¬ ((SimpleGraph.tensorProd G) H).Adj (0, 0) (0, 1) ∧
+    ((SimpleGraph.tensorProd G) H).degree (0, 0) = 2 ∧
+    ((SimpleGraph.tensorProd G) H).adjMatrix ℤ (0, 0) (1, 1) = 1 ∧
+    ((SimpleGraph.tensorProd G) H).degMatrix ℤ (0, 0) (0, 0) = 2 := by
   dsimp only
   refine ⟨by decide, by decide, ?_, ?_, ?_⟩
-  · rw [degree_tensorProd]; decide
-  · rw [adjMatrix_tensorProd]; decide
+  · rw [SimpleGraph.degree_tensorProd]; decide
+  · rw [PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd]; decide
   · rw [degMatrix_tensorProd]; decide
 
 /-- Concrete nontriviality witness for `PaperLib.GrundyDomination.strongProd` of `K_2` and `K_3`:
@@ -774,7 +787,7 @@ theorem strongProd_fin_two_witness :
     (G ⊠ H).degMatrix ℤ (0, 0) (0, 0) = 5 := by
   dsimp only
   refine ⟨by decide, by decide, by decide, ?_, ?_, ?_⟩
-  · rw [degree_strongProd]; decide
+  · rw [PaperLib.Combinatorics.SpectralGraph.degree_strongProd]; decide
   · rw [adjMatrix_strongProd]; decide
   · rw [degMatrix_strongProd]; decide
 

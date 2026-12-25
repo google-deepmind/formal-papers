@@ -257,7 +257,7 @@ private lemma isCocompact_subgroupOf_lowerCentralFiltration (d : ℕ) (G : Type*
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [N.IsUniformLattice] (j : ℕ) :
+    (N : Subgroup G) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] (j : ℕ) :
     (N.subgroupOf (Group.lowerCentralFiltration G j)).IsCocompact := by
   let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞
   have _ := isCocompact_lowerCentralFiltration_of_isCocompact (d := d) N j
@@ -294,7 +294,7 @@ private lemma discreteTopology_step_lattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice]
+    (N : Subgroup G) [hN : PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N]
     {log : G → LeftInvariantDerivation (𝓡 d) G}
     (hleft : Function.LeftInverse log (lieExp (I := 𝓡 d) (G := G)))
     (hright : Function.RightInverse log (lieExp (I := 𝓡 d) (G := G)))
@@ -472,7 +472,7 @@ private lemma exists_step_basis_of_isUniformLattice (d : ℕ) (G : Type*) [Group
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice]
+    (N : Subgroup G) [hN : PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N]
     {log : G → LeftInvariantDerivation (𝓡 d) G}
     (hlog_sm : ContMDiff (𝓡 d) 𝓘(ℝ, LeftInvariantDerivation (𝓡 d) G) ∞ log)
     (hleft : Function.LeftInverse log (lieExp (I := 𝓡 d) (G := G)))
@@ -674,7 +674,7 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice] :
+    (N : Subgroup G) [hN : PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] :
     ∃ X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G),
       Set.range (fun i : ℕ ↦
         (LieAlgebra.lowerCentralFiltration ℝ (LeftInvariantDerivation (𝓡 d) G) i).toSubmodule) ⊆

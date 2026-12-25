@@ -170,7 +170,7 @@ variable {V : Type*}
 private lemma image_Ioo_symm_eq {a b : ℂ} {p : _root_.Path a b} (hp : Injective p) :
     p.symm '' Ioo (0 : I) 1 = p '' Ioo (0 : I) 1 := by
   have h1 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-    ((_root_.Path.injective_symm_iff p).mpr hp)
+    (_root_.Path.injective_symm_iff.mpr hp)
   have h2 := _root_.Path.range_sdiff_endpoints_eq_image_Ioo hp
   rw [← h1, ← h2, _root_.Path.symm_range, pair_comm]
 
@@ -274,7 +274,7 @@ theorem degTwoReduce_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
           · exact (hG h1).elim
           · rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
             · exact (ha ⟨h1, h2⟩).elim
-            · subst h1; subst h2; exact (_root_.Path.injective_symm_iff α).mpr hα_inj
+            · subst h1; subst h2; exact _root_.Path.injective_symm_iff.mpr hα_inj
     · intro a b hab
       by_cases hG : G.Adj a.val b.val
       · rw [hγ'_old hab.symm hG.symm, hγ'_old hab hG]; exact h.drawing.range_symm hG
@@ -976,7 +976,7 @@ theorem twoCutSplit_outerCycle {G : SimpleGraph V} {ν : V → ℂ}
             · exact (hG h1).elim
             · rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
               · exact (hu ⟨h1, h2⟩).elim
-              · subst h1; subst h2; exact (_root_.Path.injective_symm_iff α).mpr hα_inj
+              · subst h1; subst h2; exact _root_.Path.injective_symm_iff.mpr hα_inj
       · intro u v huv
         by_cases hG : G.Adj u.val v.val
         · rw [hγL_old huv.symm hG.symm, hγL_old huv hG]; exact h.drawing.range_symm hG

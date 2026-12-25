@@ -464,7 +464,7 @@ theorem alPrecond_inv_mul_alSaddleMatrix_map_ofReal_mulVec_one (hAhat : Ahat.Pos
       hWmul, one_mulVec]
   rw [map_ofReal_mul, ← inv_map_ofReal hP, ← mulVec_mulVec, heq, mulVec_mulVec,
     Matrix.nonsing_inv_mul _ (((alPrecond Ahat C W γ).map Complex.ofReal).isUnit_iff_isUnit_det.mp
-      (isUnit_map_ofReal_iff.mpr hP)), one_mulVec]
+      (PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr hP)), one_mulVec]
 
 private lemma card_le_finrank_eigenspace_one_of_lift {K : Type*} [Field K]
     (M : Matrix (n ⊕ m) (n ⊕ m) K) (L : (n → K) →ₗ[K] (m → K))
@@ -522,7 +522,8 @@ private lemma al_nonunit_eigenvector_eq (hAhat : Ahat.PosSemidef)
     have hmul := congrArg ((alPrecond Ahat C W γ).map Complex.ofReal *ᵥ ·) heig
     rwa [map_ofReal_mul, ← inv_map_ofReal hP, mulVec_mulVec, ← Matrix.mul_assoc,
       Matrix.mul_nonsing_inv _ (((alPrecond Ahat C W γ).map Complex.ofReal).isUnit_iff_isUnit_det.mp
-        (isUnit_map_ofReal_iff.mpr hP)), Matrix.one_mul, mulVec_smul, hz_elim] at hmul
+        (PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr hP)), Matrix.one_mul,
+          mulVec_smul, hz_elim] at hmul
   rw [alSaddleMatrix_map_ofReal_mulVec_sumElim, alPrecond_map_ofReal_mulVec_sumElim] at hgen
   have hrow1 : (alAugMatrix Ahat C W γ).map Complex.ofReal *ᵥ x + Cᵀ.map Complex.ofReal *ᵥ y =
       ν • ((alAugMatrix Ahat C W γ).map Complex.ofReal *ᵥ x + Cᵀ.map Complex.ofReal *ᵥ y) := by
@@ -530,7 +531,11 @@ private lemma al_nonunit_eigenvector_eq (hAhat : Ahat.PosSemidef)
   have hrow2 : C.map Complex.ofReal *ᵥ x = (-(ν / (γ : ℂ))) • (W.map Complex.ofReal *ᵥ y) := by
     ext j; have hj := congrFun hgen (Sum.inr j)
     simp only [Sum.elim_inr, Pi.smul_apply, smul_eq_mul] at hj ⊢; rw [hj]; ring
-  have hWC : IsUnit (W.map Complex.ofReal) := isUnit_map_ofReal_iff.mpr hW.isUnit
+  have
+    hWC
+    : IsUnit
+    (W.map Complex.ofReal) := PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr
+    hW.isUnit
   have hγC : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hγ.ne'
   have hx_ne : x ≠ 0 := fun hx0 ↦ by
     rw [hx0, mulVec_zero] at hrow2
@@ -563,7 +568,10 @@ theorem mem_spectrum_alPrecond_inv_mul_alSaddleMatrix (hC : C.HasFullRowRank)
     (hW : W.PosDef) (hγ : 0 < γ) {ν : ℂ} (hν : ν ∈ spectrum ℂ
       (((alPrecond Ahat C W γ)⁻¹ * alSaddleMatrix Ahat C W γ).map Complex.ofReal)) :
     ν.im = 0 ∧ 0 < ν.re ∧ ν.re ≤ 1 := by
-  have hν0 := ne_zero_of_mem_spectrum_of_isUnit (isUnit_map_ofReal_iff.mpr
+  have
+    hν0
+    := ne_zero_of_mem_spectrum_of_isUnit
+    (PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr
     (isUnit_alPrecond_inv_mul_alSaddleMatrix hC hAhat hker hW hγ)) hν
   by_cases hν1 : ν = 1
   · subst hν1; exact ⟨by simp, by norm_num, le_rfl⟩
@@ -605,13 +613,18 @@ theorem mem_spectrum_alPrecond_inv_mul_alSaddleMatrix_eq_one_of_isEmpty [IsEmpty
     {ν : ℂ} (hν : ν ∈ spectrum ℂ
       (((alPrecond Ahat C W γ)⁻¹ * alSaddleMatrix Ahat C W γ).map Complex.ofReal)) : ν = 1 := by
   by_contra hν1
-  have hν0 := ne_zero_of_mem_spectrum_of_isUnit (isUnit_map_ofReal_iff.mpr
+  have
+    hν0
+    := ne_zero_of_mem_spectrum_of_isUnit
+    (PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr
     (isUnit_alPrecond_inv_mul_alSaddleMatrix hC hAhat hker hW hγ)) hν
   obtain ⟨z, hz, heig⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hν
   obtain ⟨hx_ne, hxeig⟩ := al_nonunit_eigenvector_eq hAhat hker hW hγ hν0 hν1 hz heig
   rw [show (Cᵀ * W⁻¹ * C).map Complex.ofReal = 0 by ext i j; simp [Matrix.mul_apply],
     zero_mulVec, smul_zero] at hxeig
-  exact hx_ne ((isUnit_mulVec_eq_zero_iff (isUnit_map_ofReal_iff.mpr
+  exact
+    hx_ne
+    ((isUnit_mulVec_eq_zero_iff (PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr
     (posDef_alAugMatrix hAhat hker hW hγ).isUnit)).mp ((smul_eq_zero.mp hxeig).resolve_left hν0))
 
 /-- **Spectral enclosure `[alLowerBound, 1]`**: when `m` is nonempty, every complex eigenvalue `ν`

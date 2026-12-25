@@ -13,7 +13,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 This module defines the spanning-subgraph component count `SimpleGraph.spanningComponentCount` on
 finite vertex types (without decidability typeclasses in its signature), proves its edge-insertion
-component-drop calculus, and bridges the canonical `SimpleGraph.chromaticPolynomial` (from
+component-drop calculus, and bridges the canonical `PaperLib.Combinatorics.chromaticPolynomial`
+(from
 `PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial` and
 `PaperLib.Combinatorics.SimpleGraph.SpanningExpansions.{WhitneyRank,FarrellCodegree}`) to
 `SimpleGraph.spanningComponentCount`, arbitrary-ring `Polynomial.aeval` evaluation, and
@@ -233,19 +234,22 @@ section ChromaticPolynomialBridges
 
 variable {V : Type*} [Fintype V]
 
-/-- Whitney's spanning-subgraph expansion of `SimpleGraph.chromaticPolynomial` expressed directly
+/-- Whitney's spanning-subgraph expansion of `PaperLib.Combinatorics.chromaticPolynomial` expressed
+directly
 in terms of `SimpleGraph.spanningComponentCount`. -/
 theorem chromaticPolynomial_eq_sum_powerset (G : SimpleGraph V) [Fintype G.edgeSet] :
-    G.chromaticPolynomial = ∑ F ∈ G.edgeFinset.powerset,
+    (PaperLib.Combinatorics.chromaticPolynomial G) = ∑ F ∈ G.edgeFinset.powerset,
       (-1 : Polynomial ℤ) ^ F.card * Polynomial.X ^ spanningComponentCount F := by
   rw [chromaticPolynomial_eq_sum_powerset_edgeFinset]
   refine Finset.sum_congr rfl fun F _ ↦ ?_
   rw [spanningComponentCount_def]
 
-/-- Over any commutative ring `R`, evaluating `G.chromaticPolynomial` at `(q : R)` yields the cast
+/-- Over any commutative ring `R`, evaluating `(PaperLib.Combinatorics.chromaticPolynomial G)` at
+`(q : R)` yields the cast
 of the proper `(Fin q)`-coloring count of `G`. -/
 theorem aeval_natCast_chromaticPolynomial {R : Type*} [CommRing R] (G : SimpleGraph V) (q : ℕ) :
-    Polynomial.aeval (q : R) G.chromaticPolynomial = (Fintype.card (G.Coloring (Fin q)) : R) := by
+    Polynomial.aeval (q : R) (PaperLib.Combinatorics.chromaticPolynomial G) = (Fintype.card
+      (G.Coloring (Fin q)) : R) := by
   have hq : (q : R) = algebraMap ℤ R (q : ℤ) := by simp
   rw [hq, Polynomial.aeval_algebraMap_apply_eq_algebraMap_eval,
     eval_chromaticPolynomial_natCast]
@@ -259,21 +263,23 @@ section Witnesses
 
 /-- Chromatic polynomial of the edgeless graph $\overline{K}_3$ on `Fin 3`. -/
 theorem chromaticPolynomial_bot_fin_three :
-    (⊥ : SimpleGraph (Fin 3)).chromaticPolynomial = Polynomial.X ^ 3 := by
-  rw [chromaticPolynomial_bot, Fintype.card_fin]
+    PaperLib.Combinatorics.chromaticPolynomial (⊥ : SimpleGraph (Fin 3)) = Polynomial.X ^ 3 := by
+  rw [PaperLib.Combinatorics.chromaticPolynomial_bot, Fintype.card_fin]
 
 /-- Non-tautology separation on the `[Nontrivial]` vertex type `Fin 3`: $P_{P_3}(X) =
 X(X - 1)^2 \ne X(X - 1)(X - 2) = P_{K_3}(X)$, witnessed at $q = 2$ where $P_3$ is $2$-colorable
 while $K_3$ is not. -/
 theorem chromaticPolynomial_pathGraph_three_ne_top :
-    (pathGraph 3).chromaticPolynomial ≠ (⊤ : SimpleGraph (Fin 3)).chromaticPolynomial := by
+    PaperLib.Combinatorics.chromaticPolynomial (pathGraph 3) ≠
+      PaperLib.Combinatorics.chromaticPolynomial (⊤ : SimpleGraph (Fin 3)) := by
   intro heq; have h2 := congrArg (Polynomial.eval (2 : ℤ)) heq
   rw [chromaticPolynomial_pathGraph_three, chromaticPolynomial_top_fin_three] at h2; norm_num at h2
 
 /-- Separation between the edgeless graph and the path graph on the `[Nontrivial]` vertex type
 `Fin 3`: $P_{\overline{K}_3}(X) = X^3 \ne X(X - 1)^2 = P_{P_3}(X)$. -/
 theorem chromaticPolynomial_bot_fin_three_ne_pathGraph_three :
-    (⊥ : SimpleGraph (Fin 3)).chromaticPolynomial ≠ (pathGraph 3).chromaticPolynomial := by
+    PaperLib.Combinatorics.chromaticPolynomial (⊥ : SimpleGraph (Fin 3)) ≠
+      PaperLib.Combinatorics.chromaticPolynomial (pathGraph 3) := by
   intro heq; have h1 := congrArg (Polynomial.eval (1 : ℤ)) heq
   rw [chromaticPolynomial_bot_fin_three, chromaticPolynomial_pathGraph_three] at h1; norm_num at h1
 

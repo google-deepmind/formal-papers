@@ -103,7 +103,7 @@ private def nonDiagSetEquivComponentFun {V : Type*} (S : Finset (Sym2 V)) (k : �
 `P_G(X) = ∑_{S ⊆ E(G)} (-1)^|S| X^{ω(V, S)}`. -/
 theorem chromaticPolynomial_eq_sum_powerset_edgeFinset {V : Type*} [Finite V]
     (G : SimpleGraph V) [Fintype G.edgeSet] :
-    G.chromaticPolynomial =
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
       ∑ S ∈ G.edgeFinset.powerset, (-1 : Polynomial ℤ) ^ #S *
         Polynomial.X ^ Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent := by
   classical
@@ -649,7 +649,7 @@ private lemma subgraph_eq_nonIsolated_of_no_iso {V : Type*} {G : SimpleGraph V}
 /-- Whitney rank sum representation for the codegree-`r` coefficient of `G.chromaticPolynomial`. -/
 theorem rank_fromEdgeSet_eq_iff_coeff {V : Type*} [Fintype V] (G : SimpleGraph V)
     [Fintype G.edgeSet] {r : ℕ} (hr : r ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - r) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - r) =
       ∑ S ∈ G.edgeFinset.powerset.filter (fun S : Finset (Sym2 V) ↦
         Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent = r),
         (-1 : ℤ) ^ #S := by
@@ -690,7 +690,7 @@ the coefficient of `X^{|V| - r}` in `P_G(X)` equals
 `∑_{c ∈ RankIsoClass r} (-1)^{|E(c)|} copyCount_c(G)`. -/
 theorem coeff_chromaticPolynomial_card_sub {V : Type*} [Fintype V] (G : SimpleGraph V)
     {r : ℕ} (hr : r ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - r) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - r) =
       ∑ c : RankIsoClass r, (-1 : ℤ) ^ c.edgeCount * (c.copyCount G : ℤ) := by
   classical
   let _ : Fintype G.edgeSet := Fintype.ofFinite _

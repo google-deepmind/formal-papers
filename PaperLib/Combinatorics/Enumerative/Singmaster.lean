@@ -6,8 +6,8 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Fib.Basic
 public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.Set.Card
+import Mathlib.Data.Nat.Sqrt
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -33,7 +33,8 @@ Singmaster--Lind Fibonacci infinite family witnessing $N(a) \ge 6$ infinitely of
   `Nat.isBigO_pascalMultiplicity_log`: Singmaster's logarithmic upper bounds
   $N(a) \le 2 \lfloor \log_2 a \rfloor$, $N(a) \le 2 \log a / \log 2$, and $N(a) = O(\log a)$.
 - `Nat.pascalPairFinset_3003`, `Nat.pascalMultiplicity_3003`: exact determination of all eight
-  interior occurrences of $3003$ in Pascal's triangle ($N(3003) = 8$).
+  interior occurrences of $3003$ in Pascal's triangle ($N(3003) = 8$), via the certified finite
+  search `Nat.pascalPairFinsetCompact`.
 - `Nat.fib_sq_sub_fib_mul_fib`, `Nat.choose_fib_mul_eq`,
   `Nat.six_le_pascalMultiplicity_fib_choose`, `Nat.infinite_setOf_six_le_pascalMultiplicity`:
   Cassini's identity and the Singmaster--Lind infinite family proving $N(a) \ge 6$ infinitely
@@ -323,42 +324,102 @@ theorem isBigO_pascalMultiplicity_log :
 
 /-! ### Exact evaluation $N(3003) = 8$ -/
 
-private lemma mem_pascalPairSet_3003_left {n k : ℕ} (hmem : (n, k) ∈ pascalPairSet 3003)
-    (hle : 2 * k ≤ n) :
-    (n, k) = (3003, 1) ∨ (n, k) = (78, 2) ∨ (n, k) = (15, 5) ∨ (n, k) = (14, 6) := by
-  rcases hmem with ⟨hk1, hkn, hch⟩
-  dsimp only at hk1 hkn hch
-  have hklt : k < 7 := by
-    by_contra hge
-    have h3432 : ∀ m, 7 ≤ m → 3432 ≤ (2 * m).choose m := by
-      intro m hm
-      induction m, hm using Nat.le_induction with
-      | base => decide
-      | succ r _ ih =>
-        exact (by omega : 3432 ≤ 2 * (2 * r).choose r).trans (choose_two_mul_succ_ge r)
-    have hle' : (2 * k).choose k ≤ n.choose k := Nat.choose_le_choose k hle
-    have hge7 := h3432 k (by omega)
-    omega
-  have huniq : ∀ m : ℕ, k ≤ m → m.choose k = 3003 → n = m := fun m hm hcm ↦
-    (choose_strictMonoOn hk1).injOn (Set.mem_Ici.mpr hkn.le) (Set.mem_Ici.mpr hm)
-      (hch.trans hcm.symm)
-  interval_cases k
-  · exact Or.inl (Prod.ext (huniq 3003 (by omega) (Nat.choose_one_right 3003)) rfl)
-  · exact Or.inr (Or.inl (Prod.ext (huniq 78 (by omega) (by rw [Nat.choose_two_right])) rfl))
-  · exfalso
-    rcases le_or_gt n 27 with h27 | h28
-    · have := (Nat.choose_le_choose 3 h27).trans_eq (by decide : (27 : ℕ).choose 3 = 2925)
-      omega
-    · have := (by decide : 3276 = (28 : ℕ).choose 3).trans_le (Nat.choose_le_choose 3 h28)
-      omega
-  · exfalso
-    rcases le_or_gt n 17 with h17 | h18
-    · have := (Nat.choose_le_choose 4 h17).trans_eq (by decide : (17 : ℕ).choose 4 = 2380)
-      omega
-    · have := (by decide : 3060 = (18 : ℕ).choose 4).trans_le (Nat.choose_le_choose 4 h18)
-      omega
-  · exact Or.inr (Or.inr (Or.inl (Prod.ext (huniq 15 (by omega) (by decide)) rfl)))
-  · exact Or.inr (Or.inr (Or.inr (Prod.ext (huniq 14 (by omega) (by decide)) rfl)))
+private lemma choose_two_le_of_two_le {m j : ℕ} (hj1 : 2 ≤ j) (hj2 : j + 2 ≤ m) :
+    m.choose 2 ≤ m.choose j := by
+  have hm4 : 4 ≤ m := by omega
+  induction m, hm4 using Nat.le_induction generalizing j with
+  | base =>
+    have hj : j = 2 := by omega
+    subst hj
+    exact le_rfl
+  | succ m hm ih =>
+    rcases eq_or_lt_of_le hj1 with rfl | hj3
+    · exact le_rfl
+    · rcases eq_or_lt_of_le (show j ≤ m - 1 by omega) with rfl | hjm
+      · rw [show m - 1 = (m + 1) - 2 by omega, Nat.choose_symm (by omega)]
+      · cases j with
+        | zero => omega
+        | succ l =>
+          rw [Nat.choose_succ_succ m 1, Nat.choose_one_right, Nat.choose_succ_succ m l]
+          have h1 : m ≤ m.choose l := le_choose_of_one_le_of_lt (by omega) (by omega)
+          have h2 : m.choose 2 ≤ m.choose (l + 1) := ih (by omega) (by omega)
+          simp only [Nat.succ_eq_add_one, show (1 + 1 : ℕ) = 2 by rfl]
+          omega
+
+private theorem mem_pascalLeftPairs {a n k : ℕ} :
+    (n, k) ∈ (Finset.Icc 4 ((2 * a).sqrt + 1) ×ˢ Finset.Icc 2 (Nat.log 2 a)).filter
+      (fun p ↦ 2 * p.2 ≤ p.1 ∧ Nat.fast_choose p.1 p.2 = a) ↔
+      2 ≤ k ∧ 2 * k ≤ n ∧ n.choose k = a := by
+  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, ← Nat.choose_eq_fast_choose]
+  constructor
+  · rintro ⟨⟨_, hk⟩, hkn, heq⟩
+    exact ⟨hk.1, hkn, heq⟩
+  · rintro ⟨hk, hkn, heq⟩
+    have hlog : k ≤ Nat.log 2 a := Nat.le_log_of_pow_le (by decide)
+      ((two_pow_le_choose_two_mul k).trans ((Nat.choose_le_choose k hkn).trans_eq heq))
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+    have htwo : (t + 1).choose 2 ≤ a := (choose_two_le_of_two_le hk (by omega)).trans_eq heq
+    rw [Nat.choose_two_right] at htwo
+    simp only [Nat.add_sub_cancel, Nat.add_mul, Nat.one_mul] at htwo
+    have hs : t ≤ (2 * a).sqrt := Nat.le_sqrt.mpr (by omega)
+    exact ⟨⟨⟨by omega, by omega⟩, hk, hlog⟩, hkn, heq⟩
+
+/-- Exact bounded search for the interior occurrences of `a`. The two outer columns have row `a`.
+In any other column, symmetry allows a left-half search; the quadratic and logarithmic bounds
+truncate the row and column ranges before any binomial coefficients are evaluated. -/
+@[expose]
+def pascalPairFinsetCompact (a : ℕ) : Finset (ℕ × ℕ) :=
+  let s := (Finset.Icc 4 ((2 * a).sqrt + 1) ×ˢ Finset.Icc 2 (Nat.log 2 a)).filter
+    fun p ↦ 2 * p.2 ≤ p.1 ∧ Nat.fast_choose p.1 p.2 = a
+  (if 2 ≤ a then {(a, 1), (a, a - 1)} else ∅) ∪
+    (s ∪ s.image (fun p ↦ (p.1, p.1 - p.2)))
+
+private lemma pascalPairFinset_of_left (a : ℕ) (s : Finset (ℕ × ℕ))
+    (hs : ∀ n k, (n, k) ∈ s ↔ 2 ≤ k ∧ 2 * k ≤ n ∧ n.choose k = a) :
+    pascalPairFinset a = (if 2 ≤ a then {(a, 1), (a, a - 1)} else ∅) ∪
+      (s ∪ s.image (fun p ↦ (p.1, p.1 - p.2))) := by
+  ext ⟨n, k⟩
+  rw [mem_pascalPairFinset]
+  simp only [Finset.mem_union]
+  constructor
+  · rintro ⟨hk, hkn, heq⟩
+    have ha : 2 ≤ a := (by omega : 2 ≤ n).trans ((le_choose_of_one_le_of_lt hk hkn).trans_eq heq)
+    rw [ite_eq_left ha]
+    have hsym : n.choose (n - k) = a := (Nat.choose_symm hkn.le).trans heq
+    by_cases hk1 : k = 1
+    · subst k
+      have hn : n = a := by simpa using heq
+      exact Or.inl (Finset.mem_insert.mpr (Or.inl (Prod.ext hn rfl)))
+    by_cases hr1 : n - k = 1
+    · have hn : n = a := by simpa [hr1] using hsym
+      exact Or.inl (Finset.mem_insert_of_mem (Finset.mem_singleton.mpr
+        (Prod.ext hn (by dsimp; omega))))
+    by_cases hleft : 2 * k ≤ n
+    · exact Or.inr (Or.inl ((hs _ _).mpr ⟨by omega, hleft, heq⟩))
+    · exact Or.inr (Or.inr (Finset.mem_image.mpr ⟨(n, n - k),
+        (hs _ _).mpr ⟨by omega, by omega, hsym⟩, Prod.ext rfl (by dsimp; omega)⟩))
+  · rintro (h | h | h)
+    · by_cases ha : 2 ≤ a
+      · rw [ite_eq_left ha, Finset.mem_insert, Finset.mem_singleton] at h
+        rcases h with h | h <;> rcases Prod.mk.inj h with ⟨rfl, rfl⟩
+        · exact ⟨by decide, by omega, Nat.choose_one_right _⟩
+        · exact ⟨by omega, by omega, (Nat.choose_symm (by omega : 1 ≤ n)).trans
+            (Nat.choose_one_right _)⟩
+      · simp [ha] at h
+    · rcases (hs _ _).mp h with ⟨hk, hn, heq⟩
+      exact ⟨by omega, by omega, heq⟩
+    · obtain ⟨⟨m, j⟩, hj, hp⟩ := Finset.mem_image.mp h
+      rcases (hs _ _).mp hj with ⟨hj, hm, heq⟩
+      change (m, m - j) = (n, k) at hp
+      rcases Prod.mk.inj hp with ⟨rfl, rfl⟩
+      exact ⟨by omega, by omega, (Nat.choose_symm (by omega : j ≤ m)).trans heq⟩
+
+/-- The rectangular and compact searches return the same positions, including the central column
+exactly once. This is a computation rule for finite certificates, not a compiler override. -/
+theorem pascalPairFinset_eq_compact (a : ℕ) :
+    pascalPairFinset a = pascalPairFinsetCompact a := by
+  unfold pascalPairFinsetCompact
+  exact pascalPairFinset_of_left a _ fun _ _ ↦ mem_pascalLeftPairs
 
 /-- Exact enumeration of all eight interior occurrences of $3003$ in Pascal's triangle:
 $\binom{3003}{1} = \binom{3003}{3002} = \binom{78}{2} = \binom{78}{76} = \binom{15}{5} =
@@ -366,30 +427,8 @@ $\binom{3003}{1} = \binom{3003}{3002} = \binom{78}{2} = \binom{78}{76} = \binom{
 theorem pascalPairFinset_3003 :
     pascalPairFinset 3003 =
       {(3003, 1), (3003, 3002), (78, 2), (78, 76), (15, 5), (15, 10), (14, 6), (14, 8)} := by
-  ext ⟨n, k⟩
-  rw [mem_pascalPairFinset]
-  simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
-  constructor
-  · intro h
-    have hmem : (n, k) ∈ pascalPairSet 3003 := h
-    by_cases hle : 2 * k ≤ n
-    · rcases mem_pascalPairSet_3003_left hmem hle with h0 | h0 | h0 | h0 <;>
-        simp only [Prod.mk.injEq] at h0 <;> omega
-    · have hsymm : (n, n - k) ∈ pascalPairSet 3003 := mem_pascalPairSet_symm.mp hmem
-      rcases mem_pascalPairSet_3003_left hsymm (by omega) with h0 | h0 | h0 | h0 <;>
-        simp only [Prod.mk.injEq] at h0 <;> omega
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact ⟨by decide, by decide, Nat.choose_one_right 3003⟩
-    · exact ⟨by decide, by decide, by
-        rw [show (3002 : ℕ) = 3003 - 1 by rfl, Nat.choose_symm (by decide), Nat.choose_one_right]⟩
-    · exact ⟨by decide, by decide, by rw [Nat.choose_two_right]⟩
-    · exact ⟨by decide, by decide, by
-        rw [show (76 : ℕ) = 78 - 2 by rfl, Nat.choose_symm (by decide), Nat.choose_two_right]⟩
-    · exact ⟨by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide⟩
-    · exact ⟨by decide, by decide, by decide⟩
+  rw [pascalPairFinset_eq_compact]
+  decide +kernel
 
 /-- Singmaster's record multiplicity evaluation $N(3003) = 8$. -/
 theorem pascalMultiplicity_3003 : pascalMultiplicity 3003 = 8 := by
@@ -432,28 +471,6 @@ private lemma choose_succ_mul_sub (m k : ℕ) (hkm : k ≤ m) :
     _ = (m + 1) * m.factorial := Nat.factorial_succ m
     _ = (m + 1) * (m.choose k * k.factorial * (m - k).factorial) := by rw [h2]
     _ = (m + 1) * m.choose k * (k.factorial * (m - k).factorial) := by ring
-
-private lemma choose_two_le_of_two_le {m j : ℕ} (hj1 : 2 ≤ j) (hj2 : j + 2 ≤ m) :
-    m.choose 2 ≤ m.choose j := by
-  have hm4 : 4 ≤ m := by omega
-  induction m, hm4 using Nat.le_induction generalizing j with
-  | base =>
-    have hj : j = 2 := by omega
-    subst hj
-    exact le_rfl
-  | succ m hm ih =>
-    rcases eq_or_lt_of_le hj1 with rfl | hj3
-    · exact le_rfl
-    · rcases eq_or_lt_of_le (show j ≤ m - 1 by omega) with rfl | hjm
-      · rw [show m - 1 = (m + 1) - 2 by omega, Nat.choose_symm (by omega)]
-      · cases j with
-        | zero => omega
-        | succ l =>
-          rw [Nat.choose_succ_succ m 1, Nat.choose_one_right, Nat.choose_succ_succ m l]
-          have h1 : m ≤ m.choose l := le_choose_of_one_le_of_lt (by omega) (by omega)
-          have h2 : m.choose 2 ≤ m.choose (l + 1) := ih (by omega) (by omega)
-          simp only [Nat.succ_eq_add_one, show (1 + 1 : ℕ) = 2 by rfl]
-          omega
 
 /-- Singmaster--Lind binomial identity: for every $i \ge 1$, setting
 $n = F_{2 i + 2} F_{2 i + 3}$ and $k = F_{2 i} F_{2 i + 3}$, one has

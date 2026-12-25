@@ -326,9 +326,12 @@ theorem qualitative_leibman_of_singleScale_dichotomy
     rw [Metric.tendsto_atTop]
     intro ε hε
     let _ : Γ.IsNilmanifoldLattice s := hX.2.2.2.2.2.2.2.1
-    have hΓ_closed : IsClosed (Γ : Set G) := Subgroup.IsUniformLattice.isClosed Γ
+    have
+      hΓ_closed
+      : IsClosed (Γ : Set G) := _root_.Subgroup.IsUniformLattice.isClosed Γ
     let _ : CompactSpace (G ⧸ Γ) :=
-      (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
+      (_root_.Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient
+        Γ).2
     have hinv := hX.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
     obtain ⟨Ψ, hΨ_cont, hΨ_lip, hΦΨ⟩ :=
       exists_isCosetLipschitz_uniform_approx hinv hΓ_closed ⟨Φ, hΦ_cont⟩

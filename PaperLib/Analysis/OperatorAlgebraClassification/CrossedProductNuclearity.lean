@@ -190,10 +190,11 @@ theorem IsNuclearCStarAlgebra.cstarMatrix {A : Type*}
         (CStarMatrix.compStarAlgEquiv ℂ (Fin N) (Fin k) ℂ).trans
           (CStarMatrix.reindexₐ ℂ ℂ finProdFinEquiv)
       let ψMat : CStarMatrix (Fin N) (Fin N) A →CP CStarMatrix (Fin (N * k)) (Fin (N * k)) ℂ :=
-        (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.toNonUnitalStarAlgHom).comp
+        PaperLib.Analysis.OperatorAlgebraClassification.comp
+          (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.toNonUnitalStarAlgHom)
           (ψ.mapCStarMatrix (Fin N))
       let ηMat : CStarMatrix (Fin (N * k)) (Fin (N * k)) ℂ →CP CStarMatrix (Fin N) (Fin N) A :=
-        (η.mapCStarMatrix (Fin N)).comp
+        PaperLib.Analysis.OperatorAlgebraClassification.comp (η.mapCStarMatrix (Fin N))
           (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.symm.toNonUnitalStarAlgHom)
       refine ⟨N * k, ψMat, ηMat,
         (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp
@@ -726,6 +727,7 @@ theorem CrossedProductZ.isContractive_reconstructCP {H A : Type*}
     rw [inv_mul_cancel₀ hne, one_smul]
   rw [h1]
 
+-- Fejér kernel compression over qualified C*-matrix CP maps
 /-- Monomial Fejér kernel identity: for `|k| ≤ N`, compressing `CrossedProductZ.poly π α` of the
 monomial `Finsupp.single k a` to `M_{N+1}(A)` and reconstructing scales the monomial by the Fejér
 weight `(N + 1 - |k|) / (N + 1)`. -/
@@ -866,6 +868,7 @@ theorem CrossedProductZ.reconstructCP_compressCP_poly_single {H A : Type*}
       rw [hcard, Finset.card_range]; rfl
   rw [hsum_pair, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, mul_comm]
 
+-- Crossed product nuclearity assembly over qualified CP maps
 /-- Integer crossed products of nuclear unital $C^*$-algebras are nuclear: if `A` satisfies
 `IsNuclearCStarAlgebra` and `π : A →⋆ₐ[ℂ] (H →L[ℂ] H)` is injective, then
 `CrossedProductZ π α` satisfies `IsNuclearCStarAlgebra`. -/
@@ -898,7 +901,9 @@ theorem IsNuclearCStarAlgebra.crossedProductZ {H A : Type*}
     have hι_contr := CrossedProductZ.isContractive_compressCP hπ α (N + 1)
     have hρ_contr := CrossedProductZ.isContractive_reconstructCP π α N
     obtain ⟨k, ψ, η, hψ, hη, hmat⟩ := hB_nuc.approx_cpap (F.image ιN) (half_pos hε)
-    refine ⟨k, ψ.comp ιN, ρN.comp η, hψ.comp hι_contr, hρ_contr.comp hη, fun x hx ↦ ?_⟩
+    refine ⟨k, PaperLib.Analysis.OperatorAlgebraClassification.comp ψ ιN,
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp ρN η),
+      hψ.comp hι_contr, hρ_contr.comp hη, fun x hx ↦ ?_⟩
     have hpoly_err : ‖ρN (ιN (CrossedProductZ.poly π α (c x))) -
         CrossedProductZ.poly π α (c x)‖ < ε / 6 := by
       have hdecomp : CrossedProductZ.poly π α (c x) =
@@ -994,7 +999,8 @@ theorem IsNuclearCStarAlgebra.crossedProductZ {H A : Type*}
     have hmat_err : ‖ρN (η (ψ (ιN x))) - ρN (ιN x)‖ < ε / 2 := by
       rw [← map_sub]
       exact (hρ_contr _).trans_lt (hmat (ιN x) (Finset.mem_image_of_mem ιN hx))
-    calc ‖(ρN.comp η) ((ψ.comp ιN) x) - x‖
+    calc ‖PaperLib.Analysis.OperatorAlgebraClassification.comp ρN η
+          (PaperLib.Analysis.OperatorAlgebraClassification.comp ψ ιN x) - x‖
         = ‖(ρN (η (ψ (ιN x))) - ρN (ιN x)) + (ρN (ιN x) - x)‖ := by
           change ‖ρN (η (ψ (ιN x))) - x‖ = _; congr 1; abel
       _ ≤ ‖ρN (η (ψ (ιN x))) - ρN (ιN x)‖ + ‖ρN (ιN x) - x‖ := norm_add_le _ _
