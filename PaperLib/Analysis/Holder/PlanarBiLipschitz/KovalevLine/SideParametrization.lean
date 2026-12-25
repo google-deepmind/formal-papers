@@ -40,17 +40,17 @@ private theorem side_of_increasing_parameter_from_ray
     (hψ : Continuous ψ) (hm : StrictMono ψ) (hs : Function.Surjective ψ)
     (hparam : ∀ t : ℝ, f (t : ℂ) = ξ (ψ t))
     (hΩ : IsOpen Ω)
-    (hfC : ContinuousOn f closedHalfPlane) (hgC : ContinuousOn g (closure Ω))
+    (hfC : ContinuousOn f Complex.closedUpperHalfPlane) (hgC : ContinuousOn g (closure Ω))
     (hfD : DifferentiableOn ℂ f UpperHalfPlane.upperHalfPlaneSet)
     (hgD : DifferentiableOn ℂ g Ω)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω)
-    (hfcl : BijOn f closedHalfPlane (closure Ω))
+    (hfcl : BijOn f Complex.closedUpperHalfPlane (closure Ω))
     (hfr : BijOn f realAxis (frontier Ω))
     (hgU : MapsTo g Ω UpperHalfPlane.upperHalfPlaneSet)
     (hgR : MapsTo g (frontier Ω) realAxis)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     (hgr : RightInvOn g f (closure Ω)) (hRay : ConformalRayBounds f Ω) :
-    Nonempty (KovalevSide L ξ Ω) := by
+    HasKovalevSide L ξ Ω := by
   refine side_of_increasing_parameter_of_bounds hL hψ hm hs hparam hΩ hfC hgC hfD hgD hfB
     hfcl hfr hgU hgR hgl hgr ?_
   intro z hz
@@ -67,18 +67,18 @@ theorem exists_kovalev_side_of_data
     {L : ℝ} {ξ : ℝ → ℂ} {Ω : Set ℂ} {f g : ℂ → ℂ}
     (hL : 1 ≤ L) (hξ : Metric.SymmBiLipschitzWith L ξ)
     (hΩ : IsOpen Ω) (hfront : frontier Ω = range ξ)
-    (hfC : ContinuousOn f closedHalfPlane) (hgC : ContinuousOn g (closure Ω))
+    (hfC : ContinuousOn f Complex.closedUpperHalfPlane) (hgC : ContinuousOn g (closure Ω))
     (hfD : DifferentiableOn ℂ f UpperHalfPlane.upperHalfPlaneSet)
     (hgD : DifferentiableOn ℂ g Ω)
     (hfB : BijOn f UpperHalfPlane.upperHalfPlaneSet Ω)
-    (hfcl : BijOn f closedHalfPlane (closure Ω))
+    (hfcl : BijOn f Complex.closedUpperHalfPlane (closure Ω))
     (hfr : BijOn f realAxis (frontier Ω))
     (hgU : MapsTo g Ω UpperHalfPlane.upperHalfPlaneSet)
     (hgR : MapsTo g (frontier Ω) realAxis)
-    (hgl : LeftInvOn g f closedHalfPlane)
+    (hgl : LeftInvOn g f Complex.closedUpperHalfPlane)
     (hgr : RightInvOn g f (closure Ω))
     (hRay : ConformalRayBounds f Ω) :
-    Nonempty (KovalevSide L ξ Ω) := by
+    HasKovalevSide L ξ Ω := by
   let ψ : ℝ → ℝ := fun t ↦ Function.invFunOn ξ univ (f (t : ℂ))
   have hξE : IsClosedEmbedding ξ :=
     hξ.antilipschitzWith.isClosedEmbedding hξ.lipschitzWith.uniformContinuous
@@ -90,7 +90,8 @@ theorem exists_kovalev_side_of_data
   have hψC : Continuous ψ := hξE.isEmbedding.continuous_iff.mpr (by
     have he : ξ ∘ ψ = fun t : ℝ ↦ f (t : ℂ) := funext fun t ↦ (hparam t).symm
     rw [he]
-    exact hfC.comp_continuous Complex.continuous_ofReal (by intro t; simp))
+    exact hfC.comp_continuous Complex.continuous_ofReal
+      (by intro t; simp))
   have hψi : Function.Injective ψ := by
     intro s t h
     have hh : f (s : ℂ) = f (t : ℂ) := by rw [hparam, hparam, h]
@@ -120,8 +121,8 @@ theorem exists_kovalev_side_of_data
       obtain ⟨w, hw⟩ := hψs (-t)
       exact ⟨w, by simp [ψ', hw]⟩
     have hp' (t : ℝ) : f (t : ℂ) = ξ (-ψ' t) := by simp [ψ', hparam]
-    obtain ⟨S⟩ := side_of_increasing_parameter_from_ray hL hξ' hψC.neg hm' hs' hp' hΩ
+    have S := side_of_increasing_parameter_from_ray hL hξ' hψC.neg hm' hs' hp' hΩ
       hfC hgC hfD hgD hfB hfcl hfr hgU hgR hgl hgr hRay
-    exact ⟨S.reverse⟩
+    exact S.reverse
 
 end PaperLib.EuclideanSpace.KovalevLine

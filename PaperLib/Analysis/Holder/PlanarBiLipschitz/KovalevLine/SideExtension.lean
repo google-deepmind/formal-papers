@@ -33,7 +33,7 @@ theorem exists_kovalev_side
     (hL : 1 ≤ L) (hξ : Metric.SymmBiLipschitzWith L ξ)
     (hΩ : IsOpen Ω) (hc : IsConnected Ω) (hfront : frontier Ω = range ξ)
     (hJ : IsJordanCurve (insert ∞ (((↑) : ℂ → OnePoint ℂ) '' frontier Ω))) :
-    Nonempty (KovalevSide L ξ Ω) := by
+    HasKovalevSide L ξ Ω := by
   obtain ⟨f, g, hfC, hgC, hfD, hgD, hfB, hfcl, hfr, hgU, hgR, hgl, hgr⟩ :=
     caratheodory_pair hΩ hc hJ
   exact exists_kovalev_side_of_data hL hξ hΩ hfront hfC hgC hfD hgD hfB hfcl hfr hgU hgR hgl hgr
