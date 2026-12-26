@@ -151,29 +151,25 @@ theorem abs_div_log_one_sub_add_one_le {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1
 /-- For real $d \ge 1$ and $\delta \in (0, 1)$, we have $\delta / d \le 1 - (1 - \delta)^{1/d}$. -/
 theorem div_le_one_sub_rpow_inv {d δ : ℝ} (hd : 1 ≤ d) (hδ0 : 0 < δ) (hδ1 : δ < 1) :
     δ / d ≤ 1 - (1 - δ) ^ (1 / d) := by
-  have hd_pos : 0 < d := by linarith
-  have hbase : 0 < 1 - δ / d := by linarith [(div_lt_one hd_pos).mpr (by linarith : δ < d)]
-  have hle := le_of_hasDerivAt_nonneg (f := fun t ↦ (1 - t / d) ^ d - (1 - t))
-    (f' := fun t ↦ 1 - (1 - t / d) ^ (d - 1)) (convex_Icc 0 δ)
-    ⟨le_rfl, hδ0.le⟩ ⟨hδ0.le, le_rfl⟩ hδ0.le
-    (fun t ht ↦ by
-      have htd : 0 < 1 - t / d := by linarith [div_le_div_of_nonneg_right ht.2 hd_pos.le]
-      have hinner : HasDerivAt (fun s : ℝ ↦ 1 - s / d) (-1 / d) t := by
-        simpa [neg_div] using ((hasDerivAt_id' t).div_const d).const_sub 1
-      have hpow : HasDerivAt (fun s : ℝ ↦ (1 - s / d) ^ d)
-          (d * (1 - t / d) ^ (d - 1) * (-1 / d)) t := by
-        simpa [mul_comm, mul_left_comm, mul_assoc] using
-          hinner.rpow_const (p := d) (Or.inl htd.ne')
-      convert hpow.sub ((hasDerivAt_id' t).const_sub 1) using 1; field_simp [hd_pos.ne']; ring)
-    (fun t ht ↦ by
-      have htd0 : 0 ≤ 1 - t / d := by linarith [div_le_div_of_nonneg_right ht.2 hd_pos.le]
-      have htd1 : 1 - t / d ≤ 1 := by linarith [div_nonneg ht.1 hd_pos.le]
-      linarith [Real.rpow_le_one htd0 htd1 (sub_nonneg.mpr hd)])
-  simp only [zero_div, sub_zero, Real.one_rpow, sub_self] at hle
-  have hrpow := Real.rpow_le_rpow (sub_nonneg.mpr hδ1.le) (by linarith : 1 - δ ≤ (1 - δ / d) ^ d)
-    (div_nonneg zero_le_one hd_pos.le)
-  rw [← Real.rpow_mul hbase.le, mul_one_div_cancel hd_pos.ne', Real.rpow_one] at hrpow
-  linarith
+  have hd_pos : 0 < d := hδ0.trans (hδ1.trans_le hd)
+  have hpos : 0 < 1 - δ := sub_pos.mpr hδ1
+  have hderiv (t : ℝ) (ht : 0 < t) :
+      HasDerivAt (fun x : ℝ ↦ x ^ (1 / d)) ((1 / d) * t ^ (1 / d - 1)) t :=
+    Real.hasDerivAt_rpow_const (Or.inl ht.ne')
+  obtain ⟨c, hc, h⟩ := exists_hasDerivAt_eq_slope
+    (fun t : ℝ ↦ t ^ (1 / d)) (fun t : ℝ ↦ (1 / d) * t ^ (1 / d - 1))
+    (show 1 - δ < 1 by linarith)
+    (fun t ht ↦ (hderiv t (hpos.trans_le ht.1)).continuousAt.continuousWithinAt)
+    (fun t ht ↦ hderiv t (hpos.trans ht.1))
+  change (1 / d) * c ^ (1 / d - 1) = ((1 : ℝ) ^ (1 / d) - (1 - δ) ^ (1 / d)) /
+    (1 - (1 - δ)) at h
+  rw [Real.one_rpow, show 1 - (1 - δ) = δ by ring] at h
+  have hc_pow : 1 ≤ c ^ (1 / d - 1) :=
+    Real.one_le_rpow_of_pos_of_le_one_of_nonpos (hpos.trans hc.1) hc.2.le
+      (sub_nonpos.mpr ((div_le_one hd_pos).2 hd))
+  have hle := mul_le_mul_of_nonneg_left hc_pow (div_nonneg zero_le_one hd_pos.le)
+  rw [mul_one, h, le_div_iff₀ hδ0, one_div_mul_eq_div] at hle
+  exact hle
 
 /-- For $d > 0$ and $\delta \in (0, 1)$, $1 - (1 - \delta)^{1/d} \le \delta / (d(1 - \delta))$. -/
 theorem one_sub_rpow_inv_le_div {d δ : ℝ} (hd : 0 < d) (hδ0 : 0 < δ) (hδ1 : δ < 1) :
@@ -240,16 +236,9 @@ private lemma hasDerivAt_sq_div_two (t : ℝ) : HasDerivAt (fun s : ℝ ↦ s ^ 
 /-- For $x \ge 0$, the quadratic lower bound $x - x^2 / 2 \le \ln(1 + x)$ holds. -/
 theorem sub_sq_div_two_le_log_one_add {x : ℝ} (hx : 0 ≤ x) :
     x - x ^ 2 / 2 ≤ Real.log (1 + x) := by
-  have hle := le_of_hasDerivAt_nonneg (f := fun t ↦ Real.log (1 + t) - (t - t ^ 2 / 2))
-    (f' := fun t ↦ t ^ 2 / (1 + t)) (convex_Ici 0) le_rfl hx hx
-    (fun t ht ↦ by
-      have h1 : 1 + t ≠ 0 := by linarith [Set.mem_Ici.mp ht]
-      convert (hasDerivAt_log_one_add h1).sub ((hasDerivAt_id' t).sub (hasDerivAt_sq_div_two t))
-        using 1; field_simp [h1]; ring)
-    (fun t ht ↦ div_nonneg (sq_nonneg t) (by linarith [Set.mem_Ici.mp ht]))
-  simp only [add_zero, log_one, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    zero_div, sub_zero] at hle
-  linarith
+  refine le_trans ?_ (Real.le_log_one_add_of_nonneg hx)
+  apply (le_div_iff₀ (by positivity : 0 < x + 2)).2
+  nlinarith [pow_nonneg hx 3]
 
 /-- For $x \ge 0$, the cubic upper bound $\ln(1 + x) \le x - x^2 / 2 + x^3 / 3$ holds. -/
 theorem log_one_add_le_sub_sq_div_two_add_cube {x : ℝ} (hx : 0 ≤ x) :
