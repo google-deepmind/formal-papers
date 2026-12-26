@@ -18,11 +18,12 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Hardy–Littlewood Conjecture F for Quadratic Polynomials
+# Qualitative Hardy–Littlewood Conjecture F for Quadratic Polynomials
 
 This module defines the admissibility predicate `Int.IsHardyLittlewoodFAdmissible` and the
-open-conjecture `Prop` predicates `Int.HardyLittlewoodConjectureFFor` and
-`Int.HardyLittlewoodConjectureF` for the infinitude clause of Conjecture F of Hardy and Littlewood:
+open-conjecture `Prop` predicates `Int.HardyLittlewoodConjectureFQualitativeFor` and
+`Int.HardyLittlewoodConjectureFQualitative` for the infinitude clause of Hardy and Littlewood's
+Conjecture F:
 every quadratic polynomial $a m^2 + b m + c \in \mathbb{Z}[m]$ with $a > 0$,
 $\gcd(a, b, c) = 1$, $a + b$ or $c$ odd, and non-square discriminant $b^2 - 4 a c$ takes prime
 values for infinitely many positive integers $m$. The original Conjecture F (§5.43, p. 48)
@@ -38,10 +39,10 @@ primes of the form $s^2 + 4$. All results are proved unconditionally under stand
 
 * `Int.IsHardyLittlewoodFAdmissible`: admissibility conditions on integer quadratic coefficients
   `(a, b, c)` in Hardy–Littlewood Conjecture F.
-* `Int.HardyLittlewoodConjectureFFor`: predicate that `a * m ^ 2 + b * m + c` is a positive
-  prime for infinitely many positive integers `m`.
-* `Int.HardyLittlewoodConjectureF`: the infinitude clause of Conjecture F over all admissible
-  triples `(a, b, c)`.
+* `Int.HardyLittlewoodConjectureFQualitativeFor`: predicate that `a * m ^ 2 + b * m + c`
+  is a positive prime for infinitely many positive integers `m`.
+* `Int.HardyLittlewoodConjectureFQualitative`: the infinitude clause of Conjecture F over all
+  admissible triples `(a, b, c)`.
 
 ## Main results
 
@@ -50,22 +51,23 @@ primes of the form $s^2 + 4$. All results are proved unconditionally under stand
   `Int.IsHardyLittlewoodFAdmissible.odd_add_or_odd`,
   `Int.IsHardyLittlewoodFAdmissible.not_isSquare_disc`: unfolding, equivalence, and projection
   API for `Int.IsHardyLittlewoodFAdmissible`.
-* `Int.hardyLittlewoodConjectureFFor_def`, `Int.hardyLittlewoodConjectureFFor_iff`,
-  `Int.hardyLittlewoodConjectureFFor_iff_frequently`, `Int.hardyLittlewoodConjectureF_def`,
-  `Int.hardyLittlewoodConjectureF_iff`: characterizations and `Filter.Frequently` reformulation
-  for the infinitude clause of Conjecture F.
+* `Int.hardyLittlewoodConjectureFQualitativeFor_def`,
+  `Int.hardyLittlewoodConjectureFQualitativeFor_iff`,
+  `Int.hardyLittlewoodConjectureFQualitativeFor_iff_frequently`,
+  `Int.hardyLittlewoodConjectureFQualitative_def`, `Int.hardyLittlewoodConjectureFQualitative_iff`:
+  characterizations and `Filter.Frequently` reformulation for the infinitude clause of Conjecture F.
 * `Int.isHardyLittlewoodFAdmissible_one_zero_one`,
   `Int.isHardyLittlewoodFAdmissible_one_zero_four`,
   `Int.isHardyLittlewoodFAdmissible_four_four_five`: admissibility of `m ^ 2 + 1`, `m ^ 2 + 4`,
   and `4 * m ^ 2 + 4 * m + 5 = (2 * m + 1) ^ 2 + 4`.
-* `Int.not_hardyLittlewoodConjectureFFor_neg_one_zero_two`,
-  `Int.not_hardyLittlewoodConjectureFFor_two_zero_two`,
-  `Int.not_hardyLittlewoodConjectureFFor_one_one_two`,
-  `Int.not_hardyLittlewoodConjectureFFor_one_zero_neg_one`: unconditional sharpness results
-  showing that dropping any of the four admissibility hypotheses fails the conclusion.
-* `Int.HardyLittlewoodConjectureF.infinite_prime_sq_add_four`,
-  `Int.HardyLittlewoodConjectureF.infinite_odd_prime_sq_add_four`: consequences of
-  `Int.HardyLittlewoodConjectureF` for primes of the form `s ^ 2 + 4`.
+* `Int.not_hardyLittlewoodConjectureFQualitativeFor_neg_one_zero_two`,
+  `Int.not_hardyLittlewoodConjectureFQualitativeFor_two_zero_two`,
+  `Int.not_hardyLittlewoodConjectureFQualitativeFor_one_one_two`,
+  `Int.not_hardyLittlewoodConjectureFQualitativeFor_one_zero_neg_one`: unconditional sharpness
+  results showing that dropping any of the four admissibility hypotheses fails the conclusion.
+* `Int.HardyLittlewoodConjectureFQualitative.infinite_prime_sq_add_four`,
+  `Int.HardyLittlewoodConjectureFQualitative.infinite_odd_prime_sq_add_four`: consequences of
+  `Int.HardyLittlewoodConjectureFQualitative` for primes of the form `s ^ 2 + 4`.
 
 ## References
 
@@ -168,32 +170,33 @@ theorem isHardyLittlewoodFAdmissible_four_four_five :
 integers `m : ℕ` (`0 < m`) such that `a * m ^ 2 + b * m + c` is a positive prime in `ℤ`
 (equivalently, `(a * m ^ 2 + b * m + c).toNat.Prime`). -/
 @[expose]
-def HardyLittlewoodConjectureFFor (a b c : ℤ) : Prop :=
+def HardyLittlewoodConjectureFQualitativeFor (a b c : ℤ) : Prop :=
   {m : ℕ | 0 < m ∧ 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
     Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)}.Infinite
 
-/-- Unfolding identity for `Int.HardyLittlewoodConjectureFFor`. -/
-lemma hardyLittlewoodConjectureFFor_def (a b c : ℤ) :
-    HardyLittlewoodConjectureFFor a b c =
+/-- Unfolding identity for `Int.HardyLittlewoodConjectureFQualitativeFor`. -/
+lemma hardyLittlewoodConjectureFQualitativeFor_def (a b c : ℤ) :
+    HardyLittlewoodConjectureFQualitativeFor a b c =
       {m : ℕ | 0 < m ∧ 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
         Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)}.Infinite :=
   rfl
 
-/-- Characterization of `Int.HardyLittlewoodConjectureFFor`. -/
+/-- Characterization of `Int.HardyLittlewoodConjectureFQualitativeFor`. -/
 @[simp, grind =]
-theorem hardyLittlewoodConjectureFFor_iff {a b c : ℤ} :
-    HardyLittlewoodConjectureFFor a b c ↔
+theorem hardyLittlewoodConjectureFQualitativeFor_iff {a b c : ℤ} :
+    HardyLittlewoodConjectureFQualitativeFor a b c ↔
       {m : ℕ | 0 < m ∧ 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
         Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)}.Infinite :=
   Iff.rfl
 
-/-- Filter-frequent reformulation of `Int.HardyLittlewoodConjectureFFor`. -/
-theorem hardyLittlewoodConjectureFFor_iff_frequently {a b c : ℤ} :
-    HardyLittlewoodConjectureFFor a b c ↔
+/-- Filter-frequent reformulation of `Int.HardyLittlewoodConjectureFQualitativeFor`. -/
+theorem hardyLittlewoodConjectureFQualitativeFor_iff_frequently {a b c : ℤ} :
+    HardyLittlewoodConjectureFQualitativeFor a b c ↔
       ∃ᶠ m : ℕ in atTop,
         0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
           Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c) := by
-  rw [hardyLittlewoodConjectureFFor_iff, Set.infinite_iff_exists_gt, Filter.frequently_atTop]
+  rw [hardyLittlewoodConjectureFQualitativeFor_iff, Set.infinite_iff_exists_gt,
+    Filter.frequently_atTop]
   constructor
   · intro h N
     obtain ⟨m, hm, hgt⟩ := h N
@@ -209,20 +212,22 @@ for every integer triple `(a, b, c)` satisfying `IsHardyLittlewoodFAdmissible a 
 there exist infinitely many positive integers `m` such that `a * m ^ 2 + b * m + c` is a
 positive prime. -/
 @[expose]
-def HardyLittlewoodConjectureF : Prop :=
-  ∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c → HardyLittlewoodConjectureFFor a b c
+def HardyLittlewoodConjectureFQualitative : Prop :=
+  ∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c → HardyLittlewoodConjectureFQualitativeFor a b c
 
-/-- Unfolding identity for `Int.HardyLittlewoodConjectureF`. -/
-lemma hardyLittlewoodConjectureF_def :
-    HardyLittlewoodConjectureF =
-      (∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c → HardyLittlewoodConjectureFFor a b c) :=
+/-- Unfolding identity for `Int.HardyLittlewoodConjectureFQualitative`. -/
+lemma hardyLittlewoodConjectureFQualitative_def :
+    HardyLittlewoodConjectureFQualitative =
+      (∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c →
+        HardyLittlewoodConjectureFQualitativeFor a b c) :=
   rfl
 
-/-- Characterization of `Int.HardyLittlewoodConjectureF`. -/
+/-- Characterization of `Int.HardyLittlewoodConjectureFQualitative`. -/
 @[simp, grind =]
-theorem hardyLittlewoodConjectureF_iff :
-    HardyLittlewoodConjectureF ↔
-      ∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c → HardyLittlewoodConjectureFFor a b c :=
+theorem hardyLittlewoodConjectureFQualitative_iff :
+    HardyLittlewoodConjectureFQualitative ↔
+      ∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c →
+        HardyLittlewoodConjectureFQualitativeFor a b c :=
   Iff.rfl
 
 /-! ### Sharpness of the Admissibility Conditions and Consequences -/
@@ -236,11 +241,11 @@ private lemma not_prime_mul_of_ge_two {x y : ℤ} (hx : 2 ≤ x) (hy : 2 ≤ y) 
   · exact hnu_x h1
   · exact hnu_y h2
 
-private lemma not_hardyLittlewoodConjectureFFor_of_not_prime {a b c : ℤ}
+private lemma not_hardyLittlewoodConjectureFQualitativeFor_of_not_prime {a b c : ℤ}
     (h : ∀ m : ℕ, 0 < m → 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c →
       ¬ Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)) :
-    ¬ HardyLittlewoodConjectureFFor a b c := by
-  rw [hardyLittlewoodConjectureFFor_iff]
+    ¬ HardyLittlewoodConjectureFQualitativeFor a b c := by
+  rw [hardyLittlewoodConjectureFQualitativeFor_iff]
   have hemp :
       {m : ℕ | 0 < m ∧ 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
         Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)} = ∅ := by
@@ -250,32 +255,32 @@ private lemma not_hardyLittlewoodConjectureFFor_of_not_prime {a b c : ℤ}
   rw [hemp]
   exact Set.finite_empty.not_infinite
 
-/-- Dropping `0 < a` fails Conjecture F: for `(a, b, c) = (-1, 0, 2)`,
+/-- Dropping `0 < a` fails the infinitude conclusion: for `(a, b, c) = (-1, 0, 2)`,
 `-m ^ 2 + 2 ≤ 1` for all `m ≥ 1`, so there are no positive prime values for `m ≥ 1`. -/
-theorem not_hardyLittlewoodConjectureFFor_neg_one_zero_two :
-    ¬ HardyLittlewoodConjectureFFor (-1) 0 2 := by
-  refine not_hardyLittlewoodConjectureFFor_of_not_prime fun m hm hpos hprime ↦ ?_
+theorem not_hardyLittlewoodConjectureFQualitativeFor_neg_one_zero_two :
+    ¬ HardyLittlewoodConjectureFQualitativeFor (-1) 0 2 := by
+  refine not_hardyLittlewoodConjectureFQualitativeFor_of_not_prime fun m hm hpos hprime ↦ ?_
   have hm1 : (1 : ℤ) ≤ (m : ℤ) := by exact_mod_cast hm
   have hsq : (1 : ℤ) ≤ (m : ℤ) ^ 2 := by nlinarith [hm1]
   have hval : (-1 : ℤ) * (m : ℤ) ^ 2 + 0 * (m : ℤ) + 2 = 1 := by linarith
   rw [hval] at hprime
   exact hprime.not_isUnit isUnit_one
 
-/-- Dropping `gcd(a, b, c) = 1` fails Conjecture F: for `(a, b, c) = (2, 0, 2)`,
+/-- Dropping `gcd(a, b, c) = 1` fails the infinitude conclusion: for `(a, b, c) = (2, 0, 2)`,
 `2 * m ^ 2 + 2 = 2 * (m ^ 2 + 1)` is never prime for `m ≥ 1`. -/
-theorem not_hardyLittlewoodConjectureFFor_two_zero_two :
-    ¬ HardyLittlewoodConjectureFFor 2 0 2 := by
-  refine not_hardyLittlewoodConjectureFFor_of_not_prime fun m hm _ hprime ↦ ?_
+theorem not_hardyLittlewoodConjectureFQualitativeFor_two_zero_two :
+    ¬ HardyLittlewoodConjectureFQualitativeFor 2 0 2 := by
+  refine not_hardyLittlewoodConjectureFQualitativeFor_of_not_prime fun m hm _ hprime ↦ ?_
   have hm1 : (1 : ℤ) ≤ (m : ℤ) := by exact_mod_cast hm
   have hfac : (2 : ℤ) * (m : ℤ) ^ 2 + 0 * (m : ℤ) + 2 = 2 * ((m : ℤ) ^ 2 + 1) := by ring
   rw [hfac] at hprime
   exact not_prime_mul_of_ge_two le_rfl (by nlinarith [hm1]) hprime
 
-/-- Dropping `Odd (a + b) ∨ Odd c` fails Conjecture F: for `(a, b, c) = (1, 1, 2)`,
+/-- Dropping `Odd (a + b) ∨ Odd c` fails the infinitude conclusion: for `(a, b, c) = (1, 1, 2)`,
 `m ^ 2 + m + 2` is always even and `≥ 4` for `m ≥ 1`, hence never prime. -/
-theorem not_hardyLittlewoodConjectureFFor_one_one_two :
-    ¬ HardyLittlewoodConjectureFFor 1 1 2 := by
-  refine not_hardyLittlewoodConjectureFFor_of_not_prime fun m hm _ hprime ↦ ?_
+theorem not_hardyLittlewoodConjectureFQualitativeFor_one_one_two :
+    ¬ HardyLittlewoodConjectureFQualitativeFor 1 1 2 := by
+  refine not_hardyLittlewoodConjectureFQualitativeFor_of_not_prime fun m hm _ hprime ↦ ?_
   have heven : Even ((m : ℤ) * ((m : ℤ) + 1)) := by
     rcases Int.even_or_odd (m : ℤ) with h | h
     · exact h.mul_right _
@@ -291,12 +296,12 @@ theorem not_hardyLittlewoodConjectureFFor_one_one_two :
   have hk1 : (1 : ℤ) ≤ k := by nlinarith [hm1, hk]
   exact not_prime_mul_of_ge_two le_rfl (by omega) hprime
 
-/-- Dropping `¬ IsSquare (b ^ 2 - 4 * a * c)` fails Conjecture F: for `(a, b, c) = (1, 0, -1)`
-(where `b ^ 2 - 4 * a * c = 4 = 2 ^ 2`), `m ^ 2 - 1 = (m - 1) * (m + 1)` is prime only for
-`m = 2`. -/
-theorem not_hardyLittlewoodConjectureFFor_one_zero_neg_one :
-    ¬ HardyLittlewoodConjectureFFor 1 0 (-1) := by
-  rw [hardyLittlewoodConjectureFFor_iff]
+/-- Dropping `¬ IsSquare (b ^ 2 - 4 * a * c)` fails the infinitude conclusion:
+for `(a, b, c) = (1, 0, -1)` (where `b ^ 2 - 4 * a * c = 4 = 2 ^ 2`),
+`m ^ 2 - 1 = (m - 1) * (m + 1)` is prime only for `m = 2`. -/
+theorem not_hardyLittlewoodConjectureFQualitativeFor_one_zero_neg_one :
+    ¬ HardyLittlewoodConjectureFQualitativeFor 1 0 (-1) := by
+  rw [hardyLittlewoodConjectureFQualitativeFor_iff]
   have hsub :
       {m : ℕ | 0 < m ∧ 0 < (1 : ℤ) * (m : ℤ) ^ 2 + 0 * (m : ℤ) + (-1) ∧
         Prime ((1 : ℤ) * (m : ℤ) ^ 2 + 0 * (m : ℤ) + (-1))} ⊆ {1, 2} := by
@@ -311,13 +316,13 @@ theorem not_hardyLittlewoodConjectureFFor_one_zero_neg_one :
     exact not_prime_mul_of_ge_two (by omega) (by omega) hprime
   exact ((Set.finite_singleton 2).insert 1 |>.subset hsub).not_infinite
 
-/-- Under `HardyLittlewoodConjectureF`, there exist infinitely many positive integers `s : ℕ`
-such that `s ^ 2 + 4` is prime. -/
-theorem HardyLittlewoodConjectureF.infinite_prime_sq_add_four
-    (hHL : HardyLittlewoodConjectureF) :
+/-- Under `HardyLittlewoodConjectureFQualitative`, there exist infinitely many positive
+integers `s : ℕ` such that `s ^ 2 + 4` is prime. -/
+theorem HardyLittlewoodConjectureFQualitative.infinite_prime_sq_add_four
+    (hHL : HardyLittlewoodConjectureFQualitative) :
     {s : ℕ | 0 < s ∧ (s ^ 2 + 4).Prime}.Infinite := by
   have h := hHL 1 0 4 isHardyLittlewoodFAdmissible_one_zero_four
-  rw [hardyLittlewoodConjectureFFor_iff] at h
+  rw [hardyLittlewoodConjectureFQualitativeFor_iff] at h
   refine h.mono ?_
   rintro s ⟨hs, -, hprime⟩
   refine ⟨hs, ?_⟩
@@ -326,10 +331,10 @@ theorem HardyLittlewoodConjectureF.infinite_prime_sq_add_four
   have hp' : Prime ((s ^ 2 + 4 : ℕ) : ℤ) := hcast ▸ hprime
   exact Nat.prime_iff_prime_int.mpr hp'
 
-/-- Under `HardyLittlewoodConjectureF`, there exist infinitely many positive odd integers `s : ℕ`
-such that `s ^ 2 + 4` is prime (and hence `(s ^ 2 + 4) % 8 = 5`). -/
-theorem HardyLittlewoodConjectureF.infinite_odd_prime_sq_add_four
-    (hHL : HardyLittlewoodConjectureF) :
+/-- Under `HardyLittlewoodConjectureFQualitative`, there exist infinitely many positive odd
+integers `s : ℕ` such that `s ^ 2 + 4` is prime (and hence `(s ^ 2 + 4) % 8 = 5`). -/
+theorem HardyLittlewoodConjectureFQualitative.infinite_odd_prime_sq_add_four
+    (hHL : HardyLittlewoodConjectureFQualitative) :
     {s : ℕ | Odd s ∧ (s ^ 2 + 4).Prime ∧ (s ^ 2 + 4) % 8 = 5}.Infinite := by
   refine (hHL.infinite_prime_sq_add_four).mono ?_
   rintro s ⟨_, hprime⟩
