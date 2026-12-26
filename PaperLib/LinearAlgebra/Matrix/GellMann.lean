@@ -277,26 +277,45 @@ private lemma trace_single_apply {m : Type*} [Fintype m] [DecidableEq m]
     (i j : m) (c : ℂ) :
     (Matrix.single i j c).trace = if i = j then c else 0 := by
   by_cases h : i = j
-  · subst h
-    simp [Matrix.trace]
-  · simp [Matrix.trace, h]
+  · subst j
+    rw [ite_eq_left rfl, Matrix.trace_single_eq_same]
+  · rw [ite_eq_right h, Matrix.trace_single_eq_of_ne i j c h]
 
 private lemma trace_single_mul_single {m : Type*} [Fintype m] [DecidableEq m]
     (i j k l : m) (a b : ℂ) :
     (Matrix.single i j a * Matrix.single k l b).trace = if j = k ∧ i = l then a * b else 0 := by
-  by_cases hjk : j = k
-  · subst hjk
-    rw [Matrix.single_mul_single_same, trace_single_apply]
-    by_cases hil : i = l <;> simp [hil]
-  · rw [Matrix.single_mul_single_of_ne a i j k hjk b, Matrix.trace_zero]
-    simp [hjk]
+  rw [Matrix.trace_single_mul, Matrix.single_apply, smul_eq_mul]
+  by_cases h : j = k ∧ i = l
+  · rcases h with ⟨rfl, rfl⟩
+    simp
+  · have h' : ¬ (k = j ∧ l = i) := fun h' ↦ h ⟨h'.1.symm, h'.2.symm⟩
+    rw [ite_eq_right h', ite_eq_right h, mul_zero]
+
+-- A pair of off-diagonal matrix units with strictly ordered indices interacts only
+-- with the same ordered pair; keeping the coefficients arbitrary lets all three
+-- orthogonality cases share the index argument.
+private lemma trace_ordered_pair_mul {N : ℕ} {i j k l : Fin N}
+    (hij : i < j) (hkl : k < l) (a b c d : ℂ) :
+    ((Matrix.single i j a + Matrix.single j i b) *
+      (Matrix.single k l c + Matrix.single l k d)).trace =
+      if i = k ∧ j = l then a * d + b * c else 0 := by
+  have hcross : ¬ (j = k ∧ i = l) := by
+    rintro ⟨rfl, rfl⟩
+    exact lt_asymm hij hkl
+  have hcross' : ¬ (i = l ∧ j = k) := fun h ↦ hcross ⟨h.2, h.1⟩
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.trace_add, trace_single_mul_single,
+    hcross, hcross', ↓reduceIte, add_zero, zero_add]
+  by_cases h : i = k ∧ j = l
+  · rcases h with ⟨rfl, rfl⟩
+    simp
+    ring
+  · have h' : ¬ (j = l ∧ i = k) := fun h' ↦ h ⟨h'.2, h'.1⟩
+    simp only [h, h', ↓reduceIte, add_zero]
 
 private lemma trace_single_mul_diagonal_of_ne {N : ℕ} {i j : Fin N} (hij : i ≠ j)
     (a : ℂ) (d : Fin N → ℂ) :
     (Matrix.single i j a * Matrix.diagonal d).trace = 0 := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_diagonal]
-  refine Finset.sum_eq_zero fun r _ ↦ ?_
-  rw [Matrix.single_apply_of_ne i j a r r (fun ⟨h₁, h₂⟩ ↦ hij (h₁.trans h₂.symm)), zero_mul]
+  rw [Matrix.trace_single_mul, Matrix.diagonal_apply_ne d hij.symm, smul_zero]
 
 private lemma trace_gellMannSym_of_lt {N : ℕ} {i j : Fin N} (hij : i < j) :
     (gellMannSym N i j).trace = 0 := by
@@ -414,80 +433,25 @@ private lemma trace_gellMannDiag_mul_self {N : ℕ} (k : Fin (N - 1)) :
 private lemma trace_gellMannSym_mul_sym_of_ne {N : ℕ}
     {p q : {p : Fin N × Fin N // p.1 < p.2}} (hpq : p ≠ q) :
     (gellMannSym N p.val.1 p.val.2 * gellMannSym N q.val.1 q.val.2).trace = 0 := by
-  rcases p with ⟨⟨i₁, j₁⟩, hij₁⟩
-  rcases q with ⟨⟨i₂, j₂⟩, hij₂⟩
-  have hi₁ : i₁.val < j₁.val := hij₁
-  have hi₂ : i₂.val < j₂.val := hij₂
-  have hne : i₁ ≠ i₂ ∨ j₁ ≠ j₂ := by
-    by_contra h
-    push Not at h
-    exact hpq (Subtype.ext (Prod.ext h.1 h.2))
-  simp only [gellMannSym, Matrix.mul_add, Matrix.add_mul, Matrix.trace_add,
-    trace_single_mul_single]
-  have h1 : ¬ (j₁ = i₂ ∧ i₁ = j₂) := fun ⟨h₁, h₂⟩ ↦ by
-    have := congrArg Fin.val h₁
-    have := congrArg Fin.val h₂
-    omega
-  have h2 : ¬ (j₁ = j₂ ∧ i₁ = i₂) := fun ⟨h₁, h₂⟩ ↦ by
-    rcases hne with h | h <;> exact h (by simp [h₁, h₂])
-  have h3 : ¬ (i₁ = i₂ ∧ j₁ = j₂) := fun ⟨h₁, h₂⟩ ↦ by
-    rcases hne with h | h <;> exact h (by simp [h₁, h₂])
-  have h4 : ¬ (i₁ = j₂ ∧ j₁ = i₂) := fun ⟨h₁, h₂⟩ ↦ by
-    have := congrArg Fin.val h₁
-    have := congrArg Fin.val h₂
-    omega
-  simp [h1, h2, h3, h4]
+  have hne : ¬ (p.val.1 = q.val.1 ∧ p.val.2 = q.val.2) :=
+    fun h ↦ hpq (Subtype.ext (Prod.ext h.1 h.2))
+  simpa only [gellMannSym, hne, ↓reduceIte] using
+    trace_ordered_pair_mul p.property q.property 1 1 1 1
 
 private lemma trace_gellMannAntisym_mul_antisym_of_ne {N : ℕ}
     {p q : {p : Fin N × Fin N // p.1 < p.2}} (hpq : p ≠ q) :
     (gellMannAntisym N p.val.1 p.val.2 * gellMannAntisym N q.val.1 q.val.2).trace = 0 := by
-  rcases p with ⟨⟨i₁, j₁⟩, hij₁⟩
-  rcases q with ⟨⟨i₂, j₂⟩, hij₂⟩
-  have hi₁ : i₁.val < j₁.val := hij₁
-  have hi₂ : i₂.val < j₂.val := hij₂
-  have hne : i₁ ≠ i₂ ∨ j₁ ≠ j₂ := by
-    by_contra h
-    push Not at h
-    exact hpq (Subtype.ext (Prod.ext h.1 h.2))
-  simp only [gellMannAntisym, Matrix.mul_add, Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul,
-    Matrix.trace_add, Matrix.trace_smul, smul_eq_mul, trace_single_mul_single]
-  have h1 : ¬ (j₁ = i₂ ∧ i₁ = j₂) := fun ⟨h₁, h₂⟩ ↦ by
-    have := congrArg Fin.val h₁
-    have := congrArg Fin.val h₂
-    omega
-  have h2 : ¬ (j₁ = j₂ ∧ i₁ = i₂) := fun ⟨h₁, h₂⟩ ↦ by
-    rcases hne with h | h <;> exact h (by simp [h₁, h₂])
-  have h3 : ¬ (i₁ = i₂ ∧ j₁ = j₂) := fun ⟨h₁, h₂⟩ ↦ by
-    rcases hne with h | h <;> exact h (by simp [h₁, h₂])
-  have h4 : ¬ (i₁ = j₂ ∧ j₁ = i₂) := fun ⟨h₁, h₂⟩ ↦ by
-    have := congrArg Fin.val h₁
-    have := congrArg Fin.val h₂
-    omega
-  simp [h1, h2, h3, h4]
+  have hne : ¬ (p.val.1 = q.val.1 ∧ p.val.2 = q.val.2) :=
+    fun h ↦ hpq (Subtype.ext (Prod.ext h.1 h.2))
+  simpa only [gellMannAntisym, Matrix.smul_single, smul_eq_mul, mul_one, hne, ↓reduceIte] using
+    trace_ordered_pair_mul p.property q.property (-Complex.I) Complex.I (-Complex.I) Complex.I
 
 private lemma trace_gellMannSym_mul_antisym {N : ℕ}
     (p q : {p : Fin N × Fin N // p.1 < p.2}) :
     (gellMannSym N p.val.1 p.val.2 * gellMannAntisym N q.val.1 q.val.2).trace = 0 := by
-  rcases p with ⟨⟨i₁, j₁⟩, hij₁⟩
-  rcases q with ⟨⟨i₂, j₂⟩, hij₂⟩
-  have hi₁ : i₁.val < j₁.val := hij₁
-  have hi₂ : i₂.val < j₂.val := hij₂
-  simp only [gellMannSym, gellMannAntisym, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
-    Matrix.trace_add, Matrix.trace_smul, smul_eq_mul, trace_single_mul_single]
-  have h1 : ¬ (j₁ = i₂ ∧ i₁ = j₂) := fun ⟨h₁, h₂⟩ ↦ by
-    have := congrArg Fin.val h₁
-    have := congrArg Fin.val h₂
-    omega
-  have h4 : ¬ (i₁ = j₂ ∧ j₁ = i₂) := fun ⟨h₁, h₂⟩ ↦ by
-    have := congrArg Fin.val h₁
-    have := congrArg Fin.val h₂
-    omega
-  simp only [h1, ↓reduceIte, h4, add_zero, zero_add]
-  by_cases h : i₁ = i₂ ∧ j₁ = j₂
-  · rcases h with ⟨rfl, rfl⟩
-    simp
-  · have h2 : ¬ (j₁ = j₂ ∧ i₁ = i₂) := fun ⟨a, b⟩ ↦ h ⟨b, a⟩
-    simp [h, h2]
+  simpa only [gellMannSym, gellMannAntisym, Matrix.smul_single, smul_eq_mul, mul_one,
+    one_mul, add_neg_cancel, ite_self] using
+    trace_ordered_pair_mul p.property q.property 1 1 (-Complex.I) Complex.I
 
 private lemma trace_gellMannSym_mul_diag {N : ℕ} {i j : Fin N} (hij : i < j) (k : Fin (N - 1)) :
     (gellMannSym N i j * gellMannDiag N k).trace = 0 := by
@@ -1036,28 +1000,6 @@ end StructureConstants
 
 section Completeness
 
-private lemma trace_single_mul_left {m : Type*} [Fintype m] [DecidableEq m]
-    (j l : m) (M : Matrix m m ℂ) :
-    (Matrix.single j l (1 : ℂ) * M).trace = M l j := by
-  simp only [Matrix.trace, Matrix.diag_apply]
-  rw [Finset.sum_eq_single j]
-  · rw [Matrix.single_mul_apply_same, one_mul]
-  · intro r _ hrj
-    exact Matrix.single_mul_apply_of_ne (1 : ℂ) j l r r hrj M
-  · intro hj
-    exact absurd (Finset.mem_univ j) hj
-
-private lemma trace_mul_single_right {m : Type*} [Fintype m] [DecidableEq m]
-    (k i : m) (M : Matrix m m ℂ) :
-    (M * Matrix.single k i (1 : ℂ)).trace = M i k := by
-  simp only [Matrix.trace, Matrix.diag_apply]
-  rw [Finset.sum_eq_single i]
-  · rw [Matrix.mul_single_apply_same, mul_one]
-  · intro r _ hri
-    exact Matrix.mul_single_apply_of_ne (1 : ℂ) k i r r hri M
-  · intro hi
-    exact absurd (Finset.mem_univ i) hi
-
 private lemma sum_entry_mul_entry_eq {m ι : Type*} [Fintype m] [DecidableEq m] [Fintype ι]
     {T : ι → Matrix m m ℂ} (hT : IsSUNGeneratorFamily T) (i j k l : m) :
     ∑ a : ι, T a i k * T a l j =
@@ -1075,7 +1017,8 @@ private lemma sum_entry_mul_entry_eq {m ι : Type*} [Fintype m] [DecidableEq m] 
     simpa [Z] using trace_single_apply k i (1 : ℂ)
   have hsum : ∑ a : ι, (Y * T a).trace * (T a * Z).trace = ∑ a : ι, T a i k * T a l j := by
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [trace_single_mul_left j l (T a), trace_mul_single_right k i (T a), mul_comm]
+    simp only [Y, Z, Matrix.trace_single_mul, Matrix.trace_mul_single,
+      one_smul, op_smul_eq_mul, mul_one, mul_comm]
   rw [hYZ, hY_tr, hZ_tr, hsum] at hbl
   have hsub := eq_sub_of_add_eq' hbl.symm
   have h2 : (2 : ℂ) * (2⁻¹ : ℂ) = 1 := by norm_num
