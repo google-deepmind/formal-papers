@@ -23,6 +23,8 @@ decomposition used when a circuit graph `(G, ν, γ, C)` admits no `(v, e)`-sepa
   can be replaced by a walk inside `B` using only a subset of its vertices.
 * `ncard_attach_block_le_one_of_notMem`: a complement component avoiding a block `B` of `G - L₁`
   has at most one attachment inside `B`.
+* `exists_outerBlock_of_no_crossing_veSep`: it suffices to exclude separators between
+  `L₁` and the interior of `L₂`.
 * `exists_outerBlock_of_no_veSep`: absence of a `(v, e)`-separating set forces the entire arc `L₂`
   to lie in a single block `B` of `G - V(L₁)`, with every vertex outside `B` reaching `v` in
   `G - B`.
@@ -878,8 +880,9 @@ private lemma outerCut_no_cut_vertex {G : SimpleGraph V} {ν : V → ℂ}
     (hCG : IsCircuitGraph G ν γ C) (hL1 : L₁ ≠ []) (hL2 : L₂ ≠ []) (hC_eq : C = L₁ ++ L₂)
     {v : V} (hv : L₁.head hL1 = v) {e : Sym2 V} (he : e = s(L₁.getLast hL1, L₂.head hL2))
     (hL2_VH : ∀ z ∈ L₂, z ∉ L₁) (hL2_chain : IsAdjChain G L₂)
-    (hno_sep : ∀ (x y : V) (pL pR : G.Walk x y) (V₂ : Set V),
-      ¬ IsVESeparatingSet G C v e x y pL pR V₂)
+    (hno_sep : ∀ x ∈ L₁, ∀ (k : ℕ), 0 < k → ∀ (hk : k + 1 < L₂.length),
+      ∀ (pL pR : G.Walk x (L₂[k]'(by omega))) (V₂ : Set V),
+        ¬ IsVESeparatingSet G C v e x (L₂[k]'(by omega)) pL pR V₂)
     {k : ℕ} (hk0 : 0 < k) (hk1 : k + 1 < L₂.length) :
     ∃ q : (G.induce {w : V | w ∉ L₁}).Walk
       ⟨L₂[0]'(by omega), hL2_VH _ (List.getElem_mem _)⟩
@@ -923,7 +926,7 @@ private lemma outerCut_no_cut_vertex {G : SimpleGraph V} {ν : V → ℂ}
       outerCut_suffix_not_in_comp hL2_nd hL2_VH hL2_chain hk0 hk1 hsep_H (t := t) htk ht
   obtain ⟨pL, pR, V₂, hsep⟩ := outerCut_assemble_veSep hCG hL1 hL2 hC_eq hv he hL2_nd hL2_VH hk0
     hk1 hm_lt hm_min hW_sub hL2_pre hL2_post
-  exact hno_sep (L₁[m]'hm_lt) (L₂[k]'(by omega)) pL pR V₂ hsep
+  exact hno_sep _ (List.getElem_mem hm_lt) k hk0 hk1 pL pR V₂ hsep
 
 private lemma outerBlock_exterior_reach [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C L₁ L₂ : List V}
@@ -983,20 +986,18 @@ private lemma outerBlock_exterior_reach [Finite V] {G : SimpleGraph V} {ν : V �
       · rw [Walk.support_reverse, List.mem_reverse] at h3
         exact fun hzB ↦ hq_xy z h3 (Or.inr hzB)
 
-/-- **Outer-arc single-block theorem**: in a circuit graph `(G, ν, γ, C)` with canonical outer
-split `C = L₁ ++ L₂` (`e = s(L₁.getLast, L₂.head)`, `2 ≤ L₂.length`), if `G` admits no
-`(v, e)`-separating set, then the entire arc `L₂` lies inside a single block `B` of
-`H = G.induce {w | w ∉ L₁}`, and every vertex outside `Subtype.val '' B` reaches `v` in `G`
-avoiding `Subtype.val '' B`. -/
-theorem exists_outerBlock_of_no_veSep [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
+/-- The single-block conclusion only needs to exclude separators whose first vertex is on
+`L₁` and whose second vertex is strictly internal to `L₂`. -/
+theorem exists_outerBlock_of_no_crossing_veSep [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C L₁ L₂ : List V}
     (hCG : IsCircuitGraph G ν γ C)
     (hL1 : L₁ ≠ []) (hL2 : L₂ ≠ []) (hC_eq : C = L₁ ++ L₂)
     {v : V} (hv : L₁.head hL1 = v)
     {e : Sym2 V} (he : e = s(L₁.getLast hL1, L₂.head hL2))
     (hL2_len : 2 ≤ L₂.length)
-    (hno_sep : ∀ (x y : V) (pL pR : G.Walk x y) (V₂ : Set V),
-      ¬ IsVESeparatingSet G C v e x y pL pR V₂) :
+    (hno_sep : ∀ x ∈ L₁, ∀ (k : ℕ), 0 < k → ∀ (hk : k + 1 < L₂.length),
+      ∀ (pL pR : G.Walk x (L₂[k]'(by omega))) (V₂ : Set V),
+        ¬ IsVESeparatingSet G C v e x (L₂[k]'(by omega)) pL pR V₂) :
     let V_H : Set V := {w : V | w ∉ L₁}
     ∃ B : Set V_H,
       (G.induce V_H).IsBlock B ∧
@@ -1050,6 +1051,29 @@ theorem exists_outerBlock_of_no_veSep [Finite V] {G : SimpleGraph V} {ν : V →
     exact ⟨⟨L₂[t]'ht, hL2_VH _ (List.getElem_mem ht)⟩, hL2_in_B t ht, rfl⟩
   exact ⟨B, hB, hL2_sub, fun x hxB ↦
     outerBlock_exterior_reach hCG hL1 hL2_len hv hL1_chain hL2_VH hB hL2_sub hxB⟩
+
+/-- **Outer-arc single-block theorem**: in a circuit graph `(G, ν, γ, C)` with canonical outer
+split `C = L₁ ++ L₂` (`e = s(L₁.getLast, L₂.head)`, `2 ≤ L₂.length`), if `G` admits no
+`(v, e)`-separating set, then the entire arc `L₂` lies inside a single block `B` of
+`H = G.induce {w | w ∉ L₁}`, and every vertex outside `Subtype.val '' B` reaches `v` in `G`
+avoiding `Subtype.val '' B`. -/
+theorem exists_outerBlock_of_no_veSep [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
+    {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C L₁ L₂ : List V}
+    (hCG : IsCircuitGraph G ν γ C)
+    (hL1 : L₁ ≠ []) (hL2 : L₂ ≠ []) (hC_eq : C = L₁ ++ L₂)
+    {v : V} (hv : L₁.head hL1 = v)
+    {e : Sym2 V} (he : e = s(L₁.getLast hL1, L₂.head hL2))
+    (hL2_len : 2 ≤ L₂.length)
+    (hno_sep : ∀ (x y : V) (pL pR : G.Walk x y) (V₂ : Set V),
+      ¬ IsVESeparatingSet G C v e x y pL pR V₂) :
+    let V_H : Set V := {w : V | w ∉ L₁}
+    ∃ B : Set V_H,
+      (G.induce V_H).IsBlock B ∧
+      (∀ z ∈ L₂, z ∈ Subtype.val '' B) ∧
+      (∀ x : V, x ∉ Subtype.val '' B →
+        ∃ q : G.Walk v x, ∀ z ∈ q.support, z ∉ Subtype.val '' B) := by
+  exact exists_outerBlock_of_no_crossing_veSep hCG hL1 hL2 hC_eq hv he hL2_len
+    (fun x _ _ _ _ ↦ hno_sep x _)
 
 end OuterBlockLemma
 
