@@ -505,44 +505,38 @@ theorem lehmerMean_pos {ι : Type*} {s : Finset ι} {w x : ι → ℝ} (α : ℝ
   rw [lehmerMean_apply]
   exact div_pos (sum_mul_rpow_pos α hx hw hw_sum) (sum_mul_rpow_pos (α - 1) hx hw hw_sum)
 
+-- A Lehmer mean is an arithmetic mean with weights tilted by x^(α - 1).
+private lemma lehmerMean_eq_holderMean_one_reweight {ι : Type*} {s : Finset ι} {w x : ι → ℝ}
+    (α : ℝ) (hx : ∀ i ∈ s, 0 < x i) :
+    lehmerMean s w x α = holderMean s (fun i ↦ w i * x i ^ (α - 1)) x 1 := by
+  have hnum : (∑ i ∈ s, w i * x i ^ α) =
+      ∑ i ∈ s, (w i * x i ^ (α - 1)) * x i := by
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    calc
+      w i * x i ^ α = w i * (x i ^ (α - 1) * x i) := by
+        rw [← Real.rpow_add_one (hx i hi).ne' (α - 1), sub_add_cancel]
+      _ = _ := (mul_assoc _ _ _).symm
+  rw [lehmerMean_apply, holderMean_one, hnum]
+
 /-- Lower internality bound: `s.inf' hs x ≤ PaperLib.Real.lehmerMean s w x α` for positive data `x`,
 nonnegative weights `w`, and strictly positive total weight. -/
 theorem inf'_le_lehmerMean {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {w x : ι → ℝ} (α : ℝ)
     (hx : ∀ i ∈ s, 0 < x i) (hw : ∀ i ∈ s, 0 ≤ w i) (hw_sum : 0 < ∑ i ∈ s, w i) :
     s.inf' hs x ≤ lehmerMean s w x α := by
-  set m := s.inf' hs x
-  have hden_pos : 0 < ∑ i ∈ s, w i * x i ^ (α - 1) := sum_mul_rpow_pos (α - 1) hx hw hw_sum
-  have hle : ∀ i ∈ s, m * (w i * x i ^ (α - 1)) ≤ w i * x i ^ α := by
-    intro i hi
-    have hcoeff : 0 ≤ w i * x i ^ (α - 1) :=
-      mul_nonneg (hw i hi) (Real.rpow_nonneg (hx i hi).le (α - 1))
-    calc
-      m * (w i * x i ^ (α - 1)) ≤ x i * (w i * x i ^ (α - 1)) :=
-        mul_le_mul_of_nonneg_right (Finset.inf'_le x hi) hcoeff
-      _ = w i * (x i ^ (α - 1) * x i) := by ring
-      _ = w i * x i ^ α := by rw [← Real.rpow_add_one (hx i hi).ne' (α - 1), sub_add_cancel]
-  rw [lehmerMean_apply, le_div_iff₀ hden_pos, Finset.mul_sum]
-  exact Finset.sum_le_sum hle
+  rw [lehmerMean_eq_holderMean_one_reweight α hx]
+  exact inf'_le_holderMean hs 1 hx
+    (fun i hi ↦ mul_nonneg (hw i hi) (Real.rpow_nonneg (hx i hi).le _))
+    (sum_mul_rpow_pos (α - 1) hx hw hw_sum)
 
 /-- Upper internality bound: `PaperLib.Real.lehmerMean s w x α ≤ s.sup' hs x` for positive data `x`,
 nonnegative weights `w`, and strictly positive total weight. -/
 theorem lehmerMean_le_sup' {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {w x : ι → ℝ} (α : ℝ)
     (hx : ∀ i ∈ s, 0 < x i) (hw : ∀ i ∈ s, 0 ≤ w i) (hw_sum : 0 < ∑ i ∈ s, w i) :
     lehmerMean s w x α ≤ s.sup' hs x := by
-  set M := s.sup' hs x
-  have hden_pos : 0 < ∑ i ∈ s, w i * x i ^ (α - 1) := sum_mul_rpow_pos (α - 1) hx hw hw_sum
-  have hle : ∀ i ∈ s, w i * x i ^ α ≤ M * (w i * x i ^ (α - 1)) := by
-    intro i hi
-    have hcoeff : 0 ≤ w i * x i ^ (α - 1) :=
-      mul_nonneg (hw i hi) (Real.rpow_nonneg (hx i hi).le (α - 1))
-    calc
-      w i * x i ^ α = w i * (x i ^ (α - 1) * x i) := by
-        rw [← Real.rpow_add_one (hx i hi).ne' (α - 1), sub_add_cancel]
-      _ = x i * (w i * x i ^ (α - 1)) := by ring
-      _ ≤ M * (w i * x i ^ (α - 1)) :=
-        mul_le_mul_of_nonneg_right (Finset.le_sup' x hi) hcoeff
-  rw [lehmerMean_apply, div_le_iff₀ hden_pos, Finset.mul_sum]
-  exact Finset.sum_le_sum hle
+  rw [lehmerMean_eq_holderMean_one_reweight α hx]
+  exact holderMean_le_sup' hs 1 hx
+    (fun i hi ↦ mul_nonneg (hw i hi) (Real.rpow_nonneg (hx i hi).le _))
+    (sum_mul_rpow_pos (α - 1) hx hw hw_sum)
 
 /-- Bridge identity between weighted Lehmer and Hölder means for `α ≠ 0` and `α ≠ 1`:
 `lehmerMean s w x α = holderMean s w x α ^ α / holderMean s w x (α - 1) ^ (α - 1)`. -/
