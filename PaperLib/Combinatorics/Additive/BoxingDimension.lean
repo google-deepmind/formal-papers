@@ -929,55 +929,6 @@ theorem boxingDim_neg (S : Finset ℤ) : (-S).boxingDim = S.boxingDim := by
   rw [← Nat.cast_inj (R := ℕ∞), coe_boxingDim, coe_boxingDim, Finset.coe_neg]
   exact Set.boxingDim_neg (S : Set ℤ)
 
-private lemma set_Icc_eq_iff_of_le {a b c d : ℤ} (hab : a ≤ b) (hcd : c ≤ d) :
-    Set.Icc a b = Set.Icc c d ↔ a = c ∧ b = d := by
-  constructor
-  · intro heq
-    have ha : a ∈ Set.Icc c d := heq ▸ Set.left_mem_Icc.mpr hab
-    have hb : b ∈ Set.Icc c d := heq ▸ Set.right_mem_Icc.mpr hab
-    have hc : c ∈ Set.Icc a b := heq.symm ▸ Set.left_mem_Icc.mpr hcd
-    have hd : d ∈ Set.Icc a b := heq.symm ▸ Set.right_mem_Icc.mpr hcd
-    rw [Set.mem_Icc] at ha hb hc hd
-    omega
-  · rintro ⟨rfl, rfl⟩
-    rfl
-
-private lemma strictMono_fin_le {n : ℕ} {f g : Fin n → ℤ} (hf : StrictMono f) (hg : StrictMono g)
-    (him : Finset.univ.image f = Finset.univ.image g) : ∀ i : Fin n, f i ≤ g i := by
-  classical
-  intro i
-  by_contra hlt
-  have hgt : g i < f i := lt_of_not_ge hlt
-  have hmem : ∀ a : Fin (i.val + 1), ∃ b : Fin n, f b = g ⟨a.val, by omega⟩ := by
-    intro a
-    have ha_mem : g ⟨a.val, by omega⟩ ∈ Finset.univ.image f :=
-      him.symm ▸ Finset.mem_image_of_mem g (Finset.mem_univ _)
-    obtain ⟨b, -, hb⟩ := Finset.mem_image.mp ha_mem
-    exact ⟨b, hb⟩
-  choose b_of hb_eq using hmem
-  have hb_lt : ∀ a : Fin (i.val + 1), (b_of a).val < i.val := by
-    intro a
-    have hga_le : g ⟨a.val, by omega⟩ ≤ g i := hg.monotone (Fin.mk_le_mk.mpr (by omega))
-    have hfb_lt : f (b_of a) < f i := by rw [hb_eq a]; exact lt_of_le_of_lt hga_le hgt
-    exact hf.lt_iff_lt.mp hfb_lt
-  let ψ : Fin (i.val + 1) → Fin i.val := fun a ↦ ⟨(b_of a).val, hb_lt a⟩
-  have hψ_inj : Function.Injective ψ := by
-    intro a₁ a₂ h
-    have hval : (ψ a₁).val = (ψ a₂).val := congrArg Fin.val h
-    have hb_same : b_of a₁ = b_of a₂ := Fin.ext hval
-    have hg_same : g ⟨a₁.val, by omega⟩ = g ⟨a₂.val, by omega⟩ := by
-      rw [← hb_eq a₁, ← hb_eq a₂, hb_same]
-    have ha_same : (⟨a₁.val, by omega⟩ : Fin n) = ⟨a₂.val, by omega⟩ := hg.injective hg_same
-    have hval2 : a₁.val = a₂.val := congrArg (Fin.val (n := n)) ha_same
-    exact Fin.ext hval2
-  have hcard := Fintype.card_le_of_injective ψ hψ_inj
-  simp only [Fintype.card_fin] at hcard
-  omega
-
-private lemma strictMono_fin_eq_of_image_eq {n : ℕ} {f g : Fin n → ℤ} (hf : StrictMono f)
-    (hg : StrictMono g) (him : Finset.univ.image f = Finset.univ.image g) : f = g :=
-  funext fun i ↦ le_antisymm (strictMono_fin_le hf hg him i) (strictMono_fin_le hg hf him.symm i)
-
 /-- **Canonical ordered interval decomposition for finite subsets**: if `S : Finset ℤ` satisfies
 `S.boxingDim = r + 1`, then there exists a unique pair `(lo, hi)` of endpoint functions
 `Fin (r + 1) → ℤ` satisfying `lo i ≤ hi i`, `hi i.castSucc + 2 ≤ lo i.succ`, and
@@ -1107,7 +1058,7 @@ theorem existsUnique_ordered_intervals_of_boxingDim_eq {S : Finset ℤ} {r : ℕ
   let ℱ' : Finset (Set ℤ) := Finset.univ.image fun i ↦ Set.Icc (lo' i) (hi' i)
   have hI'_inj : Function.Injective (fun i : Fin (r + 1) ↦ Set.Icc (lo' i) (hi' i)) := by
     intro i j heq
-    exact hlo'_strict.injective ((set_Icc_eq_iff_of_le (hle' i) (hle' j)).mp heq).1
+    exact hlo'_strict.injective ((Set.Icc_eq_Icc_iff (hle' i)).mp heq).1
   have hℱ'_eq : ℱ' = ℱ := by
     apply huniq
     refine ⟨?_, ?_, ?_, ?_⟩
@@ -1167,18 +1118,22 @@ theorem existsUnique_ordered_intervals_of_boxingDim_eq {S : Finset ℤ} {r : ℕ
     constructor
     · rintro ⟨i, rfl⟩
       obtain ⟨j, hj⟩ := hmem i
-      exact ⟨j, ((set_Icc_eq_iff_of_le (hle' i) (hle j)).mp hj).1.symm⟩
+      exact ⟨j, ((Set.Icc_eq_Icc_iff (hle' i)).mp hj).1.symm⟩
     · rintro ⟨j, rfl⟩
       obtain ⟨i, hi⟩ := hmem2 j
-      exact ⟨i, ((set_Icc_eq_iff_of_le (hle j) (hle' i)).mp hi).1.symm⟩
-  have hlo_eq_fin : lo' = lo := strictMono_fin_eq_of_image_eq hlo'_strict hlo_strict himg_lo
+      exact ⟨i, ((Set.Icc_eq_Icc_iff (hle j)).mp hi).1.symm⟩
+  have hlo_eq_fin : lo' = lo := by
+    apply (hlo'_strict.range_inj_of_wellFoundedLT hlo_strict).mp
+    have h : (↑(Finset.univ.image lo') : Set ℤ) = ↑(Finset.univ.image lo) := by
+      rw [himg_lo]
+    simpa only [Finset.coe_image, Finset.coe_univ, Set.image_univ] using h
   have hhi_eq_fin : hi' = hi := by
     ext i
     have hJ : Set.Icc (lo' i) (hi' i) ∈ ℱ :=
       hℱ'_eq ▸ Finset.mem_image_of_mem _ (Finset.mem_univ i)
     rw [hℱ_img] at hJ
     obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hJ
-    have h_eq := (set_Icc_eq_iff_of_le (hle j) (hle' i)).mp hj
+    have h_eq := (Set.Icc_eq_Icc_iff (hle j)).mp hj
     have hij : j = i := hlo_strict.injective (h_eq.1.trans (congrFun hlo_eq_fin i))
     exact (hij ▸ h_eq.2).symm
   ext i <;> simp [hlo_eq_fin, hhi_eq_fin]
