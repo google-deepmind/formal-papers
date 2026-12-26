@@ -13,17 +13,21 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
-# Artin's Primitive Root Conjecture
+# Artin's Primitive Root Conjecture: Positive Density for Natural Bases
 
 This module defines the prime counting function for primes modulo which a given natural number is a
-primitive root, together with the canonical open-conjecture `Prop` predicates
+primitive root, together with the positive-density `Prop` predicates
 `Nat.ArtinPrimitiveRootConjectureAt` and `Nat.ArtinPrimitiveRootConjecture`.
 
-Emil Artin (1927) conjectured that every integer $a \neq -1$ that is not a perfect square is a
-primitive root modulo infinitely many primes $p$, and indeed modulo a positive proportion of all
-primes; Christopher Hooley (*On Artin's conjecture*, J. Reine Angew. Math. 225 (1967), 209–220)
-proved the conjecture conditionally under the Generalized Riemann Hypothesis with an explicit
-positive constant $A(a) > 0$.
+Emil Artin's 1927 conjecture concerns integer bases other than $0$, $\pm 1$, and perfect squares.
+Hooley (*On Artin's conjecture*, J. Reine Angew. Math. 225 (1967), 209–220, §1 and §7)
+reports Artin's infinitude and density predictions and proves the conditional result for such
+integer bases, with an explicit positive density and error term, under the relevant
+Dedekind-zeta Riemann hypotheses.
+
+The predicates here restrict the base to natural numbers and assert existence of a positive
+limiting constant. Neither the explicit density and error term nor Hooley's conditional
+theorem is formalized by these definitions.
 
 ## Main declarations
 
@@ -32,8 +36,8 @@ positive constant $A(a) > 0$.
 - `Nat.ArtinPrimitiveRootConjectureAt`: open-conjecture predicate asserting that
   `primitiveRootPrimeCount q x / (x / log x)` converges to a strictly positive constant $c > 0$
   as $x \to \infty$.
-- `Nat.ArtinPrimitiveRootConjecture`: Artin's primitive root conjecture over all non-square
-  natural numbers $q \ge 2$.
+- `Nat.ArtinPrimitiveRootConjecture`: the existential positive-density assertion over all
+  non-square natural numbers $q \ge 2$.
 - `Nat.primitiveRootPrimeCount_sq_le_one`, `Nat.not_artinPrimitiveRootConjectureAt_zero`,
   `Nat.not_artinPrimitiveRootConjectureAt_one`, `Nat.not_artinPrimitiveRootConjectureAt_sq`:
   unconditional sharpness results showing that the conjecture fails for $q = 0$, $q = 1$, and
@@ -43,6 +47,8 @@ positive constant $A(a) > 0$.
 
 ## References
 
+* Christopher Hooley, *On Artin's conjecture*, J. Reine Angew. Math. 225 (1967), 209–220,
+  §1 and §7, `doi:10.1515/crll.1967.225.209`.
 * Karin Halupczok, Marvin Ohst, *Density properties of fractions with Euler's totient function*,
   arXiv:2411.11065 (2024) (source licensed under CC BY 4.0).
 -/
@@ -135,17 +141,17 @@ theorem primitiveRootPrimeCount_sq_le_one (m : ℕ) (x : ℝ) :
 
 end PrimitiveRootCount
 
-/-! ### Canonical Open-Conjecture Predicates and Sharpness -/
+/-! ### Positive-Density Predicates and Sharpness -/
 
 section ArtinConjecture
 
-/-- **Artin's primitive root conjecture at a base `q : ℕ`**: there exists a strictly positive
-asymptotic density `c > 0` such that the number of primes `p ≤ x` modulo which `q` is a primitive
-root satisfies `primitiveRootPrimeCount q x ~ c * (x / log x)` as `x → ∞`.
+/-- **Artin's positive-density assertion at a natural base `q : ℕ`**: there exists a strictly
+positive asymptotic density `c > 0` such that the number of primes `p ≤ x` modulo which `q` is a
+primitive root satisfies `primitiveRootPrimeCount q x ~ c * (x / log x)` as `x → ∞`.
 
-Conjectured by E. Artin (1927) for all non-square bases `q ≥ 2`, and established conditionally
-under the Generalized Riemann Hypothesis by C. Hooley, *On Artin's conjecture*, J. Reine Angew.
-Math. 225 (1967), 209–220. -/
+For admissible natural bases this is an existential-density version of Artin's conjecture.
+Hooley (*On Artin's conjecture*, §7) gives the stronger conditional asymptotic for admissible
+integer bases, including an explicit density and error term, not specified by this predicate. -/
 def ArtinPrimitiveRootConjectureAt (q : ℕ) : Prop :=
   ∃ c : ℝ, 0 < c ∧
     Tendsto (fun x : ℝ ↦ (primitiveRootPrimeCount q x : ℝ) / (x / Real.log x)) atTop (𝓝 c)
@@ -167,11 +173,12 @@ theorem artinPrimitiveRootConjectureAt_iff (q : ℕ) :
           atTop (𝓝 c) :=
   Iff.rfl
 
-/-- **Artin's primitive root conjecture** (for natural-number bases): every integer `q ≥ 2` that is
-not a perfect square satisfies `ArtinPrimitiveRootConjectureAt q`.
+/-- **Artin's positive-density assertion for natural-number bases**: every natural number `q ≥ 2`
+that is not a perfect square satisfies `ArtinPrimitiveRootConjectureAt q`.
 
 Literature: E. Artin (1927); C. Hooley, *On Artin's conjecture*, J. Reine Angew. Math. 225 (1967),
-209–220. -/
+209–220, §7. This formulation does not include Hooley's Riemann hypotheses or his explicit
+constant and error term. -/
 def ArtinPrimitiveRootConjecture : Prop :=
   ∀ q : ℕ, 2 ≤ q → ¬ IsSquare q → ArtinPrimitiveRootConjectureAt q
 
