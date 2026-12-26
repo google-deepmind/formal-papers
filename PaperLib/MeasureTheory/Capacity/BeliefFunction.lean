@@ -114,23 +114,16 @@ private lemma sum_powerset_erase_empty_insert {ι : Type*} [DecidableEq ι] {i :
 
 private lemma sum_powerset_erase_empty_neg_one_pow_succ {ι : Type*} [DecidableEq ι] {S : Finset ι}
     (hS : S.Nonempty) : ∑ J ∈ S.powerset.erase ∅, (-1 : ℝ) ^ (J.card + 1) = 1 := by
-  induction hS using Finset.Nonempty.cons_induction with
-  | singleton i =>
-    rw [powerset_singleton_erase_empty, Finset.sum_singleton]
-    norm_num
-  | cons i t hi ht ih =>
-    rw [Finset.cons_eq_insert, sum_powerset_erase_empty_insert hi, ih]
-    have hneg : ∑ J ∈ t.powerset.erase ∅, (-1 : ℝ) ^ ((insert i J).card + 1) = -1 := by
-      calc ∑ J ∈ t.powerset.erase ∅, (-1 : ℝ) ^ ((insert i J).card + 1)
-          = ∑ J ∈ t.powerset.erase ∅, -((-1 : ℝ) ^ (J.card + 1)) := by
-            refine Finset.sum_congr rfl fun J hJ ↦ ?_
-            have hiJ : i ∉ J := fun h ↦ hi (Finset.mem_powerset.1 (Finset.mem_erase.1 hJ).2 h)
-            rw [Finset.card_insert_of_notMem hiJ, pow_succ]
-            ring
-        _ = -(∑ J ∈ t.powerset.erase ∅, (-1 : ℝ) ^ (J.card + 1)) := by rw [Finset.sum_neg_distrib]
-        _ = -1 := by rw [ih]
-    rw [hneg]
-    norm_num
+  have hfull : (∑ J ∈ S.powerset, (-1 : ℝ) ^ J.card) = 0 := by
+    simpa only [Finset.prod_const, add_neg_cancel, zero_pow hS.card_ne_zero] using
+      (Finset.prod_one_add (f := fun _ : ι ↦ (-1 : ℝ)) S).symm
+  rw [← Finset.add_sum_erase _ _ (Finset.empty_mem_powerset S)] at hfull
+  simp only [Finset.card_empty, pow_zero] at hfull
+  calc
+    _ = -(∑ J ∈ S.powerset.erase ∅, (-1 : ℝ) ^ J.card) := by
+      rw [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun J _ ↦ by rw [pow_succ, mul_neg_one]
+    _ = 1 := by linarith
 
 private lemma fin_univ_two_eq : (Finset.univ : Finset (Fin 2)) = insert 0 {1} := by
   ext i
