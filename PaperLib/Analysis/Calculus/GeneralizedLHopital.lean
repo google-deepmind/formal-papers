@@ -251,40 +251,6 @@ theorem tendsto_sub_div_sub_of_tendsto_div_of_ratio_tendsto {a b : ℕ → ℝ} 
     field_simp [hbn1]
   rw [h1, h2, div_div_div_cancel_right₀ hbn1]
 
-/-- **Converse Stolz–Cesàro ratio lemma (divergent ratio)**: if `b n ≠ 0` for all `n`,
-`a n / b n → L`, and `b n / b (n + 1) → +∞`, then the consecutive difference quotients
-`(a n - a (n + 1)) / (b n - b (n + 1))` converge to `L`. -/
-theorem tendsto_sub_div_sub_of_tendsto_div_of_ratio_atTop {a b : ℕ → ℝ} {L : ℝ}
-    (hb : ∀ n, b n ≠ 0)
-    (hab : Tendsto (fun n ↦ a n / b n) atTop (𝓝 L))
-    (hratio : Tendsto (fun n ↦ b n / b (n + 1)) atTop atTop) :
-    Tendsto (fun n ↦ (a n - a (n + 1)) / (b n - b (n + 1))) atTop (𝓝 L) := by
-  have hinv : Tendsto (fun n ↦ b (n + 1) / b n) atTop (𝓝 0) := by
-    have h0 : Tendsto (fun n ↦ (b n / b (n + 1))⁻¹) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp hratio
-    exact h0.congr fun n ↦ inv_div (b n) (b (n + 1))
-  have hnum : Tendsto (fun n ↦ a n / b n - (b (n + 1) / b n) * (a (n + 1) / b (n + 1)))
-      atTop (𝓝 (L - 0 * L)) :=
-    hab.sub (hinv.mul (hab.comp (tendsto_add_atTop_nat 1)))
-  have hden : Tendsto (fun n ↦ 1 - b (n + 1) / b n) atTop (𝓝 (1 - 0)) :=
-    tendsto_const_nhds.sub hinv
-  have hquot : Tendsto
-      (fun n ↦ (a n / b n - (b (n + 1) / b n) * (a (n + 1) / b (n + 1))) /
-        (1 - b (n + 1) / b n))
-      atTop (𝓝 ((L - 0 * L) / (1 - 0))) :=
-    hnum.div hden (by norm_num)
-  have hlim : (L - 0 * L) / (1 - 0) = L := by ring
-  rw [hlim] at hquot
-  refine hquot.congr fun n ↦ ?_
-  have hbn : b n ≠ 0 := hb n
-  have hbn1 : b (n + 1) ≠ 0 := hb (n + 1)
-  have h1 : a n / b n - (b (n + 1) / b n) * (a (n + 1) / b (n + 1)) =
-      (a n - a (n + 1)) / b n := by
-    field_simp [hbn, hbn1]
-  have h2 : 1 - b (n + 1) / b n = (b n - b (n + 1)) / b n := by
-    field_simp [hbn]
-  rw [h1, h2, div_div_div_cancel_right₀ hbn]
-
 /-- **Vector-valued converse Stolz–Cesàro ratio lemma**: in any real normed space `E`, if
 `b n ≠ 0` for all `n`, `(b n)⁻¹ • a n → L`, and `b n / b (n + 1) → +∞`, then the rescaled
 consecutive differences `(b n - b (n + 1))⁻¹ • (a n - a (n + 1))` converge to `L`. -/
@@ -319,6 +285,19 @@ theorem tendsto_inv_sub_smul_sub_of_tendsto_inv_smul_of_ratio_atTop
       field_simp [hbn]
     rw [hfrac, inv_div, div_mul_eq_mul_div, mul_comm (b n), inv_mul_cancel₀ hbn, one_div]
   rw [hsub_eq, smul_smul, hden_eq]
+
+/-- **Converse Stolz–Cesàro ratio lemma (divergent ratio)**: if `b n ≠ 0` for all `n`,
+`a n / b n → L`, and `b n / b (n + 1) → +∞`, then the consecutive difference quotients
+`(a n - a (n + 1)) / (b n - b (n + 1))` converge to `L`. -/
+theorem tendsto_sub_div_sub_of_tendsto_div_of_ratio_atTop {a b : ℕ → ℝ} {L : ℝ}
+    (hb : ∀ n, b n ≠ 0)
+    (hab : Tendsto (fun n ↦ a n / b n) atTop (𝓝 L))
+    (hratio : Tendsto (fun n ↦ b n / b (n + 1)) atTop atTop) :
+    Tendsto (fun n ↦ (a n - a (n + 1)) / (b n - b (n + 1))) atTop (𝓝 L) := by
+  have hab' : Tendsto (fun n ↦ (b n)⁻¹ • a n) atTop (𝓝 L) := by
+    simpa only [smul_eq_mul, inv_mul_eq_div] using hab
+  simpa only [smul_eq_mul, inv_mul_eq_div] using
+    (tendsto_inv_sub_smul_sub_of_tendsto_inv_smul_of_ratio_atTop (E := ℝ) hb hab' hratio)
 
 end Filter
 
