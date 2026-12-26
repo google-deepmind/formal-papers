@@ -113,38 +113,21 @@ theorem inv_add_smul_one_eq_cayleyTransform {F : Type*} [Field F]
 transform when `Z + z₀ • 1` is a unit. -/
 theorem cayleyTransform_eq_sub_mul_inv (Z : Matrix n n R) (z₀ : R) (h : IsUnit (Z + z₀ • 1)) :
     cayleyTransform Z z₀ = (Z - z₀ • 1) * (Z + z₀ • 1)⁻¹ := by
-  have hdet : IsUnit (Z + z₀ • 1).det := (Matrix.isUnit_iff_isUnit_det _).mp h
   have hcomm : (Z - z₀ • (1 : Matrix n n R)) * (Z + z₀ • 1) =
       (Z + z₀ • 1) * (Z - z₀ • 1) := by
     rw [Matrix.sub_mul, Matrix.mul_add, Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul,
       Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
-  calc
-    cayleyTransform Z z₀
-        = (Z + z₀ • 1)⁻¹ * (Z - z₀ • 1) := rfl
-    _ = (Z + z₀ • 1)⁻¹ * (Z - z₀ • 1) * ((Z + z₀ • 1) * (Z + z₀ • 1)⁻¹) := by
-        rw [Matrix.mul_nonsing_inv _ hdet, Matrix.mul_one]
-    _ = (Z + z₀ • 1)⁻¹ * ((Z - z₀ • 1) * (Z + z₀ • 1)) * (Z + z₀ • 1)⁻¹ := by
-        simp only [Matrix.mul_assoc]
-    _ = ((Z + z₀ • 1)⁻¹ * (Z + z₀ • 1)) * (Z - z₀ • 1) * (Z + z₀ • 1)⁻¹ := by
-        rw [hcomm]
-        simp only [Matrix.mul_assoc]
-    _ = (Z - z₀ • 1) * (Z + z₀ • 1)⁻¹ := by
-        rw [Matrix.nonsing_inv_mul _ hdet, Matrix.one_mul]
+  rw [cayleyTransform_def]
+  simp only [Matrix.nonsing_inv_eq_ringInverse]
+  apply (Ring.inverse_mul_eq_iff_eq_mul _ _ _ h).mpr
+  rw [← mul_assoc, ← hcomm, Ring.mul_inverse_cancel_right _ _ h]
 
 /-- Invertibility of `1 - cayleyTransform Z z₀` when both `Z + z₀ • 1` and `2 * z₀` are units. -/
 theorem isUnit_one_sub_cayleyTransform (Z : Matrix n n R) (z₀ : R)
     (h1 : IsUnit (Z + z₀ • 1)) (h2 : IsUnit (2 * z₀)) :
     IsUnit (1 - cayleyTransform Z z₀) := by
-  rw [one_sub_cayleyTransform Z z₀ h1]
-  have hdet : IsUnit (Z + z₀ • 1).det := (Matrix.isUnit_iff_isUnit_det _).mp h1
-  let c : R := (h2.unit⁻¹ : Rˣ)
-  have hc1 : (2 * z₀) * c = 1 := h2.unit.mul_inv
-  have hc2 : c * (2 * z₀) = 1 := h2.unit.inv_mul
-  refine ⟨⟨(2 * z₀) • (Z + z₀ • 1)⁻¹, c • (Z + z₀ • 1), ?_, ?_⟩, rfl⟩
-  · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc1, one_smul,
-      Matrix.nonsing_inv_mul _ hdet]
-  · rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hc2, one_smul,
-      Matrix.mul_nonsing_inv _ hdet]
+  rw [one_sub_cayleyTransform Z z₀ h1, Algebra.smul_def]
+  exact (h2.map (algebraMap R (Matrix n n R))).mul (Matrix.isUnit_nonsing_inv_iff.mpr h1)
 
 -- The factors also commute in the singular case, since the totalized matrix inverse is zero.
 private theorem cayleyTransform_eq_sub_mul_inv_total (Z : Matrix n n R) (z₀ : R) :
@@ -173,15 +156,8 @@ theorem cayleyTransform_conjTranspose [StarRing R] (Z : Matrix n n R) (z₀ : R)
 
 private theorem neg_nonsing_inv_of_isUnit {A : Matrix n n R} (h : IsUnit A) :
     (-A)⁻¹ = -A⁻¹ := by
-  have hdetA : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det _).mp h
-  have hdetNeg : IsUnit (-A).det := (Matrix.isUnit_iff_isUnit_det _).mp h.neg
-  calc
-    (-A)⁻¹ = (-A)⁻¹ * ((-A) * (-A⁻¹)) := by
-        rw [neg_mul_neg, Matrix.mul_nonsing_inv _ hdetA, mul_one]
-    _ = ((-A)⁻¹ * (-A)) * (-A⁻¹) := by
-        rw [Matrix.mul_assoc]
-    _ = -A⁻¹ := by
-        rw [Matrix.nonsing_inv_mul _ hdetNeg, one_mul]
+  apply Matrix.inv_eq_right_inv
+  rw [neg_mul_neg, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp h)]
 
 /-- Unitarity / orthogonality of the matrix Cayley transform: when `Z` is skew-adjoint
 (`Zᴴ = -Z`), `z₀` is self-adjoint (`star z₀ = z₀`), and both `Z + z₀ • 1` and `Z - z₀ • 1`
