@@ -5,12 +5,18 @@ public import PaperLib.Topology.FixedPoint.MeirKeeler
 /-!
 # Boyd–Wong Contractions and Dhage $\mathcal{D}$-Lipschitzian Operators
 
-Boyd–Wong (1969) contractive control functions (continuous on $[0, \infty)$) and nonlinear
-contractions on pseudometric, metric, complete, and closed-subset domains, their embedding into
-Meir–Keeler contractions, Dhage's monotone $\mathcal{D}$-functions, $\mathcal{D}$-Lipschitzian
-operators, and nonlinear contractions bridging `LipschitzWith`, `ContractingWith`,
-`IsPhiContraction`, and `IsBoydWongContraction`, together with Boyd–Wong's non-monotone quadratic
+The continuous-control form of Boyd–Wong contractions on pseudometric, metric, complete, and
+closed-subset domains, their embedding into Meir–Keeler contractions, Dhage's monotone
+$\mathcal{D}$-functions, $\mathcal{D}$-Lipschitzian operators, and nonlinear contractions bridging
+`LipschitzWith`, `ContractingWith`,
+`IsPhiContraction`, and `IsBoydWongContraction`, together with an adapted non-monotone quadratic
 separating witness on $[0, 1]$.
+
+Boyd and Wong's original Theorem 1 (1969, p. 459) only requires upper semicontinuity from the
+right on the closure of the set of distances. This module follows the more restrictive
+continuous-control formulation of Ben Amara, Berenguer, and Jeribi (2022, Theorem 1).
+The quadratic witness below is inspired by Boyd and Wong (1969, Remark 3, p. 462), but uses
+a different coefficient, control function, and simpler space.
 
 ## Main declarations
 
@@ -29,8 +35,8 @@ separating witness on $[0, 1]$.
   `IsBoydWongContraction.eq_fixedPoint_of_isFixedPt`,
   `IsBoydWongContraction.fixedPoints_eq_singleton`, `IsBoydWongContraction.tendsto_iterate`,
   `IsBoydWongContractionOn.existsUnique_fixedPt_mem`, `IsBoydWongContractionOn.tendsto_iterate`:
-  Meir–Keeler bridge and Boyd–Wong's (1969) fixed-point theorem on complete spaces and closed
-  invariant subsets.
+  Meir–Keeler bridge and the continuous-control Boyd–Wong fixed-point theorem on complete spaces
+  and closed invariant subsets.
 - `IsDFunction`, `isDFunction_def`, `isDFunction_iff`, `IsDFunction.zero`, `IsDFunction.id`,
   `IsDFunction.const_mul`, `IsDFunction.add`, `IsDFunction.comp`, `IsDFunction.iterate`,
   `isDFunction_mul_left`, `IsDLipschitzWith`, `IsDLipschitzOnWith`,
@@ -46,14 +52,17 @@ separating witness on $[0, 1]$.
 - `boydWongQuadControl`, `boydWongQuadMap`, `isBoydWongFunction_boydWongQuadControl`,
   `not_monotoneOn_boydWongQuadControl`, `not_isDFunction_boydWongQuadControl`,
   `dist_boydWongQuadMap_le_sub_sq`, `isBoydWongContraction_boydWongQuadMap`,
-  `isFixedPt_boydWongQuadMap_iff`, `not_contractingWith_boydWongQuadMap`: Boyd–Wong's (1969)
-  quadratic separating witness on $[0, 1]$.
+  `isFixedPt_boydWongQuadMap_iff`, `not_contractingWith_boydWongQuadMap`: adapted quadratic
+  separating witness on $[0, 1]$.
 
 ## References
 
+* D. W. Boyd and J. S. W. Wong, *On nonlinear contractions*, Proc. Amer. Math. Soc. 20
+  (1969), 458–464, DOI: 10.1090/S0002-9939-1969-0239559-9 (Theorem 1 and Remark 3).
 * Khaled Ben Amara, Maria Isabel Berenguer, Aref Jeribi, *Approximation of the fixed point of
   the product of two operators in Banach algebras with applications to some functional
-  equations*, arXiv:2201.06852 (2022) (source licensed under CC BY 4.0).
+  equations*, Mathematics 10 (2022), 4179, DOI: 10.3390/math10224179
+  (Definition 1 and Theorem 1; CC BY 4.0).
 -/
 
 public section
@@ -67,9 +76,9 @@ section ControlFunction
 
 variable {φ : ℝ → ℝ}
 
-/-- A real function $\varphi : \mathbb{R} \to \mathbb{R}$ is a *Boyd–Wong control function* if it
-maps $[0, \infty)$ into $[0, \infty)$, is continuous on $[0, \infty)$, and satisfies
-$\varphi(r) < r$ for every $r > 0$. Monotonicity is not assumed. -/
+/-- A real function $\varphi : \mathbb{R} \to \mathbb{R}$ is a *continuous Boyd–Wong control
+function* in the convention of this module if it maps $[0, \infty)$ into $[0, \infty)$, is
+continuous there, and satisfies $\varphi(r) < r$ for every $r > 0$. Monotonicity is not assumed. -/
 @[expose]
 def IsBoydWongFunction (φ : ℝ → ℝ) : Prop :=
   MapsTo φ (Ici 0) (Ici 0) ∧ ContinuousOn φ (Ici 0) ∧ ∀ r > 0, φ r < r
@@ -337,8 +346,8 @@ section Complete
 
 variable {X : Type*} [MetricSpace X] [CompleteSpace X] [Nonempty X] {φ : ℝ → ℝ} {T : X → X}
 
-/-- **Boyd–Wong Fixed-Point Theorem (1969)**: every Boyd–Wong contraction on a nonempty complete
-metric space admits a unique fixed point. -/
+/-- **Continuous-control Boyd–Wong fixed-point theorem**: every Boyd–Wong contraction as defined
+here on a nonempty complete metric space admits a unique fixed point. -/
 theorem existsUnique_fixedPt (hT : IsBoydWongContraction φ T) : ∃! p : X, IsFixedPt T p :=
   hT.isMeirKeelerContraction.existsUnique_fixedPt
 
@@ -985,8 +994,8 @@ section BoydWongWitnesses
 open Set Filter Function
 open scoped Topology NNReal
 
-/-- Boyd–Wong's (1969) quadratic control function $\varphi_{\mathrm{BW}}(r) = \max(r - r^2, 0)$.
--/
+/-- Adapted quadratic control function $\varphi_{\mathrm{BW}}(r) = \max(r - r^2, 0)$,
+inspired by the quadratic branch in Boyd and Wong's Remark 3. -/
 @[expose]
 def boydWongQuadControl (r : ℝ) : ℝ := max (r - r ^ 2) 0
 
@@ -1000,8 +1009,9 @@ lemma boydWongQuadControl_def :
 lemma boydWongQuadControl_apply (r : ℝ) : boydWongQuadControl r = max (r - r ^ 2) 0 :=
   rfl
 
-/-- Boyd–Wong's (1969) quadratic separating self-map $T_{\mathrm{BW}}(x) = x - x^2$ on $[0, 1]$.
--/
+/-- Adapted quadratic separating self-map $T_{\mathrm{BW}}(x) = x - x^2$ on $[0, 1]$.
+This is not the original map of Boyd and Wong's Remark 3, whose interval branch uses
+$x - x^2/2$ and whose domain also includes the integers from $2$ onward. -/
 @[expose]
 def boydWongQuadMap (x : Set.Icc (0 : ℝ) 1) : Set.Icc (0 : ℝ) 1 :=
   ⟨x.val - x.val ^ 2, by nlinarith [x.property.1, x.property.2],
