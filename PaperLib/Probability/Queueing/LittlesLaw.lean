@@ -196,68 +196,23 @@ theorem sojournInWindow_add_outside_eq_sub {a b T : ℝ} (hab : a ≤ b) (hT : 0
     simp only [max_eq_left, max_eq_right, min_eq_left, min_eq_right,
       sub_nonneg, sub_nonpos, *] <;> linarith
 
+-- All three intervals agree modulo null endpoint sets; use the common half-open case.
+private lemma volume_Ioc_inter_Ioc_eq (a b T : ℝ) :
+    volume (Set.Ioc a b ∩ Set.Ioc 0 T) = ENNReal.ofReal (sojournInWindow a b T) := by
+  simp only [Set.Ioc_inter_Ioc, Real.volume_Ioc, sojournInWindow_def,
+    ENNReal.ofReal_max, ENNReal.ofReal_zero, zero_max]
+
 private lemma volume_Ioo_inter_Ioc_eq (a b T : ℝ) :
     volume (Set.Ioo a b ∩ Set.Ioc 0 T) = ENNReal.ofReal (sojournInWindow a b T) := by
-  have hsub : Set.Ioo (max a 0) (min b T) ⊆ Set.Ioo a b ∩ Set.Ioc 0 T := by
-    intro u hu
-    rcases hu with ⟨hu1, hu2⟩
-    exact ⟨⟨(le_max_left a 0).trans_lt hu1, hu2.trans_le (min_le_left b T)⟩,
-      (le_max_right a 0).trans_lt hu1, (hu2.trans_le (min_le_right b T)).le⟩
-  have hdiff : Set.Ioo a b ∩ Set.Ioc 0 T ⊆ Set.Ioo (max a 0) (min b T) ∪ {T} := by
-    intro u hu
-    rcases hu with ⟨⟨hua, hub⟩, hu0, huT⟩
-    by_cases hEq : u = T
-    · exact Or.inr hEq
-    · exact Or.inl ⟨max_lt hua hu0, lt_min hub (lt_of_le_of_ne huT hEq)⟩
-  have hle₁ : volume (Set.Ioo a b ∩ Set.Ioc 0 T) ≤ volume (Set.Ioo (max a 0) (min b T)) := by
-    calc
-      volume (Set.Ioo a b ∩ Set.Ioc 0 T)
-          ≤ volume (Set.Ioo (max a 0) (min b T) ∪ {T}) := measure_mono hdiff
-      _ ≤ volume (Set.Ioo (max a 0) (min b T)) + volume ({T} : Set ℝ) :=
-        measure_union_le _ _
-      _ = volume (Set.Ioo (max a 0) (min b T)) := by simp
-  have hvol : volume (Set.Ioo a b ∩ Set.Ioc 0 T) = volume (Set.Ioo (max a 0) (min b T)) :=
-    le_antisymm hle₁ (measure_mono hsub)
-  rw [hvol, Real.volume_Ioo, sojournInWindow_def]
-  rcases le_total 0 (min b T - max a 0) with h | h
-  · rw [max_eq_right h]
-  · rw [max_eq_left h, ENNReal.ofReal_of_nonpos h, ENNReal.ofReal_zero]
+  have h : Set.Ioo a b ∩ Set.Ioc 0 T =ᵐ[volume] Set.Ioc a b ∩ Set.Ioc 0 T :=
+    ae_eq_set_inter Ioo_ae_eq_Ioc (by rfl)
+  exact (measure_congr h).trans (volume_Ioc_inter_Ioc_eq a b T)
 
 private lemma volume_Ico_inter_Ioc_eq (a b T : ℝ) :
     volume (Set.Ico a b ∩ Set.Ioc 0 T) = ENNReal.ofReal (sojournInWindow a b T) := by
-  have hsub : Set.Ioo (max a 0) (min b T) ⊆ Set.Ico a b ∩ Set.Ioc 0 T := by
-    intro u hu
-    rcases hu with ⟨hu1, hu2⟩
-    exact ⟨⟨(le_max_left a 0).trans hu1.le, hu2.trans_le (min_le_left b T)⟩,
-      (le_max_right a 0).trans_lt hu1, (hu2.trans_le (min_le_right b T)).le⟩
-  have hdiff : Set.Ico a b ∩ Set.Ioc 0 T ⊆ Set.Ioo (max a 0) (min b T) ∪ {a, T} := by
-    intro u hu
-    rcases hu with ⟨⟨hua, hub⟩, hu0, huT⟩
-    by_cases hEqA : u = a
-    · exact Or.inr (Or.inl hEqA)
-    · by_cases hEqT : u = T
-      · exact Or.inr (Or.inr hEqT)
-      · exact Or.inl ⟨max_lt (lt_of_le_of_ne hua (Ne.symm hEqA)) hu0,
-          lt_min hub (lt_of_le_of_ne huT hEqT)⟩
-  have hnull : volume ({a, T} : Set ℝ) = 0 := by
-    rw [← nonpos_iff_eq_zero]
-    calc
-      volume ({a, T} : Set ℝ) = volume ({a} ∪ {T} : Set ℝ) := rfl
-      _ ≤ volume ({a} : Set ℝ) + volume ({T} : Set ℝ) := measure_union_le _ _
-      _ = 0 := by simp
-  have hle₁ : volume (Set.Ico a b ∩ Set.Ioc 0 T) ≤ volume (Set.Ioo (max a 0) (min b T)) := by
-    calc
-      volume (Set.Ico a b ∩ Set.Ioc 0 T)
-          ≤ volume (Set.Ioo (max a 0) (min b T) ∪ {a, T}) := measure_mono hdiff
-      _ ≤ volume (Set.Ioo (max a 0) (min b T)) + volume ({a, T} : Set ℝ) :=
-        measure_union_le _ _
-      _ = volume (Set.Ioo (max a 0) (min b T)) := by rw [hnull, add_zero]
-  have hvol : volume (Set.Ico a b ∩ Set.Ioc 0 T) = volume (Set.Ioo (max a 0) (min b T)) :=
-    le_antisymm hle₁ (measure_mono hsub)
-  rw [hvol, Real.volume_Ioo, sojournInWindow_def]
-  rcases le_total 0 (min b T - max a 0) with h | h
-  · rw [max_eq_right h]
-  · rw [max_eq_left h, ENNReal.ofReal_of_nonpos h, ENNReal.ofReal_zero]
+  have h : Set.Ico a b ∩ Set.Ioc 0 T =ᵐ[volume] Set.Ioc a b ∩ Set.Ioc 0 T :=
+    ae_eq_set_inter Ico_ae_eq_Ioc (by rfl)
+  exact (measure_congr h).trans (volume_Ioc_inter_Ioc_eq a b T)
 
 /-- The Lebesgue interval integral of the indicator of an open sojourn interval `(a, b)` over
 `[0, T]` (`0 ≤ T`) equals `sojournInWindow a b T`. -/
