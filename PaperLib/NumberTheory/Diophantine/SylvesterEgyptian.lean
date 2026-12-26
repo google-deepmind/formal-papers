@@ -40,8 +40,9 @@ $(\forall i,\, 0 < y_i) \wedge \prod_i y_i = \sum_i \prod_{j \ne i} y_j + 1$.
   `Nat.exists_isSylvesterEgyptian`: Sylvester extension $y \mapsto \mathrm{snoc}(y, 1 + \prod y)$
   and unrestricted existence for every $n \in \mathbb{N}$.
 - `Nat.isSylvesterEgyptian_of_stepwise`: stepwise prefix-product and remainder certificate.
-- `Nat.not_isSylvesterEgyptian_of_three_le`: Brenton–Hill impossibility for $1 \le n \le 7$ with
-  $y_i \ge 3$ via a sound, kernel-checked branch-and-bound procedure (pure `decide`).
+- `Nat.not_isSylvesterEgyptian_of_three_le`: consequence of Brenton–Hill's classification for
+  $1 \le n \le 7$, excluding solutions with all $y_i \ge 3$ via a sound, kernel-checked
+  branch-and-bound procedure (pure `decide`). The full classification is not formalized here.
 - `Nat.sylvesterWitness13`, `Nat.sylvesterWitness13_def`, `Nat.three_le_sylvesterWitness13`,
   `Nat.strictMono_sylvesterWitness13`, `Nat.isSylvesterEgyptian_sylvesterWitness13`,
   `Nat.exists_isSylvesterEgyptian_three_le`: explicit $13$-term strictly increasing witness
@@ -53,6 +54,9 @@ $(\forall i,\, 0 < y_i) \wedge \prod_i y_i = \sum_i \prod_{j \ne i} y_j + 1$.
 
 ## References
 
+* L. Brenton and R. Hill, *On the Diophantine equation* $1 = \sum 1/n_i + 1/\prod n_i$
+  *and a class of homologically trivial complex surface singularities*, Pacific J. Math. **133**
+  (1988), 41–67, Theorem 5 and Appendix, `doi:10.2140/pjm.1988.133.41`.
 * Melvyn B. Nathanson, *Underapproximation by Egyptian fractions*, arXiv:2202.00191 (2022)
   (source licensed under CC BY 4.0).
 -/
@@ -66,8 +70,10 @@ open Finset
 /-! ### Definition and equivalent formulations -/
 
 /-- A tuple `y : Fin n → ℕ` solves the **Sylvester–Znám Egyptian fraction equation** if every
-entry is positive and $\prod_i y_i = \sum_i \prod_{j \ne i} y_j + 1$, equivalently
-$\sum_i 1/y_i + 1/\prod_i y_i = 1$ in any characteristic-zero field. -/
+entry is positive and $\prod_i y_i = \sum_i \prod_{j \ne i} y_j + 1$. Equivalently, all entries
+are positive and $\sum_i 1/y_i + 1/\prod_i y_i = 1$ in any characteristic-zero field.
+The positivity condition is essential: the unguarded rational identity holds for `![1, 0]`
+under totalized division (see `not_isSylvesterEgyptian_one_zero_and_rat_eq`). -/
 def IsSylvesterEgyptian {n : ℕ} (y : Fin n → ℕ) : Prop :=
   (∀ i, 0 < y i) ∧ ∏ i, y i = (∑ i, ∏ j ∈ univ.erase i, y j) + 1
 
@@ -554,9 +560,10 @@ private lemma noSolFrom_sound :
       (fun _ _ hij ↦ hpair fun h ↦ hij (Fin.succ_injective _ h))
       heq_next hfz
 
-/-- **Brenton–Hill impossibility theorem**: for $1 \le n \le 7$, there is no solution
-$y : \mathrm{Fin}\, n \to \mathbb{N}$ to the Sylvester–Znám equation with $y_i \ge 3$ for
-every $i$. -/
+/-- **Consequence of the Brenton–Hill classification** (Theorem 5 and Appendix): for
+$1 \le n \le 7$, there is no solution $y : \mathrm{Fin}\, n \to \mathbb{N}$ to the Sylvester–Znám
+equation with $y_i \ge 3$ for every $i$. Their complete small-arity lists all contain $2$; the
+Lean proof here establishes only this exclusion, via a separate bounded search. -/
 theorem not_isSylvesterEgyptian_of_three_le {n : ℕ} (h1 : 1 ≤ n) (h7 : n ≤ 7)
     {y : Fin n → ℕ} (h3 : ∀ i, 3 ≤ y i) : ¬ IsSylvesterEgyptian y := by
   intro hy
