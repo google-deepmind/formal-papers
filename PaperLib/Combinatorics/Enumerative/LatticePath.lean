@@ -329,17 +329,9 @@ private theorem finite_list_length_le_of_finite {α : Type*} {F : Set α} (hF : 
   have hSub : Finite F := hF.to_subtype
   refine ((List.finite_length_le F N).image (List.map Subtype.val)).subset ?_
   intro L ⟨hle, hmem⟩
-  have hex : ∃ M : List F, M.length ≤ N ∧ M.map Subtype.val = L := by
-    clear hSub hF
-    induction L generalizing N with
-    | nil => exact ⟨[], by simp, rfl⟩
-    | cons x xs ih =>
-      rcases N with _ | N
-      · simp at hle
-      · obtain ⟨M, hMlen, hMeq⟩ := ih N (by simpa using hle) fun y hy ↦ hmem y (by simp [hy])
-        exact ⟨⟨x, hmem x (by simp)⟩ :: M, by simpa using hMlen, by simp [hMeq]⟩
-  obtain ⟨M, hMlen, rfl⟩ := hex
-  exact ⟨M, hMlen, rfl⟩
+  refine ⟨L.attachWith (· ∈ F) hmem, ?_, List.attachWith_map_subtype_val hmem⟩
+  change (L.attachWith (· ∈ F) hmem).length ≤ N
+  simpa only [List.length_attachWith] using hle
 
 /-- If `S` is finite and admits a strictly positive linear weight on all steps, then
 `latticePathSet S start target a b c` is finite. -/
@@ -364,13 +356,8 @@ theorem finite_nonnegLatticePathSet_of_finite_steps {S : Set (ℤ × ℤ)} (hS :
 private theorem sum_ge_of_forall_ge {P : List (ℤ × ℤ)} (f : ℤ × ℤ → ℤ) (l : ℤ)
     (hf : ∀ s ∈ P, l ≤ f s) :
     l * (P.length : ℤ) ≤ (P.map f).sum := by
-  induction P with
-  | nil => simp
-  | cons s ss ih =>
-    have hs := hf s (by simp)
-    have hih := ih fun t ht ↦ hf t (by simp [ht])
-    simp only [List.length_cons, Nat.cast_add, Nat.cast_one, List.map_cons, List.sum_cons]
-    linarith
+  simpa only [List.map_const', List.sum_replicate, nsmul_eq_mul, mul_comm] using
+    (List.sum_le_sum (l := P) (f := fun _ ↦ l) (g := f) hf)
 
 /-- Even when `S` is infinite, if every step `s ∈ S` satisfies `1 ≤ s.1` and `-(d : ℤ) ≤ s.2`,
 every step `s` appearing in any path `P ∈ latticePathSet S start target a b c` belongs to the
