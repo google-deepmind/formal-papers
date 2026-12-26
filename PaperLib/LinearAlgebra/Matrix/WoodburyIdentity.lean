@@ -80,39 +80,12 @@ theorem woodbury_inv {A : Matrix m m R} (U : Matrix m k R) {C : Matrix k k R} (V
     (hA : IsUnit A) (hC : IsUnit C) (hCap : IsUnit (C⁻¹ + V * A⁻¹ * U)) :
     IsUnit (A + U * C * V) ∧
       (A + U * C * V)⁻¹ = A⁻¹ - A⁻¹ * U * (C⁻¹ + V * A⁻¹ * U)⁻¹ * V * A⁻¹ := by
-  have hAdet : IsUnit A.det := (isUnit_iff_isUnit_det A).mp hA
-  have hCdet : IsUnit C.det := (isUnit_iff_isUnit_det C).mp hC
-  have hCapdet : IsUnit (C⁻¹ + V * A⁻¹ * U).det := (isUnit_iff_isUnit_det _).mp hCap
-  set D : Matrix k k R := (C⁻¹ + V * A⁻¹ * U)⁻¹
-  set W : Matrix m m R := A⁻¹ - A⁻¹ * U * D * V * A⁻¹
-  have hCD : (C⁻¹ + V * A⁻¹ * U) * D = 1 := mul_nonsing_inv _ hCapdet
-  have hfac : U + U * C * V * A⁻¹ * U = U * C * (C⁻¹ + V * A⁻¹ * U) := by
-    calc U + U * C * V * A⁻¹ * U
-        = U * (C * C⁻¹) + U * C * V * A⁻¹ * U := by rw [mul_nonsing_inv C hCdet, Matrix.mul_one]
-      _ = U * C * (C⁻¹ + V * A⁻¹ * U) := by simp only [Matrix.mul_add, Matrix.mul_assoc]
-  have hterm : U * D * V * A⁻¹ + U * C * V * A⁻¹ * U * D * V * A⁻¹ = U * C * V * A⁻¹ := by
-    calc U * D * V * A⁻¹ + U * C * V * A⁻¹ * U * D * V * A⁻¹
-        = (U + U * C * V * A⁻¹ * U) * D * V * A⁻¹ := by
-          simp only [Matrix.add_mul, Matrix.mul_assoc]
-      _ = U * C * ((C⁻¹ + V * A⁻¹ * U) * D) * V * A⁻¹ := by
-          rw [hfac]; simp only [Matrix.mul_assoc]
-      _ = U * C * V * A⁻¹ := by rw [hCD, Matrix.mul_one]
-  have hAinv : A * (A⁻¹ * U * D * V * A⁻¹) = U * D * V * A⁻¹ := by
-    calc A * (A⁻¹ * U * D * V * A⁻¹)
-        = (A * A⁻¹) * U * D * V * A⁻¹ := by simp only [Matrix.mul_assoc]
-      _ = U * D * V * A⁻¹ := by rw [mul_nonsing_inv A hAdet, Matrix.one_mul]
-  have hmul : (A + U * C * V) * W = 1 := by
-    calc (A + U * C * V) * (A⁻¹ - A⁻¹ * U * D * V * A⁻¹)
-        = A * A⁻¹ + U * C * V * A⁻¹ -
-            (A * (A⁻¹ * U * D * V * A⁻¹) + U * C * V * (A⁻¹ * U * D * V * A⁻¹)) := by
-          simp only [Matrix.add_mul, Matrix.mul_sub]
-      _ = 1 + U * C * V * A⁻¹ - (U * D * V * A⁻¹ + U * C * V * A⁻¹ * U * D * V * A⁻¹) := by
-          rw [mul_nonsing_inv A hAdet, hAinv]; simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hterm, add_sub_cancel_right]
-  refine ⟨?_, inv_eq_right_inv hmul⟩
-  have hdet := congrArg Matrix.det hmul
-  rw [det_mul, det_one] at hdet
-  exact (isUnit_iff_isUnit_det _).mpr (IsUnit.of_mul_eq_one _ hdet)
+  obtain ⟨_⟩ := hA.nonempty_invertible
+  obtain ⟨_⟩ := hC.nonempty_invertible
+  obtain ⟨iCap⟩ := hCap.nonempty_invertible
+  simp only [← invOf_eq_nonsing_inv] at iCap
+  let := invertibleAddMulMul A U C V
+  exact ⟨isUnit_of_invertible _, add_mul_mul_inv_eq_sub A U C V hA hC hCap⟩
 
 /-- Invertibility of `A + U * C * V` from invertibility of `A`, `C`, and `C⁻¹ + V * A⁻¹ * U`. -/
 theorem isUnit_woodbury {A : Matrix m m R} (U : Matrix m k R) {C : Matrix k k R} (V : Matrix k m R)
