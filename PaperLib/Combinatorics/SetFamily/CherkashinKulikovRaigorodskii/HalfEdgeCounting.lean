@@ -45,116 +45,7 @@ private theorem star_at_bool_eq {a b : Fin n} (s : Bool)
     (ht : litKind V (a, true) = .star b) (hf : litKind V (a, false) = .star b) :
     litKind V (a, s) = .star b := by cases s <;> assumption
 
-/-! ## Private LP Fallbacks and Main Double-Counting Theorems -/
-
-private theorem lp_no_core_twin_no_hc2s
-    {n s t c2s d2s ptw k3a k3b t2 t1 t0 x1_in x1_out y3 x3 y1 y2 z2 z3 G H dead : ℕ}
-    (hn : 5 ≤ n) (hst : s + t ≤ 2 * n) (hptw : 1 ≤ ptw)
-    (hd2 : if c2s = 0 then d2s = 0 else d2s < c2s) (ht2d : t2 ≤ 2 * d2s) (ht_sum : t2 + t1 + t0 = t)
-    (hy3_eq : y3 = 2 * t2 + t1) (hy3_k3 : y3 ≤ 2 * c2s + k3a + k3b) (ht0_k3a : 2 * k3a ≤ t0)
-    (hx1_in : x1_in ≤ d2s + 2 * ptw) (hx1_out : x1_out + 4 * c2s + 6 * ptw ≤ 2 * s)
-    (hcap : x1_in + x1_out + y3 ≤ (c2s + 2 * ptw) * (n - 2)) (hG : x1_in + x1_out + 3 * x3 + y1 ≤ G)
-    (hH : z2 + 2 * y2 ≤ 2 * H) (hGH : G + H + dead + 2 * c2s + 4 * ptw ≤ 2 * s)
-    (hB : 3 * z3 + 2 * z2 + y1 + y2 + 2 * (k3a + k3b) ≤ t2 + 3 * t1 + 4 * t0) :
-    ((x1_in + x1_out + y3 + x3 + y1 + y2 + z2 + z3 : ℕ) : ℤ) ≤ ckrFormula n ∧
-      (n = 8 → x1_in + x1_out + y3 + x3 + y1 + y2 + z2 + z3 ≤ 28) := by
-  set rem := x3 + y1 + y2 + z2 + z3
-  have hR1 : 3 * rem + 2 * (dead + 2 * c2s + 4 * ptw) + 2 * (x1_in + x1_out) +
-      2 * (k3a + k3b) + y3 + t2 ≤ 4 * s + 4 * t := by
-    dsimp only [rem]; linarith only [ht_sum, hy3_eq, hG, hH, hGH, hB]
-  have hy3_hi : y3 + 2 * k3a ≤ t + t2 := by linarith only [ht_sum, hy3_eq, ht0_k3a]
-  have hsmall : ∀ (hn' : n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ n = 11),
-      x1_in + x1_out + y3 + rem ≤ if n = 5 then 16 else if n = 6 then 16 else if n = 7 then 20
-        else if n = 8 then 28 else if n = 9 then 32 else if n = 10 then 32 else 38 := fun hn' ↦ by
-    by_cases hc0 : c2s = 0
-    · subst hc0
-      rcases hn' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp only [Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, zero_add] at hcap ⊢
-      · exact Nat.le_of_lt_succ (by linarith only [hst, hptw, hy3_k3, hcap, hR1])
-      · exact Nat.le_of_lt_succ (by linarith only [hst, hy3_k3, hcap, hR1])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 5 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 4 hcap) (Nat.mul_le_mul_left 5 hy3_k3))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 3 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 2 hcap) (Nat.mul_le_mul_left 3 hy3_k3))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 7 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 4 hcap) (Nat.mul_le_mul_left 7 hy3_k3))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 2 hR1)
-          (Nat.add_le_add hcap (Nat.mul_le_mul_left 2 hy3_k3))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 9 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 4 hcap) (Nat.mul_le_mul_left 9 hy3_k3))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst])
-    · simp only [hc0, ↓reduceIte] at hd2
-      have hx1 : x1_in + x1_out + 3 * c2s + 4 * ptw + 1 ≤ 2 * s := by
-        linarith only [hx1_in, hx1_out, hd2]
-      rcases hn' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp only [Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte] at hcap ⊢
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 8 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 7 hcap)
-            (Nat.add_le_add (Nat.mul_le_mul_left 7 hy3_k3)
-              (Nat.add_le_add (Nat.mul_le_mul_left 2 hy3_hi) hx1)))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst, hptw])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 9 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 7 hcap)
-            (Nat.add_le_add (Nat.mul_le_mul_left 7 hy3_k3)
-              (Nat.add_le_add (Nat.mul_le_mul_left 4 hy3_hi) (Nat.mul_le_mul_left 2 hx1))))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst, hptw])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 10 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 7 hcap)
-            (Nat.add_le_add (Nat.mul_le_mul_left 7 hy3_k3)
-              (Nat.add_le_add (Nat.mul_le_mul_left 6 hy3_hi) (Nat.mul_le_mul_left 3 hx1))))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst, hptw])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 11 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 7 hcap)
-            (Nat.add_le_add (Nat.mul_le_mul_left 7 hy3_k3)
-              (Nat.add_le_add (Nat.mul_le_mul_left 8 hy3_hi) (Nat.mul_le_mul_left 4 hx1))))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst, hptw])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 12 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 7 hcap)
-            (Nat.add_le_add (Nat.mul_le_mul_left 7 hy3_k3)
-              (Nat.add_le_add (Nat.mul_le_mul_left 10 hy3_hi) (Nat.mul_le_mul_left 5 hx1))))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst, hptw])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 13 hR1)
-          (Nat.add_le_add (Nat.mul_le_mul_left 7 hcap)
-            (Nat.add_le_add (Nat.mul_le_mul_left 7 hy3_k3)
-              (Nat.add_le_add (Nat.mul_le_mul_left 12 hy3_hi) (Nat.mul_le_mul_left 6 hx1))))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst, hptw])
-      · have hcomb := Nat.add_le_add (Nat.mul_le_mul_left 2 hR1)
-          (Nat.add_le_add hcap (Nat.add_le_add hy3_k3
-            (Nat.add_le_add (Nat.mul_le_mul_left 2 hy3_hi) hx1)))
-        exact Nat.le_of_lt_succ (by linarith only [hcomb, hst, hptw])
-  refine ⟨?_, fun hn8 ↦ by
-    have := hsmall (Or.inr (Or.inr (Or.inr (Or.inl hn8)))); subst hn8
-    simpa [rem, add_assoc] using this⟩
-  by_cases h12 : 12 ≤ n
-  · have hd_le : d2s ≤ c2s := by
-      by_cases hc0 : c2s = 0 <;> simp only [hc0, ↓reduceIte] at hd2 <;> linarith only [hc0, hd2]
-    have hle : x1_in + x1_out + y3 + rem + 3 ≤ 4 * n :=
-      Nat.le_of_lt_succ (by linarith only [hst, hptw, hd_le, ht2d, hy3_hi, hx1_in, hx1_out, hR1])
-    rw [ckrFormula_def]
-    have h6 : (6 * (n : ℤ) - 28) ≤ max (6 * (n : ℤ) - 28)
-        (4 * (n : ℤ) - 4 * (if n % 4 = 0 then (0 : ℤ) else if n % 4 = 1 then 1 else 2)) :=
-      le_max_left _ _
-    have hle' : ((x1_in + x1_out + y3 + x3 + y1 + y2 + z2 + z3 : ℕ) : ℤ) + 3 ≤ 4 * (n : ℤ) := by
-      exact_mod_cast (by simpa [rem, add_assoc] using hle)
-    have hge : 4 * (n : ℤ) - 3 ≤ 6 * (n : ℤ) - 28 ∨ n = 12 := by
-      clear hst hptw hd2 ht2d ht_sum hy3_eq hy3_k3 ht0_k3a hx1_in hx1_out hcap hG hH hGH hB hR1
-        hy3_hi hsmall hd_le hle h6 hle'; omega
-    rcases hge with hge | rfl
-    · linarith only [hle', hge, h6]
-    · exact le_trans (b := (45 : ℤ))
-        (Int.ofNat_le.mpr (by simpa [rem, add_assoc] using (by linarith only [hle] :
-          x1_in + x1_out + y3 + rem ≤ 45))) (by decide)
-  · have hn' : n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ n = 11 := by
-      clear hst hptw hd2 ht2d ht_sum hy3_eq hy3_k3 ht0_k3a hx1_in hx1_out hcap hG hH hGH hB hR1
-        hy3_hi hsmall; omega
-    have hle := hsmall hn'
-    rcases hn' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      (rw [ckrFormula_def]
-       exact le_trans (Int.ofNat_le.mpr (by simpa [rem, add_assoc] using hle)) (by decide))
+/-! ## Private LP Fallback and Main Double-Counting Theorems -/
 
 private theorem lp_no_core_split_no_hc2s
     {n s t c2 d2 k3a k3b t2 t1 t0 x1_in x1_out y3 x3 y1 y2 z2 z3 G H dead : ℕ}
@@ -360,18 +251,13 @@ theorem no_core_twin_le_ckrFormula (hn : 5 ≤ n) (hV : IsCKRFamily V)
     (V.card : ℤ) ≤ ckrFormula n ∧ (n = 8 → V.card ≤ 28) := by
   classical rw [card_V_eq]
   have ⟨ht_sum, hy3_eq⟩ := triPart_counts hV hNoCore hNoPair
-  obtain ⟨k3a, k3b, hy3_k3, ht0_k3a, _, hB, hc2s_or⟩ :=
+  obtain ⟨k3a, k3b, hy3_k3, ht0_k3a, _, hB, _⟩ :=
     split_k3_bounds hV hNoCore hNoPair hTri
   have hcap := card_twoCycleVecs_eq (V := V) ▸ bound_twoCycleVecs_cap hV hNoPair
-  rcases hc2s_or with _ | _
-  · exact lp_no_core_twin_bound hn (card_starLits_add_triLits_le hV) (card_pos.mpr htw)
-      (degTwoStdVerts_card_lt_of_acyclic hAcyc)
-      (bound_t2 hV hNoCore hNoPair) ht_sum hy3_eq hy3_k3 ht0_k3a (bound_x1In hV hNoPair)
-      (bound_x1Out hV) hcap (bound_G hV) (bound_H hV) halfEdge_partition_le hB
-  · exact lp_no_core_twin_no_hc2s hn (card_starLits_add_triLits_le hV) (card_pos.mpr htw)
-      (degTwoStdVerts_card_lt_of_acyclic hAcyc) (bound_t2 hV hNoCore hNoPair) ht_sum hy3_eq
-      hy3_k3 ht0_k3a (bound_x1In hV hNoPair) (bound_x1Out hV) hcap (bound_G hV) (bound_H hV)
-      halfEdge_partition_le hB
+  exact lp_no_core_twin_bound hn (card_starLits_add_triLits_le hV) (card_pos.mpr htw)
+    (degTwoStdVerts_card_lt_of_acyclic hAcyc)
+    (bound_t2 hV hNoCore hNoPair) ht_sum hy3_eq hy3_k3 ht0_k3a (bound_x1In hV hNoPair)
+    (bound_x1Out hV) hcap (bound_G hV) (bound_H hV) halfEdge_partition_le hB
 
 /-- CKR upper bound for `3`-core-free acyclic families without twin `2`-cycles, given the
 small-configuration slack inequalities. -/
