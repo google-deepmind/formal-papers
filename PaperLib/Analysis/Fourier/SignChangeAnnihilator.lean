@@ -142,6 +142,30 @@ theorem signAnnihilatorCoeffs_succ (σ : ℝ) (m : ℕ) (α : Fin (2 * (m + 1)) 
           signAnnihilatorCoeffs σ m (fun i ↦ α ⟨i.val, by omega⟩) (j - 1) := by
   rfl
 
+-- The sign factors are real: each convolution pairs conjugate Laurent coefficients.
+private lemma signAnnihilatorCoeffs_conj (σ : ℝ) (m : ℕ)
+    (α : Fin (2 * m) → ℝ) (j : ℤ) :
+    starRingEnd ℂ (signAnnihilatorCoeffs σ m α j) =
+      signAnnihilatorCoeffs σ m α (-j) := by
+  have hplus (x : ℝ) : starRingEnd ℂ (Complex.exp ((x : ℂ) * Complex.I) / 2) =
+      Complex.exp (-(x : ℂ) * Complex.I) / 2 := by
+    rw [map_div₀, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I,
+      Complex.conj_ofNat, mul_neg, neg_mul]
+  have hminus (x : ℝ) : starRingEnd ℂ (Complex.exp (-(x : ℂ) * Complex.I) / 2) =
+      Complex.exp ((x : ℂ) * Complex.I) / 2 := by
+    simpa only [Complex.ofReal_neg, neg_neg] using hplus (-x)
+  induction m generalizing j with
+  | zero =>
+      by_cases hj : j = 0
+      · subst j; simp [signAnnihilatorCoeffs_zero]
+      · have hj' : -j ≠ 0 := by omega
+        simp [signAnnihilatorCoeffs_zero, hj, hj']
+  | succ m ih =>
+      rw [signAnnihilatorCoeffs_succ, signAnnihilatorCoeffs_succ]
+      simp only [map_sub, map_mul, Complex.conj_ofReal, hplus, hminus, ih]
+      rw [show -(j + 1) = -j - 1 by omega, show -(j - 1) = -j + 1 by omega]
+      ring
+
 /-- The exponential coefficients vanish for frequencies strictly below `-m`. -/
 theorem signAnnihilatorCoeffs_eq_zero_of_lt {σ : ℝ} {m : ℕ} {α : Fin (2 * m) → ℝ} {j : ℤ}
     (hj : j < -(m : ℤ)) : signAnnihilatorCoeffs σ m α j = 0 := by
@@ -163,20 +187,8 @@ theorem signAnnihilatorCoeffs_eq_zero_of_lt {σ : ℝ} {m : ℕ} {α : Fin (2 * 
 /-- The exponential coefficients vanish for frequencies strictly above `m`. -/
 theorem signAnnihilatorCoeffs_eq_zero_of_gt {σ : ℝ} {m : ℕ} {α : Fin (2 * m) → ℝ} {j : ℤ}
     (hj : (m : ℤ) < j) : signAnnihilatorCoeffs σ m α j = 0 := by
-  induction m generalizing j with
-  | zero =>
-      rw [signAnnihilatorCoeffs_zero]
-      have hne : j ≠ 0 := by omega
-      simp [hne]
-  | succ m ih =>
-      rw [signAnnihilatorCoeffs_succ]
-      have h0 : signAnnihilatorCoeffs σ m (fun i ↦ α ⟨i.val, by omega⟩) j = 0 :=
-        ih (by omega)
-      have h1 : signAnnihilatorCoeffs σ m (fun i ↦ α ⟨i.val, by omega⟩) (j + 1) = 0 :=
-        ih (by omega)
-      have h2 : signAnnihilatorCoeffs σ m (fun i ↦ α ⟨i.val, by omega⟩) (j - 1) = 0 :=
-        ih (by omega)
-      simp [h0, h1, h2]
+  have hzero := signAnnihilatorCoeffs_eq_zero_of_lt (σ := σ) (α := α) (j := -j) (by omega)
+  simpa only [hzero, map_zero, neg_neg] using (signAnnihilatorCoeffs_conj σ m α (-j)).symm
 
 private lemma signFactor_complex_eq (a b θ : ℝ) :
     (signFactor a b θ : ℂ) =
@@ -448,21 +460,8 @@ theorem norm_signAnnihilatorCoeffs_top {σ : ℝ} (hσ : |σ| = 1) (m : ℕ) (α
 /-- Exact modulus of the bottom leading exponential coefficient at frequency `-m`. -/
 theorem norm_signAnnihilatorCoeffs_bot {σ : ℝ} (hσ : |σ| = 1) (m : ℕ) (α : Fin (2 * m) → ℝ) :
     ‖signAnnihilatorCoeffs σ m α (-(m : ℤ))‖ = (2 : ℝ)⁻¹ ^ m := by
-  induction m with
-  | zero =>
-      simp [signAnnihilatorCoeffs_zero, hσ]
-  | succ m ih =>
-      rw [signAnnihilatorCoeffs_succ]
-      have h0 :
-          signAnnihilatorCoeffs σ m (fun i ↦ α ⟨i.val, by omega⟩) (-((m + 1 : ℕ) : ℤ)) = 0 :=
-        signAnnihilatorCoeffs_eq_zero_of_lt (by omega)
-      have h2 :
-          signAnnihilatorCoeffs σ m (fun i ↦ α ⟨i.val, by omega⟩) (-((m + 1 : ℕ) : ℤ) - 1) = 0 :=
-        signAnnihilatorCoeffs_eq_zero_of_lt (by omega)
-      have h1 : (-((m + 1 : ℕ) : ℤ) + 1) = -(m : ℤ) := by omega
-      rw [h0, h2, h1]
-      simp only [mul_zero, zero_sub, sub_zero, norm_neg, norm_mul]
-      rw [norm_exp_real_mul_I_div_two, ih, pow_succ']
+  rw [← signAnnihilatorCoeffs_conj σ m α (m : ℤ), Complex.norm_conj]
+  exact norm_signAnnihilatorCoeffs_top hσ m α
 
 /-- The `ℓ¹` norm of the exponential coefficients is bounded by `2 ^ m` when `|σ| = 1`. -/
 theorem sum_norm_signAnnihilatorCoeffs_le {σ : ℝ} (hσ : |σ| = 1) (m : ℕ)
