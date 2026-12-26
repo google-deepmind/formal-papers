@@ -11,10 +11,12 @@ import Mathlib.FieldTheory.Finite.Basic
 This module formalizes Pocklington's primality theorem (1914) under standard Lean axioms,
 establishing both the prime-factor congruence $F \mid r - 1$ for every prime divisor $r \mid n$ and
 the primality conclusion under $n < (F + 1)^2$ from unit root-difference witnesses in `ZMod n`. It
-then develops a decidable single-base certificate checker `Nat.checkPocklingtonSingleBase` powered
-by Lean core's binary modular exponentiation `Nat.powMod`, proves its soundness without natural
-subtraction underflow, specializes it to $3$-smooth factored parts $F = 2 \cdot 3^k$, and records
-certified prime witnesses alongside the threshold sharpness counterexample at $n = 15$, $F = 2$.
+then develops a decidable single-base witness checker `Nat.checkPocklingtonSingleBase` powered
+by Lean core's binary modular exponentiation `Nat.powMod`. Its soundness theorem assumes separately
+that the supplied list covers every prime divisor of $F$; the Boolean checker does not verify this
+coverage. The module handles natural subtraction without underflow, specializes to $3$-smooth
+factored parts $F = 2 \cdot 3^k$, and records certified prime witnesses alongside the counterexample
+to omitting the size condition at $n = 15$, $F = 2$.
 
 ## Main declarations
 
@@ -26,18 +28,26 @@ certified prime witnesses alongside the threshold sharpness counterexample at $n
 - `Nat.checkPocklingtonSingleBase`, `Nat.checkPocklingtonSingleBase_def`,
   `Nat.checkPocklingtonSingleBase_eq_true_iff`, `Nat.cast_powMod_add_sub_one`,
   `Nat.prime_of_checkPocklingtonSingleBase`: decidable `Nat.powMod` single-base Pocklington
-  certificate checker, subtraction-free `ZMod n` bridge, and soundness theorem.
+  witness checker, subtraction-free `ZMod n` bridge, and soundness given prime-divisor coverage.
 - `Nat.mem_two_three_of_prime_dvd_two_mul_three_pow`,
   `Nat.prime_of_checkPocklingtonTwoThreePow`: specialization of `Nat.checkPocklingtonSingleBase` to
   smooth factored parts $F = 2 \cdot 3^k$ with prime divisor list `[2, 3]`.
 - `Nat.prime_73_of_pocklington`, `Nat.prime_6763_of_pocklington`,
   `Nat.prime_10627_of_pocklington`, `Nat.prime_29947_of_pocklington`: explicit primes certified via
   `Nat.checkPocklingtonSingleBase`.
-- `Nat.not_prime_15_pocklington_sharp`, `Nat.checkPocklingtonSingleBase_15_false`: sharpness of the
-  bound $n < (F + 1)^2$ witnessed at the composite $n = 15 = 3 \cdot 5$ with $F = 2$ and $a = -1$.
+- `Nat.not_prime_15_pocklington_sharp`, `Nat.checkPocklingtonSingleBase_15_false`: the other
+  hypotheses alone do not imply primality, as shown by $n = 15 = 3 \cdot 5$ with $F = 2$ and
+  $a = -1$.
 
 ## References
 
+* J. Brillhart, D. H. Lehmer and J. L. Selfridge, *New Primality Criteria and Factorizations of*
+  $2^m \pm 1$, Math. Comp. **29** (1975), 620–647, Theorem 4 and Corollary 1 (p. 623),
+  `doi:10.2307/2005583`. Their statements use an even factored part coprime to the remaining
+  factor of $N-1$ and the threshold $F_1 > \sqrt N$ for primality; the Lean declarations here
+  allow an arbitrary divisor $F$ of $n-1$ and the threshold $n < (F + 1)^2$.
+* V. R. Pratt, *Every Prime Has a Succinct Certificate*, SIAM J. Comput. **4** (1975), 214–220,
+  `doi:10.1137/0204018`, related certificate proof systems (not the Boolean checker here).
 * Bowman Hall, *U-Bit Collapse in Arnault Composites: Probing the Boundary of Strong Lucas
   Pseudoprimes*, arXiv:2601.19817 (2026) (source licensed under CC BY 4.0).
 -/
@@ -156,11 +166,16 @@ end Criterion
 
 section Certificate
 
-/-- Decidable single-base Pocklington primality certificate checker using binary modular
-exponentiation `Nat.powMod`. Given candidate `n`, factored divisor `F` of `n - 1`, witness base
-`a`, and list `primes` of prime divisors of `F`, verifies `1 < n`, `0 < F`, `(n - 1) % F = 0`,
+/-- Decidable single-base Pocklington witness checker using binary modular exponentiation
+`Nat.powMod`. Given candidate `n`, factored divisor `F` of `n - 1`, witness base `a`, and a
+supplied list `primes`, it verifies `1 < n`, `0 < F`, `(n - 1) % F = 0`,
 `n < (F + 1) ^ 2`, `Nat.powMod a (n - 1) n = 1`, and coprimality of
-`Nat.powMod a ((n - 1) / q) n + n - 1` with `n` for every `q ∈ primes`. -/
+`Nat.powMod a ((n - 1) / q) n + n - 1` with `n` for every `q ∈ primes`.
+
+The checker does not test primality of list entries or whether the list covers every prime
+divisor of `F`. The soundness theorem `prime_of_checkPocklingtonSingleBase` requires the latter
+as a separate hypothesis. For example, `checkPocklingtonSingleBase 15 14 14 [2] = true` although
+`15` is composite: the prime divisor `7` of `14` is missing from the supplied list. -/
 def checkPocklingtonSingleBase (n F a : ℕ) (primes : List ℕ) : Bool :=
   decide (1 < n) && decide (0 < F) && decide ((n - 1) % F = 0) &&
     decide (n < (F + 1) ^ 2) && decide (Nat.powMod a (n - 1) n = 1) &&
@@ -235,7 +250,7 @@ theorem prime_of_checkPocklingtonTwoThreePow {n k a : ℕ}
 
 end Certificate
 
-/-! ### 3. Certified Prime Witnesses and Threshold Sharpness -/
+/-! ### 3. Certified Prime Witnesses and Necessity of a Size Condition -/
 
 section Witnesses
 
@@ -280,7 +295,7 @@ theorem prime_29947_of_pocklington : (29947 : ℕ).Prime := by
   intro q hq hdvd
   exact mem_of_prime_dvd_list_prod hq (by decide) (by simpa using hdvd)
 
-/-- Sharpness of the threshold $n < (F + 1)^2$ in `Nat.prime_of_pocklington`: for $n = 15$ and
+/-- The size hypothesis in `Nat.prime_of_pocklington` cannot simply be omitted: for $n = 15$ and
 $F = 2$, we have $1 < 15$, $2 \mid 15 - 1$, and for every prime $q \mid 2$ the residue $a = -1 \in
 \mathbb{Z}/15\mathbb{Z}$ satisfies $a^{14} = 1$ and `IsUnit (a ^ (14 / q) - 1)`, while
 `¬ (15 < (2 + 1) ^ 2)` and `¬ (15 : ℕ).Prime`. -/
