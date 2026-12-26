@@ -591,6 +591,21 @@ def ConformalPairEquiv.trans {circ₁ br₁ : ConformalProd R A} {circ₂ br₂ 
     rw [polyModule_map_comp] at h
     exact h.trans (e₂.map_br' _ _)
 
+/-- The identity paired isomorphism acts by the identity linear equivalence. -/
+theorem ConformalPairEquiv.toLinearEquiv_refl (circ br : ConformalProd R A) :
+    (ConformalPairEquiv.refl circ br).toLinearEquiv = LinearEquiv.refl R[X] A := by rfl
+
+/-- The underlying linear equivalence of the inverse paired isomorphism is the inverse. -/
+theorem ConformalPairEquiv.toLinearEquiv_symm {circ₁ br₁ : ConformalProd R A}
+    {circ₂ br₂ : ConformalProd R B} (e : ConformalPairEquiv circ₁ br₁ circ₂ br₂) :
+    e.symm.toLinearEquiv = e.toLinearEquiv.symm := by rfl
+
+/-- The underlying linear equivalence of a composition is the composition of the underlying maps. -/
+theorem ConformalPairEquiv.toLinearEquiv_trans {circ₁ br₁ : ConformalProd R A}
+    {circ₂ br₂ : ConformalProd R B} {circ₃ br₃ : ConformalProd R C}
+    (e₁ : ConformalPairEquiv circ₁ br₁ circ₂ br₂) (e₂ : ConformalPairEquiv circ₂ br₂ circ₃ br₃) :
+    (e₁.trans e₂).toLinearEquiv = e₁.toLinearEquiv.trans e₂.toLinearEquiv := by rfl
+
 end DerivationsAndMorphisms
 
 end ConformalAlgebra
