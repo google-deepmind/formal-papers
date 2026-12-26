@@ -90,16 +90,10 @@ namespace Finset
 
 section RankEnergy
 
-private lemma image_univ_orderEmbOfFin {α : Type*} [LinearOrder α] (s : Finset α) :
-    Finset.univ.image (s.orderEmbOfFin rfl) = s := by
-  refine Finset.eq_of_subset_of_card_le
-    (Finset.image_subset_iff.mpr fun i _ ↦ Finset.orderEmbOfFin_mem s rfl i) ?_
-  rw [Finset.card_image_of_injective _ (s.orderEmbOfFin rfl).injective, Finset.card_fin]
-
 private lemma sum_orderEmbOfFin {α β : Type*} [LinearOrder α] [AddCommMonoid β]
     (s : Finset α) (f : α → β) :
     ∑ i : Fin #s, f (s.orderEmbOfFin rfl i) = ∑ x ∈ s, f x := by
-  conv_rhs => rw [← image_univ_orderEmbOfFin s]
+  conv_rhs => rw [← Finset.image_orderEmbOfFin_univ s rfl]
   exact (Finset.sum_image fun _ _ _ _ h ↦ (s.orderEmbOfFin rfl).injective h).symm
 
 /-- In a linearly ordered additive abelian group, a lower bound `δ` on every consecutive difference
@@ -113,7 +107,7 @@ theorem forall_le_sub_orderEmbOfFin_iff
     (∀ a ∈ A, ∀ b ∈ A, a < b → δ ≤ b - a) := by
   let e := A.orderEmbOfFin rfl
   refine ⟨fun h a ha b hb hab ↦ ?_, fun h i hi ↦ ?_⟩
-  · rw [← image_univ_orderEmbOfFin A] at ha hb
+  · rw [← Finset.image_orderEmbOfFin_univ A rfl] at ha hb
     rcases Finset.mem_image.mp ha with ⟨i, _, rfl⟩
     rcases Finset.mem_image.mp hb with ⟨j, _, rfl⟩
     have hij : i < j := e.lt_iff_lt.mp hab
@@ -141,22 +135,19 @@ private lemma sq_card_le_two_mul_sum_of_one_le {S : Finset ℕ} (hS : ∀ m ∈ 
   have hsum_eq : ∑ m ∈ S, m = ∑ i : Fin #S, e i := (sum_orderEmbOfFin S id).symm
   have hsum_ge : ∑ i : Fin #S, (i.val + 1) ≤ ∑ i : Fin #S, e i :=
     Finset.sum_le_sum fun i _ ↦ hbound i.val i.isLt
-  have hgauss : ∀ n : ℕ, 2 * ∑ k ∈ Finset.range n, (k + 1) = n * (n + 1) := fun n ↦ by
-    induction n with | zero => simp | succ n ih => rw [Finset.sum_range_succ, mul_add, ih]; ring
+  have hgauss (n : ℕ) : 2 * ∑ k ∈ Finset.range n, (k + 1) = n * (n + 1) := by
+    have h := Finset.sum_range_id_mul_two (n + 1)
+    rw [Finset.sum_range_succ' (fun i : ℕ ↦ i) n, add_zero, Nat.add_sub_cancel] at h
+    simpa only [mul_comm] using h
   have hfin_range : ∑ i : Fin #S, (i.val + 1) = ∑ k ∈ Finset.range #S, (k + 1) :=
     Fin.sum_univ_eq_sum_range (fun k ↦ k + 1) #S
   nlinarith [hgauss #S]
 
 private lemma sq_sum_le_card_mul_sum_sq {ι : Type*} (s : Finset ι) (g : ι → ℕ) :
     (∑ i ∈ s, g i) ^ 2 ≤ #s * ∑ i ∈ s, g i ^ 2 := by
-  have h0 : (0 : ℤ) ≤ ∑ i ∈ s, ∑ j ∈ s, ((g i : ℤ) - (g j : ℤ)) ^ 2 :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hexp : (∑ i ∈ s, ∑ j ∈ s, ((g i : ℤ) - (g j : ℤ)) ^ 2) =
-      2 * (#s : ℤ) * (∑ i ∈ s, (g i : ℤ) ^ 2) - 2 * (∑ i ∈ s, (g i : ℤ)) ^ 2 := by
-    simp only [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-      ← Finset.sum_mul, Finset.sum_const, nsmul_eq_mul]; ring
-  have hℤ : (∑ i ∈ s, (g i : ℤ)) ^ 2 ≤ (#s : ℤ) * ∑ i ∈ s, (g i : ℤ) ^ 2 := by linarith
-  exact_mod_cast hℤ
+  have h := Finset.sum_mul_sq_le_sq_mul_sq s (fun _ ↦ (1 : ℕ)) g
+  simp only [one_mul, one_pow, ← Finset.card_eq_sum_ones] at h
+  exact h
 
 /-- **Cauchy–Schwarz rank-energy cancellation**: for any sequences `x, y : Fin M → α` in a linearly
 ordered additive abelian group such that equal consecutive `x`-differences always correspond to
@@ -247,14 +238,7 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
     intro k
     let lo_k := Finset.univ.filter fun j : Fin #G ↦ j ≤ k
     have hlo_card : #lo_k = k.val + 1 := by
-      rw [← Finset.card_image_of_injective lo_k Fin.val_injective]
-      have heq : lo_k.image Fin.val = Finset.range (k.val + 1) := by
-        ext m
-        simp only [lo_k, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_range]
-        exact ⟨fun ⟨j, hjk, hjm⟩ ↦ by have : j.val ≤ k.val := hjk; omega,
-          fun hm ↦ ⟨⟨m, by omega⟩, Fin.mk_le_mk.mpr (by omega), rfl⟩⟩
-      rw [heq, Finset.card_range]
+      rw [show lo_k = Finset.Iic k by ext j; simp [lo_k], Fin.card_Iic]
     have hsub : lo_k.image e ⊆ DX.filter (· ≤ e k) := by
       intro z hz
       rcases Finset.mem_image.mp hz with ⟨j, hj, rfl⟩
