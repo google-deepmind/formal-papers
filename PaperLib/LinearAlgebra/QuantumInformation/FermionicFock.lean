@@ -269,8 +269,8 @@ theorem adjoint_fermionAnnihilate (a : ι) :
     LinearMap.adjoint (fermionAnnihilate a) = fermionCreate a := by
   rw [← adjoint_fermionCreate a, LinearMap.adjoint_adjoint]
 
-/-- Creation operators anticommute: `c†_a c†_b + c†_b c†_a = 0`. -/
-theorem fermionCreate_anticomm (a b : ι) :
+-- The ordered case of the creation anticommutator suffices by symmetry.
+private theorem fermionCreate_anticomm_of_le (a b : ι) (hab : a ≤ b) :
     fermionCreate a ∘ₗ fermionCreate b + fermionCreate b ∘ₗ fermionCreate a = 0 := by
   apply fockBasis_ext
   intro S
@@ -280,7 +280,7 @@ theorem fermionCreate_anticomm (a b : ι) :
   · simp [ha, hb]
   · simp [ha, hb]
   · simp [ha, hb]
-  · rcases lt_trichotomy a b with hab | rfl | hba
+  · rcases lt_or_eq_of_le hab with hab | rfl
     · have hne : a ≠ b := ne_of_lt hab
       simp only [ha, hb, ↓reduceIte, map_smul, fermionCreate_fockBasis,
         Finset.mem_insert, hne, hne.symm, false_or, smul_smul]
@@ -289,13 +289,14 @@ theorem fermionCreate_anticomm (a b : ι) :
       convert zero_smul ℂ (fockBasis (insert b (insert a S))) using 2
       ring
     · simp [ha]
-    · have hne : a ≠ b := ne_of_gt hba
-      simp only [ha, hb, ↓reduceIte, map_smul, fermionCreate_fockBasis,
-        Finset.mem_insert, hne, hne.symm, false_or, smul_smul]
-      rw [Finset.insert_comm a b S, fermionSign_insert_of_lt hb hba,
-        fermionSign_insert_of_ge S hba.le, ← add_smul]
-      convert zero_smul ℂ (fockBasis (insert b (insert a S))) using 2
-      ring
+
+/-- Creation operators anticommute: `c†_a c†_b + c†_b c†_a = 0`. -/
+theorem fermionCreate_anticomm (a b : ι) :
+    fermionCreate a ∘ₗ fermionCreate b + fermionCreate b ∘ₗ fermionCreate a = 0 := by
+  rcases le_total a b with hab | hba
+  · exact fermionCreate_anticomm_of_le a b hab
+  · rw [add_comm]
+    exact fermionCreate_anticomm_of_le b a hba
 
 /-- Creation operators square to zero: `c†_a c†_a = 0`. -/
 @[simp]
@@ -320,58 +321,46 @@ theorem fermionAnnihilate_comp_self (a : ι) :
   have h := congrArg LinearMap.adjoint (fermionCreate_comp_self a)
   simpa only [LinearMap.adjoint_comp, adjoint_fermionCreate, map_zero] using h
 
+-- For distinct modes, the opposite order follows by taking adjoints.
+private theorem fermionCreate_annihilate_anticomm_of_lt (a b : ι) (hab : a < b) :
+    fermionCreate a ∘ₗ fermionAnnihilate b + fermionAnnihilate b ∘ₗ fermionCreate a = 0 := by
+  apply fockBasis_ext
+  intro S
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.zero_apply,
+    fermionCreate_fockBasis, fermionAnnihilate_fockBasis]
+  have hne : a ≠ b := ne_of_lt hab
+  by_cases ha : a ∈ S <;> by_cases hb : b ∈ S
+  · simp [ha, hb, hne]
+  · simp [ha, hb]
+  · simp only [ha, hb, ↓reduceIte, map_smul, fermionCreate_fockBasis,
+      fermionAnnihilate_fockBasis, Finset.mem_erase, Finset.mem_insert,
+      and_false, or_true, smul_smul]
+    rw [← Finset.erase_insert_of_ne (s := S) hne, fermionSign_erase_of_ge S hab.le,
+      fermionSign_insert_of_lt ha hab, ← add_smul]
+    convert zero_smul ℂ (fockBasis ((insert a S).erase b)) using 2
+    ring
+  · simp [ha, hb, hne.symm]
+
 /-- Canonical anticommutation relation between creation and annihilation operators:
 `c†_a c_b + c_b c†_a = δ_{ab} I`. -/
 theorem fermionCreate_annihilate_anticomm (a b : ι) :
     fermionCreate a ∘ₗ fermionAnnihilate b + fermionAnnihilate b ∘ₗ fermionCreate a =
       if a = b then LinearMap.id else 0 := by
-  apply fockBasis_ext
-  intro S
-  simp only [LinearMap.add_apply, LinearMap.comp_apply]
   rcases lt_trichotomy a b with hab | rfl | hba
-  · have hne : a ≠ b := ne_of_lt hab
-    simp only [hne, ↓reduceIte, LinearMap.zero_apply, fermionCreate_fockBasis,
-      fermionAnnihilate_fockBasis]
-    by_cases ha : a ∈ S <;> by_cases hb : b ∈ S
-    · simp [ha, hb, hne]
-    · simp [ha, hb]
-    · simp only [ha, hb, ↓reduceIte, map_smul, fermionCreate_fockBasis,
-        fermionAnnihilate_fockBasis, Finset.mem_erase, Finset.mem_insert,
-        and_false, or_true, smul_smul]
-      have hset : insert a (S.erase b) = (insert a S).erase b := by
-        ext x
-        simp only [Finset.mem_insert, Finset.mem_erase]
-        by_cases hxb : x = b
-        · subst hxb; simp [hne.symm]
-        · simp [hxb]
-      rw [hset, fermionSign_erase_of_ge S hab.le, fermionSign_insert_of_lt ha hab, ← add_smul]
-      convert zero_smul ℂ (fockBasis ((insert a S).erase b)) using 2
-      ring
-    · simp [ha, hb, hne.symm]
-  · simp only [↓reduceIte, LinearMap.id_apply, fermionCreate_fockBasis,
-      fermionAnnihilate_fockBasis]
+  · rw [ite_eq_right (ne_of_lt hab)]
+    exact fermionCreate_annihilate_anticomm_of_lt a b hab
+  · rw [ite_eq_left rfl]
+    apply fockBasis_ext
+    intro S
+    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
+      fermionCreate_fockBasis, fermionAnnihilate_fockBasis]
     by_cases ha : a ∈ S
     · simp [ha, smul_smul, fermionSign_erase_self, Finset.insert_erase ha]
     · simp [ha, smul_smul, fermionSign_insert_of_ge S le_rfl, Finset.erase_insert ha]
-  · have hne : a ≠ b := ne_of_gt hba
-    simp only [hne, ↓reduceIte, LinearMap.zero_apply, fermionCreate_fockBasis,
-      fermionAnnihilate_fockBasis]
-    by_cases ha : a ∈ S <;> by_cases hb : b ∈ S
-    · simp [ha, hb, hne]
-    · simp [ha, hb]
-    · simp only [ha, hb, ↓reduceIte, map_smul, fermionCreate_fockBasis,
-        fermionAnnihilate_fockBasis, Finset.mem_erase, Finset.mem_insert,
-        and_false, or_true, smul_smul]
-      have hset : insert a (S.erase b) = (insert a S).erase b := by
-        ext x
-        simp only [Finset.mem_insert, Finset.mem_erase]
-        by_cases hxb : x = b
-        · subst hxb; simp [hne.symm]
-        · simp [hxb]
-      rw [hset, fermionSign_erase_of_lt hb hba, fermionSign_insert_of_ge S hba.le, ← add_smul]
-      convert zero_smul ℂ (fockBasis ((insert a S).erase b)) using 2
-      ring
-    · simp [ha, hb, hne.symm]
+  · rw [ite_eq_right (ne_of_gt hba)]
+    have h := congrArg LinearMap.adjoint (fermionCreate_annihilate_anticomm_of_lt b a hba)
+    simpa only [map_add, LinearMap.adjoint_comp, adjoint_fermionCreate,
+      adjoint_fermionAnnihilate, map_zero] using h
 
 /-- The fermionic number operator `N = ∑_a c†_a c_a`. -/
 noncomputable def fermionNumber : FermionicFock ι →ₗ[ℂ] FermionicFock ι :=
