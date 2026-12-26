@@ -97,6 +97,24 @@ theorem smul_sub_of_semigroup (s : S) (x y : G) : s • (x - y) = s • x - s �
 theorem smul_comm_of_semigroup (s t : S) (x : G) : s • (t • x) = t • (s • x) := by
   rw [← mul_smul_of_semigroup, mul_comm, mul_smul_of_semigroup]
 
+-- Additivity of each semigroup action makes it commute with the canonical
+-- natural and integer scalar actions, without extra typeclass assumptions.
+private theorem smul_nsmul_of_semigroup (s : S) (k : ℕ) (x : G) :
+    s • (k • x) = k • (s • x) := by
+  let f : G →+ G :=
+    { toFun := fun x ↦ s • x
+      map_zero' := smul_zero_of_semigroup s
+      map_add' := smul_add_of_semigroup s }
+  exact map_nsmul f k x
+
+private theorem smul_zsmul_of_semigroup (s : S) (k : ℤ) (x : G) :
+    s • (k • x) = k • (s • x) := by
+  let f : G →+ G :=
+    { toFun := fun x ↦ s • x
+      map_zero' := smul_zero_of_semigroup s
+      map_add' := smul_add_of_semigroup s }
+  exact map_zsmul f k x
+
 -- Propagate a denominator compatibility equation through the companion pair's scalars.
 private theorem cross_smul_compat {a b : S} {x y : G} (c d : S) (h : a • x = b • y) :
     (a * c) • (d • x) = (b * d) • (c • y) := by
@@ -423,8 +441,65 @@ noncomputable instance instAddCommGroup : AddCommGroup (Boehmian G Δ) where
     intro m n
     dsimp only
     simpa only [mul_comm, add_comm] using addPair_compat p q m n
-  nsmul := nsmulRec
-  zsmul := zsmulRec
+  -- Use the same pointwise quotient lifts as instSMulScalar at ℕ and ℤ.
+  nsmul k := Quotient.lift
+    (fun p ↦ mk ⟨fun n ↦ k • p.num n, p.den, p.den_mem, fun m n ↦ by
+      simp only [smul_nsmul_of_semigroup, p.compat m n]⟩)
+    (fun p q h ↦ sound (fun m n ↦ by
+      simp only [smul_nsmul_of_semigroup, h m n]))
+  nsmul_zero x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = (0 : Boehmian G Δ)
+      rw [← mk_zero p.den p.den_mem]
+      apply sound
+      intro m n
+      simp only [zero_nsmul, smul_zero_of_semigroup]
+  nsmul_succ k x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = mk _ + mk p
+      rw [mk_add_mk]
+      apply sound
+      intro m n
+      dsimp only
+      simp only [succ_nsmul, smul_add_of_semigroup, mul_smul_of_semigroup,
+        smul_nsmul_of_semigroup]
+      rw [p.compat m n, smul_comm_of_semigroup (p.den n) (p.den m)]
+  zsmul k := Quotient.lift
+    (fun p ↦ mk ⟨fun n ↦ k • p.num n, p.den, p.den_mem, fun m n ↦ by
+      simp only [smul_zsmul_of_semigroup, p.compat m n]⟩)
+    (fun p q h ↦ sound (fun m n ↦ by
+      simp only [smul_zsmul_of_semigroup, h m n]))
+  zsmul_zero' x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = (0 : Boehmian G Δ)
+      rw [← mk_zero p.den p.den_mem]
+      apply sound
+      intro m n
+      simp only [zero_zsmul, smul_zero_of_semigroup]
+  zsmul_succ' k x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = mk _ + mk p
+      rw [mk_add_mk]
+      apply sound
+      intro m n
+      dsimp only
+      simp only [SubNegMonoid.zsmul_succ', smul_add_of_semigroup, mul_smul_of_semigroup,
+        smul_zsmul_of_semigroup]
+      rw [p.compat m n, smul_comm_of_semigroup (p.den n) (p.den m)]
+  zsmul_neg' k x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = -mk _
+      rw [neg_mk]
+      apply sound
+      intro m n
+      dsimp only
+      simp only [SubNegMonoid.zsmul_neg', smul_neg_of_semigroup,
+        smul_zsmul_of_semigroup, p.compat m n]
 
 omit [IsDeltaFamily G Δ] in
 theorem subPair_compat (p q : BoehmianPair G Δ) (m n : ℕ) :
