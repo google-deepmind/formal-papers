@@ -11,16 +11,19 @@ public import Mathlib.RingTheory.Ideal.Maps
 /-!
 # Tracts, Morphisms, Near-Idempotency, and Canonical Hyperfield Examples
 
-This module develops Baker--Lorscheid tracts, their additive inverse and formal-sum calculus,
+This module develops tracts with a null ideal, their additive inverse and formal-sum calculus,
 near-idempotent tracts, tract morphisms and isomorphisms, and the three foundational examples
 arising from fields, the Krasner hyperfield $\mathbb{K}$, and the tropical hyperfield $\mathbb{T}$.
+The ideal-nullset convention follows Pomeranz, Definition 5.2. It models the idylls of Baker and
+Lorscheid (2021, §1.2.2), a subclass of the tracts of Baker and Bowler (2019, §1.1), whose
+nullset closure axiom requires only invariance under multiplication by units.
 
 ## Main declarations
 
 - `Hyperstructure.toFormalSum`, `Hyperstructure.mapFormalSum`: canonical multiplicative embedding
   $F \hookrightarrow \mathbb{N}[F^\times]$ and semiring pushforward along `F₁ →*₀ F₂`.
-- `Hyperstructure.Tract`, `Hyperstructure.Tract.ofExistsUnique`: typeclass of Baker--Lorscheid
-  tracts and constructor from unique additive inverses modulo a null ideal.
+- `Hyperstructure.Tract`, `Hyperstructure.Tract.ofExistsUnique`: typeclass of tracts with a null
+  ideal (idylls) and constructor from unique additive inverses modulo a null ideal.
 - `Hyperstructure.existsUnique_add_mem_nullIdeal`, `Hyperstructure.add_mem_nullIdeal_iff`,
   `Hyperstructure.toFormalSum_notMem_nullIdeal_of_ne_zero`, `Hyperstructure.one_notMem_nullIdeal`,
   `Hyperstructure.neg_eq_neg_one_mul`, `Hyperstructure.mul_mem_nullIdeal_iff_of_ne_zero`: core
@@ -46,6 +49,8 @@ arising from fields, the Krasner hyperfield $\mathbb{K}$, and the tropical hyper
 ## References
 
 * M. Baker and N. Bowler, *Matroids over partial hyperstructures*, Adv. Math. 343 (2019), 821--863.
+* M. Baker and O. Lorscheid, *The moduli space of matroids*, Adv. Math. 390 (2021), 107883,
+  doi:10.1016/j.aim.2021.107883, §1.2.2 (ideal-nullset tracts, called idylls).
 * M. Baker and O. Lorscheid, *Foundations of Matroids, Part 1: Matroids without Large Uniform
   Minors*, Mem. Amer. Math. Soc. 305 (2025), no. 1536.
 * Ari Pomeranz, *Caged Retractions of Polymatroids*, arXiv:2608.17130 (2026) (source licensed
@@ -170,11 +175,14 @@ theorem mapFormalSum_comp_apply (ψ : F₂ →*₀ F₃) (φ : F₁ →*₀ F₂
 
 end FormalSums
 
-/-! ### Section 2: Baker--Lorscheid Tracts and Additive Inverse Calculus -/
+/-! ### Section 2: Tracts with a Null Ideal and Additive Inverse Calculus -/
 
-/-- A *tract* is a commutative group with zero $F$ equipped with negation and a *null ideal*
-$N_F \trianglelefteq \mathbb{N}[F^\times]$ such that $-a$ is the unique element $b \in F$ with
-$a + b \in N_F$. Extending `Neg F` avoids any negation diamond on fields. -/
+/-- A tract with a null ideal (an idyll) is a commutative group with zero $F$ equipped with
+negation and an ideal $N_F \trianglelefteq \mathbb{N}[F^\times]$ such that $-a$ is the unique
+$b \in F$ with $a + b \in N_F$. This is Pomeranz's tract convention (Definition 5.2) and the
+idyll convention of Baker and Lorscheid (2021, §1.2.2), not the general Baker–Bowler tract:
+requiring an ideal also imposes additive closure on the nullset. Extending `Neg F` avoids any
+negation diamond on fields. -/
 class Tract (F : Type u) extends CommGroupWithZero F, Neg F where
   /-- The null ideal $N_F \trianglelefteq \mathbb{N}[F^\times]$ of formal zero sums. -/
   nullIdeal : Ideal (MonoidAlgebra ℕ Fˣ)
@@ -287,7 +295,7 @@ end TractCalculus
 namespace Tract
 
 /-- A tract $F$ is *near-idempotent* if $1 = -1$ and $1 + 1 + x \in N_F$ for some
-$x \in F^\times$. -/
+$x \in F^\times$, as in Pomeranz, Definition 7.1. -/
 def IsNearIdempotent (F : Type u) [Tract F] : Prop :=
   (1 : F) = -1 ∧
     ∃ x : Fˣ, (1 : MonoidAlgebra ℕ Fˣ) + 1 + MonoidAlgebra.single x 1 ∈ Tract.nullIdeal
@@ -829,7 +837,7 @@ theorem mem_nullIdeal_iff {x : MonoidAlgebra ℕ KrasnerTractˣ} :
 
 end KrasnerTract
 
-/-- Baker--Lorscheid tract structure on the Krasner hyperfield $\mathbb{K}$. -/
+/-- Tract structure with a null ideal on the Krasner hyperfield $\mathbb{K}$. -/
 noncomputable instance instTractKrasner : Tract KrasnerTract where
   nullIdeal := KrasnerTract.nullIdeal
   add_neg_mem_nullIdeal a := by
@@ -1090,7 +1098,7 @@ private lemma mem_nullIdeal_iff_max_aux (x : MonoidAlgebra ℕ TropicalTractˣ) 
 
 end TropicalTract
 
-/-- Baker--Lorscheid tract structure on the tropical hyperfield $\mathbb{T}$. -/
+/-- Tract structure with a null ideal on the tropical hyperfield $\mathbb{T}$. -/
 noncomputable instance instTractTropical : Tract TropicalTract where
   nullIdeal := TropicalTract.nullIdeal
   add_neg_mem_nullIdeal a := by
