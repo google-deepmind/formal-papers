@@ -490,60 +490,37 @@ private lemma exists_overlapPacking_pool (k r : ℕ) :
     ∀ n : ℕ, ∀ U : Finset (Finset α), U.card = n → U ⊆ (univ : Finset α).powersetCard k →
       ∃ C : Finset (Finset α),
         C ⊆ U ∧ IsOverlapPacking k r C ∧
-          (∀ u ∈ U, u ∉ C → ∃ t ∈ C, r ≤ (u ∩ t).card) ∧
-          (r ≤ k → U.card ≤ C.card * overlapBallCard (Fintype.card α) k r) := by
+          (∀ u ∈ U, u ∉ C → ∃ t ∈ C, r ≤ (u ∩ t).card) := by
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro U hUcard hUsub
     rcases U.eq_empty_or_nonempty with rfl | ⟨s, hsU⟩
-    · exact ⟨∅, Subset.rfl, isOverlapPacking_empty k r, by simp, fun _ ↦ by simp⟩
+    · exact ⟨∅, Subset.rfl, isOverlapPacking_empty k r, by simp⟩
     · have hs_card : s.card = k := (mem_powersetCard.mp (hUsub hsU)).2
       let U' : Finset (Finset α) := U.filter fun t ↦ t ≠ s ∧ ¬ r ≤ (s ∩ t).card
-      have hs_notMem : s ∉ U' := by simp [U']
       have hU'_lt : U'.card < n := by
         have hsub : U' ⊆ U.erase s :=
           fun t ht ↦ mem_erase.mpr ⟨(mem_filter.mp ht).2.1, (mem_filter.mp ht).1⟩
         exact (card_le_card hsub).trans_lt ((card_erase_lt_of_mem hsU).trans_eq hUcard)
-      obtain ⟨C', hC'sub, hC'pack, hC'max, hC'vol⟩ :=
+      obtain ⟨C', hC'sub, hC'pack, hC'max⟩ :=
         ih U'.card hU'_lt U' rfl ((filter_subset _ U).trans hUsub)
-      have hsC' : s ∉ C' := fun hsC ↦ hs_notMem (hC'sub hsC)
       refine ⟨insert s C', insert_subset_iff.mpr ⟨hsU, hC'sub.trans (filter_subset _ U)⟩,
         hC'pack.insert hs_card (fun t ht _ ↦ Nat.lt_of_not_le (mem_filter.mp (hC'sub ht)).2.2),
-        ?_, ?_⟩
-      · intro u huU huC
-        have hus : u ≠ s := fun h ↦ huC (h ▸ mem_insert_self s C')
-        have huC' : u ∉ C' := fun h ↦ huC (mem_insert_of_mem h)
-        by_cases hsu : r ≤ (s ∩ u).card
-        · exact ⟨s, mem_insert_self s C', by rwa [inter_comm]⟩
-        · obtain ⟨t, htC', htu⟩ := hC'max u (mem_filter.mpr ⟨huU, hus, hsu⟩) huC'
-          exact ⟨t, mem_insert_of_mem htC', htu⟩
-      · intro hrk
-        have hU'_eq : U' = U.filter (fun t ↦ ¬ r ≤ (s ∩ t).card) := by
-          ext t
-          simp only [U', mem_filter, and_congr_right_iff]
-          exact fun _ ↦ ⟨fun h ↦ h.2, fun hnot ↦
-            ⟨by rintro rfl; exact hnot (by rw [inter_self, hs_card]; exact hrk), hnot⟩⟩
-        have hball_le : (U.filter fun t ↦ r ≤ (s ∩ t).card).card ≤
-            overlapBallCard (Fintype.card α) k r := by
-          rw [← card_filter_overlap_ge_eq hs_card r]
-          exact card_le_card (filter_subset_filter _ hUsub)
-        have hsplit : U.card = (U.filter fun t ↦ r ≤ (s ∩ t).card).card + U'.card := by
-          rw [hU'_eq]
-          exact (card_filter_add_card_filter_not fun t ↦ r ≤ (s ∩ t).card).symm
-        calc
-          U.card = (U.filter fun t ↦ r ≤ (s ∩ t).card).card + U'.card := hsplit
-          _ ≤ overlapBallCard (Fintype.card α) k r +
-                C'.card * overlapBallCard (Fintype.card α) k r :=
-              Nat.add_le_add hball_le (hC'vol hrk)
-          _ = (insert s C').card * overlapBallCard (Fintype.card α) k r := by
-              rw [card_insert_of_notMem hsC']; ring
+        ?_⟩
+      intro u huU huC
+      have hus : u ≠ s := fun h ↦ huC (h ▸ mem_insert_self s C')
+      have huC' : u ∉ C' := fun h ↦ huC (mem_insert_of_mem h)
+      by_cases hsu : r ≤ (s ∩ u).card
+      · exact ⟨s, mem_insert_self s C', by rwa [inter_comm]⟩
+      · obtain ⟨t, htC', htu⟩ := hC'max u (mem_filter.mpr ⟨huU, hus, hsu⟩) huC'
+        exact ⟨t, mem_insert_of_mem htC', htu⟩
 
 /-- Unconditional existence of a maximal `(k, r)`-overlap packing on any `Fintype` ground set `α`
 for all `k, r : ℕ`. -/
 theorem exists_maximalOverlapPacking (k r : ℕ) :
     ∃ C : Finset (Finset α), IsMaximalOverlapPacking k r C := by
-  obtain ⟨C, _, hpack, hmax, _⟩ :=
+  obtain ⟨C, _, hpack, hmax⟩ :=
     exists_overlapPacking_pool (α := α) k r ((univ : Finset α).powersetCard k).card
       ((univ : Finset α).powersetCard k) rfl Subset.rfl
   exact ⟨C, hpack, hmax⟩
@@ -556,11 +533,8 @@ theorem exists_maximalOverlapPacking_card_ge {k r : ℕ} (hr : r ≤ k) :
       IsMaximalOverlapPacking k r C ∧
         Nat.choose (Fintype.card α) k ≤
           C.card * overlapBallCard (Fintype.card α) k r := by
-  obtain ⟨C, _, hpack, hmax, hvol⟩ :=
-    exists_overlapPacking_pool (α := α) k r ((univ : Finset α).powersetCard k).card
-      ((univ : Finset α).powersetCard k) rfl Subset.rfl
-  refine ⟨C, ⟨hpack, hmax⟩, ?_⟩
-  simpa [card_powersetCard, card_univ] using hvol hr
+  obtain ⟨C, hC⟩ := exists_maximalOverlapPacking (α := α) k r
+  exact ⟨C, hC, hC.choose_le_card_mul_overlapBallCard hr⟩
 
 end Decidable
 
