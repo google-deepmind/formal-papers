@@ -21,11 +21,13 @@ import Mathlib.Tactic.Ring
 # Hardy–Littlewood Conjecture F for Quadratic Polynomials
 
 This module defines the admissibility predicate `Int.IsHardyLittlewoodFAdmissible` and the
-canonical open-conjecture `Prop` predicates `Int.HardyLittlewoodConjectureFFor` and
-`Int.HardyLittlewoodConjectureF` for Conjecture F of Hardy and Littlewood, which asserts that
+open-conjecture `Prop` predicates `Int.HardyLittlewoodConjectureFFor` and
+`Int.HardyLittlewoodConjectureF` for the infinitude clause of Conjecture F of Hardy and Littlewood:
 every quadratic polynomial $a m^2 + b m + c \in \mathbb{Z}[m]$ with $a > 0$,
 $\gcd(a, b, c) = 1$, $a + b$ or $c$ odd, and non-square discriminant $b^2 - 4 a c$ takes prime
-values for infinitely many positive integers $m$.
+values for infinitely many positive integers $m$. The original Conjecture F (§5.43, p. 48)
+also predicts an asymptotic count of prime values below a bound with an explicit constant;
+that quantitative prediction is not formalized here.
 
 It also establishes concrete admissibility witnesses, unconditional sharpness counterexamples
 demonstrating the necessity of each admissibility condition, and conditional consequences for
@@ -38,8 +40,8 @@ primes of the form $s^2 + 4$. All results are proved unconditionally under stand
   `(a, b, c)` in Hardy–Littlewood Conjecture F.
 * `Int.HardyLittlewoodConjectureFFor`: predicate that `a * m ^ 2 + b * m + c` is a positive
   prime for infinitely many positive integers `m`.
-* `Int.HardyLittlewoodConjectureF`: Hardy–Littlewood Conjecture F over all admissible triples
-  `(a, b, c)`.
+* `Int.HardyLittlewoodConjectureF`: the infinitude clause of Conjecture F over all admissible
+  triples `(a, b, c)`.
 
 ## Main results
 
@@ -51,7 +53,7 @@ primes of the form $s^2 + 4$. All results are proved unconditionally under stand
 * `Int.hardyLittlewoodConjectureFFor_def`, `Int.hardyLittlewoodConjectureFFor_iff`,
   `Int.hardyLittlewoodConjectureFFor_iff_frequently`, `Int.hardyLittlewoodConjectureF_def`,
   `Int.hardyLittlewoodConjectureF_iff`: characterizations and `Filter.Frequently` reformulation
-  for Conjecture F.
+  for the infinitude clause of Conjecture F.
 * `Int.isHardyLittlewoodFAdmissible_one_zero_one`,
   `Int.isHardyLittlewoodFAdmissible_one_zero_four`,
   `Int.isHardyLittlewoodFAdmissible_four_four_five`: admissibility of `m ^ 2 + 1`, `m ^ 2 + 4`,
@@ -68,7 +70,7 @@ primes of the form $s^2 + 4$. All results are proved unconditionally under stand
 ## References
 
 * G. H. Hardy and J. E. Littlewood, *Some problems of 'Partitio numerorum'; III: On the
-  expression of a number as a sum of primes*, Acta Math. **44** (1923), 1–70,
+  expression of a number as a sum of primes*, Acta Math. **44** (1923), 1–70, §5.43, p. 48,
   `doi:10.1007/bf02403921`.
 * P. T. Bateman and R. A. Horn, *A Heuristic Asymptotic Formula Concerning the Distribution of
   Prime Numbers*, Math. Comp. **16** (1962), 363–367, `doi:10.1090/s0025-5718-1962-0148632-7`.
@@ -160,9 +162,9 @@ theorem isHardyLittlewoodFAdmissible_four_four_five :
   refine ⟨by norm_num, by decide, Or.inr ⟨2, by ring⟩, ?_⟩
   exact not_isSquare_of_neg (by norm_num)
 
-/-! ### Canonical Open-Conjecture Predicates -/
+/-! ### Infinitude Predicates -/
 
-/-- **Hardy–Littlewood Conjecture F for `(a, b, c)`**: there exist infinitely many positive
+/-- **The infinitude clause of Conjecture F for `(a, b, c)`**: there exist infinitely many positive
 integers `m : ℕ` (`0 < m`) such that `a * m ^ 2 + b * m + c` is a positive prime in `ℤ`
 (equivalently, `(a * m ^ 2 + b * m + c).toNat.Prime`). -/
 @[expose]
@@ -200,7 +202,8 @@ theorem hardyLittlewoodConjectureFFor_iff_frequently {a b c : ℤ} :
     obtain ⟨m, hge, hpos, hp⟩ := h (N + 1)
     exact ⟨m, ⟨by omega, hpos, hp⟩, by omega⟩
 
-/-- **The Hardy–Littlewood Conjecture F** (Hardy and Littlewood, *Acta Math.* 44 (1923), 1–70):
+/-- **The infinitude clause of Hardy–Littlewood Conjecture F** (Hardy and Littlewood,
+*Acta Math.* 44 (1923), §5.43, p. 48):
 for every integer triple `(a, b, c)` satisfying `IsHardyLittlewoodFAdmissible a b c`
 (`a > 0`, `gcd(a, b, c) = 1`, `Odd (a + b) ∨ Odd c`, and `¬ IsSquare (b ^ 2 - 4 * a * c)`),
 there exist infinitely many positive integers `m` such that `a * m ^ 2 + b * m + c` is a
