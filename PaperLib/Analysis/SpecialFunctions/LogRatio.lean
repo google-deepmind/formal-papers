@@ -502,112 +502,80 @@ theorem antitoneOn_logRatioWeight : AntitoneOn logRatioWeight (Ioi 0) :=
 
 /-! ### Elementary logarithm Taylor remainders and boundary limits at `0⁺` and `+∞` -/
 
-private lemma log_one_add_ge_sub_sq {u : ℝ} (hu : 0 ≤ u) :
-    u - u ^ 2 / 2 ≤ log (1 + u) := by
-  let f : ℝ → ℝ := fun t ↦ log (1 + t) - (t - t ^ 2 / 2)
+private lemma log_one_add_compare_of_deriv {p p' : ℝ → ℝ} (σ : ℝ)
+    (hp0 : p 0 = 0) (hp : ∀ t : ℝ, HasDerivAt p (p' t) t)
+    (hs : ∀ t > 0, 0 ≤ σ * (1 / (1 + t) - p' t))
+    {u : ℝ} (hu : 0 ≤ u) :
+    0 ≤ σ * (log (1 + u) - p u) := by
+  let f : ℝ → ℝ := fun t ↦ σ * (log (1 + t) - p t)
+  have hd : ∀ t ∈ Ici (0 : ℝ), HasDerivAt f (σ * (1 / (1 + t) - p' t)) t := by
+    intro t ht
+    exact ((hasDerivAt_log_one_add (by linarith [mem_Ici.mp ht])).sub (hp t)).const_mul σ
   have hcont : ContinuousOn f (Ici 0) := fun t ht ↦
-    (((continuous_const.add continuous_id).continuousAt.log
-      (by linarith [mem_Ici.mp ht] : 1 + t ≠ 0)).sub
-      (by fun_prop : ContinuousAt (fun x : ℝ ↦ x - x ^ 2 / 2) t)).continuousWithinAt
+    (hd t ht).continuousAt.continuousWithinAt
+  have hdiff : DifferentiableOn ℝ f (interior (Ici (0 : ℝ))) := fun t ht ↦
+    (hd t (interior_subset ht)).differentiableAt.differentiableWithinAt
   have hderiv : ∀ t ∈ interior (Ici (0 : ℝ)), 0 ≤ deriv f t := by
     intro t ht
-    rw [interior_Ici, mem_Ioi] at ht
-    have hd : HasDerivAt f (1 / (1 + t) - (1 - t)) t := by
-      have hd_poly : HasDerivAt (fun x : ℝ ↦ x - x ^ 2 / 2) (1 - t) t := by
-        convert (hasDerivAt_id' t).sub (((hasDerivAt_pow 2 t)).div_const 2) using 1
-        ring
-      exact (hasDerivAt_log_one_add (by linarith)).sub hd_poly
-    rw [hd.deriv, show 1 / (1 + t) - (1 - t) = t ^ 2 / (1 + t) by
-      field_simp [(by linarith : 1 + t ≠ 0)]; ring]
-    positivity
-  have hdiff : DifferentiableOn ℝ f (interior (Ici (0 : ℝ))) := fun t ht ↦ by
-    rw [interior_Ici, mem_Ioi] at ht
-    have hd_poly : DifferentiableAt ℝ (fun x : ℝ ↦ x - x ^ 2 / 2) t := by fun_prop
-    exact
-      ((hasDerivAt_log_one_add (by linarith)).differentiableAt.sub hd_poly).differentiableWithinAt
+    rw [(hd t (interior_subset ht)).deriv]
+    exact hs t (by simpa only [interior_Ici, mem_Ioi] using ht)
   have hmono := monotoneOn_of_deriv_nonneg (convex_Ici 0) hcont hdiff hderiv
   have h0 : f 0 ≤ f u := hmono (mem_Ici.mpr le_rfl) hu hu
-  dsimp [f] at h0
-  linarith [log_one]
+  simpa only [f, add_zero, log_one, hp0, sub_zero, mul_zero] using h0
+
+private lemma log_one_add_ge_sub_sq {u : ℝ} (hu : 0 ≤ u) :
+    u - u ^ 2 / 2 ≤ log (1 + u) := by
+  have h := log_one_add_compare_of_deriv
+    (p := fun t : ℝ ↦ t - t ^ 2 / 2) (p' := fun t : ℝ ↦ 1 - t)
+    1 (by norm_num) (by
+      intro t
+      convert (hasDerivAt_id' t).sub ((hasDerivAt_pow 2 t).div_const 2) using 1
+      ring) (by
+      intro t ht
+      rw [one_mul, show 1 / (1 + t) - (1 - t) = t ^ 2 / (1 + t) by
+        field_simp [(by linarith : 1 + t ≠ 0)]; ring]
+      positivity) hu
+  exact sub_nonneg.mp (by simpa only [one_mul] using h)
 
 private lemma log_one_add_le_cubic {u : ℝ} (hu : 0 ≤ u) :
     log (1 + u) ≤ u - u ^ 2 / 2 + u ^ 3 / 3 := by
-  let f : ℝ → ℝ := fun t ↦ (t - t ^ 2 / 2 + t ^ 3 / 3) - log (1 + t)
-  have hcont : ContinuousOn f (Ici 0) := fun t ht ↦
-    ((by fun_prop : ContinuousAt (fun x : ℝ ↦ x - x ^ 2 / 2 + x ^ 3 / 3) t).sub
-      ((continuous_const.add continuous_id).continuousAt.log
-        (by linarith [mem_Ici.mp ht] : 1 + t ≠ 0))).continuousWithinAt
-  have hderiv : ∀ t ∈ interior (Ici (0 : ℝ)), 0 ≤ deriv f t := by
-    intro t ht
-    rw [interior_Ici, mem_Ioi] at ht
-    have hd : HasDerivAt f (1 - t + t ^ 2 - 1 / (1 + t)) t := by
-      have hd_poly : HasDerivAt (fun x : ℝ ↦ x - x ^ 2 / 2 + x ^ 3 / 3) (1 - t + t ^ 2) t := by
-        convert ((hasDerivAt_id' t).sub ((hasDerivAt_pow 2 t).div_const 2)).add
-          ((hasDerivAt_pow 3 t).div_const 3) using 1
-        ring
-      exact hd_poly.sub (hasDerivAt_log_one_add (by linarith))
-    rw [hd.deriv, show 1 - t + t ^ 2 - 1 / (1 + t) = t ^ 3 / (1 + t) by
-      field_simp [(by linarith : 1 + t ≠ 0)]; ring]
-    positivity
-  have hdiff : DifferentiableOn ℝ f (interior (Ici (0 : ℝ))) := fun t ht ↦ by
-    rw [interior_Ici, mem_Ioi] at ht
-    have hd_poly : DifferentiableAt ℝ (fun x : ℝ ↦ x - x ^ 2 / 2 + x ^ 3 / 3) t := by fun_prop
-    exact
-      (hd_poly.sub (hasDerivAt_log_one_add (by linarith)).differentiableAt).differentiableWithinAt
-  have hmono := monotoneOn_of_deriv_nonneg (convex_Ici 0) hcont hdiff hderiv
-  have h0 : f 0 ≤ f u := hmono (mem_Ici.mpr le_rfl) hu hu
-  dsimp [f] at h0
-  linarith [log_one]
+  have h := log_one_add_compare_of_deriv
+    (p := fun t : ℝ ↦ t - t ^ 2 / 2 + t ^ 3 / 3)
+    (p' := fun t : ℝ ↦ 1 - t + t ^ 2)
+    (-1) (by norm_num) (by
+      intro t
+      convert ((hasDerivAt_id' t).sub ((hasDerivAt_pow 2 t).div_const 2)).add
+        ((hasDerivAt_pow 3 t).div_const 3) using 1
+      ring) (by
+      intro t ht
+      rw [show (-1 : ℝ) * (1 / (1 + t) - (1 - t + t ^ 2)) = t ^ 3 / (1 + t) by
+        field_simp [(by linarith : 1 + t ≠ 0)]; ring]
+      positivity) hu
+  linarith
 
 private lemma log_one_add_ge_quartic {u : ℝ} (hu : 0 ≤ u) :
     u - u ^ 2 / 2 + u ^ 3 / 3 - u ^ 4 / 4 ≤ log (1 + u) := by
-  let f : ℝ → ℝ := fun t ↦ log (1 + t) - (t - t ^ 2 / 2 + t ^ 3 / 3 - t ^ 4 / 4)
-  have hcont : ContinuousOn f (Ici 0) := fun t ht ↦
-    (((continuous_const.add continuous_id).continuousAt.log
-      (by linarith [mem_Ici.mp ht] : 1 + t ≠ 0)).sub
-      (by fun_prop :
-        ContinuousAt (fun x : ℝ ↦ x - x ^ 2 / 2 + x ^ 3 / 3 - x ^ 4 / 4) t)).continuousWithinAt
-  have hderiv : ∀ t ∈ interior (Ici (0 : ℝ)), 0 ≤ deriv f t := by
-    intro t ht
-    rw [interior_Ici, mem_Ioi] at ht
-    have hd : HasDerivAt f (1 / (1 + t) - (1 - t + t ^ 2 - t ^ 3)) t := by
-      have hd_poly : HasDerivAt
-          (fun x : ℝ ↦ x - x ^ 2 / 2 + x ^ 3 / 3 - x ^ 4 / 4) (1 - t + t ^ 2 - t ^ 3) t := by
-        convert (((hasDerivAt_id' t).sub ((hasDerivAt_pow 2 t).div_const 2)).add
-          ((hasDerivAt_pow 3 t).div_const 3)).sub ((hasDerivAt_pow 4 t).div_const 4) using 1
-        ring
-      exact (hasDerivAt_log_one_add (by linarith)).sub hd_poly
-    rw [hd.deriv, show 1 / (1 + t) - (1 - t + t ^ 2 - t ^ 3) = t ^ 4 / (1 + t) by
-      field_simp [(by linarith : 1 + t ≠ 0)]; ring]
-    positivity
-  have hdiff : DifferentiableOn ℝ f (interior (Ici (0 : ℝ))) := fun t ht ↦ by
-    rw [interior_Ici, mem_Ioi] at ht
-    have hd_poly :
-        DifferentiableAt ℝ (fun x : ℝ ↦ x - x ^ 2 / 2 + x ^ 3 / 3 - x ^ 4 / 4) t := by
-      fun_prop
-    exact
-      ((hasDerivAt_log_one_add (by linarith)).differentiableAt.sub hd_poly).differentiableWithinAt
-  have hmono := monotoneOn_of_deriv_nonneg (convex_Ici 0) hcont hdiff hderiv
-  have h0 : f 0 ≤ f u := hmono (mem_Ici.mpr le_rfl) hu hu
-  dsimp [f] at h0
-  linarith [log_one]
+  have h := log_one_add_compare_of_deriv
+    (p := fun t : ℝ ↦ t - t ^ 2 / 2 + t ^ 3 / 3 - t ^ 4 / 4)
+    (p' := fun t : ℝ ↦ 1 - t + t ^ 2 - t ^ 3)
+    1 (by norm_num) (by
+      intro t
+      convert (((hasDerivAt_id' t).sub ((hasDerivAt_pow 2 t).div_const 2)).add
+        ((hasDerivAt_pow 3 t).div_const 3)).sub ((hasDerivAt_pow 4 t).div_const 4) using 1
+      ring) (by
+      intro t ht
+      rw [one_mul, show 1 / (1 + t) - (1 - t + t ^ 2 - t ^ 3) = t ^ 4 / (1 + t) by
+        field_simp [(by linarith : 1 + t ≠ 0)]; ring]
+      positivity) hu
+  exact sub_nonneg.mp (by simpa only [one_mul] using h)
 
 private lemma tendsto_log_one_add_div_nhdsGT_zero :
     Tendsto (fun z : ℝ ↦ log (1 + z) / z) (𝓝[>] 0) (𝓝 1) := by
-  have hlo : Tendsto (fun z : ℝ ↦ 1 - z / 2) (𝓝[>] 0) (𝓝 1) := by
-    simpa using ((tendsto_const_nhds (x := (1 : ℝ))).sub
-      ((tendsto_id : Tendsto id (𝓝 (0 : ℝ)) (𝓝 0)).div_const 2)).mono_left nhdsWithin_le_nhds
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo tendsto_const_nhds ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with z hz
-    rw [mem_Ioi] at hz
-    have hge := log_one_add_ge_sub_sq hz.le
-    rw [le_div_iff₀ hz]
-    linarith
-  · filter_upwards [self_mem_nhdsWithin] with z hz
-    rw [mem_Ioi] at hz
-    have hle := log_le_sub_one_of_pos (one_add_pos_of_pos hz)
-    rw [div_le_one hz]
-    linarith
+  have hzero : HasDerivAt (fun x : ℝ ↦ log (1 + x)) 1 0 := by
+    simpa only [add_zero, div_one] using
+      (hasDerivAt_log_one_add (z := 0) (by norm_num : -1 < (0 : ℝ)))
+  simpa only [zero_add, add_zero, log_one, sub_zero, smul_eq_mul, inv_mul_eq_div] using
+    hzero.tendsto_slope_zero_right
 
 /-- Right-hand limit `logRatio z → 2` as `z → 0⁺`. -/
 theorem tendsto_logRatio_nhdsGT_zero : Tendsto logRatio (𝓝[>] 0) (𝓝 2) := by
