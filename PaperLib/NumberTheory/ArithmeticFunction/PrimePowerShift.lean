@@ -41,69 +41,6 @@ public section
 
 namespace Nat
 
-section Helpers
-
-private lemma prod_primeFactors_pow_self {n : ℕ} (hn : n ≠ 0) :
-    ∏ p ∈ n.primeFactors, p ^ n.factorization p = n := by
-  have hprod_ne : ∏ p ∈ n.primeFactors, p ^ n.factorization p ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun p hp ↦
-      pow_ne_zero _ (Nat.mem_primeFactors.mp hp).1.ne_zero
-  refine Nat.eq_of_factorization_eq hprod_ne hn fun q ↦ ?_
-  rw [← Nat.support_factorization]
-  have h := Nat.factorization_prod_pow_eq_self fun p hp ↦
-    (Nat.mem_primeFactors.mp (Nat.support_factorization n ▸ hp)).1
-  exact DFunLike.congr_fun h q
-
-private lemma finset_prod_lt_prod_nat {ι : Type*} (s : Finset ι) (f g : ι → ℕ)
-    (hf : ∀ i ∈ s, 0 < f i) (hle : ∀ i ∈ s, f i ≤ g i) (hlt : ∃ i ∈ s, f i < g i) :
-    ∏ i ∈ s, f i < ∏ i ∈ s, g i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rcases hlt with ⟨_, hmem, _⟩
-    simp at hmem
-  | @insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    have hfa : 0 < f a := hf a (Finset.mem_insert_self a s)
-    have hlea : f a ≤ g a := hle a (Finset.mem_insert_self a s)
-    have hga : 0 < g a := lt_of_lt_of_le hfa hlea
-    have hfs : 0 < ∏ i ∈ s, f i :=
-      Finset.prod_pos fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    have hles : ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i :=
-      Finset.prod_le_prod fun i hi ↦ hle i (Finset.mem_insert_of_mem hi)
-    rcases hlt with ⟨i, hi, hilt⟩
-    rcases Finset.mem_insert.mp hi with rfl | his
-    · exact Nat.mul_lt_mul_of_lt_of_le' hilt hles hfs
-    · refine Nat.mul_lt_mul_of_le_of_lt hlea ?_ hga
-      exact ih (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
-        (fun j hj ↦ hle j (Finset.mem_insert_of_mem hj)) ⟨i, his, hilt⟩
-
-private lemma pairwise_coprime_primeFactors_pow (n : ℕ) :
-    Set.Pairwise (↑n.primeFactors : Set ℕ) fun p q ↦
-      (p ^ n.factorization p).Coprime (q ^ n.factorization q) := by
-  intro p hp q hq hpq
-  have hp' : p.Prime := (Nat.mem_primeFactors.mp (Finset.mem_coe.mp hp)).1
-  have hq' : q.Prime := (Nat.mem_primeFactors.mp (Finset.mem_coe.mp hq)).1
-  exact ((Nat.coprime_primes hp' hq').2 hpq).pow _ _
-
-private lemma totient_prod_primeFactors (n : ℕ) :
-    Nat.totient (∏ p ∈ n.primeFactors, p ^ n.factorization p) =
-      ∏ p ∈ n.primeFactors, Nat.totient (p ^ n.factorization p) := by
-  have hcop := pairwise_coprime_primeFactors_pow n
-  revert hcop
-  induction n.primeFactors using Finset.induction_on with
-  | empty => intro _; simp
-  | @insert a s ha ih =>
-    intro hcop
-    rw [Finset.prod_insert ha, Finset.prod_insert ha, Nat.totient_mul, ih]
-    · exact hcop.mono (by simp)
-    · refine Nat.Coprime.prod_right fun b hb ↦ ?_
-      refine hcop (by simp) (by simp [hb]) ?_
-      rintro rfl
-      exact ha hb
-
-end Helpers
-
 section TotientPlus
 
 /-- The prime-power-shifted Euler totient function $\varphi^+(n)$, defined by $\varphi^+(0) = 0$
@@ -208,23 +145,25 @@ theorem totientPlus_eq_self_of_squarefree {n : ℕ} (hn : Squarefree n) :
         have heq : n.factorization p = 1 := le_antisymm hle hpos
         rw [heq, pow_one, Nat.totient_prime hprime]
         exact Nat.sub_add_cancel hprime.one_lt.le
-    _ = n := prod_primeFactors_pow_self hn0
+    _ = n := (Nat.prod_primeFactors_pow_factorization hn0).symm
 
 /-- For every natural number $n$, $\varphi(n) \le \varphi^+(n)$. -/
 theorem totient_le_totientPlus (n : ℕ) : n.totient ≤ n.totientPlus := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   rw [totientPlus_eq_prod_primeFactors hn]
-  conv_lhs => rw [← prod_primeFactors_pow_self hn, totient_prod_primeFactors]
+  conv_lhs => rw [Nat.multiplicative_factorization Nat.totient (@Nat.totient_mul)
+    Nat.totient_one hn, Nat.prod_factorization_eq_prod_primeFactors]
   exact Finset.prod_le_prod fun _ _ ↦ Nat.le_succ _
 
 /-- For every $n > 1$, $\varphi(n) < \varphi^+(n)$. -/
 theorem totient_lt_totientPlus {n : ℕ} (hn : 1 < n) : n.totient < n.totientPlus := by
   have hn0 : n ≠ 0 := by omega
   rw [totientPlus_eq_prod_primeFactors hn0]
-  conv_lhs => rw [← prod_primeFactors_pow_self hn0, totient_prod_primeFactors]
+  conv_lhs => rw [Nat.multiplicative_factorization Nat.totient (@Nat.totient_mul)
+    Nat.totient_one hn0, Nat.prod_factorization_eq_prod_primeFactors]
   obtain ⟨p, hp⟩ := Nat.nonempty_primeFactors.mpr hn
-  refine finset_prod_lt_prod_nat n.primeFactors _ _ (fun q hq ↦ ?_) (fun _ _ ↦ Nat.le_succ _)
+  refine Finset.prod_lt_prod₀ (fun q hq ↦ ?_) (fun _ _ ↦ Nat.le_succ _)
     ⟨p, hp, Nat.lt_succ_self _⟩
   exact Nat.totient_pos.mpr (pow_pos (Nat.mem_primeFactors.mp hq).1.pos _)
 
@@ -314,20 +253,20 @@ theorem sigma_le_sigmaPlus (n : ℕ) : ArithmeticFunction.sigma 1 n ≤ n.sigmaP
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   rw [sigmaPlus_eq_prod_primeFactors hn]
-  conv_lhs => rw [← prod_primeFactors_pow_self hn,
-    ArithmeticFunction.isMultiplicative_sigma.map_prod _ n.primeFactors
-      (pairwise_coprime_primeFactors_pow n)]
+  conv_lhs => rw [ArithmeticFunction.IsMultiplicative.multiplicative_factorization
+    (ArithmeticFunction.sigma 1) ArithmeticFunction.isMultiplicative_sigma hn,
+    Nat.prod_factorization_eq_prod_primeFactors]
   exact Finset.prod_le_prod fun _ _ ↦ Nat.le_succ _
 
 /-- For every $n > 1$, $\sigma(n) < \sigma^+(n)$. -/
 theorem sigma_lt_sigmaPlus {n : ℕ} (hn : 1 < n) : ArithmeticFunction.sigma 1 n < n.sigmaPlus := by
   have hn0 : n ≠ 0 := by omega
   rw [sigmaPlus_eq_prod_primeFactors hn0]
-  conv_lhs => rw [← prod_primeFactors_pow_self hn0,
-    ArithmeticFunction.isMultiplicative_sigma.map_prod _ n.primeFactors
-      (pairwise_coprime_primeFactors_pow n)]
+  conv_lhs => rw [ArithmeticFunction.IsMultiplicative.multiplicative_factorization
+    (ArithmeticFunction.sigma 1) ArithmeticFunction.isMultiplicative_sigma hn0,
+    Nat.prod_factorization_eq_prod_primeFactors]
   obtain ⟨p, hp⟩ := Nat.nonempty_primeFactors.mpr hn
-  refine finset_prod_lt_prod_nat n.primeFactors _ _ (fun q hq ↦ ?_) (fun _ _ ↦ Nat.le_succ _)
+  refine Finset.prod_lt_prod₀ (fun q hq ↦ ?_) (fun _ _ ↦ Nat.le_succ _)
     ⟨p, hp, Nat.lt_succ_self _⟩
   simp only [ArithmeticFunction.sigma_apply, pow_one]
   exact Finset.sum_pos (fun _ hd ↦ Nat.pos_of_mem_divisors hd)
@@ -349,15 +288,15 @@ theorem sigmaPlus_lt_two_pow_mul_sigma {n : ℕ} (hn : 1 < n) :
   rw [sigmaPlus_eq_prod_primeFactors hn0]
   have hfactor : ArithmeticFunction.sigma 1 n =
       ∏ p ∈ n.primeFactors, ArithmeticFunction.sigma 1 (p ^ n.factorization p) := by
-    conv_lhs => rw [← prod_primeFactors_pow_self hn0,
-      ArithmeticFunction.isMultiplicative_sigma.map_prod _ n.primeFactors
-        (pairwise_coprime_primeFactors_pow n)]
+    conv_lhs => rw [ArithmeticFunction.IsMultiplicative.multiplicative_factorization
+      (ArithmeticFunction.sigma 1) ArithmeticFunction.isMultiplicative_sigma hn0,
+      Nat.prod_factorization_eq_prod_primeFactors]
   rw [hfactor]
   have htwo : (2 : ℕ) ^ n.primeFactors.card = ∏ _p ∈ n.primeFactors, 2 := by
     simp
   rw [htwo, ← Finset.prod_mul_distrib]
   obtain ⟨p₀, hp₀⟩ := Nat.nonempty_primeFactors.mpr hn
-  refine finset_prod_lt_prod_nat n.primeFactors _ _ (fun _ _ ↦ Nat.succ_pos _)
+  refine Finset.prod_lt_prod₀ (fun _ _ ↦ Nat.succ_pos _)
     (fun p hp ↦ ?_) ⟨p₀, hp₀, ?_⟩
   · have hpos : 1 ≤ ArithmeticFunction.sigma 1 (p ^ n.factorization p) := by
       simp only [ArithmeticFunction.sigma_apply, pow_one]
