@@ -68,48 +68,35 @@ namespace PaperLib.Optimization
 
 section IntervalHelpers
 
-private lemma Icc_sdiff_left (a b : ℕ) :
-    Finset.Icc a b \ {a} = Finset.Icc (a + 1) b := by
-  ext x
-  simp only [Finset.mem_sdiff, Finset.mem_Icc, Finset.mem_singleton]
-  omega
-
-private lemma Icc_sdiff_right (a b : ℕ) :
-    Finset.Icc a (b + 1) \ {b + 1} = Finset.Icc a b := by
-  ext x
-  simp only [Finset.mem_sdiff, Finset.mem_Icc, Finset.mem_singleton]
-  omega
-
+-- Reuse Mathlib's interval endpoint identities via the corresponding half-open intervals.
 private lemma prod_Icc_succ_left (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     ∏ j ∈ Finset.Icc a b, f j = f a * ∏ j ∈ Finset.Icc (a + 1) b, f j := by
-  have ha : a ∈ Finset.Icc a b := Finset.mem_Icc.mpr ⟨le_rfl, hab⟩
-  rw [← Finset.mul_prod_erase (Finset.Icc a b) f ha, Finset.erase_eq, Icc_sdiff_left a b]
+  simpa only [Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc] using
+    (Finset.prod_eq_prod_Ico_succ_bot (Nat.lt_succ_of_le hab) f)
 
 private lemma sum_Icc_succ_left (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     ∑ j ∈ Finset.Icc a b, f j = f a + ∑ j ∈ Finset.Icc (a + 1) b, f j := by
-  have ha : a ∈ Finset.Icc a b := Finset.mem_Icc.mpr ⟨le_rfl, hab⟩
-  rw [← Finset.add_sum_erase (Finset.Icc a b) f ha, Finset.erase_eq, Icc_sdiff_left a b]
+  simpa only [Nat.succ_eq_add_one, Finset.Ico_add_one_right_eq_Icc] using
+    (Finset.sum_eq_sum_Ico_succ_bot (Nat.lt_succ_of_le hab) f)
 
 private lemma prod_Icc_succ_right (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b + 1) :
-    ∏ j ∈ Finset.Icc a (b + 1), f j = (∏ j ∈ Finset.Icc a b, f j) * f (b + 1) := by
-  have hb : b + 1 ∈ Finset.Icc a (b + 1) := Finset.mem_Icc.mpr ⟨hab, le_rfl⟩
-  rw [← Finset.mul_prod_erase (Finset.Icc a (b + 1)) f hb, Finset.erase_eq,
-    Icc_sdiff_right a b, mul_comm]
+    ∏ j ∈ Finset.Icc a (b + 1), f j = (∏ j ∈ Finset.Icc a b, f j) * f (b + 1) :=
+  Finset.prod_Icc_succ_top hab f
 
 private lemma sum_Icc_succ_right (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b + 1) :
-    ∑ j ∈ Finset.Icc a (b + 1), f j = (∑ j ∈ Finset.Icc a b, f j) + f (b + 1) := by
-  have hb : b + 1 ∈ Finset.Icc a (b + 1) := Finset.mem_Icc.mpr ⟨hab, le_rfl⟩
-  rw [← Finset.add_sum_erase (Finset.Icc a (b + 1)) f hb, Finset.erase_eq,
-    Icc_sdiff_right a b, add_comm]
+    ∑ j ∈ Finset.Icc a (b + 1), f j = (∑ j ∈ Finset.Icc a b, f j) + f (b + 1) :=
+  Finset.sum_Icc_succ_top hab f
 
 private lemma sum_Icc_sub_pred (Q : ℕ → ℝ) {t₀ T : ℕ} (hT : t₀ ≤ T) :
     ∑ t ∈ Finset.Icc (t₀ + 1) T, (Q (t - 1) - Q t) = Q t₀ - Q T := by
-  induction T, hT using Nat.le_induction with
-  | base => simp
-  | succ k hk ih =>
-    rw [sum_Icc_succ_right (fun t ↦ Q (t - 1) - Q t) (by omega), ih]
-    simp only [Nat.add_sub_cancel]
-    ring
+  calc
+    (∑ t ∈ Finset.Icc (t₀ + 1) T, (Q (t - 1) - Q t)) =
+        ∑ k ∈ Finset.Ico t₀ T, (Q k - Q (k + 1)) := by
+      simpa only [Finset.Ico_add_one_right_eq_Icc, Nat.add_sub_cancel] using
+        (Finset.sum_Ico_add' (fun t : ℕ ↦ Q (t - 1) - Q t) t₀ T 1).symm
+    _ = _ := by
+      simpa [sub_eq_add_neg, add_comm] using
+        (Finset.sum_Ico_sub (fun k ↦ -Q k) hT)
 
 private lemma sum_Icc_sub_pred' (Q : ℕ → ℝ) {t₀ T : ℕ} (hT : t₀ ≤ T) :
     ∑ t ∈ Finset.Icc (t₀ + 1) T, (Q t - Q (t - 1)) = Q T - Q t₀ := by
