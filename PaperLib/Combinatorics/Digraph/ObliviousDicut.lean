@@ -787,38 +787,17 @@ private lemma fjDual_one_sub_of_three_quarters_le {r : ℝ} (hr : 3 / 4 ≤ r) :
     fjDual (1 - r) = -191 / 250 :=
   fjDual_of_le_quarter (by linarith)
 
-/-- Pointwise dual certificate inequality (I) for `x, y ∈ [0, 1]`. -/
-theorem fjDual_ineq_one {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
-    fjDual x * (1 - x) - fjDual y * y ≤ fjProbCont x * (1 - fjProbCont y) := by
-  rcases dicut_region_cases hx with hx0 | ⟨hx1, hx2⟩ | hx3 <;>
-    rcases dicut_region_cases hy with hy0 | ⟨hy1, hy2⟩ | hy3
-  · rw [fjProbCont_of_le_quarter hx0, fjProbCont_of_le_quarter hy0,
-      fjDual_of_le_quarter hx0, fjDual_of_le_quarter hy0]
-    linarith [hx.1, hy.1]
-  · rw [fjProbCont_of_le_quarter hx0, fjProbCont_of_mem hy1 hy2,
-      fjDual_of_le_quarter hx0, fjDual_of_mem hy1 hy2]
-    nlinarith [sq_nonneg (y - 321 / 1040), hx.1]
-  · rw [fjProbCont_of_le_quarter hx0, fjProbCont_of_three_quarters_le hy3,
-      fjDual_of_le_quarter hx0, fjDual_of_three_quarters_le hy3]
-    linarith [hx.1, hy.2]
-  · rw [fjProbCont_of_mem hx1 hx2, fjProbCont_of_le_quarter hy0,
-      fjDual_of_mem hx1 hx2, fjDual_of_le_quarter hy0]
-    nlinarith [sq_nonneg (x - 341 / 1040), hy.1]
-  · rw [fjProbCont_of_mem hx1 hx2, fjProbCont_of_mem hy1 hy2,
-      fjDual_of_mem hx1 hx2, fjDual_of_mem hy1 hy2]
-    nlinarith [sq_nonneg (x - y), sq_nonneg (x - 1 / 2), sq_nonneg (y - 1 / 2)]
-  · rw [fjProbCont_of_mem hx1 hx2, fjProbCont_of_three_quarters_le hy3,
-      fjDual_of_mem hx1 hx2, fjDual_of_three_quarters_le hy3]
-    nlinarith [sq_nonneg (x - 841 / 1040), hy.2]
-  · rw [fjProbCont_of_three_quarters_le hx3, fjProbCont_of_le_quarter hy0,
-      fjDual_of_three_quarters_le hx3, fjDual_of_le_quarter hy0]
-    linarith [hx.2, hy.1]
-  · rw [fjProbCont_of_three_quarters_le hx3, fjProbCont_of_mem hy1 hy2,
-      fjDual_of_three_quarters_le hx3, fjDual_of_mem hy1 hy2]
-    nlinarith [sq_nonneg (y - 821 / 1040), hx.2]
-  · rw [fjProbCont_of_three_quarters_le hx3, fjProbCont_of_three_quarters_le hy3,
-      fjDual_of_three_quarters_le hx3, fjDual_of_three_quarters_le hy3]
-    linarith [hx.2, hy.2]
+-- The reflected dual potential differs by a constant, so inequality (II)
+-- implies inequality (I) without a second region-by-region certificate.
+private lemma fjDual_add_reflect {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) :
+    fjDual r + fjDual (1 - r) = -122 / 250 := by
+  rcases dicut_region_cases hr with h₀ | ⟨h₁, h₂⟩ | h₃
+  · rw [fjDual_of_le_quarter h₀, fjDual_one_sub_of_le_quarter h₀]
+    norm_num
+  · rw [fjDual_of_mem h₁ h₂, fjDual_one_sub_of_mem h₁ h₂]
+    ring
+  · rw [fjDual_of_three_quarters_le h₃, fjDual_one_sub_of_three_quarters_le h₃]
+    norm_num
 
 /-- Pointwise dual certificate inequality (II) for `x, y ∈ [0, 1]`. -/
 theorem fjDual_ineq_two {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
@@ -852,6 +831,14 @@ theorem fjDual_ineq_two {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈
   · rw [fjProbCont_of_three_quarters_le hx3, fjProbCont_of_three_quarters_le hy3,
       fjDual_one_sub_of_three_quarters_le hx3, fjDual_of_three_quarters_le hy3]
     linarith [hx.2, hy.2]
+
+/-- Pointwise dual certificate inequality (I) for `x, y ∈ [0, 1]`. -/
+theorem fjDual_ineq_one {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
+    fjDual x * (1 - x) - fjDual y * y ≤ fjProbCont x * (1 - fjProbCont y) := by
+  have hdual : fjDual x ≤ -fjDual (1 - x) := by
+    linarith [fjDual_add_reflect hx]
+  exact (sub_le_sub_right (mul_le_mul_of_nonneg_right hdual (sub_nonneg.mpr hx.2)) _).trans
+    (fjDual_ineq_two hx hy)
 
 /-- Pointwise dual certificate inequality (III) for `x, y ∈ [0, 1]`. -/
 theorem fjDual_ineq_three {x y : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1) :
