@@ -231,28 +231,29 @@ theorem edist_le_coe_iff {g h : WeightedFunctionSpace w X} {C : ℝ≥0} :
     edist g h ≤ (C : ℝ≥0∞) ↔ ∀ x : V, dist (g x) (h x) ≤ (C : ℝ) * (w x : ℝ) := by
   constructor
   · intro hle x
-    refine le_of_forall_pos_le_add fun η hη ↦ ?_
-    by_cases hw : w x = 0
-    · have hlt : (C : ℝ≥0∞) < ((C + 1 : ℝ≥0) : ℝ≥0∞) := by exact_mod_cast lt_add_one C
-      obtain ⟨c, ⟨C', rfl, hC'⟩, _⟩ := sInf_lt_iff.mp (hle.trans_lt hlt)
-      have hx := hC' x
-      simp only [hw, NNReal.coe_zero, mul_zero] at hx ⊢
-      linarith
-    · have hw_pos : 0 < (w x : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hw)
-      let δ : ℝ≥0 := Real.toNNReal (η / (w x : ℝ))
-      have hδ_pos : 0 < δ := Real.toNNReal_pos.mpr (div_pos hη hw_pos)
-      have hlt : (C : ℝ≥0∞) < ((C + δ : ℝ≥0) : ℝ≥0∞) := by
-        exact_mod_cast lt_add_of_pos_right C hδ_pos
-      obtain ⟨c, ⟨C', rfl, hC'⟩, hc_lt⟩ := sInf_lt_iff.mp (hle.trans_lt hlt)
-      have hC'_le : (C' : ℝ) ≤ (C : ℝ) + (δ : ℝ) := by
-        exact_mod_cast (ENNReal.coe_lt_coe.mp hc_lt).le
-      have hδ_eq : (δ : ℝ) * (w x : ℝ) = η := by
-        rw [Real.coe_toNNReal _ (div_pos hη hw_pos).le, div_mul_cancel₀ η hw_pos.ne']
-      calc
-        dist (g x) (h x) ≤ (C' : ℝ) * (w x : ℝ) := hC' x
-        _ ≤ ((C : ℝ) + (δ : ℝ)) * (w x : ℝ) :=
-          mul_le_mul_of_nonneg_right hC'_le (NNReal.coe_nonneg _)
-        _ = (C : ℝ) * (w x : ℝ) + η := by rw [add_mul, hδ_eq]
+    let S : Set ℝ≥0∞ :=
+      {c | ∃ C' : ℝ≥0, c = C' ∧
+        ∀ y : V, dist (g y) (h y) ≤ (C' : ℝ) * (w y : ℝ)}
+    have hSle : sInf S ≤ (C : ℝ≥0∞) := by
+      simpa only [edist_def, S] using hle
+    obtain ⟨a, ha, _⟩ := sInf_lt_iff.mp (hSle.trans_lt ENNReal.coe_lt_top)
+    let : Nonempty S := ⟨⟨a, ha⟩⟩
+    -- The admissible constants are nonempty, so infimum commutes with multiplication even
+    -- at a zero weight. This is why the finite upper-bound assumption is essential.
+    have hx : edist (g x) (h x) ≤ sInf S * (w x : ℝ≥0∞) := by
+      rw [sInf_eq_iInf', ENNReal.iInf_mul (a := (w x : ℝ≥0∞))
+        (f := fun t : S ↦ (t : ℝ≥0∞)) (by simp)]
+      refine le_iInf ?_
+      rintro ⟨a, ha⟩
+      rcases ha with ⟨D, hD, hdist⟩
+      change edist (g x) (h x) ≤ a * (w x : ℝ≥0∞)
+      rw [hD, ← ENNReal.coe_mul, edist_dist]
+      exact ENNReal.ofReal_le_coe.mpr (by simpa only [NNReal.coe_mul] using hdist x)
+    have hbound : edist (g x) (h x) ≤ ((C * w x : ℝ≥0) : ℝ≥0∞) := by
+      rw [ENNReal.coe_mul]
+      exact hx.trans (_root_.mul_le_mul_left hSle _)
+    rw [edist_dist] at hbound
+    simpa only [NNReal.coe_mul] using ENNReal.ofReal_le_coe.mp hbound
   · intro hbound
     exact sInf_le ⟨C, rfl, hbound⟩
 
@@ -305,37 +306,26 @@ noncomputable instance instPseudoEMetricSpace :
     rw [ENNReal.coe_add, ENNReal.coe_toNNReal hfg, ENNReal.coe_toNNReal hgh] at hsum
     exact hsum
 
-private lemma exists_pos_edist_threshold (x : V) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r : ℝ≥0∞, 0 < r ∧
-      ∀ g h : WeightedFunctionSpace w X, edist g h < r → dist (g x) (h x) < ε := by
-  by_cases hw : w x = 0
-  · refine ⟨1, one_pos, fun g h hgh ↦ ?_⟩
-    have hle : edist g h ≤ ((1 : ℝ≥0) : ℝ≥0∞) := hgh.le
-    have hdist := edist_le_coe_iff.mp hle x
-    simp only [hw, NNReal.coe_zero, mul_zero] at hdist
-    exact hdist.trans_lt hε
-  · have hw_pos : 0 < (w x : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hw)
-    let C : ℝ≥0 := Real.toNNReal (ε / (2 * (w x : ℝ)))
-    have hC_pos : (0 : ℝ≥0∞) < (C : ℝ≥0∞) := by
-      exact_mod_cast Real.toNNReal_pos.mpr (div_pos hε (mul_pos two_pos hw_pos))
-    refine ⟨C, hC_pos, fun g h hgh ↦ ?_⟩
-    have hdist := edist_le_coe_iff.mp hgh.le x
-    have hC_val : (C : ℝ) * (w x : ℝ) = ε / 2 := by
-      rw [Real.coe_toNNReal _ (div_pos hε (mul_pos two_pos hw_pos)).le, ← div_div,
-        div_mul_cancel₀ _ hw_pos.ne']
-    linarith
+private theorem lipschitzWith_eval_of_le_pos {x : V} {K : ℝ≥0}
+    (hK : w x ≤ K) (hK0 : K ≠ 0) :
+    LipschitzWith K (fun g : WeightedFunctionSpace w X ↦ g x) := fun g h ↦ by
+  by_cases htop : edist g h = ⊤
+  · rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hK0)]; exact le_top
+  · let C : ℝ≥0 := (edist g h).toNNReal
+    have hdist : dist (g x) (h x) ≤ ((K * C : ℝ≥0) : ℝ) := by
+      rw [NNReal.coe_mul, mul_comm]
+      exact (edist_le_coe_iff.mp (ENNReal.coe_toNNReal htop).ge x).trans
+        (mul_le_mul_of_nonneg_left (NNReal.coe_le_coe.mpr hK) (NNReal.coe_nonneg C))
+    rw [edist_dist]
+    exact (ENNReal.ofReal_le_coe.mpr hdist).trans_eq
+      (by rw [ENNReal.coe_mul, ENNReal.coe_toNNReal htop])
 
 /-- Pointwise evaluation at any `x : V` is uniformly continuous on `WeightedFunctionSpace w X`. -/
 theorem uniformContinuous_eval (x : V) :
-    UniformContinuous (fun g : WeightedFunctionSpace w X ↦ g x) := by
-  rw [EMetric.uniformContinuous_iff]
-  intro ε hε
-  obtain ⟨C, hC0, hCε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hε
-  have hC_pos : 0 < (C : ℝ) := NNReal.coe_pos.mpr (ENNReal.coe_pos.mp hC0)
-  obtain ⟨r, hr_pos, hr_dist⟩ := exists_pos_edist_threshold (X := X) (w := w) x hC_pos
-  refine ⟨r, hr_pos, fun {g h} hgh ↦ ?_⟩
-  rw [edist_dist]
-  exact (ENNReal.ofReal_le_coe.mpr (hr_dist g h hgh).le).trans_lt hCε
+    UniformContinuous (fun g : WeightedFunctionSpace w X ↦ g x) :=
+  -- A strictly positive bound works even at zero-weight points and infinite distance.
+  (lipschitzWith_eval_of_le_pos (X := X) (x := x) (K := w x + 1)
+    le_self_add (ne_of_gt (by positivity : 0 < w x + 1))).uniformContinuous
 
 /-- Pointwise evaluation at any `x : V` is continuous on `WeightedFunctionSpace w X`. -/
 theorem continuous_eval (x : V) : Continuous (fun g : WeightedFunctionSpace w X ↦ g x) :=
@@ -350,16 +340,8 @@ theorem tendsto_apply {ι : Type*} {l : Filter ι}
 
 /-- When `w x ≠ 0`, evaluation at `x` on `WeightedFunctionSpace w X` is globally `w x`-Lipschitz. -/
 theorem lipschitzWith_eval {x : V} (hw : w x ≠ 0) :
-    LipschitzWith (w x) (fun g : WeightedFunctionSpace w X ↦ g x) := fun g h ↦ by
-  by_cases htop : edist g h = ⊤
-  · rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hw)]; exact le_top
-  · let C : ℝ≥0 := (edist g h).toNNReal
-    have hdist : dist (g x) (h x) ≤ ((w x * C : ℝ≥0) : ℝ) := by
-      rw [NNReal.coe_mul, mul_comm]
-      exact edist_le_coe_iff.mp (ENNReal.coe_toNNReal htop).ge x
-    rw [edist_dist]
-    exact (ENNReal.ofReal_le_coe.mpr hdist).trans_eq
-      (by rw [ENNReal.coe_mul, ENNReal.coe_toNNReal htop])
+    LipschitzWith (w x) (fun g : WeightedFunctionSpace w X ↦ g x) :=
+  lipschitzWith_eval_of_le_pos le_rfl hw
 
 /-- At a zero-weight point `w x = 0`, any pair at finite extended distance agrees in pseudometric
 distance at `x`. -/
@@ -423,13 +405,8 @@ theorem isClosed_edist_lt_top (g : WeightedFunctionSpace w X) :
 instance instCompleteSpace [CompleteSpace X] :
     CompleteSpace (WeightedFunctionSpace w X) := by
   refine EMetric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
-  have hcauchy_pt : ∀ x : V, CauchySeq (fun n ↦ u n x) := by
-    intro x
-    rw [Metric.cauchySeq_iff]
-    intro ε hε
-    obtain ⟨r, hr_pos, hr_dist⟩ := exists_pos_edist_threshold (X := X) (w := w) x hε
-    obtain ⟨N, hN⟩ := EMetric.cauchySeq_iff.mp hu r hr_pos
-    exact ⟨N, fun m hm n hn ↦ hr_dist (u m) (u n) (hN m hm n hn)⟩
+  have hcauchy_pt : ∀ x : V, CauchySeq (fun n ↦ u n x) := fun x ↦
+    (uniformContinuous_eval x).comp_cauchySeq hu
   let g : WeightedFunctionSpace w X :=
     ofFun (fun x ↦ Classical.choose (cauchySeq_tendsto_of_complete (hcauchy_pt x)))
   have hg_lim : ∀ x : V, Tendsto (fun n ↦ u n x) atTop (𝓝 (g x)) := fun x ↦
