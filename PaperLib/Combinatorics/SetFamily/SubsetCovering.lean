@@ -84,20 +84,6 @@ theorem isSubsetCovering_empty_iff (U : Finset α) (k l : ℕ) :
     have := Finset.card_le_card hLU
     omega
 
-private lemma exists_subset_superset_card_eq {U L : Finset α} {k : ℕ}
-    (hLU : L ⊆ U) (hLk : L.card ≤ k) (hkU : k ≤ U.card) :
-    ∃ S ⊆ U, S.card = k ∧ L ⊆ S := by
-  classical
-  have hdiff : k - L.card ≤ (U \ L).card := by
-    rw [Finset.card_sdiff_of_subset hLU]
-    omega
-  obtain ⟨T, hTU, hTk⟩ := Finset.exists_subset_card_eq hdiff
-  have hdisj : Disjoint L T := disjoint_sdiff_self_right.mono_right hTU
-  refine ⟨L ∪ T, Finset.union_subset hLU (hTU.trans Finset.sdiff_subset), ?_,
-    Finset.subset_union_left⟩
-  rw [Finset.card_union_of_disjoint hdisj, hTk]
-  omega
-
 /-- The complete family `U.powersetCard k` is a `(k, l)`-subset covering of `U` if and only if
 either `l ≤ k ≤ U.card` or `U.card < l`. -/
 theorem isSubsetCovering_powersetCard (U : Finset α) (k l : ℕ) :
@@ -118,7 +104,7 @@ theorem isSubsetCovering_powersetCard (U : Finset α) (k l : ℕ) :
   · rintro (⟨hlk, hkU⟩ | hlt)
     · refine ⟨fun S hS ↦ Finset.mem_powersetCard.mp hS, fun L hL ↦ ?_⟩
       obtain ⟨hLU, hLl⟩ := Finset.mem_powersetCard.mp hL
-      obtain ⟨S, hSU, hSk, hLS⟩ := exists_subset_superset_card_eq hLU (hLl ▸ hlk) hkU
+      obtain ⟨S, hLS, hSU, hSk⟩ := Finset.exists_subsuperset_card_eq hLU (hLl ▸ hlk) hkU
       exact ⟨S, Finset.mem_powersetCard.mpr ⟨hSU, hSk⟩, hLS⟩
     · refine ⟨fun S hS ↦ Finset.mem_powersetCard.mp hS, fun L hL ↦ ?_⟩
       obtain ⟨hLU, hLl⟩ := Finset.mem_powersetCard.mp hL
@@ -153,7 +139,7 @@ theorem IsSubsetCovering.mono_right {U : Finset α} {k l l' : ℕ} {ℱ : Finset
     U.IsSubsetCovering k l' ℱ := by
   refine ⟨hℱ.1, fun L' hL' ↦ ?_⟩
   obtain ⟨hL'U, hL'c⟩ := Finset.mem_powersetCard.mp hL'
-  obtain ⟨L, hLU, hLc, hL'L⟩ := exists_subset_superset_card_eq hL'U (hL'c ▸ hl') hlU
+  obtain ⟨L, hL'L, hLU, hLc⟩ := Finset.exists_subsuperset_card_eq hL'U (hL'c ▸ hl') hlU
   obtain ⟨S, hSℱ, hLS⟩ := hℱ.2 L (Finset.mem_powersetCard.mpr ⟨hLU, hLc⟩)
   exact ⟨S, hSℱ, hL'L.trans hLS⟩
 
@@ -528,27 +514,10 @@ private lemma card_filter_powersetCard_superset {n k l : ℕ} (hlk : l ≤ k)
     {L : Finset (Fin n)} (hL : L ∈ (Finset.univ : Finset (Fin n)).powersetCard l) :
     (((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun S ↦ L ⊆ S)).card =
       (n - l).choose (k - l) := by
-  obtain ⟨_, hLc⟩ := Finset.mem_powersetCard.mp hL
-  have hbij :
-      (((Finset.univ : Finset (Fin n)).powersetCard k).filter (fun S ↦ L ⊆ S)).card =
-        ((Finset.univ \ L).powersetCard (k - l)).card := by
-    refine Finset.card_bij (fun S _ ↦ S \ L) ?_ ?_ ?_
-    · intro S hS
-      rw [Finset.mem_filter, Finset.mem_powersetCard] at hS
-      refine Finset.mem_powersetCard.mpr ⟨Finset.sdiff_subset_sdiff hS.1.1 Subset.rfl, ?_⟩
-      rw [Finset.card_sdiff_of_subset hS.2, hS.1.2, hLc]
-    · intro S₁ hS₁ S₂ hS₂ heq
-      rw [Finset.mem_filter] at hS₁ hS₂
-      rw [← Finset.sdiff_union_of_subset hS₁.2, ← Finset.sdiff_union_of_subset hS₂.2, heq]
-    · intro T hT
-      rw [Finset.mem_powersetCard] at hT
-      have hdisj : Disjoint T L := disjoint_sdiff_self_left.mono_left hT.1
-      refine ⟨T ∪ L, Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr
-        ⟨Finset.subset_univ _, by rw [Finset.card_union_of_disjoint hdisj, hT.2, hLc]; omega⟩,
-        Finset.subset_union_right⟩, ?_⟩
-      rw [Finset.union_sdiff_right, hdisj.sdiff_eq_left]
-  rw [hbij, Finset.card_powersetCard, Finset.card_sdiff_of_subset (Finset.subset_univ L),
-    Finset.card_fin, hLc]
+  have hLc := (Finset.mem_powersetCard.mp hL).2
+  simpa only [Finset.card_fin, hLc] using
+    Finset.card_filter_powersetCard_subset L (Finset.univ : Finset (Fin n)) k
+      (Finset.subset_univ L) (by simpa only [hLc] using hlk)
 
 private lemma card_filter_powersetCard_not_superset {n k l : ℕ} (hlk : l ≤ k)
     {L : Finset (Fin n)} (hL : L ∈ (Finset.univ : Finset (Fin n)).powersetCard l) :
