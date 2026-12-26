@@ -172,6 +172,24 @@ theorem IsRaimiPartition.exists_image_inter_pos {μ : Measure X} {R : ι → X �
     ∃ (m₀ : Fin t) (θ₀ : ι), ∀ i, 0 < μ (R θ₀ '' F m₀ ∩ E i) :=
   (isRaimiPartition_iff.mp hE).2 t ht F hF_meas hF_cov
 
+private theorem map_measurableFinPartition {Y : Type*} [MeasurableSpace Y]
+    (e : X ≃ᵐ Y) {r : ℕ} {E : Fin r → Set X} (hE : IsMeasurableFinPartition E) :
+    IsMeasurableFinPartition (fun i ↦ e '' E i) := by
+  rw [isMeasurableFinPartition_iff]
+  refine ⟨fun i ↦ e.measurableEmbedding.measurableSet_image.mpr (hE.measurableSet i),
+    fun i j hij ↦ Set.disjoint_image_of_injective e.injective (hE.disjoint hij), ?_⟩
+  rw [← Set.image_iUnion, hE.iUnion_eq, Set.image_univ_of_surjective e.surjective]
+
+-- Equivariance transports the image sets themselves, so no measurable hull is needed.
+private theorem measure_map_raimi_inter {Y : Type*} [MeasurableSpace Y] {μ : Measure X}
+    {R : X → X} {S : Y → Y} (e : X ≃ᵐ Y) (h : ∀ x, e (R x) = S (e x))
+    (F : Set Y) (A : Set X) :
+    (μ.map e) (S '' F ∩ e '' A) = μ (R '' (e ⁻¹' F) ∩ A) := by
+  have him : e '' (R '' (e ⁻¹' F)) = S '' F := calc
+    _ = S '' (e '' (e ⁻¹' F)) := Set.image_comm h
+    _ = _ := by rw [Set.image_preimage_eq F e.surjective]
+  rw [e.map_apply, ← him, ← Set.image_inter e.injective, Set.preimage_image_eq _ e.injective]
+
 /-- Transport of a Raimi partition along an equivariant measurable equivalence `e : X ≃ᵐ Y`. -/
 theorem IsRaimiPartition.map_measurableEquiv {Y : Type*} [MeasurableSpace Y]
     {μ : Measure X} {R : ι → X → X} {S : ι → Y → Y} (e : X ≃ᵐ Y)
@@ -179,46 +197,14 @@ theorem IsRaimiPartition.map_measurableEquiv {Y : Type*} [MeasurableSpace Y]
     (hE : IsRaimiPartition μ R E) :
     IsRaimiPartition (μ.map e) S (fun i ↦ e '' E i) := by
   rw [isRaimiPartition_iff]
-  refine ⟨?_, fun t ht F hF_meas hF_cov ↦ ?_⟩
-  · rw [isMeasurableFinPartition_iff]
-    refine ⟨fun i ↦ e.measurableEmbedding.measurableSet_image.mpr
-        (hE.isMeasurableFinPartition.measurableSet i),
-      fun i j hij ↦ ?_, ?_⟩
-    · rw [Function.onFun, Set.disjoint_left]
-      rintro y ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, heq⟩
-      exact Set.disjoint_left.mp (hE.isMeasurableFinPartition.disjoint hij) hx₁
-        (e.injective heq ▸ hx₂)
-    · ext y
-      simp only [Set.mem_iUnion, Set.mem_image, Set.mem_univ, iff_true]
-      have hmem : e.symm y ∈ ⋃ i, E i := by
-        rw [hE.isMeasurableFinPartition.iUnion_eq]
-        exact Set.mem_univ _
-      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hmem
-      exact ⟨i, e.symm y, hi, e.apply_symm_apply y⟩
-  · obtain ⟨m₀, θ₀, hpos⟩ := hE.exists_image_inter_pos ht (fun m ↦ e ⁻¹' F m)
-      (fun m ↦ e.measurable (hF_meas m)) (fun x _ ↦ by
-        obtain ⟨m, hm⟩ := Set.mem_iUnion.mp (hF_cov (Set.mem_univ (e x)))
-        exact Set.mem_iUnion.mpr ⟨m, hm⟩)
-    refine ⟨m₀, θ₀, fun i ↦ ?_⟩
-    have hpre_eq : e ⁻¹' (S θ₀ '' F m₀ ∩ e '' E i) = R θ₀ '' (e ⁻¹' F m₀) ∩ E i := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_image]
-      constructor
-      · rintro ⟨⟨y, hy, hyx⟩, ⟨z, hz, hzx⟩⟩
-        refine ⟨⟨e.symm y, by simpa using hy, e.injective ?_⟩, e.injective hzx ▸ hz⟩
-        rw [he_equiv, e.apply_symm_apply, hyx]
-      · rintro ⟨⟨x', hx', hx'x⟩, hxE⟩
-        refine ⟨⟨e x', hx', ?_⟩, ⟨x, hxE, rfl⟩⟩
-        rw [← he_equiv, hx'x]
-    obtain ⟨t', ht'_sub, ht'_meas, ht'_eq⟩ :=
-      exists_measurable_superset (S θ₀ '' F m₀ ∩ e '' E i) (μ := μ.map e)
-    have hle : μ (R θ₀ '' (e ⁻¹' F m₀) ∩ E i) ≤ (μ.map e) (S θ₀ '' F m₀ ∩ e '' E i) := by
-      calc
-        μ (R θ₀ '' (e ⁻¹' F m₀) ∩ E i) = μ (e ⁻¹' (S θ₀ '' F m₀ ∩ e '' E i)) := by rw [hpre_eq]
-        _ ≤ μ (e ⁻¹' t') := measure_mono (Set.preimage_mono ht'_sub)
-        _ = (μ.map e) t' := (Measure.map_apply e.measurable ht'_meas).symm
-        _ = (μ.map e) (S θ₀ '' F m₀ ∩ e '' E i) := ht'_eq
-    exact (hpos i).trans_le hle
+  refine ⟨map_measurableFinPartition e hE.isMeasurableFinPartition, fun t ht F hF_meas hF_cov ↦ ?_⟩
+  obtain ⟨m₀, θ₀, hpos⟩ := hE.exists_image_inter_pos ht (fun m ↦ e ⁻¹' F m)
+    (fun m ↦ e.measurable (hF_meas m)) (fun x _ ↦ by
+      obtain ⟨m, hm⟩ := Set.mem_iUnion.mp (hF_cov (Set.mem_univ (e x)))
+      exact Set.mem_iUnion.mpr ⟨m, hm⟩)
+  refine ⟨m₀, θ₀, fun i ↦ ?_⟩
+  rw [measure_map_raimi_inter e (he_equiv θ₀) (F m₀) (E i)]
+  exact hpos i
 
 /-- A finite tuple `E : Fin r → Set X` is a *strong Raimi partition* of `(X, μ)` with respect to a
 family of maps `R : ι → X → X` if `E` is a measurable finite partition and for every measurable set
@@ -282,45 +268,12 @@ theorem IsStrongRaimiPartition.map_measurableEquiv {Y : Type*} [MeasurableSpace 
     (hE : IsStrongRaimiPartition μ R E) :
     IsStrongRaimiPartition (μ.map e) S (fun i ↦ e '' E i) := by
   rw [isStrongRaimiPartition_iff]
-  refine ⟨?_, fun F hF_meas hF_pos ↦ ?_⟩
-  · rw [isMeasurableFinPartition_iff]
-    refine ⟨fun i ↦ e.measurableEmbedding.measurableSet_image.mpr
-        (hE.isMeasurableFinPartition.measurableSet i),
-      fun i j hij ↦ ?_, ?_⟩
-    · rw [Function.onFun, Set.disjoint_left]
-      rintro y ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, heq⟩
-      exact Set.disjoint_left.mp (hE.isMeasurableFinPartition.disjoint hij) hx₁
-        (e.injective heq ▸ hx₂)
-    · ext y
-      simp only [Set.mem_iUnion, Set.mem_image, Set.mem_univ, iff_true]
-      have hmem : e.symm y ∈ ⋃ i, E i := by
-        rw [hE.isMeasurableFinPartition.iUnion_eq]
-        exact Set.mem_univ _
-      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hmem
-      exact ⟨i, e.symm y, hi, e.apply_symm_apply y⟩
-  · have hpre_pos : 0 < μ (e ⁻¹' F) := by
-      rwa [← Measure.map_apply e.measurable hF_meas]
-    obtain ⟨θ₀, hθ₀⟩ := hE.exists_image_inter_pos (e.measurable hF_meas) hpre_pos
-    refine ⟨θ₀, fun i ↦ ?_⟩
-    have hpre_eq : e ⁻¹' (S θ₀ '' F ∩ e '' E i) = R θ₀ '' (e ⁻¹' F) ∩ E i := by
-      ext x
-      simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_image]
-      constructor
-      · rintro ⟨⟨y, hy, hyx⟩, ⟨z, hz, hzx⟩⟩
-        refine ⟨⟨e.symm y, by simpa using hy, e.injective ?_⟩, e.injective hzx ▸ hz⟩
-        rw [he_equiv, e.apply_symm_apply, hyx]
-      · rintro ⟨⟨x', hx', hx'x⟩, hxE⟩
-        refine ⟨⟨e x', hx', ?_⟩, ⟨x, hxE, rfl⟩⟩
-        rw [← he_equiv, hx'x]
-    obtain ⟨t', ht'_sub, ht'_meas, ht'_eq⟩ :=
-      exists_measurable_superset (S θ₀ '' F ∩ e '' E i) (μ := μ.map e)
-    have hle : μ (R θ₀ '' (e ⁻¹' F) ∩ E i) ≤ (μ.map e) (S θ₀ '' F ∩ e '' E i) := by
-      calc
-        μ (R θ₀ '' (e ⁻¹' F) ∩ E i) = μ (e ⁻¹' (S θ₀ '' F ∩ e '' E i)) := by rw [hpre_eq]
-        _ ≤ μ (e ⁻¹' t') := measure_mono (Set.preimage_mono ht'_sub)
-        _ = (μ.map e) t' := (Measure.map_apply e.measurable ht'_meas).symm
-        _ = (μ.map e) (S θ₀ '' F ∩ e '' E i) := ht'_eq
-    exact (hθ₀ i).trans_le hle
+  refine ⟨map_measurableFinPartition e hE.isMeasurableFinPartition, fun F hF_meas hF_pos ↦ ?_⟩
+  rw [e.map_apply] at hF_pos
+  obtain ⟨θ₀, hθ₀⟩ := hE.exists_image_inter_pos (e.measurable hF_meas) hF_pos
+  refine ⟨θ₀, fun i ↦ ?_⟩
+  rw [measure_map_raimi_inter e (he_equiv θ₀) F (E i)]
+  exact hθ₀ i
 
 /-- Whenever `R` contains the identity map (`∃ θ₀, R θ₀ = id`), the trivial single-piece partition
 `fun _ : Fin 1 ↦ Set.univ` is a strong Raimi `1`-partition of `(X, μ)`. -/
