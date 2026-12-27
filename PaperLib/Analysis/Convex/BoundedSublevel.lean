@@ -16,11 +16,18 @@ import Mathlib.Topology.Semicontinuity.Basic
 /-!
 # Bounded Sublevel Sets, Radial Linear Growth, and Coercivity of Convex Functions
 
-This module formalizes the classical equivalence between boundedness of a single nonempty sublevel
-set, radial linear growth at infinity, compactness of all sublevel sets, cocompact coercivity, and
-global minimum attainment for lower semicontinuous convex functions on proper real normed spaces
-(Rockafellar, *Convex Analysis*, Corollary 8.7.1; Ruszczyński, *Nonlinear Optimization*,
-Exercise 2.12):
+This module develops consequences of the existence of a nonempty bounded sublevel set for a
+lower semicontinuous convex function on a closed convex subset of a proper real normed space.
+These include radial linear growth outside a ball, boundedness and compactness of all relative
+sublevel sets, and global minimum attainment on the domain. For functions on the full space, it
+also proves norm coercivity and divergence along the cocompact filter. The classical
+bounded-level-set result is discussed in Rockafellar, *Convex Analysis*, Corollary 8.7.1 and
+Ruszczyński, *Nonlinear Optimization*, Exercise 2.12.
+
+The results below are implications from the bounded-sublevel hypothesis, not an equivalence
+with minimum attainment. For instance, the constant function $f(x)=0$ on $\mathbb{R}$ attains
+its minimum everywhere, but each of its nonempty sublevel sets is the entire unbounded real
+line.
 
 1. **Closed-domain bounded sublevel theory**:
    - On any proper real normed space `E` and closed convex set `s : Set E`, if `f : E → ℝ` is
@@ -78,8 +85,12 @@ Exercise 2.12):
 ## References
 
 * Pham Duy Khanh, Hoang-Chau Luong, Boris S. Mordukhovich, Dat Ba Tran, *Fundamental Convergence
-  Analysis of Sharpness-Aware Minimization*, arXiv:2401.08060 (2024) (source licensed under CC0
-  1.0).
+  Analysis of Sharpness-Aware Minimization*, Advances in Neural Information Processing Systems
+  37 (2024), 13149–13182, DOI: 10.52202/079017-0419. The proof of Theorem 3.2(ii) in
+  Appendix C.1 (p. 18 of the published paper PDF) uses Ruszczyński's bounded-level-set result
+  for smooth convex functions on $\mathbb{R}^n$. The general proper-space statements,
+  relative-domain results and explicit examples in this module are local developments.
+  The arXiv:2401.08060 preprint is licensed under CC0 1.0.
 -/
 
 public section
