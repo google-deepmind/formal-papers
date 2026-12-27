@@ -195,53 +195,54 @@ private lemma sum_prod_unit_bool {u : ι → Bool → ℝ} (hu : ∀ k, u k fals
   rw [sum_prod_bool]
   exact Finset.prod_eq_one fun k _ ↦ hu k
 
+private lemma sum_filter_prod_unit_bool {u : ι → Bool → ℝ}
+    (hu : ∀ k, u k false + u k true = 1) (S : Finset ι) :
+    (∑ r : ι → Bool, if ∀ k ∈ S, r k = true then ∏ k : ι, u k (r k) else 0) =
+      ∏ k ∈ S, u k true := by
+  classical
+  let w (k : ι) (b : Bool) := if k ∈ S ∧ b ≠ true then 0 else u k b
+  calc
+    _ = ∑ r : ι → Bool, ∏ k : ι, w k (r k) := by
+      refine Finset.sum_congr rfl fun r _ ↦ ?_
+      by_cases hr : ∀ k ∈ S, r k = true
+      · rw [ite_eq_left hr]
+        refine Finset.prod_congr rfl fun k _ ↦ ?_
+        by_cases hk : k ∈ S
+        · simp [w, hk, hr k hk]
+        · simp [w, hk]
+      · rw [ite_eq_right hr, eq_comm]
+        push Not at hr
+        obtain ⟨k, hk, hb⟩ := hr
+        exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [w, hk, hb])
+    _ = ∏ k : ι, (w k false + w k true) := sum_prod_bool w
+    _ = ∏ k ∈ S, (w k false + w k true) :=
+      (Finset.prod_subset (Finset.subset_univ _) fun k _ hk ↦ by simp [w, hk, hu k]).symm
+    _ = ∏ k ∈ S, u k true := Finset.prod_congr rfl fun k hk ↦ by simp [w, hk]
+
 private lemma sum_filter_single_prod_unit_bool {u : ι → Bool → ℝ}
     (hu : ∀ k, u k false + u k true = 1) (i : ι) :
     (∑ r : ι → Bool, if r i = true then ∏ k : ι, u k (r k) else 0) = u i true := by
-  let w : ι → Bool → ℝ := fun k b ↦ if k = i then (if b = true then u k true else 0) else u k b
-  have hpoint : ∀ r : ι → Bool,
-      (if r i = true then ∏ k : ι, u k (r k) else 0) = ∏ k : ι, w k (r k) := fun r ↦ by
-    by_cases hri : r i = true
-    · rw [ite_eq_left hri]
-      exact Finset.prod_congr rfl fun k _ ↦ by
-        rcases eq_or_ne k i with rfl | hki <;> simp [w, *]
-    · rw [ite_eq_right hri, eq_comm]
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [w, hri])
-  simp_rw [hpoint]
-  rw [sum_prod_bool, Finset.prod_eq_single i (fun k _ hki ↦ by simp [w, hki, hu k])
-    (fun hi ↦ absurd (Finset.mem_univ i) hi)]
-  simp [w]
+  simpa using sum_filter_prod_unit_bool hu {i}
 
 private lemma sum_filter_pair_prod_unit_bool {u : ι → Bool → ℝ}
     (hu : ∀ k, u k false + u k true = 1) {i j : ι} (hij : i ≠ j) :
     (∑ r ∈ Finset.univ.filter (fun r : ι → Bool ↦ r i = true ∧ r j = true),
         ∏ k : ι, u k (r k)) = u i true * u j true := by
-  rw [Finset.sum_filter]
-  let w : ι → Bool → ℝ :=
-    fun k b ↦ if k = i ∨ k = j then (if b = true then u k true else 0) else u k b
-  have hpoint : ∀ r : ι → Bool,
-      (if r i = true ∧ r j = true then ∏ k : ι, u k (r k) else 0) =
-        ∏ k : ι, w k (r k) := fun r ↦ by
-    by_cases hr : r i = true ∧ r j = true
-    · rw [ite_eq_left hr]
-      refine Finset.prod_congr rfl fun k _ ↦ ?_
-      rcases eq_or_ne k i with rfl | hki
-      · simp [w, hr.1]
-      · rcases eq_or_ne k j with rfl | hkj <;> simp [w, hr.2, *]
-    · rw [ite_eq_right hr, eq_comm]
-      by_cases hri : r i = true
-      · have hrj : r j ≠ true := fun hrj ↦ hr ⟨hri, hrj⟩
-        exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp [w, hrj])
-      · exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [w, hri])
-  simp_rw [hpoint]
-  rw [sum_prod_bool]
-  have hsub : (∏ k : ι, (w k false + w k true)) =
-      ∏ k ∈ ({i, j} : Finset ι), (w k false + w k true) := by
-    refine (Finset.prod_subset (Finset.subset_univ ({i, j} : Finset ι)) fun k _ hk ↦ ?_).symm
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-    simp [w, hk.1, hk.2, hu k]
-  rw [hsub, Finset.prod_pair hij]
-  simp [w]
+  calc
+    _ = ∑ r : ι → Bool, if ∀ k ∈ ({i, j} : Finset ι), r k = true
+        then ∏ k : ι, u k (r k) else 0 := by
+      rw [Finset.sum_filter]
+      refine Finset.sum_congr rfl fun r _ ↦ ite_cond_congr (propext ?_)
+      constructor
+      · intro h k hk
+        exact (Finset.mem_insert.mp hk).elim
+          (fun he ↦ (congrArg r he).trans h.1)
+          (fun he ↦ (congrArg r (Finset.mem_singleton.mp he)).trans h.2)
+      · intro h
+        exact ⟨h i (Finset.mem_insert_self _ _),
+          h j (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))⟩
+    _ = _ := (sum_filter_prod_unit_bool hu {i, j}).trans
+      (Finset.prod_pair (f := fun k ↦ u k true) hij)
 
 /-- Total probability normalization `∑ r : ι → Bool, binaryMixtureProb x r = 1`. -/
 theorem sum_binaryMixtureProb_eq_one (x : ι → ℝ) :
