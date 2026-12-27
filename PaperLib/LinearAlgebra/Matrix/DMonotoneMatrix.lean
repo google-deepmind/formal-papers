@@ -30,8 +30,13 @@ past the diagonal ($i \le j_1 < j_2 \implies A_{i, j_2} < A_{i, j_1}$).
 
 ## References
 
-* Enide Andrade, Geir Dahl, *Doubly Stochastic Matrices and Modified Laplacian Matrices of
-  Graphs*, arXiv:2509.18773 (2025) (source licensed under CC BY 4.0).
+* Enide Andrade, Geir Dahl, *Doubly stochastic matrices and modified Laplacian matrices of
+  graphs*, Linear Algebra and its Applications 739 (2026), 43–67,
+  DOI: 10.1016/j.laa.2026.03.016 (also arXiv:2509.18773v1, CC BY 4.0).
+  Section 2, between Lemma 2.1 and Theorem 2.2, defines this diagonal-based row
+  monotonicity and states its diagonal-maximum and symmetric-column consequences.
+  The definitions here extend the finite scalar-matrix presentation to ordered types;
+  they are not a formalization of the path-inverse result of Theorem 2.2.
 -/
 
 namespace Matrix
