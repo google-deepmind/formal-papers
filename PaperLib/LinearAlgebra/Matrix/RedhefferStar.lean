@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Redheffer Star Product of Block Matrices
@@ -45,53 +46,12 @@ section LoopIdentities
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 variable {R : Type*} [CommRing R]
 
-private lemma one_sub_mul_right_inv_aux {A : Matrix m n R} {B : Matrix n m R}
-    {U : Matrix n n R} (hU : (1 - B * A) * U = 1) :
-    (1 - A * B) * (1 + A * U * B) = 1 := by
-  calc
-    (1 - A * B) * (1 + A * U * B) =
-        1 + (A * U * B - (A * B + A * B * (A * U * B))) := by
-      rw [Matrix.sub_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
-        Matrix.one_mul]
-      abel
-    _ = 1 + (A * ((1 - B * A) * U) * B - A * B) := by
-      have hterm : A * B * (A * U * B) = A * (B * A * U) * B := by
-        simp only [Matrix.mul_assoc]
-      rw [hterm, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.sub_mul]
-      abel
-    _ = 1 := by rw [hU, Matrix.mul_one, sub_self, add_zero]
-
-private lemma one_sub_mul_left_inv_aux {A : Matrix m n R} {B : Matrix n m R}
-    {U : Matrix n n R} (hU : U * (1 - B * A) = 1) :
-    (1 + A * U * B) * (1 - A * B) = 1 := by
-  calc
-    (1 + A * U * B) * (1 - A * B) =
-        1 + (A * U * B - (A * B + A * U * B * (A * B))) := by
-      rw [Matrix.add_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one,
-        Matrix.one_mul]
-      abel
-    _ = 1 + (A * (U * (1 - B * A)) * B - A * B) := by
-      have hterm : A * U * B * (A * B) = A * (U * (B * A)) * B := by
-        simp only [Matrix.mul_assoc]
-      rw [hterm, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_sub, Matrix.sub_mul]
-      abel
-    _ = 1 := by rw [hU, Matrix.mul_one, sub_self, add_zero]
-
 /-- Loop-invertibility equivalence for rectangular matrix products: `1 - B * A` is a unit if
 and only if `1 - A * B` is a unit. -/
 theorem isUnit_one_sub_mul_iff (A : Matrix m n R) (B : Matrix n m R) :
     IsUnit (1 - B * A) ↔ IsUnit (1 - A * B) := by
-  constructor
-  · rintro ⟨u, hu⟩
-    have hL : (↑u⁻¹ : Matrix n n R) * (1 - B * A) = 1 := by rw [← hu]; exact u.inv_mul
-    have hR : (1 - B * A) * (↑u⁻¹ : Matrix n n R) = 1 := by rw [← hu]; exact u.mul_inv
-    exact ⟨⟨1 - A * B, 1 + A * (↑u⁻¹ : Matrix n n R) * B,
-      one_sub_mul_right_inv_aux hR, one_sub_mul_left_inv_aux hL⟩, rfl⟩
-  · rintro ⟨u, hu⟩
-    have hL : (↑u⁻¹ : Matrix m m R) * (1 - A * B) = 1 := by rw [← hu]; exact u.inv_mul
-    have hR : (1 - A * B) * (↑u⁻¹ : Matrix m m R) = 1 := by rw [← hu]; exact u.mul_inv
-    exact ⟨⟨1 - B * A, 1 + B * (↑u⁻¹ : Matrix m m R) * A,
-      one_sub_mul_right_inv_aux hR, one_sub_mul_left_inv_aux hL⟩, rfl⟩
+  rw [Matrix.isUnit_iff_isUnit_det (1 - B * A), Matrix.isUnit_iff_isUnit_det (1 - A * B),
+    Matrix.det_one_sub_mul_comm B A]
 
 /-- Searle push-through identity: if `1 - B * A` is invertible, then
 `A * (1 - B * A)⁻¹ = (1 - A * B)⁻¹ * A`. -/
