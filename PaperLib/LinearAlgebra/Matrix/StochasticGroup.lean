@@ -174,78 +174,7 @@ end CommRing
 
 section Field
 
-private lemma sum_univ_eq_add_of_ne {n K : Type*} [Fintype n] [AddCommMonoid K]
-    {a b : n} (hab : a ≠ b) (f : n → K) (hf : ∀ k, k ≠ a → k ≠ b → f k = 0) :
-    ∑ k : n, f k = f a + f b := by
-  classical
-  rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ a)]
-  congr 1
-  have hb : b ∈ Finset.univ.erase a := Finset.mem_erase.mpr ⟨hab.symm, Finset.mem_univ b⟩
-  rw [← Finset.add_sum_erase _ f hb]
-  have hzero : ∑ k ∈ (Finset.univ.erase a).erase b, f k = 0 := by
-    apply Finset.sum_eq_zero
-    intro k hk
-    exact hf k (Finset.mem_erase.mp (Finset.mem_erase.mp hk).2).1 (Finset.mem_erase.mp hk).1
-  rw [hzero, add_zero]
-
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
-
-private def pivotColumnMatrix (i₀ : n) (d : K) (c : n → K) : Matrix n n K :=
-  Matrix.of fun i j ↦
-    if i = i₀ then
-      if j = i₀ then d else 0
-    else
-      if j = i then 1 else if j = i₀ then c i else 0
-
-private lemma pivotColumnMatrix_mul_eq_one (i₀ : n) {d₁ d₂ : K} {c₁ c₂ : n → K}
-    (hd : d₁ * d₂ = 1) (hc : ∀ i, i ≠ i₀ → c₂ i + c₁ i * d₂ = 0) :
-    pivotColumnMatrix i₀ d₁ c₁ * pivotColumnMatrix i₀ d₂ c₂ = 1 := by
-  ext i j
-  simp only [Matrix.mul_apply, pivotColumnMatrix, Matrix.of_apply, Matrix.one_apply]
-  by_cases hi : i = i₀
-  · subst i
-    rw [Finset.sum_eq_single i₀]
-    · by_cases hj : j = i₀
-      · subst j
-        simp [hd]
-      · simp [hj, Ne.symm hj]
-    · intro k _ hk
-      simp [hk]
-    · intro hmem
-      exact absurd (Finset.mem_univ i₀) hmem
-  · simp only [hi, ↓reduceIte]
-    rw [sum_univ_eq_add_of_ne hi _ (fun k hki hki₀ ↦ by simp [hki, hki₀])]
-    simp only [↓reduceIte, hi, one_mul, Ne.symm hi]
-    by_cases hij : j = i
-    · subst j
-      simp [hi]
-    · by_cases hj₀ : j = i₀
-      · subst j
-        simp only [Ne.symm hi, ↓reduceIte, hi]
-        exact hc i hi
-      · simp [hij, Ne.symm hij, hj₀]
-
-private lemma pivotColumnMatrix_mulVec_one (i₀ : n) (d : K) (c : n → K) :
-    pivotColumnMatrix i₀ d c *ᵥ 1 = fun i ↦ if i = i₀ then d else 1 + c i := by
-  ext i
-  simp only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one, pivotColumnMatrix, Matrix.of_apply]
-  by_cases hi : i = i₀
-  · subst i
-    rw [Finset.sum_eq_single i₀]
-    · simp
-    · intro k _ hk
-      simp [hk]
-    · intro hmem
-      exact absurd (Finset.mem_univ i₀) hmem
-  · simp only [hi, ↓reduceIte]
-    rw [sum_univ_eq_add_of_ne hi _ (fun k hki hki₀ ↦ by simp [hki, hki₀])]
-    simp [Ne.symm hi]
-
-private lemma rowSumWitness_mulVec_one (i₀ : n) (α : n → K) :
-    pivotColumnMatrix i₀ (α i₀) (fun i ↦ α i - 1) *ᵥ 1 = α := by
-  rw [pivotColumnMatrix_mulVec_one]
-  ext i
-  by_cases hi : i = i₀ <;> simp [hi]
 
 /-- Over a field `K` on a nonempty finite index type `n`, there exists an invertible matrix
 `M : Matrix.GeneralLinearGroup n K` with row-sum vector `M.val *ᵥ 1 = α` if and only if
@@ -262,22 +191,19 @@ theorem exists_gl_mulVec_one_eq [Nonempty n] (α : n → K) :
     obtain ⟨i₀⟩ := ‹Nonempty n›
     exact one_ne_zero (congrFun hone i₀)
   · intro hα
-    obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hα
-    let c : n → K := fun i ↦ α i - 1
-    let cInv : n → K := fun i ↦ -((α i₀)⁻¹ * (α i - 1))
-    have hmul : pivotColumnMatrix i₀ (α i₀) c * pivotColumnMatrix i₀ (α i₀)⁻¹ cInv = 1 :=
-      pivotColumnMatrix_mul_eq_one i₀ (mul_inv_cancel₀ hi₀) fun i _ ↦ by
-        simp only [c, cInv]
-        ring
-    have hinvMul : pivotColumnMatrix i₀ (α i₀)⁻¹ cInv * pivotColumnMatrix i₀ (α i₀) c = 1 :=
-      pivotColumnMatrix_mul_eq_one i₀ (inv_mul_cancel₀ hi₀) fun i _ ↦ by
-        simp only [c, cInv]
-        calc
-          α i - 1 + -((α i₀)⁻¹ * (α i - 1)) * α i₀
-              = (α i - 1) * (1 - (α i₀)⁻¹ * α i₀) := by ring
-          _ = 0 := by rw [inv_mul_cancel₀ hi₀, sub_self, mul_zero]
-    refine ⟨⟨pivotColumnMatrix i₀ (α i₀) c, pivotColumnMatrix i₀ (α i₀)⁻¹ cInv,
-      hmul, hinvMul⟩, rowSumWitness_mulVec_one i₀ α⟩
+    let e₁ := LinearEquiv.toSpanNonzeroSingleton K (n → K) (1 : n → K) one_ne_zero
+    let eα := LinearEquiv.toSpanNonzeroSingleton K (n → K) α hα
+    obtain ⟨g, hg⟩ := Submodule.exists_linearEquiv_restrict_eq (e₁.symm.trans eα)
+    have hg_one : g 1 = α := by
+      have h := (hg (e₁ 1)).symm
+      rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply] at h
+      simpa only [e₁, eα, LinearEquiv.toSpanNonzeroSingleton_apply, one_smul] using h
+    let u := LinearMap.GeneralLinearGroup.ofLinearEquiv g
+    refine ⟨Matrix.GeneralLinearGroup.toLin.symm u, ?_⟩
+    -- Under `toLin`, left matrix-vector multiplication is application of the linear map.
+    change (Matrix.GeneralLinearGroup.toLin (Matrix.GeneralLinearGroup.toLin.symm u)).val 1 = α
+    rw [MulEquiv.apply_symm_apply]
+    exact hg_one
 
 end Field
 
