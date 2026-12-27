@@ -690,39 +690,44 @@ theorem exists_common_image_of_hausdorffDist_le [DecidableEq X] {A B : Finset X}
     fun b ↦ by
       obtain ⟨a, ha, hab⟩ := exists_mem_dist_le_hausdorffDist_finset hB hA b.property
       exact ⟨a, ha, by rwa [dist_comm, Metric.hausdorffDist_comm] at hab⟩
-  let eA : Fin A.card ≃ A := (Fintype.equivFinOfCardEq (Fintype.card_coe A)).symm
-  let eB : Fin B.card ≃ B := (Fintype.equivFinOfCardEq (Fintype.card_coe B)).symm
-  let a₀ : A := ⟨hA.choose, hA.choose_spec⟩
-  let f : Fin m → X := fun i ↦
-    if h1 : i.val < A.card then (eA ⟨i.val, h1⟩).val
-    else if h2 : i.val - A.card < B.card then (hBA (eB ⟨i.val - A.card, h2⟩)).choose else a₀.val
-  let g : Fin m → X := fun i ↦
-    if h1 : i.val < A.card then (hAB (eA ⟨i.val, h1⟩)).choose
-    else if h2 : i.val - A.card < B.card then (eB ⟨i.val - A.card, h2⟩).val else (hAB a₀).choose
-  refine ⟨f, g, ?_, ?_, fun i ↦ ?_⟩
-  · ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  let : Nonempty (↥A ⊕ ↥B) := ⟨Sum.inl ⟨hA.choose, hA.choose_spec⟩⟩
+  obtain ⟨e⟩ : Nonempty ((↥A ⊕ ↥B) ↪ Fin m) :=
+    Function.Embedding.nonempty_of_card_le
+      (by simpa only [Fintype.card_sum, Fintype.card_coe, Fintype.card_fin] using hm)
+  let q : Fin m → ↥A ⊕ ↥B := Function.invFun (e : (↥A ⊕ ↥B) → Fin m)
+  have hq : Function.Surjective q := Function.invFun_surjective e.injective
+  let pairs : ↥A ⊕ ↥B → ↥A × ↥B :=
+    Sum.elim
+      (fun a ↦ (a, ⟨(hAB a).choose, (hAB a).choose_spec.left⟩))
+      (fun b ↦ (⟨(hBA b).choose, (hBA b).choose_spec.left⟩, b))
+  have hdist : ∀ s : ↥A ⊕ ↥B,
+      dist (pairs s).fst.val (pairs s).snd.val ≤ Metric.hausdorffDist (A : Set X) (B : Set X) := by
+    intro s
+    cases s with
+    | inl a => exact (hAB a).choose_spec.right
+    | inr b => exact (hBA b).choose_spec.right
+  refine ⟨fun i ↦ (pairs (q i)).fst.val, fun i ↦ (pairs (q i)).snd.val, ?_, ?_,
+    fun i ↦ hdist (q i)⟩
+  · ext x
+    simp only [Finset.mem_image, Finset.mem_univ, true_and]
     refine ⟨?_, fun hx ↦ ?_⟩
-    · rintro ⟨i, rfl⟩; dsimp only [f]; split_ifs with h1 h2
-      · exact (eA ⟨i.val, h1⟩).property
-      · exact (hBA (eB ⟨i.val - A.card, h2⟩)).choose_spec.1
-      · exact a₀.property
-    · let j : Fin A.card := eA.symm ⟨x, hx⟩
-      refine ⟨⟨j.val, lt_of_lt_of_le j.isLt (Nat.le_trans (Nat.le_add_right _ _) hm)⟩, ?_⟩
-      simp [f, j, j.isLt]
-  · ext y; simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    · rintro ⟨i, rfl⟩
+      exact (pairs (q i)).fst.property
+    · obtain ⟨i, hi⟩ := hq (Sum.inl ⟨x, hx⟩)
+      exact ⟨i, by
+        rw [hi]
+        change x = x
+        rfl⟩
+  · ext y
+    simp only [Finset.mem_image, Finset.mem_univ, true_and]
     refine ⟨?_, fun hy ↦ ?_⟩
-    · rintro ⟨i, rfl⟩; dsimp only [g]; split_ifs with h1 h2
-      · exact (hAB (eA ⟨i.val, h1⟩)).choose_spec.1
-      · exact (eB ⟨i.val - A.card, h2⟩).property
-      · exact (hAB a₀).choose_spec.1
-    · let j : Fin B.card := eB.symm ⟨y, hy⟩
-      have hnot : ¬ A.card + j.val < A.card := by omega
-      exact ⟨⟨A.card + j.val, lt_of_lt_of_le (Nat.add_lt_add_left j.isLt _) hm⟩,
-        by simp [g, hnot, j, j.isLt]⟩
-  · dsimp only [f, g]; split_ifs with h1 h2
-    · exact (hAB (eA ⟨i.val, h1⟩)).choose_spec.2
-    · exact (hBA (eB ⟨i.val - A.card, h2⟩)).choose_spec.2
-    · exact (hAB a₀).choose_spec.2
+    · rintro ⟨i, rfl⟩
+      exact (pairs (q i)).snd.property
+    · obtain ⟨i, hi⟩ := hq (Sum.inr ⟨y, hy⟩)
+      exact ⟨i, by
+        rw [hi]
+        change y = y
+        rfl⟩
 
 /-- `FiniteSubset` wrapper for `exists_common_image_of_hausdorffDist_le`. -/
 theorem FiniteSubset.exists_common_image [DecidableEq X] {n m : ℕ}
