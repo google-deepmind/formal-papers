@@ -63,21 +63,6 @@ theorem padBlockEquiv_symm_castLE (N M : ℕ) (hNM : N ≤ M) (i : Fin N) :
     (padBlockEquiv N M hNM).symm (Fin.castLE hNM i) = Sum.inl i := by
   rw [← padBlockEquiv_inl N M hNM i, Equiv.symm_apply_apply]
 
-private theorem padBlockEquiv_symm_of_lt {N M : ℕ} (hNM : N ≤ M) (k : Fin M) (hk : (k : ℕ) < N) :
-    (padBlockEquiv N M hNM).symm k = Sum.inl ⟨k, hk⟩ := by
-  apply (padBlockEquiv N M hNM).injective
-  rw [Equiv.apply_symm_apply, padBlockEquiv_inl]
-  ext
-  rfl
-
-private theorem padBlockEquiv_symm_of_le {N M : ℕ} (hNM : N ≤ M) (k : Fin M) (hk : N ≤ (k : ℕ)) :
-    (padBlockEquiv N M hNM).symm k = Sum.inr ⟨(k : ℕ) - N, Nat.sub_lt_sub_right hk k.isLt⟩ := by
-  apply (padBlockEquiv N M hNM).injective
-  rw [Equiv.apply_symm_apply]
-  ext
-  rw [padBlockEquiv_inr_val]
-  exact (Nat.add_sub_of_le hk).symm
-
 /-- Embeds an `N × N` matrix `A` into an `M × M` matrix (`N ≤ M`) as the block-diagonal matrix
 `diag(A, I_{M - N})`. -/
 def unitaryPadBlock {R : Type*} [Zero R] [One R]
@@ -196,47 +181,20 @@ theorem unitaryPadBlock_diagonal {R : Type*} [Zero R] [One R]
     (N M : ℕ) (hNM : N ≤ M) (d : Fin N → R) :
     unitaryPadBlock N M hNM (Matrix.diagonal d) =
       Matrix.diagonal (fun k : Fin M ↦ if hk : (k : ℕ) < N then d ⟨k, hk⟩ else 1) := by
-  ext i j
-  by_cases hi : (i : ℕ) < N <;> by_cases hj : (j : ℕ) < N
-  · rw [unitaryPadBlock, Matrix.submatrix_apply,
-      padBlockEquiv_symm_of_lt hNM i hi, padBlockEquiv_symm_of_lt hNM j hj]
-    simp only [Matrix.fromBlocks_apply₁₁, Matrix.diagonal_apply, hi, ↓reduceDIte]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · have hne : (⟨(i : ℕ), hi⟩ : Fin N) ≠ ⟨(j : ℕ), hj⟩ := by
-        intro h
-        exact hij (Fin.ext (congrArg (Fin.val (n := N)) h))
-      simp [hij, hne]
-  · rw [unitaryPadBlock, Matrix.submatrix_apply,
-      padBlockEquiv_symm_of_lt hNM i hi, padBlockEquiv_symm_of_le hNM j (Nat.le_of_not_lt hj)]
-    have hij : i ≠ j := by
-      intro h
-      subst h
-      exact hj hi
-    simp [hij]
-  · rw [unitaryPadBlock, Matrix.submatrix_apply,
-      padBlockEquiv_symm_of_le hNM i (Nat.le_of_not_lt hi), padBlockEquiv_symm_of_lt hNM j hj]
-    have hij : i ≠ j := by
-      intro h
-      subst h
-      exact hi hj
-    simp [hij]
-  · rw [unitaryPadBlock, Matrix.submatrix_apply,
-      padBlockEquiv_symm_of_le hNM i (Nat.le_of_not_lt hi),
-      padBlockEquiv_symm_of_le hNM j (Nat.le_of_not_lt hj)]
-    simp only [Matrix.fromBlocks_apply₂₂, Matrix.one_apply, Matrix.diagonal_apply, hi, ↓reduceDIte]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · have hne : (⟨(i : ℕ) - N, Nat.sub_lt_sub_right (Nat.le_of_not_lt hi) i.isLt⟩ :
-          Fin (M - N)) ≠ ⟨(j : ℕ) - N, Nat.sub_lt_sub_right (Nat.le_of_not_lt hj) j.isLt⟩ := by
-        intro h
-        have hval : (i : ℕ) - N = (j : ℕ) - N := congrArg (Fin.val (n := M - N)) h
-        have hi' : N ≤ (i : ℕ) := Nat.le_of_not_lt hi
-        have hj' : N ≤ (j : ℕ) := Nat.le_of_not_lt hj
-        exact hij (Fin.ext (by omega))
-      simp [hij, hne]
+  rw [unitaryPadBlock, ← Matrix.diagonal_one (n := Fin (M - N)) (α := R),
+    Matrix.fromBlocks_diagonal, Matrix.submatrix_diagonal_equiv]
+  congr 1
+  funext k
+  obtain ⟨s, rfl⟩ := (padBlockEquiv N M hNM).surjective k
+  rw [Function.comp_apply, Equiv.symm_apply_apply]
+  cases s with
+  | inl i =>
+    simp only [padBlockEquiv_inl, Sum.elim_inl, Fin.val_castLE, dite_eq_left i.isLt]
+  | inr j =>
+    have hk : ¬ (padBlockEquiv N M hNM (Sum.inr j) : ℕ) < N := by
+      rw [padBlockEquiv_inr_val]
+      exact Nat.not_lt.mpr (Nat.le_add_right N j.val)
+    simp only [Sum.elim_inr, dite_eq_right hk]
 
 /-- Block-diagonal padding embeds a complex diagonal phase matrix into `Matrix (Fin M) (Fin M) ℂ`
 by extending the real phase vector with zeros on indices `≥ N`. -/
