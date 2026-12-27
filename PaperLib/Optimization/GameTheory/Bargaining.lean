@@ -74,26 +74,6 @@ for player index types `ι`:
 
 namespace GameTheory
 
-private lemma continuous_sum_finset {ι α : Type*} [TopologicalSpace α] (s : Finset ι)
-    (f : ι → α → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous (fun x ↦ ∑ i ∈ s, f i x) := by
-  induction s using Finset.cons_induction with
-  | empty => simpa only [Finset.sum_empty] using continuous_const
-  | cons a s _ ih =>
-    simp_rw [Finset.sum_cons]
-    exact (hf a (Finset.mem_cons_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_cons.mpr (Or.inr hi)))
-
-private lemma continuous_prod_finset {ι α : Type*} [TopologicalSpace α] (s : Finset ι)
-    (f : ι → α → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous (fun x ↦ ∏ i ∈ s, f i x) := by
-  induction s using Finset.cons_induction with
-  | empty => simpa only [Finset.prod_empty] using continuous_const
-  | cons a s _ ih =>
-    simp_rw [Finset.prod_cons]
-    exact (hf a (Finset.mem_cons_self a s)).mul
-      (ih fun i hi ↦ hf i (Finset.mem_cons.mpr (Or.inr hi)))
-
 private lemma convex_le {a b x y c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
     (hx : x ≤ c) (hy : y ≤ c) : a * x + b * y ≤ c := by
   linarith [mul_le_mul_of_nonneg_left hx ha, mul_le_mul_of_nonneg_left hy hb,
@@ -331,7 +311,7 @@ theorem nashProduct_apply (d x : ι → ℝ) : nashProduct d x = ∏ i, (x i - d
 
 /-- Continuity of `nashProduct d` on `ι → ℝ`. -/
 theorem continuous_nashProduct (d : ι → ℝ) : Continuous (nashProduct d) :=
-  continuous_prod_finset Finset.univ _ fun i _ ↦ (continuous_apply i).sub continuous_const
+  continuous_finsetProd Finset.univ fun i _ ↦ (continuous_apply i).sub continuous_const
 
 /-- Nonnegativity of `nashProduct d x` on `individuallyRationalSet S d`. -/
 theorem nashProduct_nonneg_of_mem_individuallyRationalSet {S : Set (ι → ℝ)} {d x : ι → ℝ}
@@ -702,7 +682,7 @@ theorem nash_bargaining_characterization {ι : Type*} [Fintype ι]
       simpa only [S', hd_norm, hxStar_norm] using
         (isNashBargainingSol_posAffine_iff (S := S) (d := d) (x := xStar) (β := β) hα).mpr hxStar
     have hnorm_cont : Continuous (fun y : ι → ℝ ↦ ∑ i : ι, |y i|) :=
-      continuous_sum_finset Finset.univ _ fun i _ ↦ (continuous_apply i).abs
+      continuous_finsetSum Finset.univ fun i _ ↦ (continuous_apply i).abs
     obtain ⟨yMax, _, hyMax⟩ :=
       hS'_prob.isCompact.exists_isMaxOn ⟨1, hone_sol.mem⟩ hnorm_cont.continuousOn
     let M : ℝ := max 1 (∑ i : ι, |yMax i|)
@@ -718,7 +698,7 @@ theorem nash_bargaining_characterization {ι : Type*} [Fintype ι]
       have hbox_comp : IsCompact {y : ι → ℝ | ∀ i, |y i| ≤ M} :=
         hbox ▸ isCompact_univ_pi fun _ ↦ isCompact_Icc
       exact hbox_comp.inter_left (isClosed_le
-        (continuous_sum_finset Finset.univ _ fun i _ ↦ continuous_apply i) continuous_const)
+        (continuous_finsetSum Finset.univ fun i _ ↦ continuous_apply i) continuous_const)
     have hB_conv : Convex ℝ B := by
       intro u hu v hv a b ha hb hab
       refine ⟨?_, fun i ↦ ?_⟩
@@ -850,7 +830,7 @@ theorem isCompact_tuBargainingSet (d : ι → ℝ) (p : ℝ) : IsCompact (tuBarg
       simpa only [Set.ofPred_forall] using
         isClosed_iInter fun i ↦ isClosed_le continuous_const (continuous_apply i)
     have h2 : IsClosed {a : ι → ℝ | ∑ i, a i ≤ p} :=
-      isClosed_le (continuous_sum_finset Finset.univ _ fun i _ ↦ continuous_apply i)
+      isClosed_le (continuous_finsetSum Finset.univ fun i _ ↦ continuous_apply i)
         continuous_const
     exact h1.inter h2
   refine hK.of_isClosed_subset hclosed fun a ha i _ ↦ ⟨ha.1 i, ?_⟩
@@ -1135,11 +1115,11 @@ theorem convex_setOf_inCore (v : Finset ι → ℝ) : Convex ℝ {a : ι → ℝ
 theorem isCompact_setOf_inCore (v : Finset ι → ℝ) : IsCompact {a : ι → ℝ | InCore v a} := by
   have hclosed : IsClosed {a : ι → ℝ | InCore v a} := by
     have h1 : IsClosed {a : ι → ℝ | ∑ i, a i = v Finset.univ} :=
-      isClosed_eq (continuous_sum_finset Finset.univ _ fun i _ ↦ continuous_apply i)
+      isClosed_eq (continuous_finsetSum Finset.univ fun i _ ↦ continuous_apply i)
         continuous_const
     have h2 : IsClosed {a : ι → ℝ | ∀ C : Finset ι, v C ≤ ∑ i ∈ C, a i} := by
       simpa only [Set.ofPred_forall] using isClosed_iInter fun C ↦
-        isClosed_le continuous_const (continuous_sum_finset C _ fun i _ ↦ continuous_apply i)
+        isClosed_le continuous_const (continuous_finsetSum C fun i _ ↦ continuous_apply i)
     exact h1.inter h2
   exact (isCompact_tuBargainingSet (fun i ↦ v {i}) (v Finset.univ)).of_isClosed_subset hclosed
     fun _ ha ↦ ha.mem_tuBargainingSet
