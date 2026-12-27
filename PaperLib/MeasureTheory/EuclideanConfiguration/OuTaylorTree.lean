@@ -9,7 +9,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDimension
 # Ou–Taylor Pinned Tree Edge-Length Dimension Threshold Theorem
 
 Euclidean edge-length vectors of finite simple graphs realized in $\mathbb{R}^2$, pinned tree
-edge-length sets in planar subsets, and the Ou–Taylor Hausdorff-dimension threshold theorem
+edge-length sets in planar subsets, and a fixed-tree form of the Ou–Taylor dimension threshold
 (`EuclideanGeometry.ou_taylor_pinned_tree_positive_measure`, declared via `megatheorem`), paired
 with an uncountability corollary (`@[megatheorem_corollary]`), unconditional positive-measure base
 cases on the planar unit cube, and finite-set hypothesis-sharpness counterexamples proved under
@@ -50,8 +50,12 @@ standard Lean axioms.
 
 ## References
 
+* Yumeng Ou and Krystal Taylor, *Finite point configurations and the regular value theorem in a
+  fractal setting*, Indiana Univ. Math. J. 71 (2022), no. 4, 1707–1761, Theorem 1.1.
 * Thang Pham, Steven Senger, Dung The Tran, *The Erdos-Falconer distance problem in the tree
-  setting*, arXiv:2203.10423 (2022) (source licensed under CC BY 4.0).
+  setting*, arXiv:2203.10423 (2022) (source licensed under CC BY 4.0); published as
+  *Distribution of pinned distance trees in the plane* $\mathbb{F}_p^2$, Discrete Math. 346 (2023),
+  no. 12, article 113613, Theorem 1.1.
 -/
 
 public section
@@ -217,12 +221,13 @@ theorem pinnedTreeEdgeLengthSet_image_isometryEquiv {V : Type*} [Fintype V]
 
 /-! ### Ou–Taylor Hausdorff-dimension threshold megatheorem and uncountability corollary -/
 
-/-- **Ou–Taylor pinned tree edge-length Hausdorff-dimension threshold theorem** (Y. Ou and
-K. Taylor, *Indiana Univ. Math. J.* **71** (2022), no. 4, 1525–1551, p. 1526): given any finite
-tree $T$ with $k \ge 1$ edges, any vertex $v$ of $T$, and any compact subset
-$A \subset \mathbb{R}^2$ satisfying $\dim_{\mathcal{H}}(A) > 5 / 4$, there exists a pin $x \in A$
-such that the set of Euclidean edge-length vectors of injective realizations of $T$ in $A$ pinning
-$v$ to $x$ has positive $k$-dimensional Lebesgue measure. -/
+/-- **Fixed-tree form of the Ou–Taylor pinned tree theorem**, as stated in Theorem 1.1 of
+Pham–Senger–Tran: fix a finite tree $T$ with $k \ge 1$ edges and a vertex $v$. If a compact planar
+set $A$ has Hausdorff dimension greater than $5/4$, then some $x \in A$ gives a positive-measure
+set of edge-length vectors of injective realizations of $T$ in $A$ pinning $v$ to $x$.
+
+Here $x$ may depend on $T$ and $v$. Ou–Taylor's Theorem 1.1 gives a single pin for all rooted
+trees with $k \ge 2$ edges; the one-edge pinned distance case is due to Guth–Iosevich–Ou–Wang. -/
 megatheorem ou_taylor_pinned_tree_positive_measure {V : Type*} [Fintype V]
     (T : SimpleGraph V) [DecidableRel T.Adj] (hT : T.IsTree)
     (hk : 1 ≤ T.edgeFinset.card) (v : V)
