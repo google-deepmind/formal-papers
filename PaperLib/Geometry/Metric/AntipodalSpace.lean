@@ -291,21 +291,10 @@ theorem continuous_antipodalPhaseDist :
 theorem antipodalPhaseDist_triangle (θ₁ θ₂ θ₃ : ℝ) :
     antipodalPhaseDist θ₁ θ₃ ≤ antipodalPhaseDist θ₁ θ₂ + antipodalPhaseDist θ₂ θ₃ := by
   rw [antipodalPhaseDist_def, antipodalPhaseDist_def, antipodalPhaseDist_def]
-  let u := Real.pi * (θ₁ - θ₂) / 2
-  let v := Real.pi * (θ₂ - θ₃) / 2
-  have huv : Real.pi * (θ₁ - θ₃) / 2 = u + v := by
-    dsimp [u, v]
-    ring
-  rw [huv, Real.sin_add]
-  have h1 : |Real.sin u * Real.cos v + Real.cos u * Real.sin v| ≤
-      |Real.sin u * Real.cos v| + |Real.cos u * Real.sin v| :=
-    abs_add_le _ _
-  rw [abs_mul, abs_mul] at h1
-  have h2 : |Real.sin u| * |Real.cos v| ≤ |Real.sin u| :=
-    mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one v)
-  have h3 : |Real.cos u| * |Real.sin v| ≤ |Real.sin v| :=
-    mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one u)
-  linarith
+  have h : Real.pi * (θ₁ - θ₃) / 2 =
+      Real.pi * (θ₁ - θ₂) / 2 + Real.pi * (θ₂ - θ₃) / 2 := by ring
+  rw [h]
+  exact Real.abs_sin_add_le _ _
 
 /-- The square of the antipodal phase distance equals $\sin^2(\pi(\theta_1 - \theta_2) / 2)$. -/
 theorem antipodalPhaseDist_sq (θ₁ θ₂ : ℝ) :
@@ -324,9 +313,7 @@ theorem antipodalPhaseDist_add_two_right (θ₁ θ₂ : ℝ) :
 @[simp, grind =]
 theorem antipodalPhaseDist_sub_two_right (θ₁ θ₂ : ℝ) :
     antipodalPhaseDist θ₁ (θ₂ - 2) = antipodalPhaseDist θ₁ θ₂ := by
-  rw [antipodalPhaseDist_def, antipodalPhaseDist_def]
-  have h : Real.pi * (θ₁ - (θ₂ - 2)) / 2 = Real.pi * (θ₁ - θ₂) / 2 + Real.pi := by ring
-  rw [h, Real.sin_add_pi, abs_neg]
+  simpa only [sub_add_cancel] using (antipodalPhaseDist_add_two_right θ₁ (θ₂ - 2)).symm
 
 /-- The antipodal phase distance is periodic of period $2$ in its first argument. -/
 @[simp, grind =]
@@ -345,29 +332,23 @@ two phases are equal. -/
 theorem antipodalPhaseDist_eq_zero_iff_of_mem_Ico {θ₁ θ₂ : ℝ}
     (h₁ : θ₁ ∈ Set.Ico (0 : ℝ) 2) (h₂ : θ₂ ∈ Set.Ico (0 : ℝ) 2) :
     antipodalPhaseDist θ₁ θ₂ = 0 ↔ θ₁ = θ₂ := by
+  have hlo : -Real.pi < Real.pi * (θ₁ - θ₂) / 2 := by
+    refine (lt_div_iff₀ (by norm_num : (0 : ℝ) < 2)).2 ?_
+    calc
+      -Real.pi * 2 = Real.pi * (-2) := by ring
+      _ < _ := mul_lt_mul_of_pos_left
+        (show -(2 : ℝ) < θ₁ - θ₂ by linarith [h₁.1, h₂.2]) Real.pi_pos
+  have hhi : Real.pi * (θ₁ - θ₂) / 2 < Real.pi := by
+    exact (div_lt_iff₀ (by norm_num : (0 : ℝ) < 2)).2 <|
+      mul_lt_mul_of_pos_left (show θ₁ - θ₂ < 2 by linarith [h₁.2, h₂.1]) Real.pi_pos
+  rw [antipodalPhaseDist_def, abs_eq_zero, Real.sin_eq_zero_iff_of_lt_of_lt hlo hhi]
+  rw [div_eq_zero_iff, mul_eq_zero, sub_eq_zero]
   constructor
-  · intro h
-    rcases lt_trichotomy θ₁ θ₂ with hlt | rfl | hgt
-    · have hcomm : antipodalPhaseDist θ₂ θ₁ = 0 := by rw [antipodalPhaseDist_comm, h]
-      rw [antipodalPhaseDist_def] at hcomm
-      have hpos : 0 < Real.pi * (θ₂ - θ₁) / 2 := by nlinarith [Real.pi_pos, h₁.1, h₂.2]
-      have hlt_pi : Real.pi * (θ₂ - θ₁) / 2 < Real.pi := by
-        nlinarith [Real.pi_pos, h₁.1, h₂.2]
-      have hsin : 0 < Real.sin (Real.pi * (θ₂ - θ₁) / 2) :=
-        Real.sin_pos_of_pos_of_lt_pi hpos hlt_pi
-      have habs : Real.sin (Real.pi * (θ₂ - θ₁) / 2) = 0 := abs_eq_zero.mp hcomm
-      linarith
-    · rfl
-    · rw [antipodalPhaseDist_def] at h
-      have hpos : 0 < Real.pi * (θ₁ - θ₂) / 2 := by nlinarith [Real.pi_pos, h₂.1, h₁.2]
-      have hlt_pi : Real.pi * (θ₁ - θ₂) / 2 < Real.pi := by
-        nlinarith [Real.pi_pos, h₂.1, h₁.2]
-      have hsin : 0 < Real.sin (Real.pi * (θ₁ - θ₂) / 2) :=
-        Real.sin_pos_of_pos_of_lt_pi hpos hlt_pi
-      have habs : Real.sin (Real.pi * (θ₁ - θ₂) / 2) = 0 := abs_eq_zero.mp h
-      linarith
-  · rintro rfl
-    exact antipodalPhaseDist_self θ₁
+  · rintro ((hπ | hθ) | h₂)
+    · exact (Real.pi_ne_zero hπ).elim
+    · exact hθ
+    · exact (two_ne_zero h₂).elim
+  · exact fun hθ => Or.inl (Or.inr hθ)
 
 /-- The antipodal partner map $\theta \mapsto (\theta + 1) \bmod 2$ on $[0, 2)$, defined as
 $\theta + 1$ for $\theta < 1$ and $\theta - 1$ for $\theta \geq 1$. -/
