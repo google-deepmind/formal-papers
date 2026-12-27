@@ -149,7 +149,7 @@ theorem isDegreeCritical_def (k : ℕ) (G : SimpleGraph V) [Fintype V] [Decidabl
 private lemma filter_adj_eq_neighborFinset_inter {G : SimpleGraph V} [Fintype V]
     [DecidableRel G.Adj] [DecidableEq V] (U : Finset V) (v : V) :
     U.filter (G.Adj v) = G.neighborFinset v ∩ U := by
-  ext w; simp [and_comm]
+  rw [neighborFinset_eq_filter, Finset.filter_inter, Finset.univ_inter]
 
 /-- Neighborhood-intersection characterization of `IsDegreeCritical`. -/
 theorem isDegreeCritical_iff (k : ℕ) (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
@@ -192,14 +192,16 @@ theorem IsDegreeCritical.card_pos {G : SimpleGraph V} [Fintype V] [DecidableRel 
 private lemma degree_induce_eq_card_filter (G : SimpleGraph V) [DecidableRel G.Adj]
     (U : Set V) [Fintype U] (v : U) :
     (G.induce U).degree v = (U.toFinset.filter (G.Adj v.val)).card := by
-  rw [← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun w _ ↦ w.val)
-    (fun w hw ↦ Finset.mem_filter.mpr
-      ⟨Set.mem_toFinset.mpr w.property, (mem_neighborFinset (G.induce U) v w).mp hw⟩)
-    (fun _ _ _ _ h ↦ Subtype.ext h) ?_
-  intro w hw
-  obtain ⟨hwU, hadj⟩ := Finset.mem_filter.mp hw
-  exact ⟨⟨w, Set.mem_toFinset.mp hwU⟩, (mem_neighborFinset (G.induce U) v _).mpr hadj, rfl⟩
+  let e : U ↪ V := Function.Embedding.subtype (· ∈ U)
+  have hu : (Finset.univ : Finset U).map e = U.toFinset := by
+    ext x
+    simp [e]
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, ← hu, Finset.filter_map,
+    Finset.card_map]
+  apply congrArg Finset.card
+  ext w
+  simpa only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply] using
+    (show (G.induce U).Adj v w ↔ G.Adj v.val (e w) from Iff.rfl)
 
 /-- A finite graph is degree `k`-critical iff it satisfies the edge-count identity and every
 nonempty proper induced subgraph has minimum degree strictly less than `k`. -/
@@ -247,17 +249,14 @@ private lemma iso_isDegreeCritical_mp {W : Type*} {G : SimpleGraph V} {H : Simpl
   have hv_eq : e v = w := by rw [← hvw]; exact e.apply_symm_apply w
   refine ⟨w, hwU, ?_⟩
   have hcard_eq : (U'.filter (G.Adj v)).card = (U.filter (H.Adj w)).card := by
-    refine Finset.card_bij (fun x _ ↦ e x) ?_ (fun _ _ _ _ hx ↦ e.injective hx) ?_
-    · intro x hx
-      obtain ⟨hxU', hadj⟩ := Finset.mem_filter.mp hx
-      obtain ⟨y, hyU, hxy⟩ := Finset.mem_map.mp hxU'
-      have hex : e x = y := by rw [← hxy]; exact e.apply_symm_apply y
-      exact Finset.mem_filter.mpr ⟨hex ▸ hyU, hv_eq ▸ e.map_rel_iff.mpr hadj⟩
-    · intro y hy
-      obtain ⟨hyU, hadj⟩ := Finset.mem_filter.mp hy
-      refine ⟨e.symm y, Finset.mem_filter.mpr ⟨Finset.mem_map.mpr ⟨y, hyU, rfl⟩, ?_⟩,
-        e.apply_symm_apply y⟩
-      rw [← e.map_rel_iff, hv_eq, e.apply_symm_apply]; exact hadj
+    dsimp only [U']
+    rw [Finset.filter_map, Finset.card_map]
+    congr 1
+    ext y
+    simp only [Finset.mem_filter, Function.comp_apply, Equiv.toEmbedding_apply]
+    rw [← e.map_rel_iff, hv_eq]
+    have hy : e (e.symm.toEquiv y) = y := e.apply_symm_apply y
+    rw [hy]
   omega
 
 /-- Graph isomorphisms preserve degree `k`-criticality. -/
@@ -275,25 +274,18 @@ private lemma sum_filter_adj_erase {G : SimpleGraph V} [DecidableRel G.Adj] [Dec
   have hterm : ∀ u ∈ U.erase w,
       (U.filter (G.Adj u)).card =
         ((U.erase w).filter (G.Adj u)).card + if G.Adj w u then 1 else 0 := fun u _ ↦ by
+    rw [Finset.filter_erase]
     by_cases hadj : G.Adj w u
-    · have hEq : U.filter (G.Adj u) = insert w ((U.erase w).filter (G.Adj u)) := by
-        ext x; simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_erase]
-        refine ⟨fun ⟨hxU, hux⟩ ↦ if hxw : x = w then Or.inl hxw else Or.inr ⟨⟨hxw, hxU⟩, hux⟩, ?_⟩
-        rintro (rfl | ⟨⟨_, hxU⟩, hux⟩)
-        · exact ⟨hw, hadj.symm⟩
-        · exact ⟨hxU, hux⟩
-      rw [hEq, Finset.card_insert_of_notMem (by simp)]; simp [hadj]
-    · have hEq : U.filter (G.Adj u) = (U.erase w).filter (G.Adj u) := by
-        ext x; simp only [Finset.mem_filter, Finset.mem_erase]
-        exact ⟨fun ⟨hxU, hux⟩ ↦ ⟨⟨fun hxw ↦ hadj (hxw ▸ hux.symm), hxU⟩, hux⟩,
-          fun ⟨⟨_, hxU⟩, hux⟩ ↦ ⟨hxU, hux⟩⟩
-      rw [hEq]; simp [hadj]
+    · have hmem : w ∈ U.filter (G.Adj u) := Finset.mem_filter.mpr ⟨hw, hadj.symm⟩
+      rw [ite_eq_left hadj, Finset.card_erase_add_one hmem]
+    · have hnot : w ∉ U.filter (G.Adj u) :=
+        fun hmem ↦ hadj (Finset.mem_filter.mp hmem).2.symm
+      rw [ite_eq_right hadj, Finset.erase_eq_of_notMem hnot, add_zero]
   rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
   have hsum_ite :
       (∑ u ∈ U.erase w, if G.Adj w u then 1 else 0) = (U.filter (G.Adj w)).card := by
-    rw [Finset.sum_boole, Nat.cast_id]
-    congr 1; ext u; simp only [Finset.mem_filter, Finset.mem_erase]
-    exact ⟨fun ⟨⟨_, huU⟩, hadj⟩ ↦ ⟨huU, hadj⟩, fun ⟨huU, hadj⟩ ↦ ⟨⟨hadj.ne.symm, huU⟩, hadj⟩⟩
+    have hww : w ∉ U.filter (G.Adj w) := by simp
+    rw [Finset.sum_boole, Nat.cast_id, Finset.filter_erase, Finset.erase_eq_of_notMem hww]
   rw [hsum_ite]; omega
 
 private lemma sum_filter_adj_le {G : SimpleGraph V} [DecidableRel G.Adj] (U : Finset V) :
@@ -307,16 +299,10 @@ private lemma sum_filter_adj_le {G : SimpleGraph V} [DecidableRel G.Adj] (U : Fi
         simpa [Finset.card_erase_of_mem hu] using Finset.card_le_card hsub
     _ = U.card * (U.card - 1) := by rw [Finset.sum_const, smul_eq_mul]
 
-private lemma two_mul_choose_two (k : ℕ) : 2 * k.choose 2 = k * (k - 1) := by
-  rw [Nat.choose_two_right, mul_comm]
-  exact Nat.div_mul_cancel (Nat.even_mul_pred_self k).two_dvd
-
 private lemma sum_filter_adj_univ {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj] :
     (∑ u : V, (Finset.univ.filter (G.Adj u)).card) = 2 * G.edgeFinset.card := by
-  rw [← G.sum_degrees_eq_twice_card_edges]
-  refine Finset.sum_congr rfl fun u _ ↦ ?_
-  rw [← G.card_neighborFinset_eq_degree]
-  congr 1; ext w; simp
+  simp_rw [← G.sum_degrees_eq_twice_card_edges, ← card_neighborFinset_eq_degree,
+    neighborFinset_eq_filter]
 
 /-- Every vertex of a degree `k`-critical graph with `1 ≤ k` and `k + 1 ≤ |V|` has degree at
 least `k`. -/
@@ -355,7 +341,7 @@ theorem IsDegreeCritical.le_degree {G : SimpleGraph V} [Fintype V] [DecidableRel
       (∑ u ∈ U₀, (U₀.filter (G.Adj u)).card) + 2 * G.degree v := by
     simpa [U₀, sum_filter_adj_univ, hdeg_v] using
       sum_filter_adj_erase (G := G) Finset.univ (Finset.mem_univ v)
-  have hchoose := two_mul_choose_two k
+  have hchoose := Nat.two_mul_choose_two k
   have hmul : 2 * ((k - 1) * Fintype.card V) = 2 * (k - 1) * U₀.card + 2 * (k - 1) := by
     rw [show Fintype.card V = U₀.card + 1 by omega]; ring
   exact hpeel (Fintype.card V - 1 - k) U₀ hU₀_card
@@ -374,7 +360,7 @@ theorem isDegreeCritical_completeGraph {k : ℕ} (hk : 3 ≤ k) :
   · rw [card_edgeFinset_top_eq_card_choose_two, Fintype.card_fin]
     have hsucc : (k + 1).choose 2 = k + k.choose 2 := by
       rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
-    have htwo : 2 * k.choose 2 = k * (k - 1) := two_mul_choose_two k
+    have htwo : 2 * k.choose 2 = k * (k - 1) := Nat.two_mul_choose_two k
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ k)
     have hmul : (m + 1) * (m + 1 - 1) = m * (m + 1) := by simp [mul_comm]
     rw [hmul] at htwo
