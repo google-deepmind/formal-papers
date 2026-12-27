@@ -60,18 +60,8 @@ theorem factorial_mul_esymm_le_sum_pow (s : Finset ι) (a : ι → R)
     exact Finset.prod_nonneg fun j _ ↦ ha (f j).val (f j).property
   have hrew : (∑ i ∈ s, a i) ^ r =
       ∑ f ∈ (Finset.univ : Finset (Fin r → s)), ∏ j : Fin r, a (f j).val := by
-    rw [Finset.sum_pow']
-    symm
-    refine Finset.sum_bij (fun f _ ↦ fun j ↦ (f j).val) ?_ ?_ ?_ ?_
-    · intro f _
-      exact Fintype.mem_piFinset.mpr fun j ↦ (f j).property
-    · intro f₁ _ f₂ _ h
-      funext j
-      exact Subtype.ext (congrFun h j)
-    · intro g hg
-      refine ⟨fun j ↦ ⟨g j, Fintype.mem_piFinset.mp hg j⟩, Finset.mem_univ _, rfl⟩
-    · intro _ _
-      rfl
+    rw [← Finset.sum_coe_sort s a]
+    exact Fintype.sum_pow (fun i : s ↦ a i.val) r
   rw [← hrew] at hle_sum
   refine le_trans (le_of_eq ?_) hle_sum
   have hfib :
@@ -141,10 +131,7 @@ theorem factorial_mul_esymm_le_sum_pow (s : Finset ι) (a : ι → R)
         rfl
   have heq : Fin r ≃ t := Fintype.equivOfCardEq (by
     rw [Fintype.card_fin, Fintype.card_coe, (Finset.mem_powersetCard.mp ht).2])
-  have hcard_perm : Fintype.card (Fin r ≃ t) = r.factorial := by
-    rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl (Fin r)) heq.symm),
-      Fintype.card_perm, Fintype.card_fin]
-  rw [hcard, hcard_perm]
+  rw [hcard, Fintype.card_equiv heq, Fintype.card_fin]
 
 end Semiring
 
@@ -167,26 +154,8 @@ theorem eval_esymm_le_sum_pow_div_factorial [Fintype σ] (a : σ → R)
     (ha : ∀ i, 0 ≤ a i) (r : ℕ) :
     _root_.MvPolynomial.eval a (_root_.MvPolynomial.esymm σ R r) ≤
       (∑ i, a i) ^ r / (r.factorial : R) := by
-  classical
-  have heval :
-      _root_.MvPolynomial.eval a (_root_.MvPolynomial.esymm σ R r) =
-        ((Finset.univ : Finset σ).val.map a).esymm r := by
-    rw [_root_.MvPolynomial.esymm_eq_sum_subtype, Finset.esymm_map_val, map_sum]
-    have hsub :
-        (∑ t : {t : Finset σ // t.card = r},
-          (_root_.MvPolynomial.eval a) (∏ i ∈ (t : Finset σ), _root_.MvPolynomial.X i)) =
-          ∑ t ∈ (Finset.univ : Finset σ).powersetCard r, ∏ i ∈ t, a i := by
-      refine Finset.sum_bij (fun t _ ↦ (t : Finset σ)) ?_ ?_ ?_ ?_
-      · intro t _
-        exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, t.property⟩
-      · intro t₁ _ t₂ _ h
-        exact Subtype.ext h
-      · intro t ht
-        exact ⟨⟨t, (Finset.mem_powersetCard.mp ht).2⟩, Finset.mem_univ _, rfl⟩
-      · intro t _
-        simp [map_prod]
-    exact hsub
-  rw [heval]
+  rw [← _root_.MvPolynomial.aeval_eq_eval,
+    _root_.MvPolynomial.aeval_esymm_eq_multiset_esymm]
   exact esymm_le_sum_pow_div_factorial Finset.univ a (fun i _ ↦ ha i) r
 
 end Field
