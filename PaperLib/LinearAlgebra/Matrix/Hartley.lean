@@ -20,9 +20,9 @@ Node-centered trigonometric cosine and sine transform matrices (`nodeCosMatrix`,
 the positive-phase unitary discrete Fourier transform (`nodeDFTMatrix`), the symmetric orthogonal
 node-centered Hartley matrices (`nodeHartleyPlus`, `nodeHartleyMinus`), the cell-centered Hartley
 matrix (`cellHartleyMatrix`) with its diagonal shift factors (`cellHartleyCosDiag`,
-`cellHartleySinDiag`), orthogonality and shift-decomposition identities, and the Bini–Favati
-diagonalization of real symmetric circulant matrices in both the node-centered and cell-centered
-Hartley bases.
+`cellHartleySinDiag`), orthogonality and shift-decomposition identities, the Bini–Favati
+node-centered diagonalization of real symmetric circulant matrices, and the cell-centered
+extension of Briant et al.
 
 ## Main declarations
 
@@ -45,7 +45,7 @@ Hartley bases.
   `Matrix.cellHartleyMatrix_mul_transpose`, `Matrix.cellHartleyMatrix_transpose_mul`,
   `Matrix.cellHartleyMatrix_eq_sqrt_mul`, `Matrix.transpose_cellHartleyMatrix_eq_sqrt_mul`, and
   `Matrix.cellHartleyCosDiag_mul_sq_mul_sinDiag_add`.
-- **Bini–Favati symmetric circulant diagonalization**:
+- **Symmetric circulant diagonalization** (Bini–Favati; Briant et al. for the cell-centered basis):
   `Matrix.isSymm_circulant_iff_forall_neg`, `Matrix.isSymm_circulant_iff_sub`,
   `Matrix.nodeCosMatrix_mul_circulant_mul_nodeSinMatrix`,
   `Matrix.nodeSinMatrix_mul_circulant_mul_nodeCosMatrix`,
@@ -60,9 +60,14 @@ Hartley bases.
 
 ## References
 
-* Jérémy Briant, Paul Mycek, Mayeul Destouches, Olivier Goux, Serge Gratton, et al., *A filtered
-  multilevel Monte Carlo method for estimating the expectation of cell-centered discretized
-  random fields*, arXiv:2311.06069 (2023) (source licensed under CC BY 4.0).
+* Jérémy Briant, Paul Mycek, Mayeul Destouches, Olivier Goux, Serge Gratton, Selime Gürol,
+  Ehouarn Simon, and Anthony T. Weaver, *A filtered multilevel Monte Carlo method for estimating
+  the expectation of cell-centered discretized random fields*, International Journal for
+  Uncertainty Quantification 15(6) (2025), 1–36,
+  DOI: 10.1615/Int.J.UncertaintyQuantification.2025057754.
+  The cell-centered matrix and its diagonalization are in the author version arXiv:2311.06069v4
+  (CC BY 4.0), Appendix A, Eq. (71), and Appendix D, Theorem 2. The node-centered result is
+  Theorem 1 there, attributed to Bini–Favati.
 -/
 
 @[expose] public section
@@ -739,7 +744,8 @@ end NodeOrthogonality
 section CellHartley
 
 /-- The `n × n` cell-centered Hartley matrix `H_n` with `(j, k)`-entry
-`Real.cos ((2 * j + 1) * k * Real.pi / n) + Real.sin ((2 * j + 1) * k * Real.pi / n)`. -/
+`Real.cos ((2 * j + 1) * k * Real.pi / n) + Real.sin ((2 * j + 1) * k * Real.pi / n)`.
+See Briant et al., arXiv:2311.06069v4, Appendix A, Eq. (71). -/
 noncomputable def cellHartleyMatrix (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun j k : Fin n ↦
     Real.cos ((2 * (j : ℝ) + 1) * (k : ℝ) * Real.pi / (n : ℝ)) +
@@ -1236,8 +1242,9 @@ theorem nodeHartleyPlus_mul_circulant_mul_nodeHartleyMinus_eq_sq_sub_mul {n : �
   rw [nodeHartleyPlus_mul_circulant_mul_nodeHartleyMinus ha,
     diagonal_mul_nodeCosMatrix_sq_sub_nodeSinMatrix_sq]
 
-/-- **Bini–Favati cell-centered Hartley diagonalization (similarity form)**:
-`H_nᵀ * Circ(a) * H_n = n • Diag(√n (H_c a))`. -/
+/-- **Cell-centered extension of Bini–Favati (Briant et al., Theorem 2)**:
+`H_nᵀ * Circ(a) * H_n = n • Diag(√n (H_c a))`. The source result is for positive `n`;
+the statement also covers the empty matrix. -/
 theorem cellHartleyMatrix_transpose_mul_circulant_mul {n : ℕ} {a : Fin n → ℝ}
     (ha : (Matrix.circulant a).IsSymm) :
     (cellHartleyMatrix n)ᵀ * Matrix.circulant a * cellHartleyMatrix n =
@@ -1294,8 +1301,9 @@ theorem cellHartleyMatrix_transpose_mul_circulant_mul {n : ℕ} {a : Fin n → �
           rw [cellHartleyCosDiag_sq_add_cellHartleySinDiag_sq,
             cellHartleyCosDiag_mul_sq_mul_sinDiag_add, add_zero, Matrix.mul_one]
 
-/-- **Bini–Favati cell-centered Hartley diagonalization (reconstruction form)**:
-for `n ≠ 0`, `Circ(a) = n⁻¹ • (H_n * Diag(√n (H_c a)) * H_nᵀ)`. -/
+/-- **Cell-centered Hartley diagonalization (reconstruction form)**:
+for `n ≠ 0`, `Circ(a) = n⁻¹ • (H_n * Diag(√n (H_c a)) * H_nᵀ)`. This follows from the
+cell-centered similarity identity of Briant et al. and scaled orthogonality of `H_n`. -/
 theorem circulant_eq_cellHartleyMatrix_mul_diagonal_mul_transpose {n : ℕ} [NeZero n]
     {a : Fin n → ℝ} (ha : (Matrix.circulant a).IsSymm) :
     Matrix.circulant a =
