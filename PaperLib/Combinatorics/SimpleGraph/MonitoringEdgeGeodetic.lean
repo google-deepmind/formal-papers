@@ -134,34 +134,6 @@ theorem MonitorsEdge.reachable {G : _root_.SimpleGraph V} {x y : V} {e : Sym2 V}
     (h : MonitorsEdge G x y e) : G.Reachable x y :=
   h.2.1
 
-/-- Transferring a walk that avoids a set of edges into `G.deleteEdges s`. -/
-private def walkToDeleteEdges {G : _root_.SimpleGraph V} {s : Set (Sym2 V)} :
-    ∀ {x y : V} (p : G.Walk x y), (∀ e ∈ p.edges, e ∉ s) → (G.deleteEdges s).Walk x y
-  | _, _, .nil, _ => .nil
-  | _, _, .cons hadj q, h =>
-    .cons (by
-      rw [_root_.SimpleGraph.deleteEdges_adj]
-      exact ⟨hadj, h _ List.mem_cons_self⟩)
-      (walkToDeleteEdges q fun e he => h e (List.mem_cons_of_mem _ he))
-
-private theorem length_walkToDeleteEdges {G : _root_.SimpleGraph V} {s : Set (Sym2 V)}
-    {x y : V} (p : G.Walk x y) (h : ∀ e ∈ p.edges, e ∉ s) :
-    (walkToDeleteEdges p h).length = p.length := by
-  induction p with
-  | nil => rfl
-  | cons hadj q ih =>
-    simp only [walkToDeleteEdges, _root_.SimpleGraph.Walk.length_cons]
-    rw [ih]
-
-private theorem edges_mapLe {G H : _root_.SimpleGraph V} (h : G ≤ H) {x y : V} (q : G.Walk x y) :
-    (q.mapLe h).edges = q.edges := by
-  induction q with
-  | nil => rfl
-  | cons hadj r ih =>
-    simp only [_root_.SimpleGraph.Walk.mapLe, _root_.SimpleGraph.Walk.map_cons,
-      _root_.SimpleGraph.Walk.edges_cons] at ih ⊢
-    exact congrArg (s(_, _) :: ·) ih
-
 /-- **Distance-increase characterization of edge monitoring**: an edge `e` is monitored by `{x, y}`
 in `G` if and only if removing `e` strictly increases the extended distance between `x` and `y`. -/
 theorem monitorsEdge_iff_edist_lt_deleteEdges {G : _root_.SimpleGraph V} {x y : V} {e : Sym2 V} :
@@ -182,7 +154,7 @@ theorem monitorsEdge_iff_edist_lt_deleteEdges {G : _root_.SimpleGraph V} {x y : 
           _ ≤ G.edist x y := hle
       · exact _root_.SimpleGraph.edist_le q'
     have hemem : e ∈ q'.edges := h.2.2 q' hq'_len
-    rw [edges_mapLe] at hemem
+    rw [_root_.SimpleGraph.Walk.edges_mapLe_eq_edges] at hemem
     have hsub := q.edges_subset_edgeSet hemem
     rw [_root_.SimpleGraph.edgeSet_deleteEdges] at hsub
     exact hsub.2 (Set.mem_singleton e)
@@ -198,10 +170,12 @@ theorem monitorsEdge_iff_edist_lt_deleteEdges {G : _root_.SimpleGraph V} {x y : 
       exact lt_irrefl _ hlt
     refine ⟨he, hreach, fun p hp => ?_⟩
     by_contra hnot
-    let q := walkToDeleteEdges (s := {e}) p fun e' he' hmem =>
-      hnot ((Set.mem_singleton_iff.1 hmem) ▸ he')
+    let q := p.toDeleteEdge e hnot
+    have hq_len : q.length = p.length := by
+      simp only [q, _root_.SimpleGraph.Walk.toDeleteEdge, _root_.SimpleGraph.Walk.toDeleteEdges,
+        _root_.SimpleGraph.Walk.length_transfer]
     have hle : (G.deleteEdges {e}).edist x y ≤ G.edist x y := by
-      rw [← hp, ← length_walkToDeleteEdges p]
+      rw [← hp, ← hq_len]
       exact _root_.SimpleGraph.edist_le q
     exact not_lt_of_ge hle hlt
 
@@ -211,21 +185,14 @@ theorem monitorsEdge_iff_forall_isPath {G : _root_.SimpleGraph V} {x y : V} {e :
     MonitorsEdge G x y e ↔
       e ∈ G.edgeSet ∧ G.Reachable x y ∧
         ∀ p : G.Walk x y, p.IsPath → (p.length : ℕ∞) = G.edist x y → e ∈ p.edges := by
-  classical
   constructor
   · intro h
     exact ⟨h.1, h.2.1, fun p _ hp => h.2.2 p hp⟩
   · rintro ⟨he, hreach, hall⟩
     refine ⟨he, hreach, fun p hp => ?_⟩
-    have hbypass_len : (p.bypass.length : ℕ∞) = G.edist x y := by
-      apply le_antisymm
-      · calc
-          (p.bypass.length : ℕ∞) ≤ (p.length : ℕ∞) :=
-            Nat.cast_le.2 p.length_bypass_le_length
-          _ = G.edist x y := hp
-      · exact _root_.SimpleGraph.edist_le p.bypass
-    have he_bypass := hall p.bypass p.bypass_isPath hbypass_len
-    exact _root_.SimpleGraph.Walk.edges_bypass_subset_edges p he_bypass
+    have hp_dist : p.length = G.dist x y :=
+      Nat.cast_injective (hp.trans hreach.coe_dist_eq_edist.symm)
+    exact hall p (p.isPath_of_length_eq_dist hp_dist) hp
 
 /-- Graph isomorphisms preserve `MonitorsEdge`. -/
 theorem Iso.monitorsEdge_iff {G : _root_.SimpleGraph V} {H : _root_.SimpleGraph W}
@@ -482,13 +449,11 @@ theorem IsMonitoringEdgeGeodeticSet.mem_of_degree_eq_one {G : _root_.SimpleGraph
   classical
   obtain ⟨u, hvu, huniq⟩ := _root_.SimpleGraph.degree_eq_one_iff_existsUnique_adj.1 hv
   obtain ⟨x, hx, y, hy, hmon⟩ := hM s(u, v) hvu.symm
-  have hfin : G.edist x y ≠ ⊤ := _root_.SimpleGraph.edist_ne_top_iff_reachable.2 hmon.2.1
-  obtain ⟨p, hp_len⟩ := _root_.SimpleGraph.exists_walk_of_edist_ne_top hfin
-  have hb_len : (p.bypass.length : ℕ∞) = G.edist x y :=
-    le_antisymm ((Nat.cast_le.2 p.length_bypass_le_length).trans_eq hp_len)
-      (_root_.SimpleGraph.edist_le p.bypass)
-  have he : s(u, v) ∈ p.bypass.edges := hmon.2.2 p.bypass hb_len
-  rcases eq_endpoint_or_exists_two_adj_of_mem_edges p.bypass p.bypass_isPath he with
+  obtain ⟨p, hp_path, hp_len⟩ := hmon.reachable.exists_path_of_dist
+  have hlen : (p.length : ℕ∞) = G.edist x y := by
+    rw [hp_len, hmon.reachable.coe_dist_eq_edist]
+  have he : s(u, v) ∈ p.edges := hmon.2.2 p hlen
+  rcases eq_endpoint_or_exists_two_adj_of_mem_edges p hp_path he with
     rfl | rfl | ⟨w₁, w₂, hne, hw₁, hw₂⟩
   · exact hx
   · exact hy
