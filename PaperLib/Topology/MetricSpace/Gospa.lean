@@ -1005,6 +1005,23 @@ noncomputable def gospaMetricSpace {α : Type*} [MetricSpace α]
   @MetricSpace.mk (Finset α) (gospaPseudoMetricSpace hc hp)
     fun h ↦ (gospaDist_eq_zero_iff hc (lt_of_lt_of_le zero_lt_one hp) _ _).mp h
 
+
+/-- The distance of the explicit GOSPA pseudometric structure is `gospaDist c p`. -/
+theorem _root_.PaperLib.Metric.gospaPseudoMetricSpace_dist {α : Type*} [PseudoMetricSpace α]
+    {c p : ℝ} (hc : 0 < c) (hp : 1 ≤ p) (X Y : Finset α) :
+    @dist (Finset α) (_root_.Metric.gospaPseudoMetricSpace (α := α) hc hp).toDist X Y =
+      _root_.Metric.gospaDist c p X Y := by
+  delta _root_.Metric.gospaPseudoMetricSpace
+  rfl
+
+/-- The distance of the explicit GOSPA metric structure is `gospaDist c p`. -/
+theorem _root_.PaperLib.Metric.gospaMetricSpace_dist {α : Type*} [MetricSpace α]
+    {c p : ℝ} (hc : 0 < c) (hp : 1 ≤ p) (X Y : Finset α) :
+    @dist (Finset α) (_root_.Metric.gospaMetricSpace (α := α) hc hp).toDist X Y =
+      _root_.Metric.gospaDist c p X Y := by
+  delta _root_.Metric.gospaMetricSpace _root_.Metric.gospaPseudoMetricSpace
+  rfl
+
 end MetricConstructors
 
 section Witnesses
