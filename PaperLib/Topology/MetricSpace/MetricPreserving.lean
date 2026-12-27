@@ -309,4 +309,88 @@ theorem not_triangle_of_nonmonotone_subadditive :
 
 end Metric
 
+namespace PaperLib.Metric
+
+/-- Distance induced by the restricted pseudometric transform `PseudoMetricSpace.ofSubadditive`. -/
+theorem pseudoMetricSpace_ofSubadditive_dist {X : Type*} [PseudoMetricSpace X]
+    (S : Set ℝ) (F : ℝ → ℝ)
+    (hS : ∀ x y : X, dist x y ∈ S)
+    (hF_zero : (0 : ℝ) ∈ S → F 0 = 0)
+    (hF_mono : ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, c ≤ a + b → F c ≤ F (a + b))
+    (hF_subadd : ∀ a ∈ S, ∀ b ∈ S, F (a + b) ≤ F a + F b)
+    (x y : X) :
+    @dist X
+      (_root_.PseudoMetricSpace.ofSubadditive S F hS hF_zero hF_mono hF_subadd).toDist x y =
+        F (dist x y) := by
+  delta _root_.PseudoMetricSpace.ofSubadditive
+  rfl
+
+/-- Distance induced by the monotone subadditive pseudometric transform. -/
+theorem pseudoMetricSpace_ofSubadditiveMonotone_dist {X : Type*} [PseudoMetricSpace X]
+    (F : ℝ → ℝ) (hF_zero : F 0 = 0)
+    (hF_mono : MonotoneOn F (Ici 0))
+    (hF_subadd : ∀ a ≥ (0 : ℝ), ∀ b ≥ (0 : ℝ), F (a + b) ≤ F a + F b)
+    (x y : X) :
+    @dist X
+      (_root_.PseudoMetricSpace.ofSubadditiveMonotone F hF_zero hF_mono hF_subadd).toDist x y =
+        F (dist x y) := by
+  delta _root_.PseudoMetricSpace.ofSubadditiveMonotone _root_.PseudoMetricSpace.ofSubadditive
+  rfl
+
+/-- Distance induced by the restricted metric transform `MetricSpace.ofSubadditive`. -/
+theorem metricSpace_ofSubadditive_dist {X : Type*} [MetricSpace X]
+    (S : Set ℝ) (F : ℝ → ℝ)
+    (hS : ∀ x y : X, dist x y ∈ S)
+    (hF_zero : ∀ a ∈ S, F a = 0 ↔ a = 0)
+    (hF_mono : ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, c ≤ a + b → F c ≤ F (a + b))
+    (hF_subadd : ∀ a ∈ S, ∀ b ∈ S, F (a + b) ≤ F a + F b)
+    (x y : X) :
+    @dist X
+      (_root_.MetricSpace.ofSubadditive S F hS hF_zero hF_mono hF_subadd).toDist x y =
+        F (dist x y) := by
+  delta _root_.MetricSpace.ofSubadditive
+  rfl
+
+/-- Distance induced by a `Metric.PreservingOn` transform. -/
+theorem metricSpace_ofPreservingOn_dist {X : Type*} [MetricSpace X]
+    (S : Set ℝ) (F : ℝ → ℝ) (hS : ∀ x y : X, dist x y ∈ S)
+    (hF : _root_.Metric.PreservingOn S F) (x y : X) :
+    @dist X
+      (_root_.MetricSpace.ofPreservingOn S F hS hF).toDist x y =
+        F (dist x y) := by
+  delta _root_.MetricSpace.ofPreservingOn _root_.MetricSpace.ofSubadditive
+  rfl
+
+/-- Distance induced by the monotone subadditive metric transform. -/
+theorem metricSpace_ofSubadditiveMonotone_dist {X : Type*} [MetricSpace X]
+    (F : ℝ → ℝ) (hF_zero : ∀ a ≥ (0 : ℝ), F a = 0 ↔ a = 0)
+    (hF_mono : MonotoneOn F (Ici 0))
+    (hF_subadd : ∀ a ≥ (0 : ℝ), ∀ b ≥ (0 : ℝ), F (a + b) ≤ F a + F b)
+    (x y : X) :
+    @dist X
+      (_root_.MetricSpace.ofSubadditiveMonotone F hF_zero hF_mono hF_subadd).toDist x y =
+        F (dist x y) := by
+  delta _root_.MetricSpace.ofSubadditiveMonotone _root_.MetricSpace.ofSubadditive
+  rfl
+
+/-- Distance in the bounded exponential pseudometric is the original distance's transform. -/
+theorem expTransformPseudoMetricSpace_dist (X : Type*) [PseudoMetricSpace X] (x y : X) :
+    @dist X
+      (_root_.Metric.expTransformPseudoMetricSpace X).toDist x y =
+        Real.oneSubExpNeg (dist x y) := by
+  delta _root_.Metric.expTransformPseudoMetricSpace
+    _root_.PseudoMetricSpace.ofSubadditiveMonotone _root_.PseudoMetricSpace.ofSubadditive
+  rfl
+
+/-- Distance in the bounded exponential metric is the original distance's transform. -/
+theorem expTransformMetricSpace_dist (X : Type*) [MetricSpace X] (x y : X) :
+    @dist X
+      (_root_.Metric.expTransformMetricSpace X).toDist x y =
+        Real.oneSubExpNeg (dist x y) := by
+  delta _root_.Metric.expTransformMetricSpace _root_.MetricSpace.ofSubadditiveMonotone
+    _root_.MetricSpace.ofSubadditive
+  rfl
+
+end PaperLib.Metric
+
 end
