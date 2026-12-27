@@ -914,18 +914,9 @@ theorem subsetPairScore_eq (π σ : Ranking V) (T : Finset α) :
 
 private lemma length_le_length_filter_ne_add_one {l : List α} (hl : l.Nodup) (x : α) :
     l.length ≤ (l.filter (· != x)).length + 1 := by
-  induction l with
-  | nil => simp
-  | cons a as ih =>
-    obtain ⟨haas, has⟩ := List.nodup_cons.mp hl
-    by_cases hax : a = x
-    · subst hax
-      have hfilt : as.filter (· != a) = as :=
-        List.filter_eq_self.mpr fun b hb => bne_iff_ne.mpr fun hba => haas (hba ▸ hb)
-      simp [hfilt]
-    · simp only [List.filter_cons, bne_iff_ne.mpr hax, ↓reduceIte, List.length_cons]
-      have := ih has
-      omega
+  rw [← hl.erase_eq_filter x]
+  have h := List.le_length_erase (a := x) (l := l)
+  omega
 
 /-- Inserting a fresh element `x ∈ V \ U` increases `subsetPairScore π σ` by either `1` or `2`. -/
 theorem subsetPairScore_insert_bounds (π σ : Ranking V) {U : Finset α} (hU : U ⊆ V)
@@ -1145,16 +1136,10 @@ theorem concatCopies_toList {m : ℕ} (ρ : Fin m → Ranking S) :
 
 omit [DecidableEq α] in
 private lemma nodup_map_snd_of_fst_eq {m : ℕ} (i : Fin m) :
-    ∀ {l : List (Fin m × α)}, l.Nodup → (∀ p ∈ l, p.1 = i) → (l.map Prod.snd).Nodup
-  | [], _, _ => List.nodup_nil
-  | ⟨j, x⟩ :: ps, hl, hall => by
-    obtain ⟨hnotmem, hps⟩ := List.nodup_cons.mp hl
-    simp only [List.map_cons, List.nodup_cons, List.mem_map, Prod.exists]
-    refine ⟨fun ⟨k, y, hmem, hyx⟩ => ?_,
-      nodup_map_snd_of_fst_eq i hps fun p hp => hall p (List.mem_cons_of_mem _ hp)⟩
-    have hj : j = i := hall (j, x) List.mem_cons_self
-    have hk : k = i := hall (k, y) (List.mem_cons_of_mem _ hmem)
-    exact hnotmem (hj ▸ hk ▸ hyx ▸ hmem)
+    ∀ {l : List (Fin m × α)}, l.Nodup → (∀ p ∈ l, p.1 = i) → (l.map Prod.snd).Nodup := by
+  intro l hl hall
+  exact List.Nodup.map_on
+    (fun p hp q hq heq => Prod.ext ((hall p hp).trans (hall q hq).symm) heq) hl
 
 omit [DecidableEq α] in
 /-- Extract the `i`-th block ranking of `S` from any ranking `τ` of `Fin m × S` by restricting to
@@ -1264,17 +1249,7 @@ private lemma sum_map_finRange_eq {n : ℕ} (f : Fin n → ℕ) :
 omit [DecidableEq α] in
 private lemma sum_map_eq_sum_fin {β : Type*} (l : List β) (f : β → ℕ) :
     (l.map f).sum = ∑ k : Fin l.length, f (l[k.val]'k.isLt) := by
-  rw [← sum_map_finRange_eq]
-  have hget : ((List.finRange l.length).map fun k : Fin l.length => l[k.val]'k.isLt) = l := by
-    induction l with
-    | nil => rfl
-    | cons a tl ih =>
-      change List.map (fun k : Fin (tl.length + 1) => (a :: tl)[k.val]'k.isLt)
-        (List.finRange (tl.length + 1)) = a :: tl
-      rw [List.finRange_succ, List.map_cons, List.map_map]
-      exact congrArg (a :: ·) ih
-  conv_lhs => rw [← hget, List.map_map]
-  rfl
+  rw [← sum_map_finRange_eq, ← List.ofFn_eq_map, List.ofFn_getElem_eq_map]
 
 private lemma cyclic_sum_ulamDist {insts : List (Ranking S)} (hinsts : insts ≠ [])
     (ρ : Fin insts.length → Ranking S) :
