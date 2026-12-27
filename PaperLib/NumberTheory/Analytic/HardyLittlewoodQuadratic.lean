@@ -20,9 +20,12 @@ import Mathlib.Tactic.Ring
 /-!
 # Qualitative Hardy–Littlewood Conjecture F for Quadratic Polynomials
 
-This module defines the admissibility predicate `Int.IsHardyLittlewoodFAdmissible` and the
-open-conjecture `Prop` predicates `Int.HardyLittlewoodConjectureFQualitativeFor` and
-`Int.HardyLittlewoodConjectureFQualitative` for the infinitude clause of Hardy and Littlewood's
+This module defines the admissibility predicate
+`PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible` and the
+open-conjecture `Prop` predicates
+`PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitativeFor` and
+`PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitative` for the infinitude clause of
+Hardy and Littlewood's
 Conjecture F:
 every quadratic polynomial $a m^2 + b m + c \in \mathbb{Z}[m]$ with $a > 0$,
 $\gcd(a, b, c) = 1$, $a + b$ or $c$ odd, and non-square discriminant $b^2 - 4 a c$ takes prime
@@ -37,37 +40,48 @@ primes of the form $s^2 + 4$. All results are proved unconditionally under stand
 
 ## Main definitions
 
-* `Int.IsHardyLittlewoodFAdmissible`: admissibility conditions on integer quadratic coefficients
+* `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible`: admissibility conditions on integer
+  quadratic coefficients
   `(a, b, c)` in Hardy–Littlewood Conjecture F.
-* `Int.HardyLittlewoodConjectureFQualitativeFor`: predicate that `a * m ^ 2 + b * m + c`
+* `PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitativeFor`: predicate that `a * m ^
+  2 + b * m + c`
   is a positive prime for infinitely many positive integers `m`.
-* `Int.HardyLittlewoodConjectureFQualitative`: the infinitude clause of Conjecture F over all
+* `PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitative`: the infinitude clause of
+  Conjecture F over all
   admissible triples `(a, b, c)`.
 
 ## Main results
 
-* `Int.isHardyLittlewoodFAdmissible_def`, `Int.isHardyLittlewoodFAdmissible_iff`,
-  `Int.IsHardyLittlewoodFAdmissible.pos`, `Int.IsHardyLittlewoodFAdmissible.gcd_eq_one`,
-  `Int.IsHardyLittlewoodFAdmissible.odd_add_or_odd`,
-  `Int.IsHardyLittlewoodFAdmissible.not_isSquare_disc`: unfolding, equivalence, and projection
-  API for `Int.IsHardyLittlewoodFAdmissible`.
-* `Int.hardyLittlewoodConjectureFQualitativeFor_def`,
-  `Int.hardyLittlewoodConjectureFQualitativeFor_iff`,
-  `Int.hardyLittlewoodConjectureFQualitativeFor_iff_frequently`,
-  `Int.hardyLittlewoodConjectureFQualitative_def`, `Int.hardyLittlewoodConjectureFQualitative_iff`:
+* `PaperLib.NumberTheory.Analytic.isHardyLittlewoodFAdmissible_def`,
+  `PaperLib.NumberTheory.Analytic.isHardyLittlewoodFAdmissible_iff`,
+  `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible.pos`,
+  `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible.gcd_eq_one`,
+  `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible.odd_add_or_odd`,
+  `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible.not_isSquare_disc`: unfolding,
+  equivalence, and projection
+  API for `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible`.
+* `PaperLib.NumberTheory.Analytic.hardyLittlewoodConjectureFQualitativeFor_def`,
+  `PaperLib.NumberTheory.Analytic.hardyLittlewoodConjectureFQualitativeFor_iff`,
+  `PaperLib.NumberTheory.Analytic.hardyLittlewoodConjectureFQualitativeFor_iff_frequently`,
+  `PaperLib.NumberTheory.Analytic.hardyLittlewoodConjectureFQualitative_def`,
+  `PaperLib.NumberTheory.Analytic.hardyLittlewoodConjectureFQualitative_iff`:
   characterizations and `Filter.Frequently` reformulation for the infinitude clause of Conjecture F.
-* `Int.isHardyLittlewoodFAdmissible_one_zero_one`,
-  `Int.isHardyLittlewoodFAdmissible_one_zero_four`,
-  `Int.isHardyLittlewoodFAdmissible_four_four_five`: admissibility of `m ^ 2 + 1`, `m ^ 2 + 4`,
+* `PaperLib.NumberTheory.Analytic.isHardyLittlewoodFAdmissible_one_zero_one`,
+  `PaperLib.NumberTheory.Analytic.isHardyLittlewoodFAdmissible_one_zero_four`,
+  `PaperLib.NumberTheory.Analytic.isHardyLittlewoodFAdmissible_four_four_five`: admissibility of `m
+  ^ 2 + 1`, `m ^ 2 + 4`,
   and `4 * m ^ 2 + 4 * m + 5 = (2 * m + 1) ^ 2 + 4`.
-* `Int.not_hardyLittlewoodConjectureFQualitativeFor_neg_one_zero_two`,
-  `Int.not_hardyLittlewoodConjectureFQualitativeFor_two_zero_two`,
-  `Int.not_hardyLittlewoodConjectureFQualitativeFor_one_one_two`,
-  `Int.not_hardyLittlewoodConjectureFQualitativeFor_one_zero_neg_one`: unconditional sharpness
+* `PaperLib.NumberTheory.Analytic.not_hardyLittlewoodConjectureFQualitativeFor_neg_one_zero_two`,
+  `PaperLib.NumberTheory.Analytic.not_hardyLittlewoodConjectureFQualitativeFor_two_zero_two`,
+  `PaperLib.NumberTheory.Analytic.not_hardyLittlewoodConjectureFQualitativeFor_one_one_two`,
+  `PaperLib.NumberTheory.Analytic.not_hardyLittlewoodConjectureFQualitativeFor_one_zero_neg_one`:
+  unconditional sharpness
   results showing that dropping any of the four admissibility hypotheses fails the conclusion.
-* `Int.HardyLittlewoodConjectureFQualitative.infinite_prime_sq_add_four`,
-  `Int.HardyLittlewoodConjectureFQualitative.infinite_odd_prime_sq_add_four`: consequences of
-  `Int.HardyLittlewoodConjectureFQualitative` for primes of the form `s ^ 2 + 4`.
+* `PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitative.infinite_prime_sq_add_four`,
+  and `HardyLittlewoodConjectureFQualitative.infinite_odd_prime_sq_add_four` in the same namespace:
+  consequences of
+  `PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitative` for primes of the form `s ^
+  2 + 4`.
 
 ## References
 
@@ -91,7 +105,7 @@ public section
 
 open Filter
 
-namespace Int
+namespace PaperLib.NumberTheory.Analytic
 
 /-! ### Admissibility Conditions for Quadratic Polynomials -/
 
@@ -103,15 +117,15 @@ def IsHardyLittlewoodFAdmissible (a b c : ℤ) : Prop :=
   0 < a ∧ Int.gcd a (Int.gcd b c : ℤ) = 1 ∧ (Odd (a + b) ∨ Odd c) ∧
     ¬ IsSquare (b ^ 2 - 4 * a * c)
 
-/-- Unfolding identity for `Int.IsHardyLittlewoodFAdmissible`. -/
+/-- Unfolding identity for `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible`. -/
 lemma isHardyLittlewoodFAdmissible_def (a b c : ℤ) :
     IsHardyLittlewoodFAdmissible a b c =
       (0 < a ∧ Int.gcd a (Int.gcd b c : ℤ) = 1 ∧ (Odd (a + b) ∨ Odd c) ∧
         ¬ IsSquare (b ^ 2 - 4 * a * c)) :=
   rfl
 
-/-- Characterization of `Int.IsHardyLittlewoodFAdmissible`. -/
-@[simp, grind =]
+/-- Characterization of `PaperLib.NumberTheory.Analytic.IsHardyLittlewoodFAdmissible`. -/
+@[grind =]
 theorem isHardyLittlewoodFAdmissible_iff {a b c : ℤ} :
     IsHardyLittlewoodFAdmissible a b c ↔
       0 < a ∧ Int.gcd a (Int.gcd b c : ℤ) = 1 ∧ (Odd (a + b) ∨ Odd c) ∧
@@ -174,22 +188,25 @@ def HardyLittlewoodConjectureFQualitativeFor (a b c : ℤ) : Prop :=
   {m : ℕ | 0 < m ∧ 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
     Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)}.Infinite
 
-/-- Unfolding identity for `Int.HardyLittlewoodConjectureFQualitativeFor`. -/
+/-- Unfolding identity for
+`PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitativeFor`. -/
 lemma hardyLittlewoodConjectureFQualitativeFor_def (a b c : ℤ) :
     HardyLittlewoodConjectureFQualitativeFor a b c =
       {m : ℕ | 0 < m ∧ 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
         Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)}.Infinite :=
   rfl
 
-/-- Characterization of `Int.HardyLittlewoodConjectureFQualitativeFor`. -/
-@[simp, grind =]
+/-- Characterization of `PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitativeFor`.
+-/
+@[grind =]
 theorem hardyLittlewoodConjectureFQualitativeFor_iff {a b c : ℤ} :
     HardyLittlewoodConjectureFQualitativeFor a b c ↔
       {m : ℕ | 0 < m ∧ 0 < a * (m : ℤ) ^ 2 + b * (m : ℤ) + c ∧
         Prime (a * (m : ℤ) ^ 2 + b * (m : ℤ) + c)}.Infinite :=
   Iff.rfl
 
-/-- Filter-frequent reformulation of `Int.HardyLittlewoodConjectureFQualitativeFor`. -/
+/-- Filter-frequent reformulation of
+`PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitativeFor`. -/
 theorem hardyLittlewoodConjectureFQualitativeFor_iff_frequently {a b c : ℤ} :
     HardyLittlewoodConjectureFQualitativeFor a b c ↔
       ∃ᶠ m : ℕ in atTop,
@@ -215,15 +232,16 @@ positive prime. -/
 def HardyLittlewoodConjectureFQualitative : Prop :=
   ∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c → HardyLittlewoodConjectureFQualitativeFor a b c
 
-/-- Unfolding identity for `Int.HardyLittlewoodConjectureFQualitative`. -/
+/-- Unfolding identity for `PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitative`.
+-/
 lemma hardyLittlewoodConjectureFQualitative_def :
     HardyLittlewoodConjectureFQualitative =
       (∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c →
         HardyLittlewoodConjectureFQualitativeFor a b c) :=
   rfl
 
-/-- Characterization of `Int.HardyLittlewoodConjectureFQualitative`. -/
-@[simp, grind =]
+/-- Characterization of `PaperLib.NumberTheory.Analytic.HardyLittlewoodConjectureFQualitative`. -/
+@[grind =]
 theorem hardyLittlewoodConjectureFQualitative_iff :
     HardyLittlewoodConjectureFQualitative ↔
       ∀ a b c : ℤ, IsHardyLittlewoodFAdmissible a b c →
@@ -360,4 +378,4 @@ theorem HardyLittlewoodConjectureFQualitative.infinite_odd_prime_sq_add_four
   rw [h8]
   omega
 
-end Int
+end PaperLib.NumberTheory.Analytic
