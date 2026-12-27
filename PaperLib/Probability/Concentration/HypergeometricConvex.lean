@@ -112,41 +112,8 @@ private lemma liftPerm_castLE {n k : ℕ} (hk : k ≤ n) (τ : Equiv.Perm (Fin k
 private lemma exists_perm_finset_eq {n w : ℕ} {A B : Finset (Fin n)}
     (hA : A.card = w) (hB : B.card = w) :
     ∃ σ : Equiv.Perm (Fin n), Finset.image σ A = B := by
-  have hAc : Aᶜ.card = Bᶜ.card := by
-    rw [Finset.card_compl, Finset.card_compl, hA, hB]
-  let e₁ : {x // x ∈ A} ≃ {x // x ∈ B} := Finset.equivOfCardEq (hA.trans hB.symm)
-  let e₂ : {x // x ∉ A} ≃ {x // x ∉ B} := by
-    have h₁ : {x : Fin n // x ∉ A} ≃ {x : Fin n // x ∈ Aᶜ} :=
-      Equiv.subtypeEquivRight fun _ ↦ Finset.mem_compl.symm
-    have h₂ : {x : Fin n // x ∈ Bᶜ} ≃ {x : Fin n // x ∉ B} :=
-      Equiv.subtypeEquivRight fun _ ↦ Finset.mem_compl
-    exact h₁.trans ((Finset.equivOfCardEq hAc).trans h₂)
-  let σ : Equiv.Perm (Fin n) :=
-    (Equiv.Set.sumCompl (A : Set (Fin n))).symm.trans
-      ((Equiv.sumCongr e₁ e₂).trans (Equiv.Set.sumCompl (B : Set (Fin n))))
-  refine ⟨σ, ?_⟩
-  ext y
-  simp only [Finset.mem_image]
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    have hx' : x ∈ (A : Set (Fin n)) := hx
-    have hσ : σ x = (e₁ ⟨x, hx⟩).val := by
-      simp only [σ, Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_mem hx',
-        Equiv.sumCongr_apply, Sum.map_inl]
-      rfl
-    rw [hσ]
-    exact (e₁ ⟨x, hx⟩).property
-  · intro hy
-    let xsub := e₁.symm ⟨y, hy⟩
-    refine ⟨xsub.val, xsub.property, ?_⟩
-    have hx' : xsub.val ∈ (A : Set (Fin n)) := xsub.property
-    simp only [σ, Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_mem hx',
-      Equiv.sumCongr_apply, Sum.map_inl]
-    have heta : (⟨xsub.val, hx'⟩ : {x // x ∈ A}) = xsub := rfl
-    rw [heta]
-    dsimp only [xsub]
-    rw [Equiv.apply_symm_apply]
-    rfl
+  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq A B (hA.trans hB.symm)
+  exact ⟨σ, by simpa only [Finset.map_eq_image, Equiv.coe_toEmbedding] using hσ⟩
 
 private lemma exists_perm_sending_into_prefix {n k : ℕ} (hk : k ≤ n) (u : Fin k → Fin n) :
     ∃ (σ : Equiv.Perm (Fin n)) (idx : Fin k → Fin k),
