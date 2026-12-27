@@ -9,7 +9,7 @@ public import Mathlib.Order.Closure
 /-!
 # Intuitionistic Phase Spaces and Phase Closure Operators
 
-This module develops Okada's intuitionistic phase spaces over an arbitrary commutative monoid `M`:
+This module develops intuitionistic phase spaces in the closed-set formulation of Okada and Terui:
 the pointwise linear implication (residuation) `LinearLogic.setLolli`, the structure
 `LinearLogic.IntuitionisticPhaseSpace`, the induced closure operator
 `LinearLogic.IntuitionisticPhaseSpace.closure` together with its `ClosureOperator (Set M)`
@@ -37,6 +37,13 @@ and the upward-closed phase space on `Multiplicative ℕ`).
 
 ## References
 
+* Mitsuhiro Okada and Kazushige Terui (1999), "The finite model property for various fragments
+  of intuitionistic linear logic", Journal of Symbolic Logic 64(2):790–802, §2, p. 791,
+  DOI 10.2307/2586501: the pair `(M, D)`, its residual, and its closure.
+* Mitsuhiro Okada (2002), "A uniform semantic proof for cut-elimination and completeness of
+  various first and higher order logics", Theoretical Computer Science 281(1–2):471–498,
+  DOI 10.1016/S0304-3975(02)00024-5: Definitions 2.1–2.2 also specify a submonoid for the
+  exponential modality.
 * Mitsuhiro Okada (1999), "Phase semantic cut-elimination and normalization proofs of first- and
   higher-order linear logic", Theoretical Computer Science 227(1-2):333-396, DOI
   10.1016/S0304-3975(99)00058-4 — foundational classical reference for phase-semantic closure
@@ -45,7 +52,8 @@ and the upward-closed phase space on `Multiplicative ℕ`).
   10.1016/0304-3975(87)90045-4 — foundational classical reference for phase spaces in linear
   logic.
 * Jun Suzuki, Charles Grellois, Katsuhiko Sano, *Phase Semantic Cut-elimination for
-  Intuitionistic Linear Logic with Fixed Points*, arXiv:2607.20187 (2026) (source licensed under
+  Intuitionistic Linear Logic with Fixed Points*, EPTCS 449 (2026), 221–238, Definition 2.2 and
+  Propositions 2.3–2.4, DOI 10.4204/EPTCS.449.14 (arXiv:2607.20187; source licensed under
   CC BY 4.0).
 -/
 
@@ -169,7 +177,9 @@ end SetLolli
 
 /-- An intuitionistic phase space on a commutative monoid `M` is a family `closedSets ⊆ Set M`
 closed under arbitrary intersections and under linear implication `setLolli X Y` for any
-`X : Set M` and `Y ∈ closedSets` (Okada 2002, Definition 2.1). -/
+`X : Set M` and `Y ∈ closedSets` (Okada–Terui 1999, §2, p. 791). These are the two closed-set
+conditions (P1)–(P2) of Okada 2002, Definition 2.2. The additional submonoid `J` used there
+to interpret the exponential is not part of this structure. -/
 @[ext]
 structure IntuitionisticPhaseSpace (M : Type*) [CommMonoid M] where
   /-- The family `D_M` of closed subsets of `M`. -/
