@@ -15,7 +15,9 @@ import Mathlib.Tactic.Linarith
 # Lemke–Kleitman Zero-Sum Theorem via Divisor-Grid Pebbling
 
 This module formalizes the Lemke–Kleitman theorem (1989) for finite cyclic groups using Chung's
-(1989) divisor-grid pebbling method, in Lean with standard axioms.
+(1989) divisor-grid pebbling method (Fact 9 and Theorem 6, pp. 470–471), in Lean with standard
+axioms. The grid coordinates increase toward the divisor `n`, with each pebble carrying a
+nonempty subset of sequence indices.
 
 For every positive integer `n` and every map `g : Fin n → ZMod n`, there exists a nonempty subset
 `K : Finset (Fin n)` such that `∑ k ∈ K, g k = 0` and `∑ k ∈ K, Nat.gcd (g k).val n ≤ n`.
@@ -34,8 +36,18 @@ Equivalently, `∑ k ∈ K, (1 : ℚ) / (addOrderOf (g k) : ℚ) ≤ 1`.
 - `ZMod.lemkeKleitman_composite_witness`: concrete mixed-order equality witness on `ZMod 6`
   alongside its length-`5` sharpness failure.
 
+The two sharpness declarations are local illustrations of the length and weight bounds. The
+survey by Gao and Geroldinger states the stronger finite abelian group result as Theorem 9.5(2);
+this module treats the cyclic case.
+
 ## References
 
+* Paul Lemke and Daniel Kleitman, *An addition theorem on the integers modulo n*, J. Number
+  Theory 31 (1989), 335–345, DOI: 10.1016/0022-314X(89)90077-2.
+* Fan R. K. Chung, *Pebbling in Hypercubes*, SIAM J. Discrete Math. 2 (1989), 467–472,
+  Fact 9 and Theorem 6, DOI: 10.1137/0402041.
+* Weidong Gao and Alfred Geroldinger, *Zero-sum problems in finite abelian groups: A survey*,
+  Expo. Math. 24 (2006), 337–369, Theorem 9.5(2), DOI: 10.1016/j.exmath.2006.07.002.
 * Lingwen Li, *Applying Hurlbert's Linear Optimization Technique to Establish Bounds on Pebbling
   Numbers*, arXiv:2509.11024 (2025) (source licensed under CC BY 4.0).
 -/
