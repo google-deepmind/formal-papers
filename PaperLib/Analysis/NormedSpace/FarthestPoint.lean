@@ -69,11 +69,9 @@ theorem farthestDist_nonneg (E : Set X) (x : X) : 0 ≤ farthestDist E x := by
 
 private lemma bddAbove_image_norm_sub {E : Set X} (hE : Bornology.IsBounded E) (x : X) :
     BddAbove ((fun e ↦ ‖x - e‖) '' E) := by
-  obtain ⟨C, hC⟩ := hE.subset_closedBall x
-  refine ⟨C, ?_⟩
-  rintro _ ⟨e, he, rfl⟩
-  have hxe : dist e x ≤ C := mem_closedBall.mp (hC he)
-  rwa [dist_eq_norm, norm_sub_rev] at hxe
+  have h : Bornology.IsBounded ((fun e ↦ dist x e) '' E) :=
+    (LipschitzWith.dist_right x).isBounded_image hE
+  simpa only [dist_eq_norm] using h.bddAbove
 
 theorem norm_sub_le_farthestDist {E : Set X} (hE : Bornology.IsBounded E) {e : X} (he : e ∈ E)
     (x : X) : ‖x - e‖ ≤ farthestDist E x := by
@@ -108,13 +106,9 @@ theorem farthestSetDist_nonneg (E K : Set X) : 0 ≤ farthestSetDist E K := by
 private lemma bddAbove_image_norm_sub_prod {E K : Set X}
     (hE : Bornology.IsBounded E) (hK : Bornology.IsBounded K) :
     BddAbove ((fun p : X × X ↦ ‖p.1 - p.2‖) '' (E ×ˢ K)) := by
-  obtain ⟨CE, hCE⟩ := hE.subset_closedBall 0
-  obtain ⟨CK, hCK⟩ := hK.subset_closedBall 0
-  refine ⟨CE + CK, ?_⟩
-  rintro _ ⟨⟨e, y⟩, ⟨he, hy⟩, rfl⟩
-  have he' : ‖e‖ ≤ CE := by simpa [dist_eq_norm] using mem_closedBall.mp (hCE he)
-  have hy' : ‖y‖ ≤ CK := by simpa [dist_eq_norm] using mem_closedBall.mp (hCK hy)
-  exact (norm_sub_le e y).trans (add_le_add he' hy')
+  have h : Bornology.IsBounded ((fun p : X × X ↦ dist p.1 p.2) '' (E ×ˢ K)) :=
+    (LipschitzWith.dist (α := X)).isBounded_image (hE.prod hK)
+  simpa only [dist_eq_norm] using h.bddAbove
 
 theorem norm_sub_le_farthestSetDist {E K : Set X}
     (hE : Bornology.IsBounded E) (hK : Bornology.IsBounded K)
@@ -263,39 +257,17 @@ section Affine
 
 variable {𝕜 : Type*} [NormedField 𝕜] {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 
+open scoped Pointwise in
 theorem farthestDist_image_affine (E : Set X) (v : X) {c : 𝕜} (hc : c ≠ 0) (x : X) :
     farthestDist ((fun e ↦ v + c • e) '' E) (v + c • x) = ‖c‖ * farthestDist E x := by
-  have hc_pos : 0 < ‖c‖ := norm_pos_iff.mpr hc
-  rcases E.eq_empty_or_nonempty with rfl | hE_ne
-  · simp [farthestDist_def]
-  · by_cases hbdd : BddAbove ((fun e ↦ ‖x - e‖) '' E)
-    · have hbdd' : BddAbove ((fun y ↦ ‖(v + c • x) - y‖) '' ((fun e ↦ v + c • e) '' E)) := by
-        obtain ⟨M, hM⟩ := hbdd
-        refine ⟨‖c‖ * M, ?_⟩
-        rintro _ ⟨_, ⟨e', he', rfl⟩, rfl⟩
-        dsimp only
-        rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul]
-        exact mul_le_mul_of_nonneg_left (hM ⟨e', he', rfl⟩) hc_pos.le
-      refine le_antisymm ?_ ?_
-      · refine farthestDist_le (hE_ne.image _) ?_
-        rintro _ ⟨e, he, rfl⟩
-        rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul]
-        exact mul_le_mul_of_nonneg_left (le_csSup hbdd ⟨e, he, rfl⟩) hc_pos.le
-      · rw [mul_comm, ← le_div_iff₀ hc_pos, farthestDist_def]
-        refine csSup_le (hE_ne.image _) ?_
-        rintro _ ⟨e, he, rfl⟩
-        rw [le_div_iff₀ hc_pos, mul_comm, ← norm_smul, smul_sub, ← add_sub_add_left_eq_sub]
-        exact le_csSup hbdd' ⟨v + c • e, ⟨e, he, rfl⟩, rfl⟩
-    · have hbdd' : ¬ BddAbove ((fun y ↦ ‖(v + c • x) - y‖) '' ((fun e ↦ v + c • e) '' E)) := by
-        intro h
-        obtain ⟨M, hM⟩ := h
-        apply hbdd
-        refine ⟨M / ‖c‖, ?_⟩
-        rintro _ ⟨e, he, rfl⟩
-        rw [le_div_iff₀ hc_pos, mul_comm, ← norm_smul, smul_sub, ← add_sub_add_left_eq_sub]
-        exact hM ⟨v + c • e, ⟨e, he, rfl⟩, rfl⟩
-      rw [farthestDist_def, farthestDist_def, Real.sSup_of_not_bddAbove hbdd',
-        Real.sSup_of_not_bddAbove hbdd, mul_zero]
+  have himage : ((fun y ↦ ‖(v + c • x) - y‖) '' ((fun e ↦ v + c • e) '' E)) =
+      ‖c‖ • ((fun e ↦ ‖x - e‖) '' E) := by
+    rw [← Set.image_smul, Set.image_image, Set.image_image]
+    apply Set.image_congr
+    intro e _
+    rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul, smul_eq_mul]
+  rw [farthestDist_def ((fun e ↦ v + c • e) '' E) (v + c • x), himage,
+    Real.sSup_smul_of_nonneg (norm_pos_iff.mpr hc).le, smul_eq_mul, farthestDist_def E x]
 
 theorem isUniquelyRemotal_image_affine {E : Set X} (hE : IsUniquelyRemotal E)
     (v : X) {c : 𝕜} (hc : c ≠ 0) :
