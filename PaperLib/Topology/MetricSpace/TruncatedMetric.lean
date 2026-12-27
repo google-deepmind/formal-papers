@@ -236,53 +236,27 @@ instance instPolishSpace [PseudoMetricSpace Y] [PolishSpace Y] :
 `ε`-closeness in `Y`. -/
 theorem dist_lt_iff [PseudoMetricSpace Y] {a b : TruncatedMetric Y} {ε : ℝ} (hε : ε ≤ 1 / 2) :
     dist a b < ε ↔ dist a.val b.val < ε := by
-  rw [dist_eq]
-  constructor
-  · intro h
-    rcases lt_or_ge (dist a.val b.val) 1 with h1 | h1
-    · rwa [min_eq_left h1.le] at h
-    · rw [min_eq_right h1] at h; linarith
-  · intro h
-    exact lt_of_le_of_lt (min_le_left _ _) h
+  rw [dist_eq, min_lt_iff, or_iff_left (not_lt_of_ge (hε.trans (by norm_num)))]
+
+private theorem ediam_image_ofVal [PseudoEMetricSpace Y] (S : Set Y) :
+    Metric.ediam (ofVal '' S) = min (Metric.ediam S) 1 := by
+  simp only [Metric.ediam, iSup_image, edist_eq, iSup_inf_eq]
 
 /-- For `ε ≤ 1 / 2`, strict `ε`-smallness of extended diameter is preserved between `Y` and
 `TruncatedMetric Y`. -/
 theorem ediam_lt_iff [PseudoMetricSpace Y] {S : Set Y} {ε : ℝ} (hε : ε ≤ 1 / 2) :
     Metric.ediam (ofVal '' S) < ENNReal.ofReal ε ↔ Metric.ediam S < ENNReal.ofReal ε := by
-  constructor
-  · intro h
-    refine lt_of_le_of_lt (Metric.ediam_le_iff.mpr fun x hx y hy ↦ ?_) h
-    have hmem : edist (ofVal x) (ofVal y) ≤ Metric.ediam (ofVal '' S) :=
-      Metric.edist_le_ediam_of_mem (mem_image_of_mem ofVal hx) (mem_image_of_mem ofVal hy)
-    have hlt1 : edist (ofVal x) (ofVal y) < 1 :=
-      (hmem.trans_lt h).trans_le (ENNReal.ofReal_one ▸ ENNReal.ofReal_le_ofReal (by linarith))
-    rw [edist_eq] at hlt1
-    rcases min_lt_iff.mp hlt1 with hx1 | h11
-    · exact (min_eq_left hx1.le).symm.trans_le hmem
-    · exact False.elim (lt_irrefl (1 : ℝ≥0∞) h11)
-  · intro h
-    refine lt_of_le_of_lt (Metric.ediam_le_iff.mpr ?_) h
-    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    exact (min_le_left _ _).trans (Metric.edist_le_ediam_of_mem hx hy)
+  rw [ediam_image_ofVal, min_lt_iff]
+  exact or_iff_left (not_lt_of_ge (ENNReal.ofReal_le_one.mpr (hε.trans (by norm_num))))
 
 /-- For `0 ≤ ε ≤ 1 / 2`, non-strict `ε`-smallness of extended diameter is preserved between `Y` and
 `TruncatedMetric Y`. -/
 theorem ediam_le_iff [PseudoMetricSpace Y] {S : Set Y} {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1 / 2) :
     Metric.ediam (ofVal '' S) ≤ ENNReal.ofReal ε ↔ Metric.ediam S ≤ ENNReal.ofReal ε := by
-  simp only [Metric.ediam_le_iff, mem_image, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, edist_dist]
-  constructor
-  · intro h x hx y hy
-    have h2 : dist (ofVal x) (ofVal y) ≤ ε :=
-      (ENNReal.ofReal_le_ofReal_iff hε0).mp (h x hx y hy)
-    rcases lt_or_ge (dist x y) 1 with h1 | h1
-    · rw [dist_eq, min_eq_left h1.le] at h2
-      exact (ENNReal.ofReal_le_ofReal_iff hε0).mpr h2
-    · rw [dist_eq, min_eq_right h1] at h2
-      linarith
-  · intro h x hx y hy
-    have h2 : dist x y ≤ ε := (ENNReal.ofReal_le_ofReal_iff hε0).mp (h x hx y hy)
-    exact (ENNReal.ofReal_le_ofReal_iff hε0).mpr ((min_le_left _ _).trans h2)
+  have hε : ENNReal.ofReal ε < 1 := by
+    rw [← ENNReal.ofReal_one, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hε0]
+    exact hε1.trans_lt (by norm_num)
+  rw [ediam_image_ofVal, min_le_iff, or_iff_left hε.not_ge]
 
 /-- Non-degenerate witness: `TruncatedMetric ℝ` is a nontrivial bounded Polish metric space that
 truncates large Euclidean distances to `1` while preserving small distances. -/
