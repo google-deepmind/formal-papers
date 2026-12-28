@@ -833,4 +833,25 @@ theorem injOn_carryDiff_pow_smul {b : ℤ} (hb : 1 < b) (n : ℕ) {k : ℕ} (hk 
   · have hge1 : 1 ≤ u i - v i := by omega
     nlinarith
 
+/-- The natural-number index assigned by `digitCubeEquivFin` is the positional evaluation. -/
+theorem digitCubeEquivFin_apply_val (b : ℕ) (hb : 1 < b) (n : ℕ)
+    (v : digitCube (b : ℤ) n) :
+    (digitCubeEquivFin b hb n v : ℕ) = (positionalEval (b : ℤ) n v.val).toNat := by
+  rfl
+
+/-- The assigned finite index, viewed in `ℤ`, is the positional evaluation without truncation. -/
+theorem digitCubeEquivFin_apply_int (b : ℕ) (hb : 1 < b) (n : ℕ)
+    (v : digitCube (b : ℤ) n) :
+    ((digitCubeEquivFin b hb n v : ℕ) : ℤ) = positionalEval (b : ℤ) n v.val := by
+  rw [digitCubeEquivFin_apply_val]
+  exact Int.toNat_of_nonneg (positionalEval_nonneg_of_mem_digitCube v.property)
+
+/-- Evaluating the digit vector represented by a finite index recovers that index as an integer. -/
+theorem positionalEval_digitCubeEquivFin_symm (b : ℕ) (hb : 1 < b) (n : ℕ)
+    (m : Fin (b ^ n)) :
+    positionalEval (b : ℤ) n ((digitCubeEquivFin b hb n).symm m).val = (m : ℕ) := by
+  exact (digitCubeEquivFin_apply_int b hb n ((digitCubeEquivFin b hb n).symm m)).symm.trans
+    (congrArg (fun i : Fin (b ^ n) ↦ ((i : ℕ) : ℤ))
+      ((digitCubeEquivFin b hb n).apply_symm_apply m))
+
 end PaperLib.Int
