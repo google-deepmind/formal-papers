@@ -13,9 +13,17 @@ import Mathlib.Tactic.Ring
 /-!
 # Homomesy for Finite-Orbit Group Actions, Permutations, and Polynomial Statistics
 
-Infrastructure for Propp--Roby cyclic homomesy, finite-orbit group-action homomesy, and
-generalized polynomial (monomial-factor) homomesy in multivariate polynomial rings, proved under
-standard Lean axioms.
+Infrastructure for finite-orbit group-action homomesy, permutation homomesy, and polynomial
+(monomial-factor) homomesy, proved under standard Lean axioms. Propp--Roby (2015), Definition 1,
+uses finite permutation orbits over characteristic-zero fields and also allows vector-valued
+statistics. Jiang (arXiv:2312.09427), Definition 5.2, assumes a finite group and finitely many
+polynomial variables over a characteristic-zero field.
+
+The local definitions allow arbitrary groups with finite orbits, arbitrary variable index types
+for polynomials, and any field `K`. The inverse of an orbit's cardinality is taken in `K`;
+if that cardinality casts to zero, `orbitAvg` is zero for every statistic. For example, the
+transposition of a two-element set and the constant statistic 1 over the two-element field
+have totalized orbit average 0, rather than the usual constant average 1.
 
 ## Main declarations
 
@@ -59,9 +67,11 @@ standard Lean axioms.
 
 ## References
 
+* James Propp and Tom Roby, *Homomesy in Products of Two Chains*, The Electronic Journal of
+  Combinatorics 22(3) (2015), #P3.4, Definition 1, DOI: 10.37236/3579.
 * Yuhan Jiang, *The doubly asymmetric simple exclusion process, the colored Boolean process, and
-  the restricted random growth model*, arXiv:2312.09427 (2023) (source licensed under CC BY
-  4.0).
+  the restricted random growth model*, arXiv:2312.09427 (2023), Section 5, Definition 5.2
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,7 +148,10 @@ end OrbitFinset
 
 section OrbitAvg
 
-/-- Average of `f : S → V` over the finite `G`-orbit of `x : S`, scaled in `K`. -/
+/-- Totalized average of `f : S → V` over the finite `G`-orbit of `x : S`, scaled in `K`.
+When the orbit's cardinality casts to zero in `K`, this value is zero regardless of `f`.
+The usual normalized average requires a nonzero cardinality cast, automatic in characteristic
+zero. -/
 noncomputable def orbitAvg (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] (f : S → V) (x : S)
     (hfin : (MulAction.orbit G x).Finite) : V :=
@@ -410,8 +423,10 @@ end GroupHomomesy
 
 section PermHomomesy
 
-/-- A statistic `f : S → V` exhibits Propp--Roby permutation homomesy under `τ : Equiv.Perm S`
-over `K` if it is group-homomesic under `Subgroup.zpowers τ` acting on `S`. -/
+/-- A statistic `f : S → V` is locally permutation-homomesic under `τ : Equiv.Perm S`
+over `K` if it is group-homomesic under `Subgroup.zpowers τ` acting on `S`.
+This extends Propp--Roby (2015), Definition 1, from characteristic-zero fields to the
+totalized averages of `orbitAvg` over any field. -/
 def IsPermHomomesic (K : Type*) [Field K] {S V : Type*} (τ : Equiv.Perm S)
     [AddCommMonoid V] [Module K V] (f : S → V) : Prop :=
   IsGroupHomomesic K (Subgroup.zpowers τ) f
@@ -487,7 +502,10 @@ section PolynomialHomomesy
 
 /-- A polynomial-valued statistic `f : S → MvPolynomial σ K` exhibits *polynomial homomesy* under
 `G` if every `G`-orbit is finite and there exists `c : MvPolynomial σ K` such that every orbit
-average equals `MvPolynomial.monomial e 1 * c` for some exponent `e : σ →₀ ℕ`. -/
+average equals `MvPolynomial.monomial e 1 * c` for some exponent `e : σ →₀ ℕ`.
+This local extension of Jiang (arXiv:2312.09427), Definition 5.2, permits arbitrary groups with
+finite orbits, arbitrary variable index types, and the totalized `orbitAvg` over any field.
+The original definition uses a finite group, finitely many variables, and characteristic zero. -/
 def IsPolynomialHomomesic (G : Type*) [Group G] {S σ K : Type*} [MulAction G S] [Field K]
     (f : S → MvPolynomial σ K) : Prop :=
   (∀ x : S, (MulAction.orbit G x).Finite) ∧
