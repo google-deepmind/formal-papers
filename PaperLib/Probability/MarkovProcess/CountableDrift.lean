@@ -1443,4 +1443,17 @@ theorem existsUnique_isCountableJumpStationary_of_lyapunov_of_irreducible [Nonem
 
 end FosterLyapunov
 
+/-- Every transition rate out of state zero, including destinations other than `1`.
+This pointwise equation makes the entire zero row available without unfolding `resetBirthRate`. -/
+theorem resetBirthRate_zero_apply (m : ℕ) :
+    resetBirthRate 0 m = if m = 1 then 1 else 0 :=
+  resetBirthRate_zero_eq m
+
+/-- Every transition rate out of a positive state, including the reset, the birth, and
+zero rates to all remaining destinations. -/
+theorem resetBirthRate_succ_apply (n m : ℕ) :
+    resetBirthRate (n + 1) m =
+      (if m = 0 then 2 / ((n : ℝ) + 2) else 0) + (if m = n + 2 then 1 else 0) :=
+  resetBirthRate_succ_eq n m
+
 end ProbabilityTheory
