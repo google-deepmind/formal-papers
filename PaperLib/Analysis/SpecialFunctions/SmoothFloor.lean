@@ -23,11 +23,14 @@ and the truncated smooth floor approximation `Real.smoothFloor`:
    $h'(x) < e^{-|x|}$.
 2. **Smooth floor (`Real.smoothFloor`)**: the truncated sum
    $F_{\tau, a, b}(x) = a + \sum_{q \in [a + 1, b) \cap \mathbb{Z}} h(\tau(x - q))$ over integer
-   thresholds, together with degenerate interval reductions, sharp range intervals $(a, b - 1)$
-   and $[a, b]$, $C^\omega$ regularity, derivative sign and strict monotonicity, failure of
-   constancy on every unit interval $[q, q + 1)$, exponential derivative decay away from integer
-   jump nodes, pointwise convergence as $\tau \to \infty$ (to $\lfloor x \rfloor$ off integers and
-   $q - 1 + e^{-1}$ at interior integers), non-integrality theorems, and sharpness counterexamples.
+   thresholds. The sum is constant when $b \le a + 1$, lies in $(a, b - 1)$ when $a + 2 \le b$,
+   and lies in $[a, b]$ when $a < b$. It is $C^\omega$ for all parameters, nondecreasing for
+   $\tau \ge 0$, and strictly increasing and nonconstant on every unit interval when
+   $\tau > 0$ and $a + 2 \le b$. Pointwise convergence to $\lfloor x \rfloor$ as
+   $\tau \to \infty$ holds for noninteger $x \in [a, b)$, with limit $q - 1 + e^{-1}$ at
+   interior integers $a < q < b$. The module also gives exponential derivative decay and
+   non-integrality under the stated hypotheses, with counterexamples to Remark 3.1's
+   nonconstancy and non-integrality claims under its original range $a < b$, $\tau > 0$.
 
 ## Main declarations
 
@@ -51,10 +54,10 @@ and the truncated smooth floor approximation `Real.smoothFloor`:
   `Real.hasDerivAt_smoothFloor`, `Real.deriv_smoothFloor`, `Real.deriv_smoothFloor_nonneg`,
   `Real.deriv_smoothFloor_pos`, `Real.strictMono_smoothFloor`, `Real.monotone_smoothFloor`,
   `Real.not_constOn_Ico_smoothFloor`: global $C^\omega$ smoothness, calculus, monotonicity, and
-  failure of constancy on unit intervals $[q, q + 1)$.
+  failure of constancy on unit intervals $[q, q + 1)$ when $\tau > 0$ and $a + 2 \le b$.
 * `Real.abs_deriv_smoothFloor_le`: exponential derivative bound away from integer thresholds.
 * `Real.tendsto_smoothFloor_atTop_of_not_int`, `Real.tendsto_smoothFloor_atTop_int`: pointwise
-  limits as $\tau \to \infty$ off integers and at interior integer points.
+  limits as $\tau \to \infty$ for noninteger $x \in [a, b)$ and at interior integer points.
 * `Real.smoothFloor_not_mem_range_int_of_two`,
   `Real.smoothFloor_int_not_mem_range_int_of_exp_le`: non-integrality theorems.
 * `Real.smoothFloor_succ_const_and_int`, `Real.exists_tau_smoothFloor_zero_three_eq_one`:
