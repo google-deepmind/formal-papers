@@ -368,13 +368,8 @@ variable {α 𝕜 E : Type*}
 /-- If `φ` is frequently nonzero along `l` in a normed additive group, then `¬ (φ =o[l] φ)`. -/
 theorem not_isLittleO_self_of_frequently_ne_zero [NormedAddCommGroup E]
     {l : Filter α} {φ : α → E} (h : ∃ᶠ x in l, φ x ≠ 0) :
-    ¬ (φ =o[l] φ) := by
-  intro ho
-  have hhalf : ∀ᶠ x in l, ‖φ x‖ ≤ (1 / 2 : ℝ) * ‖φ x‖ :=
-    ho.def (by norm_num : (0 : ℝ) < 1 / 2)
-  rcases (h.and_eventually hhalf).exists with ⟨x, hne, hle⟩
-  have hpos : 0 < ‖φ x‖ := norm_pos_iff.mpr hne
-  linarith
+    ¬ (φ =o[l] φ) :=
+  isLittleO_irrefl h
 
 section SeminormedUniqueness
 
@@ -406,10 +401,7 @@ theorem coeff_eq_of_forall_le_finite {N : ℕ}
       rw [hzero, zero_add]
     by_contra hne_ab
     have hdiff : a n - b n ≠ 0 := sub_ne_zero.mpr hne_ab
-    have hself : φ n =o[l] φ n := by
-      refine (hterm.const_smul_left (a n - b n)⁻¹).congr'
-        (Eventually.of_forall fun x ↦ ?_) EventuallyEq.rfl
-      dsimp only [Pi.smul_apply]; rw [inv_smul_smul₀ hdiff]
+    have hself : φ n =o[l] φ n := (isLittleO_const_smul_left hdiff).mp hterm
     exact hne n hk hself
 
 /-- Uniqueness of coefficients of a Poincaré asymptotic expansion. -/
@@ -480,11 +472,7 @@ theorem IsAsymptoticallyEquivSeq.isBigO (h : IsAsymptoticallyEquivSeq l φ ψ) (
 /-- Each term `φ n` is `O[l] (ψ n)` for an asymptotically equivalent sequence `ψ`. -/
 theorem IsAsymptoticallyEquivSeq.isBigO_symm (h : IsAsymptoticallyEquivSeq l φ ψ) (n : ℕ) :
     φ n =O[l] ψ n := by
-  refine IsBigO.of_bound (2 : ℝ) ?_
-  filter_upwards [(h n n le_rfl).def (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
-  have hrev : ‖φ n x‖ - ‖ψ n x‖ ≤ ‖ψ n x - φ n x‖ := by
-    rw [norm_sub_rev]; exact norm_sub_norm_le (φ n x) (ψ n x)
-  linarith
+  simpa only [sub_add_cancel] using (h n n le_rfl).right_isBigO_add
 
 /-- Each term `ψ n` is `Θ[l] (φ n)` for asymptotically equivalent sequences. -/
 theorem IsAsymptoticallyEquivSeq.isTheta (h : IsAsymptoticallyEquivSeq l φ ψ) (n : ℕ) :
