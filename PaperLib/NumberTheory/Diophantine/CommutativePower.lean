@@ -176,19 +176,13 @@ private lemma pos_eq_natAbs_div_den {x : ℚ} (hx : 0 < x) :
 private lemma eq_of_coprime_div_eq {a b c d : ℕ} (hb : 0 < b) (hd : 0 < d)
     (hab : Nat.Coprime a b) (hcd : Nat.Coprime c d)
     (heq : (a : ℚ) / b = (c : ℚ) / d) : a = c ∧ b = d := by
-  have hbQ : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
-  have hdQ : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
-  have hmul : a * d = c * b := by
-    have hQ : ((a * d : ℕ) : ℚ) = ((c * b : ℕ) : ℚ) := by
-      push_cast
-      rw [div_eq_div_iff hbQ hdQ] at heq
-      exact heq
-    exact Nat.cast_injective hQ
-  have hac : a ∣ c := hab.dvd_of_dvd_mul_right ⟨d, by linarith⟩
-  have hca : c ∣ a := hcd.dvd_of_dvd_mul_right ⟨b, by linarith⟩
-  have hbd : b ∣ d := hab.symm.dvd_of_dvd_mul_right ⟨c, by linarith⟩
-  have hdb : d ∣ b := hcd.symm.dvd_of_dvd_mul_right ⟨a, by linarith⟩
-  exact ⟨Nat.dvd_antisymm hac hca, Nat.dvd_antisymm hbd hdb⟩
+  have h := Rat.div_int_inj (a := (a : ℤ)) (b := (b : ℤ))
+    (c := (c : ℤ)) (d := (d : ℤ))
+    (Int.natCast_pos.mpr hb) (Int.natCast_pos.mpr hd)
+    (by simpa only [Int.natAbs_natCast] using hab)
+    (by simpa only [Int.natAbs_natCast] using hcd)
+    (by simpa only [Int.cast_natCast] using heq)
+  exact ⟨Int.natCast_inj.mp h.1, Int.natCast_inj.mp h.2⟩
 
 /-- **Sierpiński's Theorem (forward direction from equation to parametrization)**:
 any positive rational numbers `0 < x < y` satisfying $x^y = y^x$ have the form
