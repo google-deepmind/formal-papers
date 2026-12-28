@@ -108,12 +108,13 @@ theorem virtualQueueFrom_add_le_succ (Q₀ : ℝ) (Y : ℕ → ℝ) (t : ℕ) :
 backlog change `Q T - Q₀`. -/
 theorem sum_le_virtualQueueFrom_sub (Q₀ : ℝ) (Y : ℕ → ℝ) (T : ℕ) :
     ∑ t ∈ Finset.range T, Y t ≤ virtualQueueFrom Q₀ Y T - Q₀ := by
-  induction T with
-  | zero => simp
-  | succ T ih =>
-    rw [Finset.sum_range_succ]
-    have hstep := virtualQueueFrom_add_le_succ Q₀ Y T
-    linarith
+  calc
+    ∑ t ∈ Finset.range T, Y t ≤
+        ∑ t ∈ Finset.range T, (virtualQueueFrom Q₀ Y (t + 1) -
+          virtualQueueFrom Q₀ Y t) :=
+      Finset.sum_le_sum fun t _ ↦ le_sub_left_of_add_le (virtualQueueFrom_add_le_succ Q₀ Y t)
+    _ = virtualQueueFrom Q₀ Y T - Q₀ := by
+      rw [Finset.sum_range_sub, virtualQueueFrom_zero]
 
 /-- Virtual queue process initialized at zero backlog (`Q₀ = 0`). -/
 def virtualQueue (Y : ℕ → ℝ) : ℕ → ℝ :=
@@ -182,11 +183,7 @@ theorem lyapunovDrift_def (Q : ℕ → ℝ) (t : ℕ) :
 /-- Telescoping sum of one-step quadratic Lyapunov drifts over `T` slots. -/
 theorem sum_lyapunovDrift (Q : ℕ → ℝ) (T : ℕ) :
     ∑ t ∈ Finset.range T, lyapunovDrift Q t = (Q T) ^ 2 - (Q 0) ^ 2 := by
-  induction T with
-  | zero => simp
-  | succ T ih =>
-    rw [Finset.sum_range_succ, ih, lyapunovDrift_def]
-    ring
+  simpa only [lyapunovDrift_def] using Finset.sum_range_sub (fun t ↦ (Q t) ^ 2) T
 
 private lemma posPart_sq_le (x : ℝ) : (x⁺) ^ 2 ≤ x ^ 2 := by
   rcases le_total 0 x with hx | hx
@@ -243,25 +240,12 @@ theorem stochasticVirtualQueue_nonneg {Ω : Type*} {Q₀ : Ω → ℝ} (hQ₀ : 
 private lemma integrable_range_sum {Ω : Type*} [MeasureSpace Ω] {Y : ℕ → Ω → ℝ} {T : ℕ}
     (hY : ∀ t ∈ Finset.range T, Integrable (Y t)) :
     Integrable (fun ω ↦ ∑ t ∈ Finset.range T, Y t ω) := by
-  induction T with
-  | zero => simp
-  | succ T ih =>
-    simp_rw [Finset.sum_range_succ]
-    have hT : ∀ t ∈ Finset.range T, Integrable (Y t) :=
-      fun t ht ↦ hY t (Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp ht)))
-    exact (ih hT).add (hY T (Finset.mem_range.mpr (Nat.lt_succ_self T)))
+  exact integrable_finsetSum (Finset.range T) hY
 
 private lemma integral_range_sum {Ω : Type*} [MeasureSpace Ω] {Y : ℕ → Ω → ℝ} {T : ℕ}
     (hY : ∀ t ∈ Finset.range T, Integrable (Y t)) :
     ∫ ω, (∑ t ∈ Finset.range T, Y t ω) = ∑ t ∈ Finset.range T, ∫ ω, Y t ω := by
-  induction T with
-  | zero => simp
-  | succ T ih =>
-    simp_rw [Finset.sum_range_succ]
-    have hT : ∀ t ∈ Finset.range T, Integrable (Y t) :=
-      fun t ht ↦ hY t (Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp ht)))
-    rw [integral_add (integrable_range_sum hT)
-      (hY T (Finset.mem_range.mpr (Nat.lt_succ_self T))), ih hT]
+  exact integral_finsetSum (Finset.range T) hY
 
 /-- Expected cumulative constraint sum is bounded above by the expected virtual queue backlog
 change `𝔼[Q(T)] - 𝔼[Q(0)]`. -/
