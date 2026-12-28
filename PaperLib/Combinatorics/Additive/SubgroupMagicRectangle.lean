@@ -504,21 +504,12 @@ theorem transpose (h : IsSubgroupMagicRectangle m n H₁ H₂ S) :
 /-- Row sums of a subgroup magic rectangle are pairwise distinct. -/
 theorem injective_rowSum (h : IsSubgroupMagicRectangle m n H₁ H₂ S) :
     Function.Injective (fun i : Fin m ↦ ∑ j : Fin n, S i j) := by
-  let f : Fin m → H₁ := fun i ↦ ⟨∑ j : Fin n, S i j, h.rowSum_mem i⟩
-  have hf_surj : Function.Surjective f := by
-    rintro ⟨g, hg⟩
-    have hg' : g ∈ Set.range (fun i : Fin m ↦ ∑ j : Fin n, S i j) := by
-      rwa [h.range_rowSum]
-    obtain ⟨i, hi⟩ := hg'
-    exact ⟨i, Subtype.ext hi⟩
-  have : Finite H₁ := Finite.of_surjective f hf_surj
-  let instFintypeH₁ : Fintype H₁ := Fintype.ofFinite H₁
-  have hcard : Fintype.card (Fin m) = Fintype.card H₁ := by
-    rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, h.card_rowSubgroup]
-  have hf_bij : Function.Bijective f :=
-    (Fintype.bijective_iff_surjective_and_card f).mpr ⟨hf_surj, hcard⟩
-  intro i₁ i₂ heq
-  exact hf_bij.injective (Subtype.ext heq)
+  have hcard : Nat.card (Set.range (fun i : Fin m ↦ ∑ j : Fin n, S i j)) = m := by
+    rw [h.range_rowSum]
+    exact h.card_rowSubgroup
+  exact Set.rangeFactorization_bijective.mp
+    (Set.rangeFactorization_surjective.bijective_of_nat_card_le
+      ((Nat.card_fin m).trans hcard.symm).le)
 
 /-- Column sums of a subgroup magic rectangle are pairwise distinct. -/
 theorem injective_colSum (h : IsSubgroupMagicRectangle m n H₁ H₂ S) :
@@ -654,12 +645,11 @@ theorem addSubgroup_zmod_eq_zmultiples_of_natCard_eq {m n : ℕ} (hm : 0 < m) (h
     H = AddSubgroup.zmultiples (n : ZMod (m * n)) := by
   classical
   have : NeZero (m * n) := ⟨(Nat.mul_pos hm hn).ne'⟩
-  have hcardH : Fintype.card H = m := by rw [← Nat.card_eq_fintype_card, hcard]
   have hle : H ≤ AddSubgroup.zmultiples (n : ZMod (m * n)) := by
     intro x hx
     have hsmulH : m • (⟨x, hx⟩ : H) = 0 := by
-      have h0 : Fintype.card H • (⟨x, hx⟩ : H) = 0 := card_nsmul_eq_zero
-      rwa [hcardH] at h0
+      have h0 : Nat.card H • (⟨x, hx⟩ : H) = 0 := card_nsmul_eq_zero'
+      rwa [hcard] at h0
     have hsmul : m • x = 0 := congrArg Subtype.val hsmulH
     have hcast : ((m * x.val : ℕ) : ZMod (m * n)) = 0 := by
       simpa [nsmul_eq_mul, ZMod.natCast_zmod_val] using hsmul
@@ -670,16 +660,8 @@ theorem addSubgroup_zmod_eq_zmultiples_of_natCard_eq {m n : ℕ} (hm : 0 < m) (h
     calc (k : ℤ) • (n : ZMod (m * n)) = ((n * k : ℕ) : ZMod (m * n)) := by simp [mul_comm]
       _ = (x.val : ZMod (m * n)) := by rw [← hk]
       _ = x := ZMod.natCast_zmod_val x
-  have hcardZ : Fintype.card (AddSubgroup.zmultiples (n : ZMod (m * n))) = m := by
-    rw [← Nat.card_eq_fintype_card, natCard_zmultiples_zmod_mul_right hm hn]
-  have hbij : Function.Bijective (AddSubgroup.inclusion hle) :=
-    (Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨AddSubgroup.inclusion_injective hle, by rw [hcardH, hcardZ]⟩
-  apply le_antisymm hle
-  intro z hz
-  obtain ⟨⟨x, hx⟩, hxz⟩ := hbij.surjective ⟨z, hz⟩
-  have heq : x = z := congrArg Subtype.val hxz
-  exact heq ▸ hx
+  exact AddSubgroup.eq_of_le_of_card_ge hle
+    ((natCard_zmultiples_zmod_mul_right hm hn).trans hcard.symm).le
 
 /-- Every additive subgroup `H ≤ ZMod (m * n)` (`0 < m`, `0 < n`) of cardinality `n` coincides
 with `AddSubgroup.zmultiples (m : ZMod (m * n))`. -/
@@ -688,12 +670,11 @@ theorem addSubgroup_zmod_eq_zmultiples_of_natCard_eq_right {m n : ℕ} (hm : 0 <
     H = AddSubgroup.zmultiples (m : ZMod (m * n)) := by
   classical
   have : NeZero (m * n) := ⟨(Nat.mul_pos hm hn).ne'⟩
-  have hcardH : Fintype.card H = n := by rw [← Nat.card_eq_fintype_card, hcard]
   have hle : H ≤ AddSubgroup.zmultiples (m : ZMod (m * n)) := by
     intro x hx
     have hsmulH : n • (⟨x, hx⟩ : H) = 0 := by
-      have h0 : Fintype.card H • (⟨x, hx⟩ : H) = 0 := card_nsmul_eq_zero
-      rwa [hcardH] at h0
+      have h0 : Nat.card H • (⟨x, hx⟩ : H) = 0 := card_nsmul_eq_zero'
+      rwa [hcard] at h0
     have hsmul : n • x = 0 := congrArg Subtype.val hsmulH
     have hcast : ((n * x.val : ℕ) : ZMod (m * n)) = 0 := by
       simpa [nsmul_eq_mul, ZMod.natCast_zmod_val] using hsmul
@@ -706,16 +687,8 @@ theorem addSubgroup_zmod_eq_zmultiples_of_natCard_eq_right {m n : ℕ} (hm : 0 <
     calc (k : ℤ) • (m : ZMod (m * n)) = ((m * k : ℕ) : ZMod (m * n)) := by simp [mul_comm]
       _ = (x.val : ZMod (m * n)) := by rw [← hk]
       _ = x := ZMod.natCast_zmod_val x
-  have hcardZ : Fintype.card (AddSubgroup.zmultiples (m : ZMod (m * n))) = n := by
-    rw [← Nat.card_eq_fintype_card, natCard_zmultiples_zmod_mul_left hm hn]
-  have hbij : Function.Bijective (AddSubgroup.inclusion hle) :=
-    (Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨AddSubgroup.inclusion_injective hle, by rw [hcardH, hcardZ]⟩
-  apply le_antisymm hle
-  intro z hz
-  obtain ⟨⟨x, hx⟩, hxz⟩ := hbij.surjective ⟨z, hz⟩
-  have heq : x = z := congrArg Subtype.val hxz
-  exact heq ▸ hx
+  exact AddSubgroup.eq_of_le_of_card_ge hle
+    ((natCard_zmultiples_zmod_mul_left hm hn).trans hcard.symm).le
 
 /-- Parity necessary condition for subgroup magic rectangles over `ZMod (m * n)`: `m` and `n` must
 have the same parity. -/
