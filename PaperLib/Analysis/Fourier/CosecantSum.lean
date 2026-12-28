@@ -332,20 +332,15 @@ theorem cos_add_sub_two_mul_cos_add_cos_sub (α β : ℝ) :
     Real.cos (α + β) - 2 * Real.cos α + Real.cos (α - β) =
       -4 * Real.cos α * (Real.sin (β / 2)) ^ 2 := by
   have hadd : Real.cos (α + β) + Real.cos (α - β) = 2 * Real.cos α * Real.cos β := by
-    rw [Real.cos_add, Real.cos_sub]
-    ring
-  have htwo : Real.cos β = 2 * (Real.cos (β / 2)) ^ 2 - 1 := by
+    rw [Real.cos_add_cos, show (α + β + (α - β)) / 2 = α by ring,
+      show (α + β - (α - β)) / 2 = β by ring]
+  have htwo : Real.cos β = 1 - 2 * (Real.sin (β / 2)) ^ 2 := by
     conv_lhs => rw [show β = 2 * (β / 2) by ring]
-    exact Real.cos_two_mul (β / 2)
-  have hpyth : 1 - (Real.cos (β / 2)) ^ 2 = (Real.sin (β / 2)) ^ 2 := by
-    linarith [Real.cos_sq_add_sin_sq (β / 2)]
+    exact Real.cos_two_mul_eq_one_sub (β / 2)
   calc
     Real.cos (α + β) - 2 * Real.cos α + Real.cos (α - β)
-      = (Real.cos (α + β) + Real.cos (α - β)) - 2 * Real.cos α := by ring
-    _ = 2 * Real.cos α * Real.cos β - 2 * Real.cos α := by rw [hadd]
-    _ = 2 * Real.cos α * (2 * (Real.cos (β / 2)) ^ 2 - 1) - 2 * Real.cos α := by rw [htwo]
-    _ = -4 * Real.cos α * (1 - (Real.cos (β / 2)) ^ 2) := by ring
-    _ = -4 * Real.cos α * (Real.sin (β / 2)) ^ 2 := by rw [hpyth]
+        = (Real.cos (α + β) + Real.cos (α - β)) - 2 * Real.cos α := by ring
+    _ = -4 * Real.cos α * (Real.sin (β / 2)) ^ 2 := by rw [hadd, htwo]; ring
 
 end Real
 
@@ -462,21 +457,13 @@ theorem normSq_exp_two_pi_I_mul_div_sub_one (n : ℕ) (k : ℤ) :
     Complex.normSq (Complex.exp (2 * Real.pi * Complex.I * k / n) - 1) =
       4 * (Real.sin (Real.pi * k / n)) ^ 2 := by
   set θ : ℝ := Real.pi * k / n
-  have hθ : (2 : ℂ) * Real.pi * Complex.I * k / n = ((2 * θ : ℝ) : ℂ) * Complex.I := by
+  have hθ : (2 : ℂ) * Real.pi * Complex.I * k / n = Complex.I * ((2 * θ : ℝ) : ℂ) := by
     simp only [θ]
     push_cast
     ring
-  rw [hθ, exp_two_pi_I_real_eq]
-  have hsub : (Real.cos (2 * θ) : ℂ) + (Real.sin (2 * θ) : ℂ) * Complex.I - 1 =
-      ((Real.cos (2 * θ) - 1 : ℝ) : ℂ) + ((Real.sin (2 * θ) : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [hsub, Complex.normSq_add_mul_I]
-  have hpyth : (Real.cos (2 * θ)) ^ 2 + (Real.sin (2 * θ)) ^ 2 = 1 :=
-    Real.cos_sq_add_sin_sq (2 * θ)
-  have htwo : Real.cos (2 * θ) = 2 * (Real.cos θ) ^ 2 - 1 := Real.cos_two_mul θ
-  have hpyth2 : (Real.cos θ) ^ 2 + (Real.sin θ) ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
-  nlinarith
+  rw [hθ, Complex.normSq_eq_norm_sq, Complex.norm_exp_I_mul_ofReal_sub_one,
+    show (2 * θ) / 2 = θ by ring, Real.norm_eq_abs, sq_abs]
+  ring
 
 /-- For `1 ≤ k < n`, the `n`-th root of unity `exp (2 * π * I * k / n)` is distinct from `1`. -/
 theorem exp_two_pi_I_div_ne_one {n k : ℕ} (hk₁ : 1 ≤ k) (hkn : k < n) :
