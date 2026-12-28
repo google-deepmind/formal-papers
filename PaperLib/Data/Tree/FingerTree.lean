@@ -9,8 +9,12 @@ This module formalizes purely functional 2-3 finger trees (Hinze and Paterson 20
 Claessen's simplified formulation 2020) via polymorphic recursion in Lean 4, proves their list
 model specifications for `cons`, `snoc`, `glue`, and `append`, and establishes constant
 amortized time for `cons` and `snoc` together with logarithmic amortized time for `glue` and
-`append` using the digit-danger potential function. All theorems are proved under standard Lean
-axioms.
+`append` using the digit-danger potential function. The one-to-three digit representation follows
+Claessen (2020, Sections 8–9); the explicit recursive step costs and the combined-length `+ 14`
+bound follow van Brügge (2024, Sections 6.1–6.2 and Appendix B). The stronger bound in terms
+of the smaller input length is established here by the Lean proof, not attributed to that
+LiquidHaskell bound. These are sequential step-cost estimates, not wall-clock or persistent
+sharing guarantees. All theorems are proved under standard Lean axioms.
 
 ## Main definitions
 
@@ -29,8 +33,8 @@ axioms.
 
 ## Main results
 
-* `PaperLib.FingerNode.length_ofList_eq`, `PaperLib.FingerNode.length_ofList_cases`,
-  `PaperLib.FingerNode.listToList_ofList_of_ne_one`: grouping `n ≠ 1` elements yields exactly
+* `PaperLib.FingerNode.length_ofListAux_eq`, `PaperLib.FingerNode.length_ofListAux_cases`,
+  `PaperLib.FingerNode.listToList_ofListAux`: grouping `n ≠ 1` elements yields exactly
   `⌊(n + 2) / 3⌋` nodes (in particular `1` to `3` nodes for `2 ≤ n ≤ 9`) and flattens back to
   the original list.
 * `PaperLib.FingerTree.toList_cons`, `PaperLib.FingerTree.toList_snoc`,
@@ -59,7 +63,9 @@ axioms.
 * Chris Okasaki (1998), *Purely Functional Data Structures*, Cambridge University Press,
   `ISBN 978-0-521-66350-2`.
 * Jan van Brügge, *Liquid Amortization: Proving Amortized Complexity with LiquidHaskell
-  (Functional Pearl)*, arXiv:2407.13671 (2024) (source licensed under CC BY 4.0).
+  (Functional Pearl)*, Proceedings of the 17th ACM SIGPLAN International Haskell Symposium
+  (Haskell ’24),
+  97–108 (2024), `doi:10.1145/3677999.3678282` (CC BY 4.0).
 
 ## Tags
 
@@ -599,7 +605,7 @@ theorem foldlCost_snoc_amortized_le {α : Type u} (q : FingerTree α) (xs : List
   omega
 
 /-- Concatenate two 2-3 finger trees separated by a middle list `xs` (of length at most `3`
-for optimal amortized complexity). -/
+for the amortized bound proved below). -/
 @[expose] def glue : {α : Type u} → FingerTree α → List α → FingerTree α → FingerTree α
   | _, .nil, xs, q₂ => xs.foldr cons q₂
   | _, q₁, xs, .nil => xs.foldl snoc q₁
@@ -674,7 +680,8 @@ private theorem log_two_double {k : ℕ} (hk : 1 ≤ k) :
   have hdiv : 2 * k / 2 = k := by omega
   rw [Nat.log_of_one_lt_of_le (by decide) h2, hdiv, Nat.add_comm]
 
-/-- Sharp natural-number amortized bound for `glue`: for `xs.length ≤ 3`, the actual cost plus
+/-- Smaller-input-length natural-number amortized bound for `glue`: for `xs.length ≤ 3`,
+the actual cost plus
 resulting potential is bounded by `⌊log₂(max(min(|q₁|, |q₂|), 1))⌋ + 14` plus the sum of input
 potentials. -/
 theorem glueCost_add_potential_le_min {α : Type u} (q₁ : FingerTree α) {xs : List α}
@@ -753,7 +760,8 @@ theorem glueCost_add_potential_le_min {α : Type u} (q₁ : FingerTree α) {xs :
           (u₁.danger + m₁.potential + v₁.danger) + (u₂.danger + m₂.potential + v₂.danger)
       omega
 
-/-- Sharp `O(log min(|q₁|, |q₂|))` amortized complexity of `glue` in physicist's-method form. -/
+/-- Smaller-input logarithmic amortized bound for `glue` in physicist's-method form,
+with the logarithm clamped at input length `1`. -/
 theorem glue_amortized_le_min {α : Type u} (q₁ : FingerTree α) {xs : List α}
     (hxs : xs.length ≤ 3) (q₂ : FingerTree α) :
     (glueCost q₁ xs q₂ : ℤ) + (glue q₁ xs q₂).potential - q₁.potential - q₂.potential ≤
@@ -783,7 +791,8 @@ theorem glueCost_add_potential_le {α : Type u} (q₁ : FingerTree α) {xs : Lis
   have h := glue_amortized_le q₁ hxs q₂
   omega
 
-/-- Sharp `O(log min(|q₁|, |q₂|))` amortized complexity of finger-tree concatenation `append`. -/
+/-- Smaller-input logarithmic amortized bound for finger-tree concatenation `append`,
+with the logarithm clamped at input length `1`. -/
 theorem append_amortized_le_min {α : Type u} (q₁ q₂ : FingerTree α) :
     (appendCost q₁ q₂ : ℤ) + (append q₁ q₂).potential - q₁.potential - q₂.potential ≤
       Nat.log 2 (max (min q₁.toList.length q₂.toList.length) 1) + 14 :=
