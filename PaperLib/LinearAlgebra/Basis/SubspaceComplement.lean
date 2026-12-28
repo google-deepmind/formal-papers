@@ -450,24 +450,11 @@ $\pi : W \twoheadrightarrow W / (k \cdot w)$ has dimension $2$. -/
 theorem finrank_comap_mkQ_span_singleton {w : W} (hw : w ≠ 0)
     {q : W ⧸ (k ∙ w)} (hq : q ≠ 0) :
     finrank k ↥((k ∙ q).comap (k ∙ w).mkQ) = 2 := by
-  let p : Submodule k W := (k ∙ q).comap (k ∙ w).mkQ
-  have hwp : k ∙ w ≤ p :=
-    le_trans (Submodule.ker_mkQ (k ∙ w)).ge (Submodule.comap_mono bot_le)
-  have hquot : (p ⧸ (k ∙ w).comap p.subtype) ≃ₗ[k] ↥(k ∙ q) := by
-    have hrange : LinearMap.range ((k ∙ w).mkQ.comp p.subtype) = k ∙ q := by
-      rw [LinearMap.range_comp, Submodule.range_subtype,
-        Submodule.map_comap_eq_self (by rw [Submodule.range_mkQ]; exact le_top)]
-    exact Submodule.quotEquivOfEq _ _ (by rw [LinearMap.ker_comp, Submodule.ker_mkQ]) ≪≫ₗ
-      ((k ∙ w).mkQ.comp p.subtype).quotKerEquivRange ≪≫ₗ
-      LinearEquiv.ofEq _ _ hrange
-  have : FiniteDimensional k ↥(k ∙ q) := Module.Finite.span_of_finite k (Set.finite_singleton q)
-  have : FiniteDimensional k ↥(LinearMap.ker (k ∙ w).mkQ) := by
-    rw [Submodule.ker_mkQ]
-    exact Module.Finite.span_of_finite k (Set.finite_singleton w)
-  have hsum := Submodule.finrank_quotient_add_finrank ((k ∙ w).comap p.subtype)
-  rw [hquot.finrank_eq, (Submodule.comapSubtypeEquivOfLe hwp).finrank_eq,
-    finrank_span_singleton hq, finrank_span_singleton hw] at hsum
-  exact hsum.symm
+  apply Module.finrank_eq_of_rank_eq
+  rw [LinearMap.rank_comap, Submodule.range_mkQ, top_inf_eq, Submodule.ker_mkQ,
+    Module.rank_eq_one_iff_finrank_eq_one.mpr (finrank_span_singleton hq),
+    Module.rank_eq_one_iff_finrank_eq_one.mpr (finrank_span_singleton hw), one_add_one_eq_two]
+  exact (Nat.cast_ofNat (R := Cardinal) (n := 2)).symm
 
 /-- Given a nonzero vector $w \in W$ in a finite-dimensional space $W$ over a division ring $k$
 with $\dim_k W \ge 2$, any cyclic subspace $k \cdot q_0 \le W / (k \cdot w)$ is contained in the
@@ -566,16 +553,8 @@ $\mathrm{im}\,f$, the $k$-span of `LinearMap.liftRangeBasis` in $U$ is complemen
 theorem isCompl_ker_span_range_liftRangeBasis (f : U →ₗ[k] W)
     [FiniteDimensional k (LinearMap.range f)] :
     IsCompl (LinearMap.ker f) (Submodule.span k (Set.range f.liftRangeBasis)) := by
-  refine ⟨f.disjoint_span_range_liftRangeBasis_ker.symm, codisjoint_iff.mpr ?_⟩
-  rw [Submodule.eq_top_iff']
-  intro u
-  have hfu : f u ∈ (Submodule.span k (Set.range f.liftRangeBasis)).map f := by
-    rw [f.map_span_range_liftRangeBasis]
-    exact LinearMap.mem_range_self f u
-  rcases Submodule.mem_map.mp hfu with ⟨s, hs, hfs⟩
-  have hker : u - s ∈ LinearMap.ker f := by
-    rw [LinearMap.mem_ker, map_sub, hfs, sub_self]
-  simpa only [sub_add_cancel] using Submodule.add_mem_sup hker hs
+  exact ⟨f.disjoint_span_range_liftRangeBasis_ker.symm,
+    (Submodule.map_eq_range_iff.mp f.map_span_range_liftRangeBasis).symm⟩
 
 /-- For a $k$-linear map $f : U \to W$ over a division ring $k$ with finite-dimensional image
 $\mathrm{im}\,f$, the $k$-span of `LinearMap.liftRangeBasis` in $U$ has dimension
