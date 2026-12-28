@@ -768,4 +768,20 @@ theorem stokesMonodromy_complex_witness :
 
 end FieldAndComplex
 
+/-- Unit determinant of the `+`-resolution core chain, before the final return normalization,
+when the imaginary unit squares to `-1` and each transport pair has product `1`. -/
+theorem stokesChainPlusCore_det {R : Type*} [CommRing R] {i : R} (hi : i ^ 2 = -1)
+    (m : ℕ) (d : Fin (2 * (m + 1)) → R × R)
+    (hd : ∀ j, (d j).1 * (d j).2 = 1) :
+    (stokesChainPlusCore i m d).det = 1 :=
+  det_stokesChainPlusCore hi m d hd
+
+/-- Unit determinant of the `-`-resolution core chain, before the final return normalization,
+when the imaginary unit squares to `-1` and each transport pair has product `1`. -/
+theorem stokesChainMinusCore_det {R : Type*} [CommRing R] {i : R} (hi : i ^ 2 = -1)
+    (m : ℕ) (d : Fin (2 * (m + 1)) → R × R)
+    (hd : ∀ j, (d j).1 * (d j).2 = 1) :
+    (stokesChainMinusCore i m d).det = 1 :=
+  det_stokesChainMinusCore hi m d hd
+
 end ODE
