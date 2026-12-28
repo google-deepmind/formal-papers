@@ -115,21 +115,11 @@ theorem IsEquiconvergentAtTop.closure [CompleteSpace F] {H : Set (Set.Ici T →�
     have hL : ∀ n, ∃ L : F, Tendsto (u n) atTop (𝓝 L) := fun n ↦ hH.1 (u n) (huH n)
     choose L hLu using hL
     have hLcauchy : CauchySeq L := Metric.cauchySeq_iff.mpr fun ε hε ↦ by
-      obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu_lim.cauchySeq (ε / 3) (by positivity)
+      obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu_lim.cauchySeq ε hε
       refine ⟨N, fun m hm n hn ↦ ?_⟩
-      obtain ⟨t₁, ht₁⟩ := Metric.tendsto_atTop.mp (hLu m) (ε / 3) (by positivity)
-      obtain ⟨t₂, ht₂⟩ := Metric.tendsto_atTop.mp (hLu n) (ε / 3) (by positivity)
-      let t := max t₁ t₂
-      have htm : dist (u m t) (L m) < ε / 3 := ht₁ t (le_max_left _ _)
-      have htn : dist (u n t) (L n) < ε / 3 := ht₂ t (le_max_right _ _)
-      have humn : dist (u m t) (u n t) < ε / 3 :=
-        (dist_coe_le_dist t).trans_lt (hN m hm n hn)
-      have htri1 : dist (L m) (L n) ≤ dist (L m) (u m t) + dist (u m t) (L n) :=
-        dist_triangle _ _ _
-      have htri2 : dist (u m t) (L n) ≤ dist (u m t) (u n t) + dist (u n t) (L n) :=
-        dist_triangle _ _ _
-      rw [dist_comm (L m) (u m t)] at htri1
-      linarith
+      have hdist : dist (L m) (L n) ≤ dist (u m) (u n) :=
+        le_of_tendsto' ((hLu m).dist (hLu n)) fun t ↦ dist_coe_le_dist t
+      exact hdist.trans_lt (hN m hm n hn)
     obtain ⟨L₀, hL₀⟩ := cauchySeq_tendsto_of_complete hLcauchy
     refine ⟨L₀, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
     obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp hu_lim (ε / 3) (by positivity)
@@ -151,20 +141,10 @@ theorem IsEquiconvergentAtTop.closure [CompleteSpace F] {H : Set (Set.Ici T →�
   obtain ⟨u, huH, hu_lim⟩ := mem_closure_iff_seq_limit.mp hh
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hu_lim (ε / 4) (by positivity)
   obtain ⟨Lu, hLu⟩ := hH.1 (u N) (huH N)
-  have hL_diff : dist L Lu ≤ ε / 4 := by
-    refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-    obtain ⟨s₁, hs₁⟩ := Metric.tendsto_atTop.mp hL (δ / 2) (half_pos hδ)
-    obtain ⟨s₂, hs₂⟩ := Metric.tendsto_atTop.mp hLu (δ / 2) (half_pos hδ)
-    let s := max s₁ s₂
-    have hs1 : dist (h s) L < δ / 2 := hs₁ s (le_max_left _ _)
-    have hs2 : dist (u N s) Lu < δ / 2 := hs₂ s (le_max_right _ _)
-    have hs3 : dist (h s) (u N s) < ε / 4 := by
-      rw [dist_comm]
-      exact (dist_coe_le_dist s).trans_lt (hN N le_rfl)
-    have htri1 : dist L Lu ≤ dist L (h s) + dist (h s) Lu := dist_triangle _ _ _
-    have htri2 : dist (h s) Lu ≤ dist (h s) (u N s) + dist (u N s) Lu := dist_triangle _ _ _
-    rw [dist_comm L (h s)] at htri1
-    linarith
+  have hL_diff : dist L Lu ≤ ε / 4 :=
+    le_of_tendsto' (hL.dist hLu) fun s ↦ by
+      rw [dist_comm (h s) (u N s)]
+      exact (dist_coe_le_dist s).trans (hN N le_rfl).le
   have htu : dist (u N t) Lu < ε / 4 := hT' (u N) (huH N) Lu hLu t ht
   have hht : dist (h t) (u N t) < ε / 4 := by
     rw [dist_comm]
