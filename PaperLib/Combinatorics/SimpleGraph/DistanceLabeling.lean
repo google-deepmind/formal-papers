@@ -65,6 +65,9 @@ infinite).
 
 ## References
 
+* Jerrold R. Griggs and Roger K. Yeh, *Labelling graphs with a condition at distance 2*,
+  SIAM Journal on Discrete Mathematics **5** (1992), no. 4, 586–595,
+  doi:10.1137/0405048, Section 1.
 * Irena Hrastnik Ladinek, *Optimal $L(2,1)$-labeling of certain strong graph bundles cycles over
   cycles*, arXiv:2411.18992 (2024) (source licensed under CC BY 4.0).
 -/
@@ -390,9 +393,10 @@ theorem HasL21Span.of_le {G H : SimpleGraph V} {k : ℕ}
 theorem Iso.hasL21Span_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) {k : ℕ} :
     G.HasL21Span k ↔ H.HasL21Span k := e.hasLpqSpan_iff
 
-/-- The **span** $\max_{v \in V} f(v) - \min_{v \in V} f(v)$ of a vertex labeling `f : V → ℕ`
-(equal to `0` when `V` is empty, and well-behaved whenever `Set.range f` is bounded above, in
-particular on every finite vertex type `V`). -/
+/-- The natural-valued **span** of a vertex labeling `f : V → ℕ`, equal to
+$\max_{v \in V} f(v) - \min_{v \in V} f(v)$ when the range is nonempty and bounded above.
+It returns `0` on empty or unbounded ranges by the natural-number supremum convention and
+truncated subtraction; in particular an unbounded labeling does not have true span zero. -/
 @[expose] noncomputable def labelSpan (f : V → ℕ) : ℕ := sSup (Set.range f) - sInf (Set.range f)
 
 lemma labelSpan_def (f : V → ℕ) : labelSpan f = sSup (Set.range f) - sInf (Set.range f) := rfl
@@ -451,8 +455,12 @@ equal to `⊤` if `G` admits no bounded $L(p, q)$-labeling. -/
 lemma lpqNumberENat_def (G : SimpleGraph V) (p q : ℕ) :
     G.lpqNumberENat p q = sInf ((↑) '' {k : ℕ | G.HasLpqSpan p q k}) := rfl
 
-/-- The **$L(p, q)$-labeling number** $\lambda_{p,q}(G) \in \mathbb{N}$ of `G`: the minimum `k`
-such that `G` admits an $L(p, q)$-labeling `f : V → {0, …, k}`. -/
+/-- The natural-valued **$L(p, q)$-labeling number** $\lambda_{p,q}(G)$: the least `k` such that
+`G` admits an $L(p, q)$-labeling with values in `{0, …, k}`, provided such a bound exists
+(in particular, for every finite graph). If no bounded labeling exists, the attainable-span set
+is empty and its infimum in `ℕ` is `0`. In this case use `lpqNumberENat`, which returns `⊤`.
+For example, the complete graph on `ℕ` has no bounded $L(2, 1)$-labeling, although its
+`lpqNumber` at `2, 1` is `0`. -/
 @[expose] noncomputable def lpqNumber (G : SimpleGraph V) (p q : ℕ) : ℕ :=
   sInf {k : ℕ | G.HasLpqSpan p q k}
 
@@ -460,7 +468,9 @@ lemma lpqNumber_def (G : SimpleGraph V) (p q : ℕ) :
     G.lpqNumber p q = sInf {k : ℕ | G.HasLpqSpan p q k} := rfl
 
 /-- The **$\lambda$-number** (or **$L(2, 1)$-labeling number**) $\lambda(G) := \lambda_{2,1}(G)$
-of a simple graph `G`. -/
+of a simple graph `G`, inheriting the natural-valued convention of `lpqNumber`.
+If `G` admits no bounded $L(2, 1)$-labeling, this returns `0` rather than a feasible span;
+the extended-valued parameter `G.lpqNumberENat 2 1` then equals `⊤`. -/
 @[expose] noncomputable def lambdaNumber (G : SimpleGraph V) : ℕ := G.lpqNumber 2 1
 
 lemma lambdaNumber_def (G : SimpleGraph V) : G.lambdaNumber = G.lpqNumber 2 1 := rfl
