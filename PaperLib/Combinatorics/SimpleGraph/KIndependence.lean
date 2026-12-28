@@ -20,8 +20,9 @@ number $\alpha_k(G)$, and the complementary deletion-degree minimax identity on 
 - `SimpleGraph.IsKIndepSet`: $k$-independent vertex subsets (`G.neighborSet v ∩ S` is finite of
   cardinality at most `k` for every `v ∈ S`).
 - `SimpleGraph.IsNKIndepSet`: `n`-element finite `k`-independent sets in `G`.
-- `SimpleGraph.kIndepNum`: the $k$-independence number $\alpha_k(G)$ defined as the supremum of
-  cardinalities of finite `k`-independent sets in `G`.
+- `SimpleGraph.kIndepNum`: the natural-valued supremum of cardinalities of finite
+  `k`-independent sets in `G`, equal to $\alpha_k(G)$ on finite graphs and returning `0`
+  when the attainable cardinalities are unbounded.
 
 ## Main results
 
@@ -67,8 +68,13 @@ number $\alpha_k(G)$, and the complementary deletion-degree minimax identity on 
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, 2007,
   `doi:10.1007/978-1-84628-970-5`.
 - R. Diestel, *Graph Theory*, Springer, 2017, `doi:10.1007/978-3-662-53622-3`.
-* Csilla Bujtás, Pakanun Dokyeesun, Sandi Klav zar, *Thresholds for the monochromatic clique
-  transversal game*, arXiv:2207.03203 (2022) (source licensed under CC BY 4.0).
+* Csilla Bujtás, Pakanun Dokyeesun, Sandi Klavžar, *Thresholds for the monochromatic clique
+  transversal game*, Expositiones Mathematicae **41** (2023), no. 1, 202–219,
+  doi:10.1016/j.exmath.2022.11.001, Section 1.1 and Theorem 2.1 (Claim 3); arXiv:2207.03203
+  (2022) (source licensed under CC BY 4.0).
+
+The works of Brandstädt on partitions and Hajnal on saturation are background references;
+the definitions and the deletion-degree minimax identity are as in Bujtás, Dokyeesun and Klavžar.
 
 ## Tags
 
@@ -333,8 +339,11 @@ lemma IsNKIndepSet.of_le {G H : SimpleGraph V} {k n : ℕ} {s : Finset V}
     (h : H.IsNKIndepSet k n s) (hGH : G ≤ H) : G.IsNKIndepSet k n s :=
   ⟨h.isKIndepSet.of_le hGH, h.card_eq⟩
 
-/-- The **$k$-independence number** $\alpha_k(G)$ of a graph `G`: the supremum of cardinalities of
-finite `k`-independent sets in `G`. -/
+/-- The natural-valued **$k$-independence number** of a graph `G`, equal to the maximum
+cardinality $\alpha_k(G)$ of a `k`-independent set on finite graphs. In general the supremum
+is taken in `ℕ` over the cardinalities of finite `k`-independent sets; when they are unbounded
+it returns `0` by the natural-number supremum convention. For example, the edgeless graph
+on `ℕ` has arbitrarily large finite `k`-independent sets but `kIndepNum` is `0`. -/
 @[expose]
 noncomputable def kIndepNum (G : SimpleGraph V) (k : ℕ) : ℕ :=
   sSup {n | ∃ s : Finset V, G.IsNKIndepSet k n s}
@@ -357,7 +366,9 @@ theorem IsKIndepSet.card_le_kIndepNum [Finite V] {G : SimpleGraph V} {k : ℕ} {
     (hs : G.IsKIndepSet k (s : Set V)) : s.card ≤ G.kIndepNum k :=
   le_csSup (G.finite_kIndepNum_bddAbove k) ⟨s, hs, rfl⟩
 
-/-- Every graph (in particular every finite graph) admits a finset witnessing `G.kIndepNum k`. -/
+/-- Every graph admits a finset witnessing the natural-valued `G.kIndepNum k`.
+When the attainable cardinalities are bounded this is a maximum-cardinality witness;
+in the unbounded case the witness is the empty finset, not a maximum `k`-independent set. -/
 theorem exists_isNKIndepSet_kIndepNum (G : SimpleGraph V) (k : ℕ) :
     ∃ s : Finset V, G.IsNKIndepSet k (G.kIndepNum k) s := by
   by_cases h : BddAbove {n | ∃ s : Finset V, G.IsNKIndepSet k n s}
@@ -559,7 +570,9 @@ theorem exists_min_max_kIndepNum (G : SimpleGraph V) [Fintype V] :
 
 /-- **Deletion / $k$-independence minimax identity.** For every finite simple graph `G`,
 $$\min_{X \subseteq V} \max\{\Delta(G[X^c]), |X|\} =
-  \min_{k \in \mathbb{N}} \max\{k, |V| - \alpha_k(G)\}.$$ -/
+  \min_{k \in \mathbb{N}} \max\{k, |V| - \alpha_k(G)\}.$$
+This is Claim 3 in the proof of Theorem 2.1 of Bujtás, Dokyeesun and Klavžar (2023),
+not the clique-transversal game threshold characterization (which has additional hypotheses). -/
 theorem min_max_maxDegree_induce_compl_eq_kIndepNum [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     sInf {m : ℕ | ∃ X : Finset V,
