@@ -95,19 +95,16 @@ theorem isAsympNegligible_iff_tendsto_div (hb : ∀ᶠ n in atTop, b n ≠ 0) :
 theorem isAsympDominant_iff_tendsto_div_atTop
     (ha : ∀ᶠ n in atTop, 0 < a n) (hb : ∀ᶠ n in atTop, 0 < b n) :
     IsAsympDominant a b ↔ Tendsto (fun n ↦ a n / b n) atTop atTop := by
-  rw [isAsympDominant_def, isAsympNegligible_def, tendsto_atTop]
-  refine ⟨fun h M ↦ ?_, fun h ε hε ↦ ?_⟩
-  · set K : ℝ := max M 1
-    have hK : 0 < K := lt_of_lt_of_le zero_lt_one (le_max_right M 1)
-    filter_upwards [h K⁻¹ (inv_pos.mpr hK), ha, hb] with n hle han hbn
-    rw [abs_of_pos hbn, abs_of_pos han] at hle
-    exact (le_max_left M 1).trans ((le_div_iff₀ hbn).mpr (by
-      have := mul_le_mul_of_nonneg_left hle hK.le
-      rwa [← mul_assoc, mul_inv_cancel₀ hK.ne', one_mul] at this))
-  · filter_upwards [h ε⁻¹, ha, hb] with n hle han hbn
-    rw [abs_of_pos hbn, abs_of_pos han]
-    have := mul_le_mul_of_nonneg_left ((le_div_iff₀ hbn).mp hle) hε.le
-    rwa [← mul_assoc, mul_inv_cancel₀ hε.ne', one_mul] at this
+  rw [isAsympDominant_def, isAsympNegligible_iff_tendsto_div (ha.mono fun _ h ↦ h.ne')]
+  constructor
+  · intro h
+    have hpos : ∀ᶠ n in atTop, b n / a n ∈ Set.Ioi 0 :=
+      (ha.and hb).mono fun _ h ↦ div_pos h.2 h.1
+    have hwithin : Tendsto (fun n ↦ b n / a n) atTop (𝓝[>] 0) :=
+      tendsto_nhdsWithin_iff.mpr ⟨h, hpos⟩
+    simpa only [Function.comp_def, inv_div] using tendsto_inv_nhdsGT_zero.comp hwithin
+  · intro h
+    simpa only [Function.comp_def, inv_div] using tendsto_inv_atTop_zero.comp h
 
 /-- Reflexivity of asymptotic rate equivalence. -/
 @[simp]
