@@ -5,12 +5,12 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.DualDefs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.DualDefs
 public import PaperLib.Combinatorics.StructuralDecomposition.PlanarCircuit
 
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.ConvexFaces
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Dual
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.ConvexFaces
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Dual
 import PaperLib.Topology.Path.Arc
 import PaperLib.Topology.SurfaceMappingClass.PlanarPolygonal
 import TauCeti.Analysis.Normed.Module.FilledHull
@@ -47,6 +47,8 @@ point of `v`, which makes the region of `v` the unbounded face.
 public section
 
 namespace SimpleGraph
+
+open PaperLib.PlanarTriangleForest
 
 namespace ConvexDrawing
 
@@ -1279,7 +1281,7 @@ end Circuit
 neighbour of `v`. -/
 theorem exists_isCircuitGraph_dualGraph_induce_compl [Finite V] (D : ConvexDrawing G)
     (hD : D.IsTriangulated) (h3 : G.IsVertexConnected 3)
-    (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c) (v : D.DualVert) :
+    (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c) (v : D.DualVert) :
     ∃ (ν : ↥({v}ᶜ : Set D.DualVert) → ℂ)
       (γ : ∀ ⦃a b : ↥({v}ᶜ : Set D.DualVert)⦄,
         (D.dualGraph.induce ({v}ᶜ : Set D.DualVert)).Adj a b → _root_.Path (ν a) (ν b))

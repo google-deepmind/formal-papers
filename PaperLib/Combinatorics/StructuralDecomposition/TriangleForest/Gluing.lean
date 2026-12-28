@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Basic
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Basic
 
 /-!
 # Gluing Triangle-Forest Colorings Along a Separating Triangle
@@ -19,9 +19,9 @@ triangle-forest.
 
 ## Main declarations
 
-* `SimpleGraph.isTriangleForest_induce_iff`: cycles of `G.induce s` are the cycles of `G` whose
+* `isTriangleForest_induce_iff`: cycles of `G.induce s` are the cycles of `G` whose
   support lies in `s`.
-* `SimpleGraph.isTriangleForest_induce_of_separation`: gluing along a clique separator.
+* `isTriangleForest_induce_of_separation`: gluing along a clique separator.
 
 ## References
 
@@ -31,7 +31,9 @@ triangle-forest.
 
 public section
 
-namespace SimpleGraph
+namespace PaperLib.PlanarTriangleForest
+
+open SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
@@ -260,4 +262,4 @@ theorem isTriangleForest_induce_of_separation {S : Set V}
 
 end Separation
 
-end SimpleGraph
+end PaperLib.PlanarTriangleForest

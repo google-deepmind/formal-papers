@@ -1,14 +1,14 @@
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Basic
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Basic
 public import PaperLib.GroupTheory.GeometricGroupTheory.GraphMinor
 public import PaperLib.Topology.JordanCurve.PlanarGraph.Basic
 
 import PaperLib.Combinatorics.GraphMinor.Contraction
 import PaperLib.Combinatorics.GraphMinor.GridForcing.MinorPacking
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Core
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Induction
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Reduction
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Core
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Induction
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Reduction
 
 /-!
 # Planar Triangle-Forest Vertex Partitions
@@ -18,22 +18,22 @@ Theorem 4.1): the vertex set of every finite Wagner-planar simple graph partitio
 each inducing a triangle-forest (every simple cycle has length `3`). It also derives the infinite,
 topologically planar, and graph-minor consequences. The triangle-forest predicate
 `SimpleGraph.IsTriangleForest` and its permanence, compactness, base-case, and sharpness API are in
-`PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Basic`.
+`PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Basic`.
 
 The proof follows Thomassen and is split over the modules
-`PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.*`:
+`PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.*`:
 
 1. `Reduction`: a finite Wagner-planar graph on at least four vertices is a spanning subgraph of a
-   maximal planar graph (`SimpleGraph.exists_isMaximalPlanarGraph_le_of_isWagnerPlanar`).
+   maximal planar graph (`exists_isMaximalPlanarGraph_le_of_isWagnerPlanar`).
 2. `Gluing` and `Induction`: graphs on at most four vertices are colored directly, and colorings
    glue along separating triangles, so it suffices to extend every precoloring of a triangle in a
    maximal planar graph on at least five vertices without separating triangles
-   (`SimpleGraph.tfExtends_of_isMaximalPlanarGraph`).
+   (`tfExtends_of_isMaximalPlanarGraph`).
 3. `ConvexFaces`, `Dual`, `DualDrawing`, `ThreeTerminalCycle`, `DualColoring`, and `Core`: for such
    a graph, take a convex drawing, a Tutte cycle in its cubic planar dual (from Thomassen's 1983
    Tutte paths; a Tutte cycle through three prescribed outer vertices replaces
    Thomas–Yu 1994 in the monochromatic case), and color the vertices by the side of the cycle on
-   which their faces lie (`SimpleGraph.tfExtends_of_forall_not_isSeparatingTriangle`).
+   which their faces lie (`tfExtends_of_forall_not_isSeparatingTriangle`).
 
 ## Main declarations
 
@@ -61,6 +61,8 @@ public section
 
 namespace SimpleGraph
 
+open PaperLib.PlanarTriangleForest
+
 section PlanarTriangleForestPartition
 
 /-- **Planar triangle-forest vertex-partition theorem** (Thomassen 1995, Theorem 4.1): the vertex
@@ -82,11 +84,11 @@ theorem IsWagnerPlanar.exists_partition_isTriangleForest {V : Type*} [Finite V]
   by_cases h4 : 4 ≤ Nat.card V
   · obtain ⟨T, hGT, hT, a, b, c, hab, hbc, hac⟩ :=
       exists_isMaximalPlanarGraph_le_of_isWagnerPlanar hG h4
-    have hext : T.TFExtends a b c :=
+    have hext : TFExtends T a b c :=
       tfExtends_of_isMaximalPlanarGraph tfExtends_of_forall_not_isSeparatingTriangle T hT hab hbc
         hac
     obtain ⟨col, -, -, -, hcol, -⟩ := tfExtends_iff.mp hext (fun _ ↦ true)
-    have hGcol : G.IsTFColoring col := hcol.mono hGT
+    have hGcol : IsTFColoring G col := hcol.mono hGT
     refine ⟨{v | col v = true}, {v | col v = false}, ?_, ?_,
       isTFColoring_iff.mp hGcol true, isTFColoring_iff.mp hGcol false⟩
     · refine Set.disjoint_left.mpr fun v h₁ h₂ ↦ ?_

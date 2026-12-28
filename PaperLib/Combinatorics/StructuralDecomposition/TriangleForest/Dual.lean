@@ -5,11 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.DualDefs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.DualDefs
 public import PaperLib.Combinatorics.SimpleGraph.PlanarHamiltonian.TuttePathDef
 
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.ConvexFaces
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.ConvexFaces
 import PaperLib.Combinatorics.StructuralDecomposition.ThomassenFaceCycle
 
 /-!
@@ -29,6 +29,8 @@ This is the cut lemma of the dual argument in Thomassen's planar triangle-forest
 public section
 
 namespace SimpleGraph
+
+open PaperLib.PlanarTriangleForest
 
 namespace ConvexDrawing
 
@@ -480,7 +482,7 @@ private lemma ncard_triple_le (a b c : V) : ({a, b, c} : Set V).ncard ≤ 3 := b
 /-- **Cut lemma.** Without separating triangles, every nonempty proper set of faces has at least
 three edges leaving it, and if exactly three, one of the two shores is a single face. -/
 theorem three_le_ncard_dualCut [Finite V] (D : ConvexDrawing G) (hD : D.IsTriangulated)
-    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c)
+    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c)
     {W : Set D.DualVert} (hW : W.Nonempty) (hW' : Wᶜ.Nonempty) :
     3 ≤ (D.dualCut W).ncard ∧ ((D.dualCut W).ncard = 3 → W.Subsingleton ∨ Wᶜ.Subsingleton) := by
   have hloop : ∀ u v, s(u, v) ∈ D.cutEdges W → u ≠ v :=
@@ -549,7 +551,7 @@ theorem three_le_ncard_dualCut [Finite V] (D : ConvexDrawing G) (hD : D.IsTriang
 /-- Without separating triangles, the dual graph is `3`-connected. -/
 theorem dualGraph_isVertexConnected_three [Finite V] (D : ConvexDrawing G)
     (hD : D.IsTriangulated) (h3 : G.IsVertexConnected 3)
-    (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c) : D.dualGraph.IsVertexConnected 3 := by
+    (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c) : D.dualGraph.IsVertexConnected 3 := by
   have hreg : ∀ f, (D.dualGraph.neighborSet f).ncard = 3 := D.ncard_neighborSet_dualGraph hD h3
   have hsmall : ∀ Z : Set D.DualVert, (D.dualCut Z).ncard ≤ 3 → 2 ≤ Z.ncard → 2 ≤ Zᶜ.ncard →
       False := by
@@ -669,7 +671,7 @@ open PaperLib.PlanarHamiltonian in
 single face. -/
 theorem compOf_subsingleton_of_attachOf [Finite V] (D : ConvexDrawing G)
     (hD : D.IsTriangulated) (h3 : G.IsVertexConnected 3)
-    (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c)
+    (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c)
     {S : Set D.DualVert} (hS : ∀ s ∈ S, {g | D.dualGraph.Adj s g ∧ g ∉ S}.Subsingleton)
     (hS2 : ∃ a b, a ∈ S ∧ b ∈ S ∧ a ≠ b) {w : D.DualVert} (hw : w ∉ S)
     (hatt : (PaperLib.PlanarHamiltonian.attachOf D.dualGraph S w).ncard ≤ 3) :

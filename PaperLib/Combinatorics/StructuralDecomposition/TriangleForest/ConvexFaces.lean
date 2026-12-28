@@ -5,8 +5,8 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.DualDefs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.DualDefs
 
 import PaperLib.Combinatorics.FrameworkGlobalRigidity.PlanarSparsity
 import PaperLib.Combinatorics.GraphMinor.GridForcing.MinorPacking
@@ -34,6 +34,8 @@ then that the bounded face on the inner side of `x → y` is `xyz` itself.
 public section
 
 namespace SimpleGraph
+
+open PaperLib.PlanarTriangleForest
 
 variable {V : Type*} {G : SimpleGraph V}
 
@@ -754,7 +756,7 @@ private lemma exists_face_rotate_eq [Finite V] (D : ConvexDrawing G) (hD : D.IsT
 /-- In a triangulated convex drawing of a `3`-connected graph without separating triangles, every
 triangle of `G` is the vertex set of a face. -/
 theorem exists_faceVerts_eq_of_triangle [Finite V] (D : ConvexDrawing G) (hD : D.IsTriangulated)
-    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c)
+    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c)
     {x y z : V} (hxy : G.Adj x y) (hyz : G.Adj y z) (hxz : G.Adj x z) :
     ∃ f : D.DualVert, D.faceVerts f = {x, y, z} := by
   classical

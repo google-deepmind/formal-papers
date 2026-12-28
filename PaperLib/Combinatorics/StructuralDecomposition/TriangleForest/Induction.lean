@@ -5,11 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Defs
 public import PaperLib.Combinatorics.FrameworkGlobalRigidity.SphereTriangulation
 
 import PaperLib.Combinatorics.FrameworkGlobalRigidity.PlanarSparsity
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Gluing
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Gluing
 
 /-!
 # Separating-Triangle Induction for Planar Triangle-Forest Colorings
@@ -200,13 +200,23 @@ theorem IsMaximalPlanarGraph.induce_of_separation [Finite V] {T : SimpleGraph V}
     IsMaximalPlanarGraph.of_isWagnerPlanar ?_ (hW.of_isMinor (isMinor_induce T B)) ?_⟩ <;>
     rw [Nat.card_coe_set_eq] <;> omega
 
+end SimpleGraph
+
+namespace PaperLib.PlanarTriangleForest
+
+open SimpleGraph
+
+universe u
+
+variable {V : Type*}
+
 section Induction
 
 /-- A triangle-forest coloring of `G.induce S`, read in `V`, has triangle-forest color classes
 inside `S`. -/
 private theorem isTriangleForest_induce_inter {G : SimpleGraph V} {S : Set V} {c' : S → Bool}
     {col : V → Bool} (hcc : ∀ v (hv : v ∈ S), c' ⟨v, hv⟩ = col v)
-    (h : (G.induce S).IsTFColoring c') (β : Bool) :
+    (h : IsTFColoring (G.induce S) c') (β : Bool) :
     (G.induce (S ∩ {v | col v = β})).IsTriangleForest :=
   Copy.isTriangleForest
     ⟨⟨fun v ↦ ⟨⟨v.val, v.property.1⟩, (hcc v.val v.property.1).trans v.property.2⟩,
@@ -216,7 +226,7 @@ private theorem isTriangleForest_induce_inter {G : SimpleGraph V} {S : Set V} {c
 /-- The boundary condition of `G.induce S` at a triangle, read in `V`. -/
 private theorem TFBoundary.false_of_induce {G : SimpleGraph V} {S : Set V} {c' : S → Bool}
     {col : V → Bool} (hcc : ∀ v (hv : v ∈ S), c' ⟨v, hv⟩ = col v) {p q r : V} {hp : p ∈ S}
-    {hq : q ∈ S} {hr : r ∈ S} (h : (G.induce S).TFBoundary c' ⟨p, hp⟩ ⟨q, hq⟩ ⟨r, hr⟩)
+    {hq : q ∈ S} {hr : r ∈ S} (h : TFBoundary (G.induce S) c' ⟨p, hp⟩ ⟨q, hq⟩ ⟨r, hr⟩)
     {w a b : V} (hwS : w ∈ S) (haS : a ∈ S) (hbS : b ∈ S) (hw : w ∉ ({p, q, r} : Set V))
     (ha : a ∈ ({p, q, r} : Set V)) (hb : b ∈ ({p, q, r} : Set V)) (hab : a ≠ b)
     (haw : G.Adj a w) (hwb : G.Adj w b) (hca : col a = col w) (hcb : col b = col w) :
@@ -244,7 +254,7 @@ private theorem adj_of_mem_triangle {G : SimpleGraph V} {a b c p q : V} (hab : G
 /-- Base case: on at most four vertices, color every vertex outside `{x, y, z}` with a color
 used at most once on `{x, y, z}`. -/
 private theorem tfExtends_of_card_le_four [Finite V] (T : SimpleGraph V) (hV : Nat.card V ≤ 4)
-    (x y z : V) : T.TFExtends x y z := by
+    (x y z : V) : TFExtends T x y z := by
   classical
   refine tfExtends_iff.mpr fun φ ↦ ?_
   have hkey : ∀ p q r : Bool,
@@ -361,11 +371,11 @@ follows from the statement for the two smaller pieces of the separation. -/
 private theorem tfExtends_of_isSeparatingTriangle [Finite V] {T : SimpleGraph V}
     (hT : T.IsMaximalPlanarGraph) {x y z a b c : V}
     (hxy : T.Adj x y) (hyz : T.Adj y z) (hxz : T.Adj x z)
-    (hs : T.IsSeparatingTriangle a b c)
+    (hs : IsSeparatingTriangle T a b c)
     (hih : ∀ S : Set V, S.ncard < Nat.card V → (T.induce S).IsMaximalPlanarGraph →
       ∀ p q r : V, ∀ (hp : p ∈ S) (hq : q ∈ S) (hr : r ∈ S), T.Adj p q → T.Adj q r →
-        T.Adj p r → (T.induce S).TFExtends ⟨p, hp⟩ ⟨q, hq⟩ ⟨r, hr⟩) :
-    T.TFExtends x y z := by
+        T.Adj p r → TFExtends (T.induce S) ⟨p, hp⟩ ⟨q, hq⟩ ⟨r, hr⟩) :
+    TFExtends T x y z := by
   classical
   obtain ⟨hab, hbc, hac, hnc⟩ := isSeparatingTriangle_iff.mp hs
   obtain ⟨K, ⟨r, hrK⟩, ⟨s, hsD, hsK⟩, hKD, hKcl, hxK, hyK, hzK⟩ :=
@@ -471,16 +481,16 @@ private theorem tfExtends_aux
     (hcore : ∀ {W : Type u} [Fintype W] [DecidableEq W] (T : SimpleGraph W) (x y z : W),
       T.IsMaximalPlanarGraph → 5 ≤ Fintype.card W →
       T.Adj x y → T.Adj y z → T.Adj x z →
-      (∀ a b c : W, ¬ T.IsSeparatingTriangle a b c) → T.TFExtends x y z)
+      (∀ a b c : W, ¬ IsSeparatingTriangle T a b c) → TFExtends T x y z)
     (n : ℕ) : ∀ {V : Type u} [Finite V] (T : SimpleGraph V), Nat.card V = n →
       T.IsMaximalPlanarGraph → ∀ {x y z : V}, T.Adj x y → T.Adj y z → T.Adj x z →
-      T.TFExtends x y z := by
+      TFExtends T x y z := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro V _ T hn hT x y z hxy hyz hxz
     by_cases h4 : n ≤ 4
     · exact tfExtends_of_card_le_four T (by omega) x y z
-    by_cases hsep : ∃ a b c : V, T.IsSeparatingTriangle a b c
+    by_cases hsep : ∃ a b c : V, IsSeparatingTriangle T a b c
     · obtain ⟨a, b, c, hs⟩ := hsep
       refine tfExtends_of_isSeparatingTriangle hT hxy hyz hxz hs ?_
       intro S hS hTS p q r hp hq hr hpq hqr hpr
@@ -502,10 +512,10 @@ theorem tfExtends_of_isMaximalPlanarGraph
     (hcore : ∀ {W : Type u} [Fintype W] [DecidableEq W] (T : SimpleGraph W) (x y z : W),
       T.IsMaximalPlanarGraph → 5 ≤ Fintype.card W →
       T.Adj x y → T.Adj y z → T.Adj x z →
-      (∀ a b c : W, ¬ T.IsSeparatingTriangle a b c) → T.TFExtends x y z)
+      (∀ a b c : W, ¬ IsSeparatingTriangle T a b c) → TFExtends T x y z)
     {V : Type u} [Finite V] (T : SimpleGraph V) (hT : T.IsMaximalPlanarGraph)
     {x y z : V} (hxy : T.Adj x y) (hyz : T.Adj y z) (hxz : T.Adj x z) :
-    T.TFExtends x y z :=
+    TFExtends T x y z :=
   tfExtends_aux hcore (Nat.card V) T rfl hT hxy hyz hxz
 
-end SimpleGraph
+end PaperLib.PlanarTriangleForest

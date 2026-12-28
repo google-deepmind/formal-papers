@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Basic
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Basic
 
 /-!
 # Triangle-Forest Colorings: Definitions
@@ -18,7 +18,9 @@ triangle, separating triangles, and the extension property proved by induction.
 
 public section
 
-namespace SimpleGraph
+namespace PaperLib.PlanarTriangleForest
+
+open SimpleGraph
 
 variable {V : Type*}
 
@@ -40,35 +42,35 @@ def IsSeparatingTriangle (G : SimpleGraph V) (a b c : V) : Prop :=
 satisfying the boundary condition at `{x, y, z}`. -/
 def TFExtends (G : SimpleGraph V) (x y z : V) : Prop :=
   ∀ φ : V → Bool, ∃ c : V → Bool, c x = φ x ∧ c y = φ y ∧ c z = φ z ∧
-    G.IsTFColoring c ∧ G.TFBoundary c x y z
+    IsTFColoring G c ∧ TFBoundary G c x y z
 
-/-- Unfolding characterization of `SimpleGraph.IsTFColoring`. -/
+/-- Unfolding characterization of `IsTFColoring`. -/
 theorem isTFColoring_iff {G : SimpleGraph V} {c : V → Bool} :
-    G.IsTFColoring c ↔ ∀ b : Bool, (G.induce {v | c v = b}).IsTriangleForest := Iff.rfl
+    IsTFColoring G c ↔ ∀ b : Bool, (G.induce {v | c v = b}).IsTriangleForest := Iff.rfl
 
-/-- Unfolding characterization of `SimpleGraph.TFBoundary`. -/
+/-- Unfolding characterization of `TFBoundary`. -/
 theorem tfBoundary_iff {G : SimpleGraph V} {c : V → Bool} {x y z : V} :
-    G.TFBoundary c x y z ↔
+    TFBoundary G c x y z ↔
       ∀ w a b : V, w ∉ ({x, y, z} : Set V) → a ∈ ({x, y, z} : Set V) →
         b ∈ ({x, y, z} : Set V) → a ≠ b → G.Adj a w → G.Adj w b → c a = c w → c b = c w →
           False := Iff.rfl
 
-/-- Unfolding characterization of `SimpleGraph.IsSeparatingTriangle`. -/
+/-- Unfolding characterization of `IsSeparatingTriangle`. -/
 theorem isSeparatingTriangle_iff {G : SimpleGraph V} {a b c : V} :
-    G.IsSeparatingTriangle a b c ↔
+    IsSeparatingTriangle G a b c ↔
       G.Adj a b ∧ G.Adj b c ∧ G.Adj a c ∧ ¬ (G.induce ({a, b, c} : Set V)ᶜ).Preconnected :=
   Iff.rfl
 
-/-- Unfolding characterization of `SimpleGraph.TFExtends`. -/
+/-- Unfolding characterization of `TFExtends`. -/
 theorem tfExtends_iff {G : SimpleGraph V} {x y z : V} :
-    G.TFExtends x y z ↔
+    TFExtends G x y z ↔
       ∀ φ : V → Bool, ∃ c : V → Bool, c x = φ x ∧ c y = φ y ∧ c z = φ z ∧
-        G.IsTFColoring c ∧ G.TFBoundary c x y z := Iff.rfl
+        IsTFColoring G c ∧ TFBoundary G c x y z := Iff.rfl
 
 /-- Triangle-forest colorings pass to spanning subgraphs. -/
 theorem IsTFColoring.mono {G H : SimpleGraph V} (hle : G ≤ H) {c : V → Bool}
-    (hc : H.IsTFColoring c) : G.IsTFColoring c :=
+    (hc : IsTFColoring H c) : IsTFColoring G c :=
   isTFColoring_iff.mpr fun b ↦ IsTriangleForest.mono
     (fun _ _ hab ↦ induce_adj.mpr (hle (induce_adj.mp hab))) (isTFColoring_iff.mp hc b)
 
-end SimpleGraph
+end PaperLib.PlanarTriangleForest

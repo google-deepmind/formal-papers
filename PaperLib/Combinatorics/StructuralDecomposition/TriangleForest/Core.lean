@@ -5,16 +5,16 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Defs
 public import PaperLib.Combinatorics.FrameworkGlobalRigidity.SphereTriangulation
 
 import PaperLib.Combinatorics.FrameworkGlobalRigidity.PlanarSparsity
 import PaperLib.Combinatorics.SimpleGraph.PlanarHamiltonian.CircuitTuttePath
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.ConvexFaces
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Dual
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.DualColoring
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.DualDrawing
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.ThreeTerminalCycle
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.ConvexFaces
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Dual
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.DualColoring
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.DualDrawing
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.ThreeTerminalCycle
 import PaperLib.Combinatorics.StructuralDecomposition.ThomassenPlanarity
 
 /-!
@@ -38,7 +38,7 @@ public section
 
 namespace SimpleGraph
 
-open PaperLib.PlanarHamiltonian
+open PaperLib.PlanarHamiltonian PaperLib.PlanarTriangleForest
 
 universe u
 
@@ -367,8 +367,8 @@ private lemma adj_of_mem_triple {o p q a b : V} (hop : G.Adj o p) (hoq : G.Adj o
     first | exact absurd rfl hab | assumption | exact hop.symm | exact hoq.symm | exact hpq.symm
 
 /-- Swapping the two colors preserves triangle-forest colorings. -/
-private lemma isTFColoring_not {c : V → Bool} (hc : G.IsTFColoring c) :
-    G.IsTFColoring fun u ↦ !c u := by
+private lemma isTFColoring_not {c : V → Bool} (hc : IsTFColoring G c) :
+    IsTFColoring G fun u ↦ !c u := by
   rw [isTFColoring_iff] at hc ⊢
   intro b
   have hset : {u | (!c u) = b} = {u | c u = !b} := by
@@ -378,16 +378,16 @@ private lemma isTFColoring_not {c : V → Bool} (hc : G.IsTFColoring c) :
   exact hset ▸ hc (!b)
 
 /-- Swapping the two colors preserves the boundary condition. -/
-private lemma tfBoundary_not {c : V → Bool} {x y z : V} (hc : G.TFBoundary c x y z) :
-    G.TFBoundary (fun u ↦ !c u) x y z := by
+private lemma tfBoundary_not {c : V → Bool} {x y z : V} (hc : TFBoundary G c x y z) :
+    TFBoundary G (fun u ↦ !c u) x y z := by
   rw [tfBoundary_iff] at hc ⊢
   intro w a b hw ha hb hab haw hwb hca hcb
   exact hc w a b hw ha hb hab haw hwb (by simpa using hca) (by simpa using hcb)
 
 /-- The boundary condition depends only on the set of the three vertices. -/
 private lemma tfBoundary_of_eq {c : V → Bool} {x y z x' y' z' : V}
-    (h : ({x, y, z} : Set V) = {x', y', z'}) (hc : G.TFBoundary c x y z) :
-    G.TFBoundary c x' y' z' := by
+    (h : ({x, y, z} : Set V) = {x', y', z'}) (hc : TFBoundary G c x y z) :
+    TFBoundary G c x' y' z' := by
   rw [tfBoundary_iff] at hc ⊢
   rw [← h]
   exact hc
@@ -567,7 +567,7 @@ private lemma six_le_natCard_dualVert [Finite V] (D : ConvexDrawing G) (hD : D.I
 
 /-- The cut lemma of the dual graph in ports form. -/
 private lemma portsCut_dualGraph [Finite V] (D : ConvexDrawing G) (hD : D.IsTriangulated)
-    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c) :
+    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c) :
     PortsCut D.dualGraph := by
   classical
   intro X T hX hXc hT hcross hport
@@ -605,7 +605,7 @@ private lemma portsCut_dualGraph [Finite V] (D : ConvexDrawing G) (hD : D.IsTria
 /-- No two faces off a dual cycle `Z` are adjacent, when `Z` passes through all neighbours of a
 face `v` and every other face off `Z` has at most three attachments on `Z`. -/
 private lemma not_adj_of_notMem_support [Finite V] (D : ConvexDrawing G) (hD : D.IsTriangulated)
-    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c)
+    (h3 : G.IsVertexConnected 3) (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c)
     {f : D.DualVert} {Z : D.dualGraph.Walk f f} (hZ : Z.IsCycle) {v : D.DualVert}
     (hNZ : ∀ g, D.dualGraph.Adj v g → g ∈ Z.support)
     (hS2 : ∃ a b, a ∈ Z.support ∧ b ∈ Z.support ∧ a ≠ b)
@@ -626,7 +626,7 @@ private lemma not_adj_of_notMem_support [Finite V] (D : ConvexDrawing G) (hD : D
 boundary condition at the vertices of `v`. -/
 private lemma exists_coloring_of_cycle [Finite V] (D : ConvexDrawing G) (hD : D.IsTriangulated)
     (hG : G.IsMaximalPlanarGraph) (h3 : G.IsVertexConnected 3)
-    (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c)
+    (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c)
     {v : D.DualVert} {o p q : V} (hv : D.faceVerts v = {o, p, q})
     (hop : G.Adj o p) (hoq : G.Adj o q) (hpq : G.Adj p q)
     {f : D.DualVert} {Z : D.dualGraph.Walk f f} (hZ : Z.IsCycle)
@@ -636,7 +636,7 @@ private lemma exists_coloring_of_cycle [Finite V] (D : ConvexDrawing G) (hD : D.
     ∃ c : V → Bool,
       (∀ u w : V, G.Adj u w →
         (c u ≠ c w ↔ ∃ g g', s(g, g') ∈ Z.edges ∧ D.faceDart g u w ∧ D.faceDart g' w u)) ∧
-      G.IsTFColoring c ∧ G.TFBoundary c o p q := by
+      IsTFColoring G c ∧ TFBoundary G c o p q := by
   obtain ⟨gop, goq, _, -, -, -, h12, -, -, hN⟩ := D.exists_sides hD h3 hv hop hoq hpq
   have hS2 : ∃ a b, a ∈ Z.support ∧ b ∈ Z.support ∧ a ≠ b :=
     ⟨gop, goq, hNZ gop ((hN gop).mpr (Or.inl rfl)),
@@ -661,10 +661,10 @@ through the face across `pq`, closed through `v`, gives a coloring in which `p, 
 and `o` has the other one. -/
 private lemma exists_coloring_two [Finite V] (D : ConvexDrawing G) (hD : D.IsTriangulated)
     (hG : G.IsMaximalPlanarGraph) (h3 : G.IsVertexConnected 3)
-    (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c)
+    (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c)
     {v : D.DualVert} {o p q : V} (hv : D.faceVerts v = {o, p, q})
     (hop : G.Adj o p) (hoq : G.Adj o q) (hpq : G.Adj p q) :
-    ∃ c : V → Bool, c p = c q ∧ c o ≠ c p ∧ G.IsTFColoring c ∧ G.TFBoundary c o p q := by
+    ∃ c : V → Bool, c p = c q ∧ c o ≠ c p ∧ IsTFColoring G c ∧ TFBoundary G c o p q := by
   obtain ⟨gop, goq, gpq, hsop, -, hspq, h12, h13, h23, hN⟩ :=
     D.exists_sides hD h3 hv hop hoq hpq
   have hvop : D.dualGraph.Adj v gop := (hN gop).mpr (Or.inl rfl)
@@ -742,10 +742,10 @@ private lemma exists_coloring_two [Finite V] (D : ConvexDrawing G) (hD : D.IsTri
 gives a coloring in which `x, y, z` share a color. -/
 private lemma exists_coloring_one [Finite V] (D : ConvexDrawing G) (hD : D.IsTriangulated)
     (hG : G.IsMaximalPlanarGraph) (h3 : G.IsVertexConnected 3)
-    (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c) (h5 : 5 ≤ Nat.card V)
+    (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c) (h5 : 5 ≤ Nat.card V)
     {v : D.DualVert} {x y z : V} (hv : D.faceVerts v = {x, y, z})
     (hxy : G.Adj x y) (hxz : G.Adj x z) (hyz : G.Adj y z) :
-    ∃ c : V → Bool, c x = c y ∧ c y = c z ∧ G.IsTFColoring c ∧ G.TFBoundary c x y z := by
+    ∃ c : V → Bool, c x = c y ∧ c y = c z ∧ IsTFColoring G c ∧ TFBoundary G c x y z := by
   obtain ⟨gxy, gxz, gyz, hsxy, hsxz, -, h12, h13, h23, hN⟩ :=
     D.exists_sides hD h3 hv hxy hxz hyz
   have hvxy : D.dualGraph.Adj v gxy := (hN gxy).mpr (Or.inl rfl)
@@ -810,13 +810,21 @@ private lemma exists_coloring_one [Finite V] (D : ConvexDrawing G) (hD : D.IsTri
 
 end ConvexDrawing
 
+end SimpleGraph
+
+namespace PaperLib.PlanarTriangleForest
+
+open SimpleGraph
+
+universe u
+
 /-- **The case without separating triangles.** Every precoloring of a triangle of a maximal planar
 graph on at least five vertices without separating triangles extends to a triangle-forest coloring
 satisfying the boundary condition at that triangle. -/
 theorem tfExtends_of_forall_not_isSeparatingTriangle {W : Type u} [Fintype W]
     (T : SimpleGraph W) (x y z : W) (hT : T.IsMaximalPlanarGraph) (h5 : 5 ≤ Fintype.card W)
     (hxy : T.Adj x y) (hyz : T.Adj y z) (hxz : T.Adj x z)
-    (hnosep : ∀ a b c : W, ¬ T.IsSeparatingTriangle a b c) : T.TFExtends x y z := by
+    (hnosep : ∀ a b c : W, ¬ IsSeparatingTriangle T a b c) : TFExtends T x y z := by
   classical
   have h3 : T.IsVertexConnected 3 := hT.isVertexConnected_three (by omega)
   obtain ⟨-, hK, -⟩ := isMaximalPlanarGraph_iff.mp hT
@@ -833,7 +841,7 @@ theorem tfExtends_of_forall_not_isSeparatingTriangle {W : Type u} [Fintype W]
   -- The two-colored case, for any labelling `o, p, q` of the triangle with `o` the odd vertex.
   have two : ∀ o p q : W, ({o, p, q} : Set W) = {x, y, z} → T.Adj o p → T.Adj o q →
       T.Adj p q → ∀ φ : W → Bool, φ p = φ q → φ o ≠ φ p → ∃ c : W → Bool, c o = φ o ∧
-        c p = φ p ∧ c q = φ q ∧ T.IsTFColoring c ∧ T.TFBoundary c x y z := by
+        c p = φ p ∧ c q = φ q ∧ IsTFColoring T c ∧ TFBoundary T c x y z := by
     intro o p q hopq hop hoq hpq φ hφ1 hφ2
     obtain ⟨c, hc1, hc2, hc, hb⟩ :=
       D.exists_coloring_two hD hT h3 hnosep (hv.trans hopq.symm) hop hoq hpq
@@ -869,4 +877,4 @@ theorem tfExtends_of_forall_not_isSeparatingTriangle {W : Type u} [Fintype W]
           hxy.symm hyz hxz φ (hthird _ _ _ hxy' hyz') fun h ↦ hxy' h.symm
         exact ⟨c, h2, h1, h3', hc, hb⟩
 
-end SimpleGraph
+end PaperLib.PlanarTriangleForest

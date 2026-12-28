@@ -5,11 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Defs
-public import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.DualDefs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Defs
+public import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.DualDefs
 
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.ConvexFaces
-import PaperLib.Combinatorics.StructuralDecomposition.PlanarTriangleForest.Dual
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.ConvexFaces
+import PaperLib.Combinatorics.StructuralDecomposition.TriangleForest.Dual
 import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 
 /-!
@@ -33,6 +33,8 @@ of a set of faces off `Z`, which are pairwise non-adjacent, so it is a single fa
 public section
 
 namespace SimpleGraph
+
+open PaperLib.PlanarTriangleForest
 
 namespace ConvexDrawing
 
@@ -630,13 +632,13 @@ triangle-forest coloring, and (iii) makes every monochromatic triangle the verte
 off `Z`. -/
 theorem exists_isTFColoring_of_dualCycle [Finite V] (D : ConvexDrawing G)
     (hD : D.IsTriangulated) (hG : G.IsMaximalPlanarGraph) (h3 : G.IsVertexConnected 3)
-    (hnosep : ∀ a b c : V, ¬ G.IsSeparatingTriangle a b c)
+    (hnosep : ∀ a b c : V, ¬ IsSeparatingTriangle G a b c)
     {f : D.DualVert} (Z : D.dualGraph.Walk f f) (hZ : Z.IsCycle)
     (hind : ∀ g g' : D.DualVert, g ∉ Z.support → g' ∉ Z.support → ¬ D.dualGraph.Adj g g') :
     ∃ c : V → Bool,
       (∀ u w : V, G.Adj u w →
         (c u ≠ c w ↔ ∃ g g', s(g, g') ∈ Z.edges ∧ D.faceDart g u w ∧ D.faceDart g' w u)) ∧
-      G.IsTFColoring c ∧
+      IsTFColoring G c ∧
       (∀ a b w : V, G.Adj a b → G.Adj b w → G.Adj a w → c a = c b → c b = c w →
         ∃ g, g ∉ Z.support ∧ D.faceVerts g = {a, b, w}) := by
   classical

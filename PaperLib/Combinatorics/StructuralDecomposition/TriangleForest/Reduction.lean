@@ -60,6 +60,14 @@ theorem PlanarMap.isTriangularRotation_toPlanarRotation {G : SimpleGraph V} (M :
       rfl
     exact d.adj.ne (h2.symm.trans h3)
 
+end SimpleGraph
+
+namespace PaperLib.PlanarTriangleForest
+
+open SimpleGraph
+
+variable {V : Type*}
+
 /-- **Reduction to maximal planar graphs.** Every finite Wagner-planar graph on at least four
 vertices is a spanning subgraph of a maximal planar graph on the same vertices that contains a
 triangle. -/
@@ -97,4 +105,4 @@ theorem exists_isMaximalPlanarGraph_le_of_isWagnerPlanar [Finite V] {G : SimpleG
     rw [hfst, hsnd] at h2d
     exact h2d.symm
 
-end SimpleGraph
+end PaperLib.PlanarTriangleForest
