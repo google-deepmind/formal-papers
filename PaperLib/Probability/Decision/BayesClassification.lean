@@ -13,6 +13,22 @@ Measure-theoretic binary Bayes classification on a measurable domain $\Omega$ wi
 measure $\rho$, densities $N, P : E \to \mathbb{R}$, and prior prevalence $q \in \mathbb{R}$,
 inside `namespace ProbabilityTheory`. All results use standard Lean axioms.
 
+The strict positive and negative decision domains omit ties of the prior-weighted
+densities. The deterministic two-region expression does not itself require a covering
+partition, and therefore need not be a classification risk for arbitrary regions.
+The optimality theorem for the strict deterministic domains assumes normalized
+class densities, the stated partition hypotheses and a reference-measure null
+tie boundary. The randomized loss integrates over the whole domain `Ω`; the indicator
+of the strict positive domain chooses the negative decision on ties, where both
+decisions have the same pointwise cost. Randomized optimality does not require a
+null tie boundary, but does use the stated range and integrability hypotheses.
+
+For related binary-experiment risk conventions, see Reid and Williamson,
+*Information, Divergence and Risk for Binary Experiments*, JMLR 12 (2011), §4.1.
+Neyman and Pearson (1933), p. 297, concern testing with a prescribed type-I size,
+rather than prior-weighted risk minimization. Neither a prescribed-size testing
+theorem nor an exact weighted total-variation identity is formalized here.
+
 ## Main declarations
 
 - `ProbabilityTheory.optimalBayesPosDomain`, `ProbabilityTheory.optimalBayesNegDomain`,
@@ -24,7 +40,8 @@ inside `namespace ProbabilityTheory`. All results use standard Lean axioms.
   `ProbabilityTheory.bayesClassificationLoss_eq_randomizedBayesLoss`,
   `ProbabilityTheory.randomizedBayesLoss_optimal_le`,
   `ProbabilityTheory.bayesClassificationLoss_optimal_le`: Bayes risks and optimality over all
-  randomized measurable $[0, 1]$-valued classifiers and measure-theoretic partitions.
+  randomized $[0, 1]$-valued classifiers satisfying the stated integrability hypotheses
+  and measure-theoretic partitions under the stated null-boundary condition.
 -/
 
 public section
@@ -62,7 +79,8 @@ lemma optimalBayesNegDomain_def (Ω : Set E) (N P : E → ℝ) (q : ℝ) :
 @[simp, grind =] lemma mem_optimalBayesNegDomain {Ω : Set E} {N P : E → ℝ} {q : ℝ} {r : E} :
     r ∈ optimalBayesNegDomain Ω N P q ↔ r ∈ Ω ∧ q * P r < (1 - q) * N r := Iff.rfl
 
-/-- Equal-likelihood Bayes decision boundary $\{r \in \Omega \mid q P(r) = (1 - q) N(r)\}$. -/
+/-- Equality boundary for the prior-weighted class densities
+$\{r \in \Omega \mid q P(r) = (1 - q) N(r)\}$. -/
 @[expose] def bayesDecisionBoundary (Ω : Set E) (N P : E → ℝ) (q : ℝ) : Set E :=
   {r ∈ Ω | q * P r = (1 - q) * N r}
 
@@ -146,7 +164,10 @@ lemma BinaryMeasurePartition.symm {μP μN : Measure E} {Ω DP DN : Set E}
     (h : BinaryMeasurePartition μP μN Ω DP DN) : BinaryMeasurePartition μP μN Ω DN DP :=
   ⟨h.2.1, h.1, h.2.2.2.1, h.2.2.1, by simpa [Set.union_comm, Set.inter_comm] using h.2.2.2.2⟩
 
-/-- Deterministic prevalence-weighted Bayes classification loss for `(DP, DN)`. -/
+/-- Two-region prevalence-weighted loss for `(DP, DN)`. The formula alone does not
+require coverage or disjointness, so points omitted by both regions (including
+unassigned ties) contribute nothing. Its classification-risk interpretation uses
+the appropriate partition hypotheses, as in `bayesClassificationLoss_eq_randomizedBayesLoss`. -/
 @[expose] noncomputable def bayesClassificationLoss (ρ : Measure E) (N P : E → ℝ) (q : ℝ)
     (DP DN : Set E) : ℝ :=
   (1 - q) * (∫ r in DP, N r ∂ρ) + q * (∫ r in DN, P r ∂ρ)
@@ -260,7 +281,10 @@ private lemma setIntegral_neg_eq_compl_of_partition (ρ : Measure E) {Ω DP DN :
       (hg_int.mono_set hDPΩ) (hg_int.mono_set Set.sdiff_subset), union_sdiff_eq_self hDPΩ]
   linarith
 
-/-- Randomized Bayes classification loss on `Ω` for `φ : E → ℝ`. -/
+/-- Randomized prevalence-weighted classification loss on `Ω` for `φ : E → ℝ`.
+When `φ r ∈ [0, 1]`, the value `φ r` is the positive-decision probability at `r`.
+The indicator of the strict positive domain takes value zero at a tie, so the
+negative-decision loss term accounts for such points. -/
 @[expose] noncomputable def randomizedBayesLoss (ρ : Measure E) (Ω : Set E) (N P : E → ℝ)
     (q : ℝ) (φ : E → ℝ) : ℝ :=
   (1 - q) * (∫ r in Ω, φ r * N r ∂ρ) + q * (∫ r in Ω, (1 - φ r) * P r ∂ρ)
@@ -296,7 +320,10 @@ theorem bayesClassificationLoss_eq_randomizedBayesLoss {ρ : Measure E} {Ω DP D
     exact setIntegral_congr_fun hΩ fun r hrΩ ↦ by by_cases hrDP : r ∈ DP <;> simp [hrΩ, hrDP]
   rw [bayesClassificationLoss_def, randomizedBayesLoss_def, hDP_N, hDN_P, hcompl_P]
 
-/-- Pointwise Bayes optimality over all `[0, 1]`-valued classifiers `φ` on `Ω`. -/
+/-- Optimality of the indicator of the strict positive decision domain for each
+`[0, 1]`-valued classifier on `Ω` satisfying the stated integrability hypotheses.
+At a tie both decisions have the same pointwise cost, so no null-boundary
+assumption is required here. -/
 theorem randomizedBayesLoss_optimal_le {ρ : Measure E} {Ω : Set E} (hΩ : MeasurableSet Ω)
     {N P : E → ℝ} (hN_meas : Measurable N) (hP_meas : Measurable P)
     (hN_int : IntegrableOn N Ω ρ) (hP_int : IntegrableOn P Ω ρ) (q : ℝ)
