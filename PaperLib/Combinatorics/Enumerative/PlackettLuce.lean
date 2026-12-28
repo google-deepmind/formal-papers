@@ -15,8 +15,10 @@ import Mathlib.Tactic.Ring
 
 This module formalizes the Plackett--Luce sequential elimination distribution on rankings
 $\sigma \in S_n$ of $n$ alternatives with positive probability weights $p : \mathrm{Fin}\,n \to
-\mathbb{R}$ summing to $1$. Under sequential sampling without replacement, placing $\sigma(i)$ at
-position $i$ has conditional probability $p(\sigma(i)) / \bigl(1 - \sum_{j < i} p(\sigma(j))\bigr)$,
+\mathbb{R}$ summing to $1$. This is the first-order model in Plackett (1975), not his general
+higher-order logistic models. Under sequential sampling without replacement, placing
+$\sigma(i)$ at position $i$ has conditional probability
+$p(\sigma(i)) / \bigl(1 - \sum_{j < i} p(\sigma(j))\bigr)$,
 yielding the Plackett--Luce ranking weight
 $$w_p(\sigma) = \prod_{i = 0}^{n - 1} \frac{p(\sigma(i))}{1 - \sum_{j < i} p(\sigma(j))}.$$
 
@@ -24,7 +26,7 @@ We establish positivity of $w_p(\sigma)$, the single-fraction decomposition over
 complements, recursive decomposition under conditioning on the top-ranked alternative via
 deleted-item renormalization `Combinatorics.deleteProb` and permutation insertion
 `Combinatorics.consPerm`, total probability normalization $\sum_{\sigma \in S_n} w_p(\sigma) = 1$,
-and the Luce choice axiom for pairwise rank marginals:
+and a pairwise rank marginal of the Plackett--Luce model:
 $$\sum_{\substack{\sigma \in S_n \\ \sigma^{-1}(a) < \sigma^{-1}(b)}} w_p(\sigma)
   = \frac{p(a)}{p(a) + p(b)} \qquad (a \ne b).$$
 
@@ -45,13 +47,22 @@ $$\sum_{\substack{\sigma \in S_n \\ \sigma^{-1}(a) < \sigma^{-1}(b)}} w_p(\sigma
   $w_p(\mathrm{consPerm}(a, \tau)) = p(a)\, w_{\mathrm{deleteProb}(p, a)}(\tau)$.
 - `Combinatorics.sum_plackettLuceWeight_eq_one`: total probability identity
   $\sum_{\sigma \in S_n} w_p(\sigma) = 1$ for every $n \ge 1$.
-- `Combinatorics.sum_plackettLuceWeight_rank_lt_eq`: Luce pairwise choice marginal
+- `Combinatorics.sum_plackettLuceWeight_rank_lt_eq`: Plackett--Luce pairwise rank marginal
   $\sum_{\sigma^{-1}(a) < \sigma^{-1}(b)} w_p(\sigma) = p(a) / (p(a) + p(b))$ for $a \ne b$.
 - `Combinatorics.plackettLuceWeight_uniform_three_one`: concrete evaluation $w_p(1) = 1 / 6$ on
   the uniform distribution $p \equiv 1 / 3$ on $\mathrm{Fin}\,3$.
 
+The two weight definitions are total functions of arbitrary real vectors. Outside the positive,
+normalized model, a zero denominator is evaluated by Lean's total real division and the
+result need not be a probability distribution.
+
 ## References
 
+* R. L. Plackett, *The Analysis of Permutations*, Applied Statistics 24 (1975), 193--202,
+  DOI: 10.2307/2346567, §1 (conditional renormalization) and §2 (first-order ranking model).
+* Jim Pitman, *Exchangeable and partially exchangeable random partitions*, Probability Theory
+  and Related Fields 102 (1995), 145--158, DOI: 10.1007/BF01213386, §3 (related size-biased
+  ordering of partition classes).
 * Bijan Mazaheri, Siddharth Jain, Matthew Cook, Jehoshua Bruck, *Omitted Labels Induce
   Nontransitive Paradoxes in Causality*, arXiv:2311.06840 (2023) (source licensed under CC BY
   4.0).
@@ -65,7 +76,9 @@ namespace Combinatorics
 
 /-- The Plackett--Luce sequential elimination weight of a ranking $\sigma \in S_n$ under item
 weights $p : \mathrm{Fin}\,n \to \mathbb{R}$, given by
-$\prod_{i = 0}^{n - 1} p(\sigma(i)) / \bigl(1 - \sum_{j < i} p(\sigma(j))\bigr)$. -/
+$\prod_{i = 0}^{n - 1} p(\sigma(i)) / \bigl(1 - \sum_{j < i} p(\sigma(j))\bigr)$.
+This is a probability weight under positive normalized inputs; the definition itself takes
+arbitrary real inputs and uses total real division, including division by zero. -/
 @[expose] noncomputable def plackettLuceWeight {n : ℕ} (p : Fin n → ℝ)
     (σ : Equiv.Perm (Fin n)) : ℝ :=
   ∏ i : Fin n, p (σ i) / (1 - ∑ j ∈ Finset.Iio i, p (σ j))
@@ -133,7 +146,9 @@ theorem plackettLuceWeight_eq_prod_div_sum {n : ℕ} (p : Fin n → ℝ) (σ : E
 
 /-- Renormalized conditional probabilities on the $m$ remaining items after item $a$ is selected
 first from $\mathrm{Fin}\,(m + 1)$: $\mathrm{deleteProb}(p, a)(k) = p(a.\mathrm{succAbove}(k)) /
-(1 - p(a))$. -/
+(1 - p(a))$. This is a probability vector when $m \ge 1$ and the original weights are positive
+and sum to $1$. The definition uses total real division, so if $p(a) = 1$ its values are zero;
+when $m = 0$ there are no remaining items. -/
 @[expose] noncomputable def deleteProb {m : ℕ} (p : Fin (m + 1) → ℝ)
     (a : Fin (m + 1)) (k : Fin m) : ℝ :=
   p (a.succAbove k) / (1 - p a)
@@ -165,8 +180,10 @@ theorem deleteProb_pos {m : ℕ} {p : Fin (m + 1) → ℝ}
   rw [deleteProb_def]
   exact div_pos (hp_pos (a.succAbove k)) (one_sub_apply_pos hp_pos hp_sum a)
 
-/-- The deleted-item conditional probabilities `Combinatorics.deleteProb p a` sum to $1$ whenever
-$m \ge 1$. -/
+/-- The deleted-item conditional probabilities `Combinatorics.deleteProb p a` sum to $1$ when
+$m \ge 1$, every original probability is positive, and their sum is $1$.
+The conclusion does not follow from $m \ge 1$ alone: for $m=1$, deleting the item of mass $1$
+from the vector $(1,0)$ leaves totalized deleted mass $0$. -/
 theorem sum_deleteProb_eq_one {m : ℕ} [NeZero m] {p : Fin (m + 1) → ℝ}
     (hp_pos : ∀ i, 0 < p i) (hp_sum : ∑ i, p i = 1) (a : Fin (m + 1)) :
     ∑ k : Fin m, deleteProb p a k = 1 := by
@@ -333,7 +350,7 @@ private lemma consPerm_symm_lt_iff_of_ne {m : ℕ} {c a b : Fin (m + 1)}
     exact consPerm_symm_succAbove c τ (τ.symm b')
   rw [ha_eq, hb_eq, Fin.succ_lt_succ_iff]
 
-/-- Luce choice axiom for pairwise rank marginals under the Plackett--Luce distribution: for
+/-- Pairwise rank marginal under the Plackett--Luce distribution: for
 distinct items $a \ne b$ in $\mathrm{Fin}\,n$ and positive probabilities $p$ summing to $1$, the
 total Plackett--Luce weight of rankings placing $a$ ahead of $b$ equals $p(a) / (p(a) + p(b))$. -/
 theorem sum_plackettLuceWeight_rank_lt_eq {n : ℕ} {p : Fin n → ℝ}
