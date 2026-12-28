@@ -18,8 +18,9 @@ real sequences satisfying
   s_{n+1} \le (1 - \gamma a_{n+1}) s_n + (a_n - a_{n+1}) c_n
   \qquad \text{with } a_n = \frac{N}{\gamma (n + J)},
 \]
-together with concrete positive and hypothesis-sharpness witnesses illustrating why $J \ge N \ge 2$
-is essential.
+together with an equality witness and a counterexample showing that $N \ge 2$ cannot in general
+be weakened to $N \ge 1$. The theorem uses $J \ge N$ as a sufficient hypothesis; these witnesses
+do not establish its necessity.
 
 ## Main declarations
 
