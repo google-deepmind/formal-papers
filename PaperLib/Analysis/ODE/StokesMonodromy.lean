@@ -784,4 +784,56 @@ theorem stokesChainMinusCore_det {R : Type*} [CommRing R] {i : R} (hi : i ^ 2 = 
     (stokesChainMinusCore i m d).det = 1 :=
   det_stokesChainMinusCore hi m d hd
 
+/-- Base case of the `+`-resolution core chain, without return normalization. -/
+theorem stokesChainPlusCore_zero {R : Type*} [CommRing R] (i : R)
+    (d : Fin (2 * (0 + 1)) → R × R) :
+    stokesChainPlusCore i 0 d =
+      airyStokesPlus i * stokesNormMat (d 0).1 (d 0).2 * airyStokesPlus i := by
+  rfl
+
+/-- Append one barrier transfer step to the `+`-resolution core chain. -/
+theorem stokesChainPlusCore_succ {R : Type*} [CommRing R] (i : R)
+    (m : ℕ) (d : Fin (2 * (m + 1 + 1)) → R × R) :
+    stokesChainPlusCore i (m + 1) d =
+      stokesChainPlusCore i m (fun j ↦ d (Fin.castAdd 2 j)) *
+        stokesStepPlus i (d (Fin.castAdd 2 (Fin.last (2 * m + 1)))).1
+          (d (Fin.castAdd 2 (Fin.last (2 * m + 1)))).2
+          (d (Fin.castSucc (Fin.last (2 * m + 2)))).1
+          (d (Fin.castSucc (Fin.last (2 * m + 2)))).2 := by
+  rfl
+
+/-- Restore the final return normalization to the `+`-resolution core chain. -/
+theorem stokesChainPlus_succ {R : Type*} [CommRing R] (i : R)
+    (m : ℕ) (d : Fin (2 * (m + 1)) → R × R) :
+    stokesChainPlus i (m + 1) d =
+      stokesChainPlusCore i m d *
+        stokesNormMat (d (Fin.last (2 * m + 1))).1 (d (Fin.last (2 * m + 1))).2 := by
+  rfl
+
+/-- Base case of the `-`-resolution core chain, without return normalization. -/
+theorem stokesChainMinusCore_zero {R : Type*} [CommRing R] (i : R)
+    (d : Fin (2 * (0 + 1)) → R × R) :
+    stokesChainMinusCore i 0 d =
+      airyStokesPlus i * stokesNormMat (d 0).1 (d 0).2 * airyStokesPlus i := by
+  rfl
+
+/-- Append one barrier transfer step to the `-`-resolution core chain. -/
+theorem stokesChainMinusCore_succ {R : Type*} [CommRing R] (i : R)
+    (m : ℕ) (d : Fin (2 * (m + 1 + 1)) → R × R) :
+    stokesChainMinusCore i (m + 1) d =
+      stokesChainMinusCore i m (fun j ↦ d (Fin.castAdd 2 j)) *
+        stokesStepMinus i (d (Fin.castAdd 2 (Fin.last (2 * m + 1)))).1
+          (d (Fin.castAdd 2 (Fin.last (2 * m + 1)))).2
+          (d (Fin.castSucc (Fin.last (2 * m + 2)))).1
+          (d (Fin.castSucc (Fin.last (2 * m + 2)))).2 := by
+  rfl
+
+/-- Restore the final return normalization to the `-`-resolution core chain. -/
+theorem stokesChainMinus_succ {R : Type*} [CommRing R] (i : R)
+    (m : ℕ) (d : Fin (2 * (m + 1)) → R × R) :
+    stokesChainMinus i (m + 1) d =
+      stokesChainMinusCore i m d *
+        stokesNormMat (d (Fin.last (2 * m + 1))).1 (d (Fin.last (2 * m + 1))).2 := by
+  rfl
+
 end ODE
