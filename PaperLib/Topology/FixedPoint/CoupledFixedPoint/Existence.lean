@@ -318,63 +318,29 @@ theorem cauchySeq_and_coupledAvgDist_le_of_step_geometric {X : Type*} [PseudoMet
     CauchySeq Z ∧
       ∀ ⦃zbar : X × X⦄, Tendsto Z atTop (𝓝 zbar) → ∀ n,
         coupledAvgDist (Z n) zbar ≤ k ^ n / (1 - k) * M := by
-  have h1k : 0 < 1 - k := sub_pos.mpr hk1
-  have hdist_nm : ∀ n m, coupledAvgDist (Z n) (Z (n + m)) ≤ k ^ n / (1 - k) * M := by
-    intro n m
-    have htri : coupledAvgDist (Z n) (Z (n + m)) ≤
-        ∑ j ∈ Finset.range m, coupledAvgDist (Z (n + j)) (Z (n + j + 1)) := by
-      induction m with
-      | zero => simp
-      | succ m ihm =>
-        rw [Finset.sum_range_succ, ← Nat.add_assoc]
-        exact (coupledAvgDist_triangle (Z n) (Z (n + m)) (Z (n + m + 1))).trans
-          (add_le_add_left ihm _)
-    have hterm : ∑ j ∈ Finset.range m, coupledAvgDist (Z (n + j)) (Z (n + j + 1)) ≤
-        ∑ j ∈ Finset.range m, k ^ (n + j) * M := by
-      refine Finset.sum_le_sum fun j _ ↦ ?_
-      rw [coupledAvgDist_comm]
-      exact hstep (n + j)
-    have hfac : (∑ j ∈ Finset.range m, k ^ (n + j) * M) =
-        k ^ n * (∑ j ∈ Finset.range m, k ^ j) * M := by
-      rw [← Finset.sum_mul, Finset.mul_sum]
-      refine congrArg (· * M) (Finset.sum_congr rfl fun j _ ↦ ?_)
-      rw [pow_add]
-    have hsub : (k ^ m - 1) / (k - 1) = (1 - k ^ m) / (1 - k) := by
-      have hk_ne : k - 1 ≠ 0 := sub_ne_zero.mpr hk1.ne
-      have h1k_ne : 1 - k ≠ 0 := h1k.ne'
-      field_simp [hk_ne, h1k_ne]
-      ring
-    have hnum : (1 - k ^ m) / (1 - k) ≤ 1 / (1 - k) := by
-      apply div_le_div_of_nonneg_right _ h1k.le
-      linarith [pow_nonneg hk0 m]
-    have hgeom : ∑ j ∈ Finset.range m, k ^ (n + j) * M ≤ k ^ n / (1 - k) * M := by
-      rw [hfac, geom_sum_eq hk1.ne, hsub]
-      calc k ^ n * ((1 - k ^ m) / (1 - k)) * M
-        _ ≤ k ^ n * (1 / (1 - k)) * M :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hnum (pow_nonneg hk0 n)) hM
-        _ = k ^ n / (1 - k) * M := by ring
-    exact htri.trans (hterm.trans hgeom)
-  have hcauchy : CauchySeq Z := by
-    rw [cauchySeq_iff_coupledAvgDist]
-    intro ε hε
-    have hlim : Tendsto (fun n ↦ k ^ n / (1 - k) * M) atTop (𝓝 0) := by
-      simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hk0 hk1).div_const (1 - k)).mul_const M
-    rcases (hlim.eventually (gt_mem_nhds (half_pos hε))).exists_forall_of_atTop with ⟨N, hN⟩
-    refine ⟨N, fun m hm n hn ↦ ?_⟩
-    obtain ⟨d₁, rfl⟩ := Nat.exists_eq_add_of_le hm
-    obtain ⟨d₂, rfl⟩ := Nat.exists_eq_add_of_le hn
-    have hb1 : coupledAvgDist (Z (N + d₁)) (Z N) < ε / 2 := by
-      rw [coupledAvgDist_comm]
-      exact (hdist_nm N d₁).trans_lt (hN N le_rfl)
-    have hb2 : coupledAvgDist (Z N) (Z (N + d₂)) < ε / 2 :=
-      (hdist_nm N d₂).trans_lt (hN N le_rfl)
-    linarith [coupledAvgDist_triangle (Z (N + d₁)) (Z N) (Z (N + d₂))]
-  refine ⟨hcauchy, fun zbar hlim n ↦ ?_⟩
-  have hshift : Tendsto (fun m ↦ Z (n + m)) atTop (𝓝 zbar) := by
-    have h := hlim.comp (tendsto_add_atTop_nat n)
-    simpa only [Function.comp_def, Nat.add_comm] using h
-  exact le_of_tendsto (tendsto_coupledAvgDist_right (Z n) hshift)
-    (Filter.eventually_atTop.mpr ⟨0, fun m _ ↦ hdist_nm n m⟩)
+  constructor
+  · refine (cauchySeq_and_dist_le_of_step_geometric (u := Z) (M := 2 * M) hk0 hk1
+      (by positivity) ?_).1
+    intro n
+    calc
+      dist (Z (n + 1)) (Z n) ≤ 2 * coupledAvgDist (Z (n + 1)) (Z n) :=
+        dist_le_two_mul_coupledAvgDist _ _
+      _ ≤ 2 * (k ^ n * M) := mul_le_mul_of_nonneg_left (hstep n) (by norm_num)
+      _ = k ^ n * (2 * M) := by ring
+  · intro zbar hlim n
+    -- Apply the scalar estimate to the distance to the limit, without losing a factor of two.
+    let d (i : ℕ) : ℝ := coupledAvgDist (Z i) zbar
+    have hdstep (i : ℕ) : dist (d (i + 1)) (d i) ≤ k ^ i * M := by
+      apply le_trans ?_ (hstep i)
+      rw [Real.dist_eq, abs_le]
+      dsimp only [d]
+      have h₁ := coupledAvgDist_triangle (Z (i + 1)) (Z i) zbar
+      have h₂ := coupledAvgDist_triangle (Z i) (Z (i + 1)) zbar
+      rw [coupledAvgDist_comm (Z i) (Z (i + 1))] at h₂
+      constructor <;> linarith
+    have hdlim : Tendsto d atTop (𝓝 0) := tendsto_iff_coupledAvgDist_tendsto_zero.mp hlim
+    simpa only [d, Real.dist_eq, sub_zero, abs_of_nonneg (coupledAvgDist_nonneg (Z n) zbar)]
+      using (cauchySeq_and_dist_le_of_step_geometric hk0 hk1 hM hdstep).2 hdlim n
 
 end PicardIterationAndSeeding
 

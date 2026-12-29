@@ -69,6 +69,73 @@ open Finset
 
 variable {V : Type*}
 
+/-! ### Backward Gossip Propagation -/
+
+/-- When tracing back the knowledge of the target vertices across a call, include every
+participant if any of them is a target; otherwise the call cannot affect this query. -/
+private def gossipBackStep [DecidableEq V] (targets call : Finset V) : Finset V :=
+  if Disjoint targets call then targets else targets ∪ call
+
+private theorem biUnion_gossipBackStep [DecidableEq V] (state : V → Finset V)
+    (targets call : Finset V) :
+    targets.biUnion (fun w ↦ if w ∈ call then call.biUnion state else state w) =
+      (gossipBackStep targets call).biUnion state := by
+  ext x
+  by_cases h : Disjoint targets call
+  · rw [gossipBackStep, ite_eq_left h]
+    simp only [Finset.mem_biUnion]
+    constructor
+    · rintro ⟨w, hw, hx⟩
+      rw [ite_eq_right (Finset.disjoint_left.mp h hw)] at hx
+      exact ⟨w, hw, hx⟩
+    · rintro ⟨w, hw, hx⟩
+      exact ⟨w, hw, by rw [ite_eq_right (Finset.disjoint_left.mp h hw)]; exact hx⟩
+  · rw [gossipBackStep, ite_eq_right h]
+    obtain ⟨v, hv, hvc⟩ := Finset.not_disjoint_iff.mp h
+    simp only [Finset.mem_biUnion]
+    constructor
+    · rintro ⟨w, hw, hx⟩
+      by_cases hwc : w ∈ call
+      · rw [ite_eq_left hwc] at hx
+        obtain ⟨u, hu, hxu⟩ := Finset.mem_biUnion.mp hx
+        exact ⟨u, Finset.mem_union_right _ hu, hxu⟩
+      · rw [ite_eq_right hwc] at hx
+        exact ⟨w, Finset.mem_union_left _ hw, hx⟩
+    · rintro ⟨w, hw, hx⟩
+      rcases Finset.mem_union.mp hw with ht | hc
+      · by_cases hwc : w ∈ call
+        · exact ⟨w, ht, by
+            rw [ite_eq_left hwc]
+            exact Finset.mem_biUnion.mpr ⟨w, hwc, hx⟩⟩
+        · exact ⟨w, ht, by rw [ite_eq_right hwc]; exact hx⟩
+      · exact ⟨v, hv, by
+          rw [ite_eq_left hvc]
+          exact Finset.mem_biUnion.mpr ⟨w, hc, hx⟩⟩
+
+private theorem biUnion_gossipFoldr {C : Type*} [DecidableEq V]
+    (callSet : C → Finset V) (step : (V → Finset V) → C → V → Finset V)
+    (hstep : ∀ state c w, step state c w =
+      if w ∈ callSet c then (callSet c).biUnion state else state w)
+    (calls : List C) (state : V → Finset V) (targets : Finset V) :
+    targets.biUnion (calls.foldl step state) =
+      (calls.foldr (fun c s ↦ gossipBackStep s (callSet c)) targets).biUnion state := by
+  induction calls generalizing state targets with
+  | nil => rfl
+  | cons c calls ih =>
+    simp only [List.foldl_cons, List.foldr_cons]
+    rw [ih, funext (hstep state c)]
+    exact biUnion_gossipBackStep state _ _
+
+private theorem biUnion_singletonState [DecidableEq V] (targets : Finset V) :
+    targets.biUnion (fun v ↦ {v}) = targets := by
+  ext x
+  simp only [Finset.mem_biUnion, Finset.mem_singleton]
+  constructor
+  · rintro ⟨a, ha, rfl⟩
+    exact ha
+  · intro hx
+    exact ⟨x, hx, rfl⟩
+
 /-! ### Two-Person Gossiping State and Total Knowledge -/
 
 section TwoPersonGossip
@@ -132,21 +199,33 @@ lemma subset_gossipStep (state : V → Finset V) (e : Sym2 V) (w : V) :
 from the initial state `fun v ↦ {v}` in which each vertex knows only its own item of gossip
 . -/
 def gossipState (calls : List (Sym2 V)) : V → Finset V :=
-  calls.foldl gossipStep fun v ↦ {v}
+  let rev := calls.reverse
+  fun w ↦ rev.foldl (fun targets e ↦ gossipBackStep targets e.toFinset) {w}
 
 lemma gossipState_def (calls : List (Sym2 V)) :
-    gossipState calls = calls.foldl gossipStep fun v ↦ {v} := by rfl
+    gossipState calls = calls.foldl gossipStep fun v ↦ {v} := by
+  have hstep (state : V → Finset V) (e : Sym2 V) (w : V) :
+      gossipStep state e w =
+        if w ∈ e.toFinset then e.toFinset.biUnion state else state w := by
+    induction e using Sym2.ind with
+    | _ u v =>
+      ext x
+      simp [gossipStep_mk, Sym2.toFinset_mk_eq]
+  funext w
+  have h := biUnion_gossipFoldr Sym2.toFinset gossipStep hstep calls (fun v ↦ {v}) {w}
+  rw [Finset.singleton_biUnion, biUnion_singletonState] at h
+  simpa only [gossipState, List.foldl_reverse] using h.symm
 
 @[simp, grind =]
 lemma gossipState_nil (v : V) : gossipState ([] : List (Sym2 V)) v = {v} := by rfl
 
 lemma gossipState_append (calls₁ calls₂ : List (Sym2 V)) :
     gossipState (calls₁ ++ calls₂) = calls₂.foldl gossipStep (gossipState calls₁) := by
-  simp [gossipState, List.foldl_append]
+  simp only [gossipState_def, List.foldl_append]
 
 lemma gossipState_concat (calls : List (Sym2 V)) (e : Sym2 V) :
     gossipState (calls ++ [e]) = gossipStep (gossipState calls) e := by
-  simp [gossipState]
+  exact gossipState_append calls [e]
 
 lemma self_mem_gossipState (calls : List (Sym2 V)) (v : V) :
     v ∈ gossipState calls v := by
@@ -619,7 +698,7 @@ theorem DisjointSwapEquiv.gossipState_eq [DecidableEq V] {c₁ c₂ : List (Sym2
   | tail _ hstep ih =>
     rw [ih]
     rcases hstep with ⟨pre, suf, e₁, e₂, hdisj⟩
-    simp only [gossipState, List.foldl_append, List.foldl_cons]
+    simp only [gossipState_def, List.foldl_append, List.foldl_cons]
     rw [gossipStep_comm_of_disjoint _ hdisj]
 
 /-- Swapping consecutive vertex-disjoint calls preserves total gossip knowledge $N$
@@ -666,21 +745,26 @@ lemma confGossipStep_apply (state : V → Finset V) (call : Finset V) (w : V) :
 /-- Gossip knowledge state after a sequence of conference calls `calls: List (Finset V)`
 . -/
 def confGossipState (calls : List (Finset V)) : V → Finset V :=
-  calls.foldl confGossipStep fun v ↦ {v}
+  let rev := calls.reverse
+  fun w ↦ rev.foldl gossipBackStep {w}
 
 lemma confGossipState_def (calls : List (Finset V)) :
-    confGossipState calls = calls.foldl confGossipStep fun v ↦ {v} := by rfl
+    confGossipState calls = calls.foldl confGossipStep fun v ↦ {v} := by
+  funext w
+  have h := biUnion_gossipFoldr id confGossipStep (fun _ _ _ ↦ rfl) calls (fun v ↦ {v}) {w}
+  rw [Finset.singleton_biUnion, biUnion_singletonState] at h
+  simpa only [confGossipState, List.foldl_reverse, id_eq] using h.symm
 
 @[simp, grind =]
 lemma confGossipState_nil (v : V) : confGossipState ([] : List (Finset V)) v = {v} := by rfl
 
 lemma confGossipState_append (calls₁ calls₂ : List (Finset V)) :
     confGossipState (calls₁ ++ calls₂) = calls₂.foldl confGossipStep (confGossipState calls₁) := by
-  simp [confGossipState, List.foldl_append]
+  simp only [confGossipState_def, List.foldl_append]
 
 lemma confGossipState_concat (calls : List (Finset V)) (c : Finset V) :
     confGossipState (calls ++ [c]) = confGossipStep (confGossipState calls) c := by
-  simp [confGossipState]
+  exact confGossipState_append calls [c]
 
 /-- Total number of items of gossip known across all participants after a conference-call schedule
 . -/
@@ -936,8 +1020,7 @@ theorem conferenceGreedyGossipConjectureAt_one (n k : ℕ) :
   rcases List.length_eq_one_iff.mp hclen with ⟨c, rfl⟩
   have hc₀ : c₀.card = k := hgreedy.isUniformCallSeq c₀ (by simp)
   have hc : c.card = k := hunif c (by simp)
-  change (∑ v : Fin n, (confGossipStep (fun u ↦ {u}) c v).card) ≤
-    ∑ v : Fin n, (confGossipStep (fun u ↦ {u}) c₀ v).card
+  simp only [confTotalGossip_def, confGossipState_def, List.foldl_cons, List.foldl_nil]
   rw [sum_card_confGossipStep_init, sum_card_confGossipStep_init, hc₀, hc]
 
 end ConferenceGossip

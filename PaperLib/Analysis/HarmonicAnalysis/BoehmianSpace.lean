@@ -97,6 +97,33 @@ theorem smul_sub_of_semigroup (s : S) (x y : G) : s • (x - y) = s • x - s �
 theorem smul_comm_of_semigroup (s t : S) (x : G) : s • (t • x) = t • (s • x) := by
   rw [← mul_smul_of_semigroup, mul_comm, mul_smul_of_semigroup]
 
+-- Additivity of each semigroup action makes it commute with the canonical
+-- natural and integer scalar actions, without extra typeclass assumptions.
+private theorem smul_nsmul_of_semigroup (s : S) (k : ℕ) (x : G) :
+    s • (k • x) = k • (s • x) := by
+  let f : G →+ G :=
+    { toFun := fun x ↦ s • x
+      map_zero' := smul_zero_of_semigroup s
+      map_add' := smul_add_of_semigroup s }
+  exact map_nsmul f k x
+
+private theorem smul_zsmul_of_semigroup (s : S) (k : ℤ) (x : G) :
+    s • (k • x) = k • (s • x) := by
+  let f : G →+ G :=
+    { toFun := fun x ↦ s • x
+      map_zero' := smul_zero_of_semigroup s
+      map_add' := smul_add_of_semigroup s }
+  exact map_zsmul f k x
+
+-- Propagate a denominator compatibility equation through the companion pair's scalars.
+private theorem cross_smul_compat {a b : S} {x y : G} (c d : S) (h : a • x = b • y) :
+    (a * c) • (d • x) = (b * d) • (c • y) := by
+  calc
+    (a * c) • (d • x) = c • (d • (a • x)) := by
+      rw [mul_smul_of_semigroup, smul_comm_of_semigroup a c, smul_comm_of_semigroup a d]
+    _ = c • (d • (b • y)) := by rw [h]
+    _ = (b * d) • (c • y) := by simp only [mul_smul_of_semigroup, smul_comm_of_semigroup]
+
 end ActionLemmas
 
 /-- Any non-unital commutative ring acts on itself via multiplication as a semigroup action. -/
@@ -275,30 +302,9 @@ theorem addPair_compat (p q : BoehmianPair G Δ) (m n : ℕ) :
     (p.den n * q.den n) • (q.den m • p.num m + p.den m • q.num m) =
       (p.den m * q.den m) • (q.den n • p.num n + p.den n • q.num n) := by
   rw [smul_add_of_semigroup, smul_add_of_semigroup]
-  have h1 : (p.den n * q.den n) • (q.den m • p.num m) =
-      (p.den m * q.den m) • (q.den n • p.num n) := by
-    calc
-      (p.den n * q.den n) • (q.den m • p.num m)
-          = q.den n • (q.den m • (p.den n • p.num m)) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (p.den n) (q.den n),
-              smul_comm_of_semigroup (p.den n) (q.den m)]
-      _ = q.den n • (q.den m • (p.den m • p.num n)) := by rw [p.compat m n]
-      _ = (p.den m * q.den m) • (q.den n • p.num n) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (q.den n) (q.den m),
-              smul_comm_of_semigroup (q.den n) (p.den m),
-              smul_comm_of_semigroup (q.den m) (p.den m)]
-  have h2 : (p.den n * q.den n) • (p.den m • q.num m) =
-      (p.den m * q.den m) • (p.den n • q.num n) := by
-    calc
-      (p.den n * q.den n) • (p.den m • q.num m)
-          = p.den n • (p.den m • (q.den n • q.num m)) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (q.den n) (p.den m)]
-      _ = p.den n • (p.den m • (q.den m • q.num n)) := by rw [q.compat m n]
-      _ = (p.den m * q.den m) • (p.den n • q.num n) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (p.den n) (p.den m),
-              smul_comm_of_semigroup (p.den n) (q.den m),
-              smul_comm_of_semigroup (p.den m) (q.den m)]
-  rw [h1, h2]
+  apply congrArg₂ (· + ·)
+  · exact cross_smul_compat (q.den n) (q.den m) (p.compat m n)
+  · simpa only [mul_comm] using cross_smul_compat (p.den n) (p.den m) (q.compat m n)
 
 theorem addPair_equiv {p₁ p₂ q₁ q₂ : BoehmianPair G Δ}
     (hp : p₁.Equiv p₂) (hq : q₁.Equiv q₂) :
@@ -311,30 +317,9 @@ theorem addPair_equiv {p₁ p₂ q₁ q₂ : BoehmianPair G Δ}
         IsDeltaFamily.mul_mem (G := G) p₂.den_mem q₂.den_mem, addPair_compat p₂ q₂⟩ := by
   intro m n
   simp only [smul_add_of_semigroup]
-  have h1 : (p₂.den n * q₂.den n) • (q₁.den m • p₁.num m) =
-      (p₁.den m * q₁.den m) • (q₂.den n • p₂.num n) := by
-    calc
-      (p₂.den n * q₂.den n) • (q₁.den m • p₁.num m)
-          = q₂.den n • (q₁.den m • (p₂.den n • p₁.num m)) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (p₂.den n) (q₂.den n),
-              smul_comm_of_semigroup (p₂.den n) (q₁.den m)]
-      _ = q₂.den n • (q₁.den m • (p₁.den m • p₂.num n)) := by rw [hp m n]
-      _ = (p₁.den m * q₁.den m) • (q₂.den n • p₂.num n) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (q₂.den n) (q₁.den m),
-              smul_comm_of_semigroup (q₂.den n) (p₁.den m),
-              smul_comm_of_semigroup (q₁.den m) (p₁.den m)]
-  have h2 : (p₂.den n * q₂.den n) • (p₁.den m • q₁.num m) =
-      (p₁.den m * q₁.den m) • (p₂.den n • q₂.num n) := by
-    calc
-      (p₂.den n * q₂.den n) • (p₁.den m • q₁.num m)
-          = p₂.den n • (p₁.den m • (q₂.den n • q₁.num m)) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (q₂.den n) (p₁.den m)]
-      _ = p₂.den n • (p₁.den m • (q₁.den m • q₂.num n)) := by rw [hq m n]
-      _ = (p₁.den m * q₁.den m) • (p₂.den n • q₂.num n) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (p₂.den n) (p₁.den m),
-              smul_comm_of_semigroup (p₂.den n) (q₁.den m),
-              smul_comm_of_semigroup (q₁.den m) (p₂.den n)]
-  rw [h1, h2]
+  apply congrArg₂ (· + ·)
+  · exact cross_smul_compat (q₂.den n) (q₁.den m) (hp m n)
+  · simpa only [mul_comm] using cross_smul_compat (p₂.den n) (p₁.den m) (hq m n)
 
 noncomputable instance instZero : Zero (Boehmian G Δ) :=
   ⟨mk ⟨fun _ ↦ 0, defaultDelta (G := G) (Δ := Δ), defaultDelta_mem (G := G) (Δ := Δ),
@@ -455,61 +440,75 @@ noncomputable instance instAddCommGroup : AddCommGroup (Boehmian G Δ) where
     apply sound
     intro m n
     dsimp only
-    simp only [smul_add_of_semigroup, mul_smul_of_semigroup]
-    rw [add_comm (q.den n • p.den n • q.den m • p.num m) (q.den n • p.den n • p.den m • q.num m)]
-    have hp := p.compat m n
-    have hq := q.compat m n
-    have h1 : q.den n • p.den n • p.den m • q.num m =
-        p.den m • q.den m • p.den n • q.num n := by
-      calc
-        q.den n • p.den n • p.den m • q.num m
-            = p.den n • p.den m • (q.den n • q.num m) := by
-              rw [smul_comm_of_semigroup (q.den n) (p.den n),
-                smul_comm_of_semigroup (q.den n) (p.den m)]
-        _ = p.den n • p.den m • (q.den m • q.num n) := by rw [hq]
-        _ = p.den m • q.den m • p.den n • q.num n := by
-              simp only [smul_comm_of_semigroup]
-    have h2 : q.den n • p.den n • q.den m • p.num m =
-        p.den m • q.den m • q.den n • p.num n := by
-      calc
-        q.den n • p.den n • q.den m • p.num m
-            = q.den n • q.den m • (p.den n • p.num m) := by
-              rw [smul_comm_of_semigroup (p.den n) (q.den m)]
-        _ = q.den n • q.den m • (p.den m • p.num n) := by rw [hp]
-        _ = p.den m • q.den m • q.den n • p.num n := by
-              simp only [smul_comm_of_semigroup]
-    rw [h1, h2]
-  nsmul := nsmulRec
-  zsmul := zsmulRec
+    simpa only [mul_comm, add_comm] using addPair_compat p q m n
+  -- Use the same pointwise quotient lifts as instSMulScalar at ℕ and ℤ.
+  nsmul k := Quotient.lift
+    (fun p ↦ mk ⟨fun n ↦ k • p.num n, p.den, p.den_mem, fun m n ↦ by
+      simp only [smul_nsmul_of_semigroup, p.compat m n]⟩)
+    (fun p q h ↦ sound (fun m n ↦ by
+      simp only [smul_nsmul_of_semigroup, h m n]))
+  nsmul_zero x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = (0 : Boehmian G Δ)
+      rw [← mk_zero p.den p.den_mem]
+      apply sound
+      intro m n
+      simp only [zero_nsmul, smul_zero_of_semigroup]
+  nsmul_succ k x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = mk _ + mk p
+      rw [mk_add_mk]
+      apply sound
+      intro m n
+      dsimp only
+      simp only [succ_nsmul, smul_add_of_semigroup, mul_smul_of_semigroup,
+        smul_nsmul_of_semigroup]
+      rw [p.compat m n, smul_comm_of_semigroup (p.den n) (p.den m)]
+  zsmul k := Quotient.lift
+    (fun p ↦ mk ⟨fun n ↦ k • p.num n, p.den, p.den_mem, fun m n ↦ by
+      simp only [smul_zsmul_of_semigroup, p.compat m n]⟩)
+    (fun p q h ↦ sound (fun m n ↦ by
+      simp only [smul_zsmul_of_semigroup, h m n]))
+  zsmul_zero' x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = (0 : Boehmian G Δ)
+      rw [← mk_zero p.den p.den_mem]
+      apply sound
+      intro m n
+      simp only [zero_zsmul, smul_zero_of_semigroup]
+  zsmul_succ' k x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = mk _ + mk p
+      rw [mk_add_mk]
+      apply sound
+      intro m n
+      dsimp only
+      simp only [SubNegMonoid.zsmul_succ', smul_add_of_semigroup, mul_smul_of_semigroup,
+        smul_zsmul_of_semigroup]
+      rw [p.compat m n, smul_comm_of_semigroup (p.den n) (p.den m)]
+  zsmul_neg' k x := by
+    induction x using ind with
+    | h p =>
+      change mk _ = -mk _
+      rw [neg_mk]
+      apply sound
+      intro m n
+      dsimp only
+      simp only [SubNegMonoid.zsmul_neg', smul_neg_of_semigroup,
+        smul_zsmul_of_semigroup, p.compat m n]
 
 omit [IsDeltaFamily G Δ] in
 theorem subPair_compat (p q : BoehmianPair G Δ) (m n : ℕ) :
     (p.den n * q.den n) • (q.den m • p.num m - p.den m • q.num m) =
       (p.den m * q.den m) • (q.den n • p.num n - p.den n • q.num n) := by
-  have h1 : (p.den n * q.den n) • (q.den m • p.num m) =
-      (p.den m * q.den m) • (q.den n • p.num n) := by
-    calc
-      (p.den n * q.den n) • (q.den m • p.num m)
-          = q.den n • (q.den m • (p.den n • p.num m)) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (p.den n) (q.den n),
-              smul_comm_of_semigroup (p.den n) (q.den m)]
-      _ = q.den n • (q.den m • (p.den m • p.num n)) := by rw [p.compat m n]
-      _ = (p.den m * q.den m) • (q.den n • p.num n) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (q.den n) (q.den m),
-              smul_comm_of_semigroup (q.den n) (p.den m),
-              smul_comm_of_semigroup (q.den m) (p.den m)]
-  have h2 : (p.den n * q.den n) • (p.den m • q.num m) =
-      (p.den m * q.den m) • (p.den n • q.num n) := by
-    calc
-      (p.den n * q.den n) • (p.den m • q.num m)
-          = p.den n • (p.den m • (q.den n • q.num m)) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (q.den n) (p.den m)]
-      _ = p.den n • (p.den m • (q.den m • q.num n)) := by rw [q.compat m n]
-      _ = (p.den m * q.den m) • (p.den n • q.num n) := by
-            rw [mul_smul_of_semigroup, smul_comm_of_semigroup (p.den n) (p.den m),
-              smul_comm_of_semigroup (p.den n) (q.den m),
-              smul_comm_of_semigroup (p.den m) (q.den m)]
-  rw [smul_sub_of_semigroup, smul_sub_of_semigroup, h1, h2]
+  rw [smul_sub_of_semigroup, smul_sub_of_semigroup]
+  apply congrArg₂ (· - ·)
+  · exact cross_smul_compat (q.den n) (q.den m) (p.compat m n)
+  · simpa only [mul_comm] using cross_smul_compat (p.den n) (p.den m) (q.compat m n)
 
 @[simp]
 theorem mk_sub_mk (p q : BoehmianPair G Δ) :
@@ -1148,32 +1147,7 @@ variable {G₁ : Type u} {S₁ : Type v} [CommSemigroup S₁] [AddCommGroup G₁
     rw [mk_add_mk]
     apply sound
     intro m n
-    simp only [map_add, hcompat, map_mul]
-    rw [smul_add_of_semigroup, smul_add_of_semigroup]
-    have hp := p.compat m n
-    have hq := q.compat m n
-    have h1 : (Ψ (p.den n) * Ψ (q.den n)) • (Ψ (q.den m) • Φ (p.num m)) =
-        (Ψ (p.den m) * Ψ (q.den m)) • (Ψ (q.den n) • Φ (p.num n)) := by
-      calc
-        (Ψ (p.den n) * Ψ (q.den n)) • (Ψ (q.den m) • Φ (p.num m))
-            = Ψ (q.den n) • (Ψ (q.den m) • Φ (p.den n • p.num m)) := by
-              rw [mul_smul_of_semigroup, smul_comm_of_semigroup (Ψ (p.den n)),
-                smul_comm_of_semigroup (Ψ (p.den n)), hcompat]
-        _ = (Ψ (p.den m) * Ψ (q.den m)) • (Ψ (q.den n) • Φ (p.num n)) := by
-              rw [hp, hcompat, mul_smul_of_semigroup, smul_comm_of_semigroup (Ψ (q.den n)),
-                smul_comm_of_semigroup (Ψ (p.den m)), smul_comm_of_semigroup (Ψ (p.den m))]
-    have h2 : (Ψ (p.den n) * Ψ (q.den n)) • (Ψ (p.den m) • Φ (q.num m)) =
-        (Ψ (p.den m) * Ψ (q.den m)) • (Ψ (p.den n) • Φ (q.num n)) := by
-      calc
-        (Ψ (p.den n) * Ψ (q.den n)) • (Ψ (p.den m) • Φ (q.num m))
-            = Ψ (p.den n) • (Ψ (p.den m) • Φ (q.den n • q.num m)) := by
-              rw [mul_smul_of_semigroup, smul_comm_of_semigroup (Ψ (q.den n)) (Ψ (p.den m)),
-                hcompat]
-        _ = (Ψ (p.den m) * Ψ (q.den m)) • (Ψ (p.den n) • Φ (q.num n)) := by
-              rw [hq, hcompat, mul_smul_of_semigroup,
-                smul_comm_of_semigroup (Ψ (p.den n)) (Ψ (p.den m)),
-                smul_comm_of_semigroup (Ψ (p.den n)) (Ψ (q.den m))]
-    rw [h1, h2]
+    simpa only [map_add, hcompat, map_mul] using congrArg Φ (addPair_compat p q m n)
 
 @[simp]
 theorem map_mk (Φ : G₁ →+ G₂) (Ψ : S₁ →ₙ* S₂)

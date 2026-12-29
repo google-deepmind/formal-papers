@@ -356,7 +356,7 @@ CSLIB_REPO = "leanprover/cslib"
 CSLIB_FRONTIER_REPO = "cslib-community/cslib-frontier"
 DEFAULT_BUCKET = "formal-papers-cache"
 DEFAULT_REPO = "google-deepmind/formal-papers"
-DEFAULT_MAX_REVS = 50
+DEFAULT_MAX_REVS = 250
 DEFAULT_PARALLEL_DOWNLOADS = 500
 DEFAULT_ADD_SHARDS = 16
 MIN_ADD_SHARD_SIZE = 100
@@ -1201,7 +1201,7 @@ def _git_head(path: Path, *, exclude_toplevel: Path | None = None) -> str | None
     return rev if proc.returncode == 0 and REV_RE.fullmatch(rev) else None
 
 
-def _fetch_mathlib(root_dir: Path, *, force: bool) -> None:
+def _fetch_mathlib(root_dir: Path, *, force: bool, require_cache: bool = False) -> None:
     manifest = root_dir / "lake-manifest.json"
     if manifest.is_file() and '"mathlib"' not in manifest.read_text(encoding="utf-8", errors="ignore"):
         return
@@ -1213,6 +1213,8 @@ def _fetch_mathlib(root_dir: Path, *, force: bool) -> None:
     if rc != 0 and not force:
         rc = subprocess.run(["lake", "exe", "mathlib/cache", "get!"], cwd=str(root_dir), env=env, check=False).returncode
     if rc != 0:
+        if require_cache:
+            raise CacheError(f"Mathlib cache fetch failed in {root_dir} (exit {rc})")
         print(f"warning: Mathlib cache fetch failed in {root_dir}", file=sys.stderr)
 
 
@@ -1338,6 +1340,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--bucket", default=(os.environ.get("FORMAL_PAPERS_CACHE_BUCKET") or "").strip() or DEFAULT_BUCKET)
     p.add_argument("--repo", default=None, help=f"Cache repo slug (default: {DEFAULT_REPO}).")
     p.add_argument("--force", action="store_true", help="Re-verify/re-download and force re-unpack.")
+    p.add_argument("--require-cache", action="store_true", help="Fail instead of falling back to a source build when a cache layer misses.")
     p.add_argument("--skip-mathlib", action="store_true")
     p.add_argument("--skip-tauceti", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_TAUCETI_R2") == "1")
     p.add_argument("--skip-cslib", action="store_true", default=os.environ.get("FORMAL_PAPERS_SKIP_CSLIB") == "1")
@@ -1362,7 +1365,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         os.environ["PATH"] = f"{cur_path}{os.pathsep}{elan_bin}" if cur_path else str(elan_bin)
 
     if not args.skip_mathlib:
-        _fetch_mathlib(root_dir, force=args.force)
+        _fetch_mathlib(root_dir, force=args.force, require_cache=args.require_cache)
 
     packages_dir, manifest_pkgs = _load_manifest(root_dir)
     if shutil.which("lake"):
@@ -1425,6 +1428,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             if not res["bulk_unpack_used"]:
                 lazy_any = True
         except CacheError as exc:
+            if args.require_cache:
+                raise CacheError(f"{layer.repo} cache miss ({exc})") from exc
             print(f"warning: {layer.repo} cache miss ({exc}); falling back to source build.", file=sys.stderr)
 
     if hit_any:

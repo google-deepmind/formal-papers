@@ -25,7 +25,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -38,12 +38,15 @@ jobs:
     outputs:
       run_lean: ${{ steps.scope.outputs.run_lean }}
       diff_base: ${{ steps.scope.outputs.diff_base }}
+      runner: ${{ steps.scope.outputs.runner }}
+      cache_mode: ${{ steps.scope.outputs.cache_mode }}
+      require_cache: ${{ steps.scope.outputs.require_cache }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 50
+          fetch-depth: 250
           persist-credentials: false
 
       - name: Determine diff base and whether Lean CI is needed
@@ -53,8 +56,16 @@ jobs:
         run: |
           python3 - << 'EOF'
           import os
+          from pathlib import Path
           import re
           import subprocess
+          import sys
+
+          SMALL_RUNNER = "ubuntu-24.04-8core-formal-papers"
+          LARGE_RUNNER = "ubuntu-24.04-96core-formal-papers"
+          SMALL_CONE_MAX = 32
+          BUILD_CONFIG = {"lakefile.toml", "lake-manifest.json", "lean-toolchain"}
+          CACHE_BREAKING_CONFIG = {"lake-manifest.json", "lean-toolchain"}
 
           event = os.environ.get("GITHUB_EVENT_NAME", "")
           before = os.environ.get("GITHUB_EVENT_BEFORE", "").strip()
@@ -83,23 +94,64 @@ jobs:
               return "HEAD^1"
             return ""
 
-          def write_outputs(run_lean: bool, run_annotations: bool, diff_base: str, reason: str) -> None:
+          def select_runner(diff_base: str, changed: list[str]) -> tuple[str, str, bool, str]:
+            if not diff_base:
+              return LARGE_RUNNER, "--strict", True, "no diff base"
+            if any(p in CACHE_BREAKING_CONFIG for p in changed):
+              return LARGE_RUNNER, "--strict", False, "toolchain/manifest changed"
+            if any(p in BUILD_CONFIG for p in changed):
+              return LARGE_RUNNER, "--strict", True, "lakefile.toml changed"
+            try:
+              repo_root = Path.cwd().resolve()
+              sys.path.insert(0, str(repo_root / "scripts"))
+              import reverse_cone_ci as rcc
+
+              file_set, _, rev, dag_errors = rcc._scan_project_imports(repo_root)
+              if dag_errors:
+                return SMALL_RUNNER, "--lazy", True, "import-DAG error (caught by static gate)"
+              seeds, cfg_touched, deleted = rcc.changed_files_since(repo_root, diff_base)
+              targets, _ = rcc.compute_targets(
+                  repo_root, file_set, rev, seeds,
+                  config_touched=cfg_touched, deleted_lean=deleted,
+              )
+              if not cfg_touched and "PaperLib" not in targets and len(targets) <= SMALL_CONE_MAX:
+                return SMALL_RUNNER, "--lazy", True, f"reverse cone={len(targets)} (<= {SMALL_CONE_MAX})"
+              return LARGE_RUNNER, "--strict", True, f"reverse cone={len(targets)} (> {SMALL_CONE_MAX})"
+            except Exception as exc:
+              return LARGE_RUNNER, "--strict", True, f"cone sizing fallback ({type(exc).__name__})"
+
+          def write_outputs(
+              run_lean: bool,
+              run_annotations: bool,
+              diff_base: str,
+              reason: str,
+              *,
+              runner: str = SMALL_RUNNER,
+              cache_mode: str = "--lazy",
+              require_cache: bool = True,
+          ) -> None:
             flag = "true" if run_lean else "false"
             ann_flag = "true" if run_annotations else "false"
-            print(f"Lean CI build: run_lean={flag} (diff_base={diff_base or '<none>'}; {reason})")
+            req_flag = "true" if require_cache else "false"
+            print(
+                f"Lean CI build: run_lean={flag} runner={runner} cache_mode={cache_mode} "
+                f"require_cache={req_flag} (diff_base={diff_base or '<none>'}; {reason})"
+            )
             with open(gh_out, "a", encoding="utf-8") as fh:
               fh.write(f"run_lean={flag}\n")
               fh.write(f"run_annotations={ann_flag}\n")
               fh.write(f"diff_base={diff_base}\n")
+              fh.write(f"runner={runner}\n")
+              fh.write(f"cache_mode={cache_mode}\n")
+              fh.write(f"require_cache={req_flag}\n")
 
           diff_base = resolve_diff_base()
 
-          if event == "workflow_dispatch":
-            write_outputs(True, bool(diff_base), diff_base, "manual workflow_dispatch")
-            raise SystemExit(0)
-
           if not diff_base:
-            write_outputs(True, False, "", "could not resolve diff base")
+            write_outputs(
+                True, False, "", "could not resolve diff base",
+                runner=LARGE_RUNNER, cache_mode="--strict", require_cache=True,
+            )
             raise SystemExit(0)
 
           res = subprocess.run(
@@ -109,7 +161,10 @@ jobs:
               check=False,
           )
           if res.returncode != 0:
-            write_outputs(True, False, diff_base, f"git diff against {diff_base} failed")
+            write_outputs(
+                True, False, diff_base, f"git diff against {diff_base} failed",
+                runner=LARGE_RUNNER, cache_mode="--strict", require_cache=True,
+            )
             raise SystemExit(0)
 
           changed = [p for p in res.stdout.split("\0") if p]
@@ -136,10 +191,19 @@ jobs:
               for p in changed
           )
 
-          if not needs_lean:
-            write_outputs(False, needs_annotations, diff_base, f"no Lean or build-config files changed ({len(changed)} file(s))")
+          if event == "workflow_dispatch" or needs_lean:
+            runner, cache_mode, req_cache, r_why = select_runner(diff_base, changed)
+            prefix = (
+                "manual workflow_dispatch"
+                if event == "workflow_dispatch"
+                else f"Lean or build-config files changed ({len(changed)} file(s))"
+            )
+            write_outputs(
+                True, needs_annotations, diff_base, f"{prefix}; {r_why}",
+                runner=runner, cache_mode=cache_mode, require_cache=req_cache,
+            )
           else:
-            write_outputs(True, needs_annotations, diff_base, f"Lean or build-config files changed ({len(changed)} file(s))")
+            write_outputs(False, needs_annotations, diff_base, f"no Lean or build-config files changed ({len(changed)} file(s))")
           EOF
 
       - name: Install literature-links when annotations changed
@@ -208,7 +272,7 @@ jobs:
     name: Build, Lint & Audit
     needs: static
     if: needs.static.outputs.run_lean == 'true'
-    runs-on: ubuntu-24.04-96core-formal-papers
+    runs-on: ${{ needs.static.outputs.runner }}
     timeout-minutes: 180
 
     steps:
@@ -223,10 +287,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 50
+          fetch-depth: 250
           persist-credentials: false
 
       - name: Fetch Mathlib, TauCeti, and PaperLib caches
+        env:
+          CACHE_MODE: ${{ needs.static.outputs.cache_mode }}
+          REQUIRE_CACHE: ${{ needs.static.outputs.require_cache }}
         run: |
           set -euo pipefail
 
@@ -235,19 +302,19 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-          lake exe cache get --strict \
-            --cache-dir "${RUNNER_TEMP:-$PWD/.lake}/lake-cache-store"
+          case "${CACHE_MODE:---lazy}" in
+            --lazy|--strict) mode="$CACHE_MODE" ;;
+            *) echo "error: invalid CACHE_MODE=$CACHE_MODE" >&2; exit 1 ;;
+          esac
+          cache_args=("$mode" --cache-dir "${RUNNER_TEMP:-$PWD/.lake}/lake-cache-store")
+          if [ "${REQUIRE_CACHE:-true}" = "true" ]; then
+            cache_args+=(--require-cache)
+          fi
+          lake exe cache get "${cache_args[@]}"
 
           rm -rf "$HOME/.cache/mathlib"
 
-      - name: Run Lean Action CI
-        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
-        with:
-          use-github-cache: false
-          use-mathlib-cache: false
-          lint: false
-
-      - name: Run PaperLib scoped lint, kernel, axiom, and module-system audits
+      - name: Run PaperLib reverse-cone build, lint, kernel, axiom, and module-system audits
         env:
           DIFF_BASE: ${{ needs.static.outputs.diff_base }}
         run: |
@@ -263,10 +330,11 @@ jobs:
               diff_base=""
             fi
           fi
-          lake build --no-ansi -q runLinter kernel-check module-system axioms
+          lake build --no-ansi -q +PaperLib runLinter kernel-check module-system axioms cache PaperLib.Meta.Linters
           if [ -n "$diff_base" ]; then
-            python3 scripts/reverse_cone_ci.py --diff-base "$diff_base" --execute --no-build --with-axioms
+            python3 scripts/reverse_cone_ci.py --diff-base "$diff_base" --execute --with-axioms
           else
+            lake build --no-ansi -q PaperLib
             python3 scripts/reverse_cone_ci.py --check-dag-only
           fi
           lake exe module-system PaperLib
