@@ -155,31 +155,15 @@ theorem exists_eq_two_pow_mul_mersenne_of_even_perfect {n : ℕ} (he : Even n) (
         _ = (mersenne (k + 1) + 1) * j := by rw [succ_mersenne]
         _ = j + mersenne (k + 1) * j := by ring
     exact add_right_cancel hadd
-  have hm_pos : 0 < m := Nat.pos_of_ne_zero hm_odd.pos.ne'
-  have hj_pos : 0 < j := by
-    by_contra hj0
-    have hj_eq : j = 0 := by omega
-    rw [hj_eq, mul_zero] at hm_eq
-    omega
   have hj_one : j = 1 := by
-    by_contra hj_ne
-    have hj_gt : 1 < j := by omega
-    have hM_gt : 1 < mersenne (k + 1) := one_lt_mersenne.mpr (by omega)
-    have hj_lt_m : j < m := by
-      rw [hm_eq]
-      exact lt_mul_of_one_lt_left hj_pos hM_gt
-    have h1_mem : 1 ∈ m.properDivisors :=
-      Nat.mem_properDivisors.mpr ⟨one_dvd m, hj_gt.trans hj_lt_m⟩
-    have hj_mem : j ∈ m.properDivisors :=
-      Nat.mem_properDivisors.mpr ⟨Dvd.intro_left (mersenne (k + 1)) hm_eq.symm, hj_lt_m⟩
-    have hsub : {1, j} ⊆ m.properDivisors := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl <;> assumption
-    have hpair : ∑ d ∈ ({1, j} : Finset ℕ), d = 1 + j := Finset.sum_pair hj_gt.ne
-    have hle : ∑ d ∈ ({1, j} : Finset ℕ), d ≤ ∑ d ∈ m.properDivisors, d :=
-      Finset.sum_le_sum_of_subset hsub
-    omega
+    have hd : (∑ d ∈ m.properDivisors, d) ∣ m := by
+      rw [hsum_j]
+      exact Dvd.intro_left (mersenne (k + 1)) hm_eq.symm
+    have hs : j = 1 ∨ j = m := by
+      simpa only [hsum_j] using Nat.sum_properDivisors_dvd hd
+    refine hs.resolve_right fun hj ↦ ?_
+    exact (one_lt_mersenne.mpr (Nat.succ_lt_succ hk_pos)).ne'
+      ((Nat.mul_eq_right hm_odd.pos.ne').mp (by simpa only [hj] using hm_eq.symm))
   have hm_prime : m.Prime := by
     rw [← Nat.sum_properDivisors_eq_one_iff_prime, hsum_j, hj_one]
   rw [hj_one, mul_one] at hm_eq

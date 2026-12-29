@@ -173,15 +173,32 @@ theorem diffRepCard_eq_card_filter [DecidableEq G] (U V : Finset G) (d : G) :
   ext p
   simp
 
+-- Swapping the coordinates and negating the original first coordinate
+-- identifies the difference fiber with the sum fiber on V ×ˢ (-U).
+private theorem diffRepCard_eq_sumRepCard_neg_right [DecidableEq G] (U V : Finset G) (d : G) :
+    diffRepCard U V d = sumRepCard V (-U) d := by
+  rw [diffRepCard_eq_card_filter, sumRepCard_eq_card_filter]
+  refine card_bij' (fun p _ ↦ (p.2, -p.1)) (fun q _ ↦ (-q.2, q.1)) ?_ ?_ ?_ ?_
+  · rintro ⟨u, v⟩ hp
+    simp only [mem_filter, mem_product, mem_neg', neg_neg] at hp ⊢
+    exact ⟨⟨hp.1.2, hp.1.1⟩, by simpa only [sub_eq_add_neg] using hp.2⟩
+  · rintro ⟨v, w⟩ hq
+    simp only [mem_filter, mem_product, mem_neg'] at hq ⊢
+    exact ⟨⟨hq.1.2, hq.1.1⟩, by simpa only [sub_eq_add_neg, neg_neg] using hq.2⟩
+  · rintro ⟨u, v⟩ _
+    simp
+  · rintro ⟨v, w⟩ _
+    simp
+
 @[simp, grind =]
 theorem diffRepCard_empty_left (V : Finset G) (d : G) : diffRepCard ∅ V d = 0 := by
   classical
-  simp [diffRepCard_eq_card_filter]
+  rw [diffRepCard_eq_sumRepCard_neg_right, neg_empty, sumRepCard_empty_right]
 
 @[simp, grind =]
 theorem diffRepCard_empty_right (U : Finset G) (d : G) : diffRepCard U ∅ d = 0 := by
   classical
-  simp [diffRepCard_eq_card_filter]
+  rw [diffRepCard_eq_sumRepCard_neg_right, sumRepCard_empty_left]
 
 /-- Negating the target difference swaps the two `Finset G` arguments in `Finset.diffRepCard`. -/
 theorem diffRepCard_neg (U V : Finset G) (d : G) :
@@ -205,13 +222,12 @@ and `v ∈ V`. -/
 theorem diffRepCard_pos_iff {U V : Finset G} {d : G} :
     0 < diffRepCard U V d ↔ ∃ u ∈ U, ∃ v ∈ V, v - u = d := by
   classical
-  rw [diffRepCard_eq_card_filter, card_pos]
+  rw [diffRepCard_eq_sumRepCard_neg_right, sumRepCard_pos_iff]
   constructor
-  · rintro ⟨⟨u, v⟩, hp⟩
-    simp only [mem_filter, mem_product] at hp
-    exact ⟨u, hp.1.1, v, hp.1.2, hp.2⟩
+  · rintro ⟨v, hv, w, hw, hvw⟩
+    exact ⟨-w, mem_neg'.mp hw, v, hv, by simpa only [sub_eq_add_neg, neg_neg] using hvw⟩
   · rintro ⟨u, hu, v, hv, hvu⟩
-    exact ⟨(u, v), mem_filter.mpr ⟨mem_product.mpr ⟨hu, hv⟩, hvu⟩⟩
+    exact ⟨v, hv, -u, neg_mem_neg hu, by simpa only [sub_eq_add_neg] using hvu⟩
 
 /-- `Finset.diffRepCard U V d` vanishes if and only if no `u ∈ U` and `v ∈ V` satisfy
 `v - u = d`. -/
@@ -224,12 +240,9 @@ theorem diffRepCard_eq_zero_iff {U V : Finset G} {d : G} :
 /-- Summing `Finset.diffRepCard U V d` over `V - U` recovers `#U * #V`. -/
 theorem sum_diffRepCard [DecidableEq G] (U V : Finset G) :
     ∑ d ∈ V - U, diffRepCard U V d = #U * #V := by
-  simp_rw [diffRepCard_eq_card_filter]
-  rw [← card_product]
-  refine (card_eq_sum_card_fiberwise (f := fun p : G × G ↦ p.2 - p.1) (t := V - U) ?_).symm
-  intro p hp
-  rw [mem_coe, mem_product] at hp
-  exact mem_coe.mpr (sub_mem_sub hp.2 hp.1)
+  rw [sub_eq_add_neg]
+  simp_rw [diffRepCard_eq_sumRepCard_neg_right]
+  rw [sum_sumRepCard, card_neg, mul_comm]
 
 end RepCard
 
@@ -265,6 +278,11 @@ theorem diffExcess_eq_sum_sub [DecidableEq G] (U V : Finset G) :
   rw [diffExcess]
   congr!
 
+private theorem diffExcess_eq_sumExcess_neg_right [DecidableEq G] (U V : Finset G) :
+    diffExcess U V = sumExcess V (-U) := by
+  rw [diffExcess_eq_sum_sub, sumExcess_eq_sum_add, sub_eq_add_neg]
+  simp_rw [diffRepCard_eq_sumRepCard_neg_right]
+
 /-- Exact partition identity `sumExcess U V + #(U + V) = #U * #V`. -/
 theorem sumExcess_add_card_add [DecidableEq G] (U V : Finset G) :
     sumExcess U V + #(U + V) = #U * #V := by
@@ -283,11 +301,7 @@ theorem sumExcess_eq_mul_sub_card_add [DecidableEq G] (U V : Finset G) :
 /-- Exact partition identity `diffExcess U V + #(V - U) = #U * #V`. -/
 theorem diffExcess_add_card_sub [DecidableEq G] (U V : Finset G) :
     diffExcess U V + #(V - U) = #U * #V := by
-  rw [diffExcess_eq_sum_sub, card_eq_sum_ones, ← sum_add_distrib, ← sum_diffRepCard U V]
-  refine sum_congr rfl fun d hd ↦ ?_
-  obtain ⟨v, hv, u, hu, rfl⟩ := mem_sub.mp hd
-  have hpos : 0 < diffRepCard U V (v - u) := diffRepCard_pos_iff.mpr ⟨u, hu, v, hv, rfl⟩
-  omega
+  rw [diffExcess_eq_sumExcess_neg_right, sub_eq_add_neg, sumExcess_add_card_add, card_neg, mul_comm]
 
 /-- Difference excess equals `#U * #V - #(V - U)`. -/
 theorem diffExcess_eq_mul_sub_card_sub [DecidableEq G] (U V : Finset G) :
@@ -308,12 +322,12 @@ theorem sumExcess_empty_right (U : Finset G) : sumExcess U ∅ = 0 := by
 @[simp, grind =]
 theorem diffExcess_empty_left (V : Finset G) : diffExcess ∅ V = 0 := by
   classical
-  simp [diffExcess_eq_sum_sub]
+  rw [diffExcess_eq_sumExcess_neg_right, neg_empty, sumExcess_empty_right]
 
 @[simp, grind =]
 theorem diffExcess_empty_right (U : Finset G) : diffExcess U ∅ = 0 := by
   classical
-  simp [diffExcess_eq_sum_sub]
+  rw [diffExcess_eq_sumExcess_neg_right, sumExcess_empty_left]
 
 /-- Symmetry of `Finset.sumExcess` in `U` and `V`. -/
 theorem sumExcess_comm (U V : Finset G) : sumExcess U V = sumExcess V U := by
@@ -339,9 +353,7 @@ theorem sumExcess_singleton_right (U : Finset G) (b : G) : sumExcess U {b} = 0 :
 @[simp, grind =]
 theorem diffExcess_singleton_left (a : G) (V : Finset G) : diffExcess {a} V = 0 := by
   classical
-  rw [diffExcess_eq_mul_sub_card_sub, card_singleton, one_mul, sub_singleton]
-  have hcard : #(V.image (· - a)) = #V := card_image_of_injective V sub_left_injective
-  omega
+  rw [diffExcess_eq_sumExcess_neg_right, neg_singleton, sumExcess_singleton_right]
 
 @[simp, grind =]
 theorem diffExcess_singleton_right (U : Finset G) (b : G) : diffExcess U {b} = 0 := by
@@ -386,44 +398,41 @@ theorem sum_filter_gt_one_sumRepCard_real_eq_sumExcess (U V S : Finset G)
   have hgt : 1 < sumRepCard U V s := hs.2
   simp [Nat.cast_sub hgt.le]
 
+-- Translate the ambient difference-set hypothesis to the negated sum-set hypothesis.
+private theorem sum_mem_of_diff_mem_neg_right [DecidableEq G] {U V D : Finset G}
+    (hD : ∀ u ∈ U, ∀ v ∈ V, v - u ∈ D) :
+    ∀ v ∈ V, ∀ w ∈ -U, v + w ∈ D := by
+  intro v hv w hw
+  simpa only [sub_eq_add_neg, neg_neg] using hD (-w) (mem_neg'.mp hw) v hv
+
 /-- Over any ambient `Finset G` containing all differences `v - u` (`u ∈ U`, `v ∈ V`), summing
 `diffRepCard U V d - 1` over `{d ∈ D | 0 < diffRepCard U V d}` equals `Finset.diffExcess U V`. -/
 theorem sum_filter_pos_diffRepCard_eq_diffExcess (U V D : Finset G)
     (hD : ∀ u ∈ U, ∀ v ∈ V, v - u ∈ D) :
     ∑ d ∈ D with 0 < diffRepCard U V d, (diffRepCard U V d - 1) = diffExcess U V := by
   classical
-  rw [diffExcess_eq_sum_sub]
-  have hset : {d ∈ D | 0 < diffRepCard U V d} = V - U := by
-    ext d
-    simp only [mem_filter, diffRepCard_pos_iff, mem_sub]
-    exact ⟨fun ⟨_, u, hu, v, hv, hvu⟩ ↦ ⟨v, hv, u, hu, hvu⟩,
-      fun ⟨v, hv, u, hu, hvu⟩ ↦ ⟨hvu ▸ hD u hu v hv, u, hu, v, hv, hvu⟩⟩
-  rw [hset]
+  rw [diffExcess_eq_sumExcess_neg_right]
+  simp_rw [diffRepCard_eq_sumRepCard_neg_right]
+  exact sum_filter_pos_sumRepCard_eq_sumExcess V (-U) D (sum_mem_of_diff_mem_neg_right hD)
 
 /-- Over any ambient `Finset G` containing all differences `v - u` (`u ∈ U`, `v ∈ V`), summing
 `diffRepCard U V d - 1` over `{d ∈ D | 1 < diffRepCard U V d}` equals `Finset.diffExcess U V`. -/
 theorem sum_filter_gt_one_diffRepCard_eq_diffExcess (U V D : Finset G)
     (hD : ∀ u ∈ U, ∀ v ∈ V, v - u ∈ D) :
     ∑ d ∈ D with 1 < diffRepCard U V d, (diffRepCard U V d - 1) = diffExcess U V := by
-  rw [← sum_filter_pos_diffRepCard_eq_diffExcess U V D hD]
-  refine sum_subset (fun d hd ↦ ?_) (fun d hd hnot ↦ ?_)
-  · simp only [mem_filter] at hd ⊢
-    exact ⟨hd.1, by omega⟩
-  · simp only [mem_filter] at hd hnot
-    have hle : ¬ 1 < diffRepCard U V d := fun h ↦ hnot ⟨hd.1, h⟩
-    have hpos : 0 < diffRepCard U V d := hd.2
-    omega
+  classical
+  rw [diffExcess_eq_sumExcess_neg_right]
+  simp_rw [diffRepCard_eq_sumRepCard_neg_right]
+  exact sum_filter_gt_one_sumRepCard_eq_sumExcess V (-U) D (sum_mem_of_diff_mem_neg_right hD)
 
 /-- Real-cast form of `Finset.sum_filter_gt_one_diffRepCard_eq_diffExcess`. -/
 theorem sum_filter_gt_one_diffRepCard_real_eq_diffExcess (U V D : Finset G)
     (hD : ∀ u ∈ U, ∀ v ∈ V, v - u ∈ D) :
     ∑ d ∈ D with 1 < diffRepCard U V d, ((diffRepCard U V d : ℝ) - 1) = (diffExcess U V : ℝ) := by
-  rw [← sum_filter_gt_one_diffRepCard_eq_diffExcess U V D hD]
-  refine (sum_congr rfl fun d hd ↦ ?_).trans
-    (map_sum (Nat.castAddMonoidHom ℝ) (fun d ↦ diffRepCard U V d - 1) _).symm
-  simp only [mem_filter] at hd
-  have hgt : 1 < diffRepCard U V d := hd.2
-  simp [Nat.cast_sub hgt.le]
+  classical
+  rw [diffExcess_eq_sumExcess_neg_right]
+  simp_rw [diffRepCard_eq_sumRepCard_neg_right]
+  exact sum_filter_gt_one_sumRepCard_real_eq_sumExcess V (-U) D (sum_mem_of_diff_mem_neg_right hD)
 
 end Excess
 

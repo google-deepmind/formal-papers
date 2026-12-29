@@ -52,76 +52,28 @@ private lemma indicator_nonneg_of_nonneg {α : Type*} {s : Set α} {g : α → �
     exact hg x
   · rw [Set.indicator_of_notMem hx]
 
-private lemma sum_powerset_erase_empty_insert {ι : Type*} [DecidableEq ι] {i : ι} {t : Finset ι}
-    (hi : i ∉ t) (g : Finset ι → ℝ) :
-    ∑ J ∈ (insert i t).powerset.erase ∅, g J =
-      g {i} + (∑ J ∈ t.powerset.erase ∅, g J) + ∑ J ∈ t.powerset.erase ∅, g (insert i J) := by
-  have hdisj : Disjoint t.powerset (t.powerset.image (insert i)) := by
-    rw [Finset.disjoint_left]
-    intro J hJ hJi
-    rcases Finset.mem_image.1 hJi with ⟨K, _, rfl⟩
-    exact hi (Finset.mem_powerset.1 hJ (Finset.mem_insert_self i K))
-  have herase : (insert i t).powerset.erase ∅ =
-      (t.powerset.erase ∅) ∪ (t.powerset.image (insert i)) := by
-    ext J
-    simp only [Finset.mem_erase, ne_eq, Finset.powerset_insert, Finset.mem_union, Finset.mem_image]
-    constructor
-    · rintro ⟨hJ0, hJ | ⟨K, hK, rfl⟩⟩
-      · exact Or.inl ⟨hJ0, hJ⟩
-      · exact Or.inr ⟨K, hK, rfl⟩
-    · rintro (⟨hJ0, hJ⟩ | ⟨K, hK, rfl⟩)
-      · exact ⟨hJ0, Or.inl hJ⟩
-      · exact ⟨(Finset.insert_nonempty i K).ne_empty, Or.inr ⟨K, hK, rfl⟩⟩
-  have hdisj' : Disjoint (t.powerset.erase ∅) (t.powerset.image (insert i)) :=
-    hdisj.mono_left (Finset.erase_subset ∅ t.powerset)
-  have hinj : Set.InjOn (insert i) (t.powerset : Set (Finset ι)) := by
-    intro K hK L hL hKL
-    have hiK : i ∉ K := fun h ↦ hi (Finset.mem_powerset.1 hK h)
-    have hiL : i ∉ L := fun h ↦ hi (Finset.mem_powerset.1 hL h)
-    ext x
-    by_cases hx : x = i
-    · subst hx; simp [hiK, hiL]
-    · simpa [hx] using Finset.ext_iff.1 hKL x
-  have himg : ∑ J ∈ t.powerset.image (insert i), g J =
-      g {i} + ∑ J ∈ t.powerset.erase ∅, g (insert i J) := by
-    rw [Finset.sum_image hinj, ← Finset.add_sum_erase _ _ (Finset.empty_mem_powerset t)]
-    rfl
-  rw [herase, Finset.sum_union hdisj', himg]
-  ring
+private lemma sum_powerset_neg_one_pow_eq {ι : Type*} [DecidableEq ι] (S : Finset ι) :
+    ∑ J ∈ S.powerset, (-1 : ℝ) ^ J.card = if S = ∅ then 1 else 0 := by
+  calc
+    _ = (0 : ℝ) ^ S.card := by
+      simpa only [Finset.prod_const, add_neg_cancel] using
+        (Finset.prod_one_add (f := fun _ : ι ↦ (-1 : ℝ)) S).symm
+    _ = _ := by
+      rcases S.eq_empty_or_nonempty with rfl | hS
+      · simp
+      · rw [zero_pow hS.card_ne_zero, ite_eq_right hS.ne_empty]
 
 private lemma sum_powerset_erase_empty_neg_one_pow_succ {ι : Type*} [DecidableEq ι] {S : Finset ι}
     (hS : S.Nonempty) : ∑ J ∈ S.powerset.erase ∅, (-1 : ℝ) ^ (J.card + 1) = 1 := by
-  induction hS using Finset.Nonempty.cons_induction with
-  | singleton i =>
-    rw [powerset_singleton_erase_empty, Finset.sum_singleton]
-    norm_num
-  | cons i t hi ht ih =>
-    rw [Finset.cons_eq_insert, sum_powerset_erase_empty_insert hi, ih]
-    have hneg : ∑ J ∈ t.powerset.erase ∅, (-1 : ℝ) ^ ((insert i J).card + 1) = -1 := by
-      calc ∑ J ∈ t.powerset.erase ∅, (-1 : ℝ) ^ ((insert i J).card + 1)
-          = ∑ J ∈ t.powerset.erase ∅, -((-1 : ℝ) ^ (J.card + 1)) := by
-            refine Finset.sum_congr rfl fun J hJ ↦ ?_
-            have hiJ : i ∉ J := fun h ↦ hi (Finset.mem_powerset.1 (Finset.mem_erase.1 hJ).2 h)
-            rw [Finset.card_insert_of_notMem hiJ, pow_succ]
-            ring
-        _ = -(∑ J ∈ t.powerset.erase ∅, (-1 : ℝ) ^ (J.card + 1)) := by rw [Finset.sum_neg_distrib]
-        _ = -1 := by rw [ih]
-    rw [hneg]
-    norm_num
-
-private lemma sum_powerset_neg_one_pow_eq {ι : Type*} [DecidableEq ι] (S : Finset ι) :
-    ∑ J ∈ S.powerset, (-1 : ℝ) ^ J.card = if S = ∅ then 1 else 0 := by
-  rcases S.eq_empty_or_nonempty with rfl | hS
-  · simp
-  · rw [ite_eq_right hS.ne_empty, ← Finset.add_sum_erase _ _ (Finset.empty_mem_powerset S)]
-    have hsum : ∑ J ∈ S.powerset.erase ∅, (-1 : ℝ) ^ J.card = -1 := by
-      calc ∑ J ∈ S.powerset.erase ∅, (-1 : ℝ) ^ J.card
-          = -(∑ J ∈ S.powerset.erase ∅, (-1 : ℝ) ^ (J.card + 1)) := by
-            rw [← Finset.sum_neg_distrib]
-            exact Finset.sum_congr rfl fun J _ ↦ by rw [pow_succ]; ring
-        _ = -1 := by rw [sum_powerset_erase_empty_neg_one_pow_succ hS]
-    rw [hsum]
-    norm_num
+  have hfull := sum_powerset_neg_one_pow_eq S
+  rw [ite_eq_right hS.ne_empty] at hfull
+  rw [← Finset.add_sum_erase _ _ (Finset.empty_mem_powerset S)] at hfull
+  simp only [Finset.card_empty, pow_zero] at hfull
+  calc
+    _ = -(∑ J ∈ S.powerset.erase ∅, (-1 : ℝ) ^ J.card) := by
+      rw [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun J _ ↦ by rw [pow_succ, mul_neg_one]
+    _ = 1 := by linarith
 
 
 /-! ### Shafer Basic Probability Assignments and Möbius Representation on Power Sets -/

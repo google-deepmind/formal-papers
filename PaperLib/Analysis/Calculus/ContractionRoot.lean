@@ -127,28 +127,26 @@ theorem norm_sub_le_of_approximatesLinearOn_eq
       (1 - ε * ‖(L.symm : E₂ →L[𝕜] E₁)‖) := by
   have hr : 0 ≤ r := dist_nonneg.trans (mem_closedBall.1 hθ)
   have hx₀ : x₀ ∈ closedBall x₀ r := mem_closedBall_self hr
-  have happ : ‖g θ - g x₀ - L (θ - x₀)‖ ≤ ε * ‖θ - x₀‖ := by
-    simpa [Real.coe_toNNReal ε hε] using hg θ hθ x₀ hx₀
-  have hL : ‖L (θ - x₀)‖ ≤ ‖g x₀ - y‖ + ε * ‖θ - x₀‖ := by
-    calc
-      ‖L (θ - x₀)‖ = ‖(y - g x₀) - (g θ - g x₀ - L (θ - x₀))‖ := by
-        rw [hgθ]
-        congr 1
-        abel
-      _ ≤ ‖y - g x₀‖ + ‖g θ - g x₀ - L (θ - x₀)‖ := norm_sub_le _ _
-      _ ≤ ‖g x₀ - y‖ + ε * ‖θ - x₀‖ := by
-        rw [norm_sub_rev y (g x₀)]
-        exact add_le_add_right happ _
-  have hθ_le : ‖θ - x₀‖ ≤ ‖(L.symm : E₂ →L[𝕜] E₁)‖ * (‖g x₀ - y‖ + ε * ‖θ - x₀‖) := by
-    calc
-      ‖θ - x₀‖ = ‖L.symm (L (θ - x₀))‖ := by rw [L.symm_apply_apply]
-      _ ≤ ‖(L.symm : E₂ →L[𝕜] E₁)‖ * ‖L (θ - x₀)‖ := (L.symm : E₂ →L[𝕜] E₁).le_opNorm _
-      _ ≤ ‖(L.symm : E₂ →L[𝕜] E₁)‖ * (‖g x₀ - y‖ + ε * ‖θ - x₀‖) :=
-        mul_le_mul_of_nonneg_left hL (norm_nonneg _)
-  have hmul : (1 - ε * ‖(L.symm : E₂ →L[𝕜] E₁)‖) * ‖θ - x₀‖ ≤
-      ‖g x₀ - y‖ * ‖(L.symm : E₂ →L[𝕜] E₁)‖ := by
-    linarith
-  exact (le_div_iff₀' (sub_pos.mpr hcontr)).2 hmul
+  rcases L.subsingleton_or_nnNorm_symm_pos with hE₁ | hγ_nn_pos
+  · have hE₂ : Subsingleton E₂ := L.toEquiv.symm.subsingleton
+    simp [Subsingleton.elim θ x₀, Subsingleton.elim (g x₀) y]
+  · have hγ_pos : 0 < ‖(L.symm : E₂ →L[𝕜] E₁)‖ := NNReal.coe_pos.2 hγ_nn_pos
+    have hε_lt : ε.toNNReal < ‖(L.symm : E₂ →L[𝕜] E₁)‖₊⁻¹ := by
+      rw [NNReal.lt_inv_iff_mul_lt hγ_nn_pos.ne', ← NNReal.coe_lt_coe]
+      simpa [Real.coe_toNNReal ε hε] using hcontr
+    -- The canonical inverse Lipschitz bound already controls every pair in the ball.
+    have hbound := (hg.antilipschitzWith (Or.inr hε_lt)).le_mul_dist ⟨θ, hθ⟩ ⟨x₀, hx₀⟩
+    change dist θ x₀ ≤
+      (((‖(L.symm : E₂ →L[𝕜] E₁)‖₊⁻¹ - ε.toNNReal)⁻¹ : ℝ≥0) : ℝ) *
+        dist (g θ) (g x₀) at hbound
+    rw [NNReal.coe_inv, NNReal.coe_sub hε_lt.le, NNReal.coe_inv, coe_nnNorm,
+      Real.coe_toNNReal ε hε] at hbound
+    have hc : ‖(L.symm : E₂ →L[𝕜] E₁)‖⁻¹ - ε =
+        (1 - ε * ‖(L.symm : E₂ →L[𝕜] E₁)‖) / ‖(L.symm : E₂ →L[𝕜] E₁)‖ := by
+      rw [sub_div, one_div, mul_div_cancel_right₀ _ hγ_pos.ne']
+    rw [hc, inv_div] at hbound
+    simpa only [dist_eq_norm, hgθ, norm_sub_rev y (g x₀), div_mul_eq_mul_div,
+      mul_comm ‖(L.symm : E₂ →L[𝕜] E₁)‖ ‖g x₀ - y‖] using hbound
 
 end LinearApproxAndAPriori
 

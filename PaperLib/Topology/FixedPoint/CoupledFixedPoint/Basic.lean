@@ -122,55 +122,16 @@ theorem cauchySeq_and_dist_le_of_step_geometric {X : Type*} [PseudoMetricSpace X
     CauchySeq u ∧
       ∀ ⦃xbar : X⦄, Tendsto u atTop (𝓝 xbar) → ∀ n,
         dist (u n) xbar ≤ c ^ n / (1 - c) * M := by
-  have h1c : 0 < 1 - c := sub_pos.mpr hc1
-  have hdist_nm : ∀ n k, dist (u n) (u (n + k)) ≤ c ^ n / (1 - c) * M := by
-    intro n k
-    have hsum : dist (u n) (u (n + k)) ≤
-        ∑ j ∈ Finset.range k, dist (u (n + j)) (u (n + j + 1)) :=
-      dist_le_range_sum_dist (fun j ↦ u (n + j)) k
-    have hterm : ∑ j ∈ Finset.range k, dist (u (n + j)) (u (n + j + 1)) ≤
-        ∑ j ∈ Finset.range k, c ^ (n + j) * M := by
-      refine Finset.sum_le_sum fun j _ ↦ ?_
-      rw [dist_comm]
-      exact hstep (n + j)
-    have hgeom : ∑ j ∈ Finset.range k, c ^ (n + j) * M ≤ c ^ n / (1 - c) * M := by
-      have hfac : (∑ j ∈ Finset.range k, c ^ (n + j) * M) =
-          c ^ n * (∑ j ∈ Finset.range k, c ^ j) * M := by
-        rw [← Finset.sum_mul, Finset.mul_sum]
-        refine congrArg (· * M) (Finset.sum_congr rfl fun j _ ↦ ?_)
-        rw [pow_add]
-      rw [hfac, geom_sum_eq hc1.ne]
-      have hsub : (c ^ k - 1) / (c - 1) = (1 - c ^ k) / (1 - c) := by
-        have hc_ne : c - 1 ≠ 0 := sub_ne_zero.mpr hc1.ne
-        have h1c_ne : 1 - c ≠ 0 := h1c.ne'
-        field_simp [hc_ne, h1c_ne]
-        ring
-      have hnum : (1 - c ^ k) / (1 - c) ≤ 1 / (1 - c) := by
-        apply div_le_div_of_nonneg_right _ h1c.le
-        linarith [pow_nonneg hc0 k]
-      calc c ^ n * ((c ^ k - 1) / (c - 1)) * M
-        _ = c ^ n * ((1 - c ^ k) / (1 - c)) * M := by rw [hsub]
-        _ ≤ c ^ n * (1 / (1 - c)) * M :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hnum (pow_nonneg hc0 n)) hM
-        _ = c ^ n / (1 - c) * M := by ring
-    exact hsum.trans (hterm.trans hgeom)
-  have hcauchy : CauchySeq u := by
-    rw [Metric.cauchySeq_iff']
-    intro ε hε
-    have hlim : Tendsto (fun n ↦ c ^ n / (1 - c) * M) atTop (𝓝 0) := by
-      simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).div_const (1 - c)).mul_const M
-    rcases (hlim.eventually (gt_mem_nhds hε)).exists_forall_of_atTop with ⟨N, hN⟩
-    refine ⟨N, fun n hn ↦ ?_⟩
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
-    rw [dist_comm]
-    exact (hdist_nm N k).trans_lt (hN N le_rfl)
-  refine ⟨hcauchy, fun xbar hlim n ↦ ?_⟩
-  have hshift : Tendsto (fun k ↦ u (n + k)) atTop (𝓝 xbar) := by
-    have h := hlim.comp (tendsto_add_atTop_nat n)
-    simpa only [Function.comp_def, Nat.add_comm] using h
-  have hclosed : Tendsto (fun k ↦ dist (u n) (u (n + k))) atTop (𝓝 (dist (u n) xbar)) :=
-    tendsto_const_nhds.dist hshift
-  exact le_of_tendsto hclosed (Filter.eventually_atTop.mpr ⟨0, fun k _ ↦ hdist_nm n k⟩)
+  -- Normalize the nonnegative rate and scale to the absolute-value geometric envelope.
+  have hclt : |c| < 1 := by simpa only [abs_of_nonneg hc0] using hc1
+  have hstep' (n : ℕ) : dist (u n) (u (n + 1)) ≤ |M| * |c| ^ n := by
+    rw [abs_of_nonneg hM, abs_of_nonneg hc0, dist_comm (u n) (u (n + 1)), mul_comm M]
+    exact hstep n
+  refine ⟨cauchySeq_of_le_geometric (|c|) (|M|) hclt hstep', fun _ hlim n ↦ ?_⟩
+  calc
+    _ ≤ |M| * |c| ^ n / (1 - |c|) :=
+      dist_le_of_le_geometric_of_tendsto (|c|) (|M|) hclt hstep' hlim n
+    _ = _ := by rw [abs_of_nonneg hM, abs_of_nonneg hc0, mul_div_assoc, mul_comm M]
 
 /-- **Ran–Reurings Ordered Fixed Point Principle**: if `(X, d)` is a complete metric space equipped
 with a partial order in which every pair has an upper bound or a lower bound, `T : X → X` is
