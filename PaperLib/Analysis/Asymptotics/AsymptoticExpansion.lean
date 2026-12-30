@@ -38,8 +38,8 @@ space over a normed field `𝕜`.
   `hasFiniteAsymptoticExpansion_iff_isEquivalent_mul`.
 - Linearity, congruence, and filter monotonicity: `HasAsymptoticExpansion.{zero, add, neg, sub,
   smul, congr, mono, comp_tendsto}`.
-- Uniqueness and same-expansion criteria: `not_isLittleO_self_of_frequently_ne_zero`,
-  `HasAsymptoticExpansion.coeff_eq`, `hasAsymptoticExpansion_iff_sub_isLittleO`,
+- Uniqueness and same-expansion criteria: `HasAsymptoticExpansion.coeff_eq`,
+  `hasAsymptoticExpansion_iff_sub_isLittleO`,
   `hasAsymptoticExpansion_iff_sub_isBigO`.
 - Asymptotically equivalent scales: `IsAsymptoticallyEquivSeq.{refl, symm, trans, isAsymptoticSeq,
   hasAsymptoticExpansion_iff}`.
@@ -365,12 +365,6 @@ section Uniqueness
 
 variable {α 𝕜 E : Type*}
 
-/-- If `φ` is frequently nonzero along `l` in a normed additive group, then `¬ (φ =o[l] φ)`. -/
-theorem not_isLittleO_self_of_frequently_ne_zero [NormedAddCommGroup E]
-    {l : Filter α} {φ : α → E} (h : ∃ᶠ x in l, φ x ≠ 0) :
-    ¬ (φ =o[l] φ) :=
-  isLittleO_irrefl h
-
 section SeminormedUniqueness
 
 variable [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -443,7 +437,7 @@ theorem HasAsymptoticExpansion.coeff_eq_of_frequently_ne_zero [NormedField 𝕜]
     {φ : ℕ → α → E} (ha : HasAsymptoticExpansion l f a φ) (hb : HasAsymptoticExpansion l f b φ)
     (hfreq : ∀ n : ℕ, ∃ᶠ x in l, φ n x ≠ 0) :
     a = b :=
-  ha.coeff_eq hb fun n ↦ not_isLittleO_self_of_frequently_ne_zero (hfreq n)
+  ha.coeff_eq hb fun n ↦ isLittleO_irrefl (hfreq n)
 
 end Uniqueness
 
@@ -588,7 +582,7 @@ theorem not_isAsymptoticSeq_const_one :
   intro h
   have hfreq : ∃ᶠ (_ : ℝ) in atTop, (1 : ℝ) ≠ 0 :=
     (Eventually.of_forall fun _ ↦ one_ne_zero).frequently
-  exact not_isLittleO_self_of_frequently_ne_zero hfreq (h 0)
+  exact isLittleO_irrefl hfreq (h 0)
 
 end Witnesses
 
