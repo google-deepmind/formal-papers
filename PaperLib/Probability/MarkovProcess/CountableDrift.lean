@@ -228,7 +228,7 @@ structure IsCountableJumpStationary (q : S → S → ℝ) (π : S → ℝ) : Pro
   /-- Global balance: incoming flux into $y$ equals outgoing flux $\pi(y)\sum_z q(y, z)$. -/
   global_balance : ∀ y, HasSum (fun x ↦ π x * q x y) (π y * countableExitRate q y)
 
-@[simp, grind =]
+@[grind =]
 theorem isCountableJumpStationary_iff (q : S → S → ℝ) (π : S → ℝ) :
     IsCountableJumpStationary q π ↔ (∀ x, 0 ≤ π x) ∧ HasSum π 1 ∧
       (∀ y, Summable (q y)) ∧
