@@ -2,6 +2,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import Mathlib.Topology.MetricSpace.Dilation
+
 /-!
 # Borsuk Coverings and Partitions in Euclidean Space
 
@@ -118,30 +120,6 @@ theorem IsBorsukCover.mono_of_pos {n k m : ℕ} {A : Set (EuclideanSpace ℝ (Fi
     lt_of_le_of_lt Metric.diam_nonneg (hbdd ⟨0, hk⟩).2
   exact IsBorsukCover.mono hkm hdiam_pos ⟨C, hsub, hbdd⟩
 
-private lemma isClosed_iUnion_fin {α : Type*} [TopologicalSpace α] :
-    ∀ {k : ℕ} (s : Fin k → Set α), (∀ i, IsClosed (s i)) → IsClosed (⋃ i, s i)
-  | 0, s, _ => by
-    have h : (⋃ i : Fin 0, s i) = ∅ := Set.eq_empty_of_forall_notMem fun _ hx => by
-      rcases Set.mem_iUnion.mp hx with ⟨i, _⟩
-      exact Fin.elim0 i
-    rw [h]
-    exact isClosed_empty
-  | k + 1, s, hs => by
-    have h : (⋃ i : Fin (k + 1), s i) = s 0 ∪ ⋃ i : Fin k, s i.succ := by
-      ext x
-      constructor
-      · intro hx
-        rcases Set.mem_iUnion.mp hx with ⟨i, hxi⟩
-        cases i using Fin.cases with
-        | zero => exact Or.inl hxi
-        | succ j => exact Or.inr (Set.mem_iUnion.mpr ⟨j, hxi⟩)
-      · rintro (hx | hx)
-        · exact Set.mem_iUnion.mpr ⟨0, hx⟩
-        · rcases Set.mem_iUnion.mp hx with ⟨j, hxj⟩
-          exact Set.mem_iUnion.mpr ⟨j.succ, hxj⟩
-    rw [h]
-    exact (hs 0).union (isClosed_iUnion_fin (fun i => s i.succ) fun i => hs i.succ)
-
 theorem isBorsukCover_closure_iff {n k : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))} :
     IsBorsukCover (closure A) k ↔ IsBorsukCover A k := by
   constructor
@@ -151,87 +129,27 @@ theorem isBorsukCover_closure_iff {n k : ℕ} {A : Set (EuclideanSpace ℝ (Fin 
   · rintro ⟨C, hsub, hbdd⟩
     refine ⟨fun i => closure (C i), ?_, fun i => ?_⟩
     · refine closure_minimal (hsub.trans (Set.iUnion_mono fun _ => subset_closure)) ?_
-      exact isClosed_iUnion_fin (fun i => closure (C i)) fun _ => isClosed_closure
+      exact isClosed_iUnion_of_finite fun _ => isClosed_closure
     · refine ⟨(hbdd i).1.closure, ?_⟩
       simpa only [Metric.diam_closure] using (hbdd i).2
-
-private lemma isBounded_iUnion_fin {α : Type*} [PseudoMetricSpace α] :
-    ∀ {k : ℕ} (C : Fin k → Set α), (∀ i, Bornology.IsBounded (C i)) →
-      Bornology.IsBounded (⋃ i, C i)
-  | 0, C, _ => by
-    have h : (⋃ i : Fin 0, C i) = ∅ := Set.eq_empty_of_forall_notMem fun _ hx => by
-      rcases Set.mem_iUnion.mp hx with ⟨i, _⟩
-      exact Fin.elim0 i
-    rw [h]
-    exact Bornology.isBounded_empty
-  | k + 1, C, hC => by
-    have h : (⋃ i : Fin (k + 1), C i) = C 0 ∪ ⋃ i : Fin k, C i.succ := by
-      ext x
-      constructor
-      · intro hx
-        rcases Set.mem_iUnion.mp hx with ⟨i, hxi⟩
-        cases i using Fin.cases with
-        | zero => exact Or.inl hxi
-        | succ j => exact Or.inr (Set.mem_iUnion.mpr ⟨j, hxi⟩)
-      · rintro (hx | hx)
-        · exact Set.mem_iUnion.mpr ⟨0, hx⟩
-        · rcases Set.mem_iUnion.mp hx with ⟨j, hxj⟩
-          exact Set.mem_iUnion.mpr ⟨j.succ, hxj⟩
-    rw [h]
-    exact (hC 0).union (isBounded_iUnion_fin (fun i => C i.succ) fun i => hC i.succ)
-
-private lemma isBounded_image_of_dist_mul {n m : ℕ}
-    {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m)}
-    {c : ℝ} (hc : 0 ≤ c) (hdist : ∀ x y, dist (f x) (f y) = c * dist x y)
-    {S : Set (EuclideanSpace ℝ (Fin n))} (hS : Bornology.IsBounded S) :
-    Bornology.IsBounded (f '' S) := by
-  rcases (Metric.isBounded_iff_subset_closedBall (0 : EuclideanSpace ℝ (Fin n))).mp hS with ⟨r, hr⟩
-  have hball : Bornology.IsBounded (Metric.closedBall (f 0) (c * r)) :=
-    Metric.isBounded_closedBall
-  refine hball.subset ?_
-  rintro _ ⟨x, hx, rfl⟩
-  rw [Metric.mem_closedBall, hdist x 0]
-  exact mul_le_mul_of_nonneg_left (Metric.mem_closedBall.mp (hr hx)) hc
-
-private lemma diam_image_of_dist_mul {n m : ℕ}
-    {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m)}
-    {c : ℝ} (hc : 0 < c) (hdist : ∀ x y, dist (f x) (f y) = c * dist x y)
-    {S : Set (EuclideanSpace ℝ (Fin n))} (hS : Bornology.IsBounded S) :
-    Metric.diam (f '' S) = c * Metric.diam S := by
-  have hfS : Bornology.IsBounded (f '' S) := isBounded_image_of_dist_mul hc.le hdist hS
-  apply le_antisymm
-  · refine Metric.diam_le_of_forall_dist_le (mul_nonneg hc.le Metric.diam_nonneg) ?_
-    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    rw [hdist x y]
-    exact mul_le_mul_of_nonneg_left (Metric.dist_le_diam_of_mem hS hx hy) hc.le
-  · have hle : Metric.diam S ≤ c⁻¹ * Metric.diam (f '' S) := by
-      refine Metric.diam_le_of_forall_dist_le
-        (mul_nonneg (inv_nonneg.mpr hc.le) Metric.diam_nonneg) ?_
-      intro x hx y hy
-      have h_eq : dist x y = c⁻¹ * dist (f x) (f y) := by
-        rw [hdist x y, inv_mul_cancel_left₀ hc.ne']
-      rw [h_eq]
-      exact mul_le_mul_of_nonneg_left
-        (Metric.dist_le_diam_of_mem hfS (Set.mem_image_of_mem f hx) (Set.mem_image_of_mem f hy))
-        (inv_nonneg.mpr hc.le)
-    calc c * Metric.diam S
-        ≤ c * (c⁻¹ * Metric.diam (f '' S)) := mul_le_mul_of_nonneg_left hle hc.le
-      _ = Metric.diam (f '' S) := by rw [← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
 
 private lemma isBorsukCover_of_dist_mul {n m k : ℕ}
     {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m)}
     {c : ℝ} (hc : 0 < c) (hdist : ∀ x y, dist (f x) (f y) = c * dist x y)
     {A : Set (EuclideanSpace ℝ (Fin n))} (hcov : IsBorsukCover A k) :
     IsBorsukCover (f '' A) k := by
+  let d := Dilation.mkOfDistEq f ⟨⟨c, hc.le⟩,
+    (show 0 < (⟨c, hc.le⟩ : NNReal) from hc).ne', hdist⟩
   rcases hcov with ⟨C, hsub, hbdd⟩
-  have hA : Bornology.IsBounded A :=
-    (isBounded_iUnion_fin C fun i => (hbdd i).1).subset hsub
-  refine ⟨fun i => f '' C i, ?_, fun i => ?_⟩
-  · rw [← Set.image_iUnion]
+  refine ⟨fun i => d '' C i, ?_, fun i => ?_⟩
+  · change d '' A ⊆ ⋃ i, d '' C i
+    rw [← Set.image_iUnion]
     exact Set.image_mono hsub
-  · refine ⟨isBounded_image_of_dist_mul hc.le hdist (hbdd i).1, ?_⟩
-    rw [diam_image_of_dist_mul hc hdist (hbdd i).1, diam_image_of_dist_mul hc hdist hA]
-    exact mul_lt_mul_of_pos_left (hbdd i).2 hc
+  · refine ⟨(Dilation.lipschitzWith d).isBounded_image (hbdd i).1, ?_⟩
+    change Metric.diam (d '' C i) < Metric.diam (d '' A)
+    rw [Dilation.diam_image d, Dilation.diam_image d]
+    exact mul_lt_mul_of_pos_left (hbdd i).2
+      (show 0 < (Dilation.ratio d : ℝ) from Dilation.ratio_pos d)
 
 theorem isBorsukCover_vadd_iff {n k : ℕ} (v : EuclideanSpace ℝ (Fin n))
     (A : Set (EuclideanSpace ℝ (Fin n))) :
