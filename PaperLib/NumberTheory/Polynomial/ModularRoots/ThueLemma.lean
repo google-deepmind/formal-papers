@@ -67,16 +67,12 @@ theorem intCast_val_modEq {m : ℕ} [NeZero m] (n : ℤ) :
 `((n : ℤ) : ZMod m).val = r`. -/
 theorem val_intCast_eq_of_lt {m r : ℕ} [NeZero m] (hr : r < m) {n : ℤ}
     (hmod : (r : ℤ) ≡ n [ZMOD m]) : ((n : _root_.ZMod m).val) = r := by
-  have h1 : (((n : _root_.ZMod m).val : ℕ) : ℤ) ≡ (r : ℤ) [ZMOD m] :=
-    (intCast_val_modEq n).trans hmod.symm
-  have hdvd : (m : ℤ) ∣ (((n : _root_.ZMod m).val : ℤ) - (r : ℤ)) :=
-    _root_.Int.modEq_iff_dvd.mp h1.symm
-  have hlt : |(((n : _root_.ZMod m).val : ℤ) - (r : ℤ))| < m := by
-    have hv := _root_.ZMod.val_lt (n : _root_.ZMod m)
-    rw [abs_lt]
-    omega
-  have hzero := _root_.Int.eq_zero_of_abs_lt_dvd hdvd hlt
-  omega
+  have hEq : (n : _root_.ZMod m) = ((r : ℤ) : _root_.ZMod m) :=
+    (_root_.ZMod.intCast_eq_intCast_iff n (r : ℤ) m).mpr hmod.symm
+  have hval : (((n : _root_.ZMod m).val : ℕ) : ℤ) = (r : ℤ) := by
+    rw [hEq, _root_.ZMod.val_intCast]
+    exact _root_.Int.emod_eq_of_lt (by omega) (by exact_mod_cast hr)
+  exact_mod_cast hval
 
 /-- If `a` is coprime to `m ≥ 2` and `x ≠ 0` satisfies `x.natAbs < m`, then the least nonnegative
 residue of `a * x` modulo `m` is strictly positive. -/
@@ -248,6 +244,31 @@ private lemma natCast_sqrt_pred_lt_real_sqrt {m : ℕ} (hm : 1 ≤ m) :
   have hlt : (m - 1).sqrt ^ 2 < m := by omega
   exact_mod_cast hlt
 
+private lemma thue_natAbs_bounds {m : ℕ} (hm : 2 ≤ m) {y : ℤ}
+    (hy : y.natAbs ≤ (m - 1).sqrt) :
+    y.natAbs < m ∧ (y.natAbs : ℝ) < Real.sqrt m := by
+  have hsm : (m - 1).sqrt < m := by
+    have hle : (m - 1).sqrt ≤ m.sqrt := Nat.sqrt_le_sqrt (Nat.sub_le m 1)
+    exact lt_of_le_of_lt hle (Nat.sqrt_lt_self (by omega))
+  exact ⟨lt_of_le_of_lt hy hsm,
+    lt_of_le_of_lt (by exact_mod_cast hy) (natCast_sqrt_pred_lt_real_sqrt (by omega))⟩
+
+private lemma thue_residue_of_congruence {m : ℕ} [NeZero m] {a x y : ℤ}
+    (hx1 : 1 ≤ x.natAbs) (hx2 : x.natAbs ≤ m.sqrt) (hy_lt : y.natAbs < m)
+    (hmod : a * x ≡ y [ZMOD m]) :
+    ∃ z ∈ thueSearchDomain m, ((a * z : ℤ) : _root_.ZMod m).val = y.natAbs := by
+  by_cases hy0 : 0 ≤ y
+  · refine ⟨x, mem_thueSearchDomain_natAbs_iff.mpr ⟨hx1, hx2⟩, ?_⟩
+    apply val_intCast_eq_of_lt hy_lt
+    rw [_root_.Int.natAbs_of_nonneg hy0]
+    exact hmod.symm
+  · refine ⟨-x, mem_thueSearchDomain_natAbs_iff.mpr ⟨by simpa using hx1,
+      by simpa using hx2⟩, ?_⟩
+    apply val_intCast_eq_of_lt hy_lt
+    have hyabs : (y.natAbs : ℤ) = -y := by omega
+    rw [hyabs, mul_neg]
+    exact hmod.neg.symm
+
 /-- **Thue's Lemma (existential least-residue form)**: for every modulus `m ≥ 2` and integer `a`
 coprime to `m`, there exists `x ∈ PaperLib.ZMod.thueSearchDomain m` (so `1 ≤ |x| ≤ √m`) such that
 `1 ≤ ((a * x : ℤ) : ZMod m).val` and `(((a * x : ℤ) : ZMod m).val : ℝ) < Real.sqrt m`. -/
@@ -257,31 +278,11 @@ theorem exists_thue_val_intCast_lt_sqrt {m : ℕ} (hm : 2 ≤ m) {a : ℤ} (ha :
       (((a * x : ℤ) : _root_.ZMod m).val : ℝ) < Real.sqrt m := by
   have : NeZero m := ⟨by omega⟩
   obtain ⟨x₀, y₀, hx1, hx2, hy1, hy2, hmod⟩ := PaperLib.Int.exists_thue_congruence hm ha
-  have hsm : (m - 1).sqrt < m := by
-    have hle : (m - 1).sqrt ≤ m.sqrt := Nat.sqrt_le_sqrt (Nat.sub_le m 1)
-    exact lt_of_le_of_lt hle (Nat.sqrt_lt_self (by omega))
-  have hy_lt : y₀.natAbs < m := lt_of_le_of_lt hy2 hsm
-  have hy_real : (y₀.natAbs : ℝ) < Real.sqrt m :=
-    lt_of_le_of_lt (by exact_mod_cast hy2) (natCast_sqrt_pred_lt_real_sqrt (by omega))
-  by_cases hy0 : 0 ≤ y₀
-  · have hmod' : (y₀.natAbs : ℤ) ≡ a * x₀ [ZMOD m] := by
-      rw [_root_.Int.natAbs_of_nonneg hy0]
-      exact hmod.symm
-    refine ⟨x₀, mem_thueSearchDomain_natAbs_iff.mpr ⟨hx1, hx2⟩, ?_, ?_⟩
-    · rw [val_intCast_eq_of_lt hy_lt hmod']
-      exact hy1
-    · rw [val_intCast_eq_of_lt hy_lt hmod']
-      exact hy_real
-  · have hmod' : (y₀.natAbs : ℤ) ≡ a * (-x₀) [ZMOD m] := by
-      have hyabs : (y₀.natAbs : ℤ) = -y₀ := by omega
-      rw [hyabs, mul_neg]
-      exact hmod.neg.symm
-    refine ⟨-x₀, mem_thueSearchDomain_natAbs_iff.mpr ⟨by simpa using hx1, by simpa using hx2⟩,
-      ?_, ?_⟩
-    · rw [val_intCast_eq_of_lt hy_lt hmod']
-      exact hy1
-    · rw [val_intCast_eq_of_lt hy_lt hmod']
-      exact hy_real
+  obtain ⟨hy_lt, hy_real⟩ := thue_natAbs_bounds hm hy2
+  obtain ⟨z, hz, hval⟩ := thue_residue_of_congruence hx1 hx2 hy_lt hmod
+  refine ⟨z, hz, ?_⟩
+  rw [hval]
+  exact ⟨hy1, hy_real⟩
 
 /-- **Thue's Lemma (minimum least-residue inequality)**: for every integer `m ≥ 2` and every
 integer `a : ℤ`, the minimum of `((a * x : ℤ) : ZMod m).val` over
@@ -292,12 +293,7 @@ theorem thue_min_val_intCast_lt_sqrt {m : ℕ} (hm : 2 ≤ m) (a : ℤ) :
   have : NeZero m := ⟨by omega⟩
   obtain ⟨x₀, y₀, hne, hx, hy, hmod⟩ :=
     PaperLib.Int.exists_thue_pigeonhole_congruence (m := m) (by omega) a
-  have hsm : (m - 1).sqrt < m := by
-    have hle : (m - 1).sqrt ≤ m.sqrt := Nat.sqrt_le_sqrt (Nat.sub_le m 1)
-    exact lt_of_le_of_lt hle (Nat.sqrt_lt_self (by omega))
-  have hy_lt : y₀.natAbs < m := lt_of_le_of_lt hy hsm
-  have hy_real : (y₀.natAbs : ℝ) < Real.sqrt m :=
-    lt_of_le_of_lt (by exact_mod_cast hy) (natCast_sqrt_pred_lt_real_sqrt (by omega))
+  obtain ⟨hy_lt, hy_real⟩ := thue_natAbs_bounds hm hy
   have hx0 : x₀ ≠ 0 := by
     intro hxzero
     rw [hxzero, mul_zero] at hmod
@@ -308,26 +304,10 @@ theorem thue_min_val_intCast_lt_sqrt {m : ℕ} (hm : 2 ≤ m) (a : ℤ) :
     have hy0 : y₀ = 0 := _root_.Int.eq_zero_of_abs_lt_dvd hdvd hya
     rcases hne with h | h <;> contradiction
   have hx1 : 1 ≤ x₀.natAbs := _root_.Int.natAbs_pos.mpr hx0
-  have hmem : ∀ z ∈ thueSearchDomain m,
-      ((thueSearchDomain m).inf' (thueSearchDomain_nonempty (by omega))
-        fun x ↦ ((a * x : ℤ) : _root_.ZMod m).val) ≤ ((a * z : ℤ) : _root_.ZMod m).val :=
-    fun z hz ↦ Finset.inf'_le (fun x ↦ ((a * x : ℤ) : _root_.ZMod m).val) hz
-  by_cases hy0 : 0 ≤ y₀
-  · have hval : ((a * x₀ : ℤ) : _root_.ZMod m).val = y₀.natAbs :=
-      val_intCast_eq_of_lt hy_lt (by rw [_root_.Int.natAbs_of_nonneg hy0]; exact hmod.symm)
-    have hinf := hmem x₀ (mem_thueSearchDomain_natAbs_iff.mpr ⟨hx1, hx⟩)
-    rw [hval] at hinf
-    exact lt_of_le_of_lt (by exact_mod_cast hinf) hy_real
-  · have hmod' : (y₀.natAbs : ℤ) ≡ a * (-x₀) [ZMOD m] := by
-      have hyabs : (y₀.natAbs : ℤ) = -y₀ := by omega
-      rw [hyabs, mul_neg]
-      exact hmod.neg.symm
-    have hval : ((a * (-x₀) : ℤ) : _root_.ZMod m).val = y₀.natAbs :=
-      val_intCast_eq_of_lt hy_lt hmod'
-    have hinf := hmem (-x₀) (mem_thueSearchDomain_natAbs_iff.mpr ⟨by simpa using hx1,
-      by simpa using hx⟩)
-    rw [hval] at hinf
-    exact lt_of_le_of_lt (by exact_mod_cast hinf) hy_real
+  obtain ⟨z, hz, hval⟩ := thue_residue_of_congruence hx1 hx hy_lt hmod
+  have hinf := Finset.inf'_le (fun x ↦ ((a * x : ℤ) : _root_.ZMod m).val) hz
+  rw [hval] at hinf
+  exact lt_of_le_of_lt (by exact_mod_cast hinf) hy_real
 
 /-- When `IsCoprime a m` (`m ≥ 2`), the minimum of `((a * x : ℤ) : ZMod m).val` over
 `x ∈ PaperLib.ZMod.thueSearchDomain m` is at least `1`. -/
