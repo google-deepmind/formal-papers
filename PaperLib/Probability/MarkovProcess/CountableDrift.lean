@@ -90,7 +90,8 @@ section Defs
 variable {S : Type*}
 
 /-- Total outgoing jump rate $\sum_{y \in S} q(x, y)$ from state $x$ for a jump rate kernel
-$q : S \to S \to \mathbb{R}$. -/
+$q : S \to S \to \mathbb{R}$. This expression is an actual outgoing rate when the row is
+summable; an unsummable row is totalized to zero by Lean's `tsum`. -/
 noncomputable def countableExitRate (q : S → S → ℝ) (x : S) : ℝ := ∑' y, q x y
 
 theorem countableExitRate_def (q : S → S → ℝ) :
@@ -214,21 +215,26 @@ theorem IsBoundedJumpKernel.summable_mul_sub_of_bdd {q : S → S → ℝ} {Λ : 
   nlinarith [hq.nonneg x y]
 
 /-- Global-balance stationarity of a probability mass function $\pi : S \to \mathbb{R}$ for an
-off-diagonal jump rate kernel $q : S \to S \to \mathbb{R}$. -/
+off-diagonal jump rate kernel $q : S \to S \to \mathbb{R}$ with finite outgoing rates at
+every state, including states of zero stationary mass. Row summability prevents a divergent
+outgoing rate from being treated as zero by the totalized infinite sum. -/
 structure IsCountableJumpStationary (q : S → S → ℝ) (π : S → ℝ) : Prop where
   /-- Nonnegativity of stationary weights. -/
   nonneg : ∀ x, 0 ≤ π x
   /-- Normalization $\sum_{x \in S} \pi(x) = 1$. -/
   hasSum_one : HasSum π 1
+  /-- Outgoing jump rates from every state form a summable row. -/
+  summable_row : ∀ y, Summable (q y)
   /-- Global balance: incoming flux into $y$ equals outgoing flux $\pi(y)\sum_z q(y, z)$. -/
   global_balance : ∀ y, HasSum (fun x ↦ π x * q x y) (π y * countableExitRate q y)
 
-@[simp, grind =]
+@[grind =]
 theorem isCountableJumpStationary_iff (q : S → S → ℝ) (π : S → ℝ) :
     IsCountableJumpStationary q π ↔ (∀ x, 0 ≤ π x) ∧ HasSum π 1 ∧
+      (∀ y, Summable (q y)) ∧
       ∀ y, HasSum (fun x ↦ π x * q x y) (π y * countableExitRate q y) :=
-  ⟨fun h ↦ ⟨h.nonneg, h.hasSum_one, h.global_balance⟩,
-    fun ⟨hnn, h1, hgb⟩ ↦ ⟨hnn, h1, hgb⟩⟩
+  ⟨fun h ↦ ⟨h.nonneg, h.hasSum_one, h.summable_row, h.global_balance⟩,
+    fun ⟨hnn, h1, hrow, hgb⟩ ↦ ⟨hnn, h1, hrow, hgb⟩⟩
 
 /-- A stationary distribution is summable. -/
 theorem IsCountableJumpStationary.summable {q : S → S → ℝ} {π : S → ℝ}
@@ -700,7 +706,7 @@ private lemma tendsto_const_div_add_atTop (c a : ℝ) :
 theorem isCountableJumpStationary_resetBirthRate :
     IsCountableJumpStationary resetBirthRate resetBirthDist := by
   have hnn : ∀ n, 0 ≤ resetBirthDist n := fun n ↦ by rw [resetBirthDist_apply]; positivity
-  refine ⟨hnn, ?_, ?_⟩
+  refine ⟨hnn, ?_, isBoundedJumpKernel_resetBirthRate.summable_row, ?_⟩
   · rw [hasSum_iff_tendsto_nat_of_nonneg hnn]
     have htele : ∀ N : ℕ, ∑ n ∈ Finset.range N, resetBirthDist n = 1 - 2 / ((N : ℝ) + 2) := by
       intro N
@@ -1234,7 +1240,7 @@ theorem exists_isCountableJumpStationary_of_lyapunov [Nonempty S] {q : S → S �
       exact (div_left_inj₀ hΛ₁.ne').mp h2
     rw [← hsum_in]
     exact hasSum_sum_of_ne_finset_zero fun x hx ↦ by simp [hq_in x y hx]
-  exact ⟨π, hπ_nn, hπ_tsum_one ▸ hπ_summable.hasSum, hπ_bal⟩
+  exact ⟨π, hπ_nn, hπ_tsum_one ▸ hπ_summable.hasSum, hq.summable_row, hπ_bal⟩
 
 /-- Every stationary distribution of an irreducible bounded jump kernel assigns strictly positive
 mass to every state. -/
@@ -1400,13 +1406,13 @@ theorem existsUnique_isCountableJumpStationary_of_irreducible {q : S → S → �
     · have hux : 0 < u x₀ := lt_max_of_lt_left (by linarith)
       exact hux.trans_le (hu_sum.le_tsum x₀ fun z _ ↦ le_max_right _ _)
   have hu_stat : IsCountableJumpStationary q (fun x ↦ u x / Z) := by
-    refine ⟨fun x ↦ div_nonneg (le_max_right _ _) hZ_pos.le, ?_, fun y ↦ ?_⟩
+    refine ⟨fun x ↦ div_nonneg (le_max_right _ _) hZ_pos.le, ?_, hq.summable_row, fun y ↦ ?_⟩
     · have h1 := hu_sum.hasSum.div_const Z
       change HasSum (fun x ↦ u x / Z) (Z / Z) at h1
       rwa [div_self hZ_pos.ne'] at h1
     · simpa [div_mul_eq_mul_div] using (global_balance_posPart_sub hq hπ hπ₀ y).div_const Z
   have hv_stat : IsCountableJumpStationary q (fun x ↦ v x / Z) := by
-    refine ⟨fun x ↦ div_nonneg (le_max_right _ _) hZ_pos.le, ?_, fun y ↦ ?_⟩
+    refine ⟨fun x ↦ div_nonneg (le_max_right _ _) hZ_pos.le, ?_, hq.summable_row, fun y ↦ ?_⟩
     · have h1 := hv_sum.hasSum.div_const Z
       rw [← hZ_eq] at h1
       change HasSum (fun x ↦ v x / Z) (Z / Z) at h1
@@ -1442,5 +1448,18 @@ theorem existsUnique_isCountableJumpStationary_of_lyapunov_of_irreducible [Nonem
     (exists_isCountableJumpStationary_of_lyapunov hq hout hin hW_nn hW_fin hU_bdd hγ hdrift)
 
 end FosterLyapunov
+
+/-- Every transition rate out of state zero, including destinations other than `1`.
+This pointwise equation makes the entire zero row available without unfolding `resetBirthRate`. -/
+theorem resetBirthRate_zero_apply (m : ℕ) :
+    resetBirthRate 0 m = if m = 1 then 1 else 0 :=
+  resetBirthRate_zero_eq m
+
+/-- Every transition rate out of a positive state, including the reset, the birth, and
+zero rates to all remaining destinations. -/
+theorem resetBirthRate_succ_apply (n m : ℕ) :
+    resetBirthRate (n + 1) m =
+      (if m = 0 then 2 / ((n : ℝ) + 2) else 0) + (if m = n + 2 then 1 else 0) :=
+  resetBirthRate_succ_eq n m
 
 end ProbabilityTheory
