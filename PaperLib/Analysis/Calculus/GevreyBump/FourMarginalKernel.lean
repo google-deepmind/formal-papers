@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Calculus.GevreyBump.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
 # Odd Gevrey-2 Cubic, Exact Scale Recovery, and Bivariate Four-Marginal Kernel
@@ -66,12 +67,6 @@ private lemma hasDerivAt_iteratedDeriv_of_contDiff {f : ℝ → ℝ} (hf : ContD
   have hnlt : ((k : ℕ) : WithTop ℕ∞) < ∞ := WithTop.coe_lt_coe.mpr (ENat.natCast_lt_top k)
   rw [iteratedDeriv_succ]
   exact (hf.differentiable_iteratedDeriv k hnlt x).hasDerivAt
-
-private lemma iteratedDeriv_add_order (n m : ℕ) (f : ℝ → ℝ) :
-    iteratedDeriv n (iteratedDeriv m f) = iteratedDeriv (n + m) f := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [iteratedDeriv_succ, ih, Nat.succ_add, iteratedDeriv_succ]
 
 private lemma iteratedDeriv_eq_zero_of_notMem_tsupport' {f : ℝ → ℝ} {x : ℝ}
     (hx : x ∉ tsupport f) (n : ℕ) : iteratedDeriv n f x = 0 := by
@@ -437,7 +432,7 @@ theorem iteratedDeriv_gevreyFourMarginalKernel (α β : ℕ) (X S : ℝ) :
     rw [iteratedDeriv_linear_comb_four
       (contDiff_const.mul (hφ 4)) (contDiff_const.mul (hφ 3))
       (contDiff_const.mul (hφ 2)) (contDiff_const.mul (hφ 1))]
-    simp only [iteratedDeriv_const_mul_field, iteratedDeriv_add_order]
+    simp only [iteratedDeriv_const_mul_field, TauCeti.iteratedDeriv_iteratedDeriv]
   rw [hinner, iteratedDeriv_linear_comb_four
     (contDiff_gevreyPartition.mul contDiff_const)
     ((contDiff_const.mul (hω 1)).mul contDiff_const)
@@ -448,7 +443,7 @@ theorem iteratedDeriv_gevreyFourMarginalKernel (α β : ℕ) (X S : ℝ) :
         c * iteratedDeriv (α + k) gevreyPartition X * d := fun c d k ↦ by
     have heq : (fun x ↦ c * iteratedDeriv k gevreyPartition x * d) =
         fun x ↦ (c * d) * iteratedDeriv k gevreyPartition x := by funext x; ring
-    rw [heq, iteratedDeriv_const_mul_field, iteratedDeriv_add_order]; ring
+    rw [heq, iteratedDeriv_const_mul_field, TauCeti.iteratedDeriv_iteratedDeriv]; ring
   rw [iteratedDeriv_mul_const_field, hm1, hm1, hm1]
 
 /-- Gevrey-$2$ coordinate partial derivative bound for `gevreyFourMarginalKernel`. -/
@@ -514,16 +509,16 @@ theorem exists_gevrey_bound_gevreyFourMarginalKernel :
       _ ≤ M₁ ^ (α + β + 2) * ((α + β).factorial : ℝ) ^ (2 : ℝ) := by
           rw [← pow_add, show α + 1 + (β + 1) = α + β + 2 by omega]; gcongr
   have ht0 := hpair _ _ hCω0 hCφ4 hle_ω0 hle_φ4 (bω0 α X)
-    (by simpa only [iteratedDeriv_add_order] using bφ4 β S)
+    (by simpa only [TauCeti.iteratedDeriv_iteratedDeriv] using bφ4 β S)
   have ht1 := hpair _ _ hCω1 hCφ3 hle_ω1 hle_φ3
-    (by simpa only [iteratedDeriv_add_order] using bω1 α X)
-    (by simpa only [iteratedDeriv_add_order] using bφ3 β S)
+    (by simpa only [TauCeti.iteratedDeriv_iteratedDeriv] using bω1 α X)
+    (by simpa only [TauCeti.iteratedDeriv_iteratedDeriv] using bφ3 β S)
   have ht2 := hpair _ _ hCω2 hCφ2 hle_ω2 hle_φ2
-    (by simpa only [iteratedDeriv_add_order] using bω2 α X)
-    (by simpa only [iteratedDeriv_add_order] using bφ2 β S)
+    (by simpa only [TauCeti.iteratedDeriv_iteratedDeriv] using bω2 α X)
+    (by simpa only [TauCeti.iteratedDeriv_iteratedDeriv] using bφ2 β S)
   have ht3 := hpair _ _ hCω3 hCφ1 hle_ω3 hle_φ1
-    (by simpa only [iteratedDeriv_add_order] using bω3 α X)
-    (by simpa only [iteratedDeriv_add_order] using bφ1 β S)
+    (by simpa only [TauCeti.iteratedDeriv_iteratedDeriv] using bω3 α X)
+    (by simpa only [TauCeti.iteratedDeriv_iteratedDeriv] using bφ1 β S)
   have h24 : (24 : ℝ) ≤ 24 ^ (α + β + 1) := by
     simpa only [pow_one] using
       pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 24) (by omega : 1 ≤ α + β + 1)
