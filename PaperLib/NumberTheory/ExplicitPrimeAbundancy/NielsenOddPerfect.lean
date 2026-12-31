@@ -15,7 +15,7 @@ DOI: `10.1090/S0025-5718-2015-02941-X`) as the canonical `PaperLib` megatheorem
 
 1. **Base-case witnesses and hypothesis-sharpness counterexamples** (unmarked, proved under
    standard Lean axioms `propext`, `Classical.choice`, `Quot.sound` with zero megatheorem axioms):
-   unconditional lower bounds $\omega(n) \ge 3$, $\omega(m) \ge 2$, and $15 \le m$ for odd perfect
+   lower bounds $\omega(n) \ge 3$, $\omega(m) \ge 2$, and $15 \le m$ (so $1 < m$) for odd perfect
    numbers $n = q^e m^2$, nonexistence of odd perfect numbers below $945$, the even perfect
    counterexamples $6 = 2 \cdot 3$ and $28 = 2^2 \cdot 7$ ($\omega(n) = 2 < 10$) proving necessity
    of the oddness hypothesis, and the odd abundant counterexample $945 = 3^3 \cdot 5 \cdot 7$
@@ -26,7 +26,7 @@ DOI: `10.1090/S0025-5718-2015-02941-X`) as the canonical `PaperLib` megatheorem
 3. **Unconditional structural corollaries** (all tagged `@[megatheorem_corollary]`): discharging
    the conditional bound in `PaperLib.NumberTheory.ExplicitPrimeAbundancy.OddAbundancy` to
    yield $10 \le \omega(n)$, `Nat.HasOddAbundancyPrimeFactorsLowerBound 2 k` for $k \le 10$,
-   $9 \le \omega(m)$ and $1 < m$ for the square base $m$, radical and magnitude bounds
+   $9 \le \omega(m)$ for the square base $m$, radical and magnitude bounds
    $100{,}280{,}245{,}065 \le \mathrm{rad}(n) \le n$ and
    $3{,}234{,}846{,}615 \le \mathrm{rad}(m) \le m$, the cardinality trichotomy at $\omega(n) = 10$,
    and the $q$-coprime prime-power component subsets of size $\ge 4$ and $= 4$ when $e = 5$.
@@ -36,6 +36,7 @@ DOI: `10.1090/S0025-5718-2015-02941-X`) as the canonical `PaperLib` megatheorem
 - `Nat.three_le_card_primeFactors_of_odd_perfect`,
   `Nat.two_le_card_primeFactors_base_of_odd_perfect`,
   `Nat.fifteen_le_base_of_odd_perfect`,
+  `Nat.one_lt_base_of_odd_perfect`,
   `Nat.not_odd_perfect_of_lt_nine_hundred_forty_five`,
   `Nat.perfect_six_card_primeFactors_eq_two`,
   `Nat.perfect_twenty_eight_card_primeFactors_eq_two`,
@@ -49,7 +50,6 @@ DOI: `10.1090/S0025-5718-2015-02941-X`) as the canonical `PaperLib` megatheorem
   `Nat.ten_le_cardDistinctFactors_of_odd_perfect`,
   `Nat.not_perfect_of_odd_of_card_primeFactors_lt_ten`,
   `Nat.nine_le_card_primeFactors_base_of_odd_perfect`,
-  `Nat.one_lt_base_of_odd_perfect`,
   `Nat.prod_first_ten_odd_primes_le_radical_of_odd_perfect`,
   `Nat.le_radical_of_odd_perfect`,
   `Nat.prod_first_ten_odd_primes_le_of_odd_perfect`,
@@ -120,6 +120,14 @@ theorem fifteen_le_base_of_odd_perfect {n q e m : ℕ}
   have heval : (∏ j ∈ Finset.range 2, Nat.nth Nat.Prime (j + 1)) = 15 := by
     simp [Finset.prod_range_succ]
   exact (heval ▸ hrad).trans (radical_le_self_iff.mpr hm_odd.pos.ne')
+
+/-- In $n = q^e m^2$ for an odd perfect number with $q$ prime, $e \ge 1$, and $\gcd(q, m) = 1$,
+the square base satisfies $1 < m$. -/
+theorem one_lt_base_of_odd_perfect {n q e m : ℕ}
+    (ho : Odd n) (hp : n.Perfect) (hn : n = q ^ e * m ^ 2)
+    (hq : q.Prime) (he : 1 ≤ e) (hcop : q.Coprime m) :
+    1 < m :=
+  (by decide : 1 < 15).trans_le (fifteen_le_base_of_odd_perfect ho hp hn hq he hcop)
 
 /-- Unconditional base case under standard Lean axioms: no natural number $n < 945$ is both odd
 and perfect. -/
@@ -249,15 +257,6 @@ theorem nine_le_card_primeFactors_base_of_odd_perfect {n q e m : ℕ}
     (hq : q.Prime) (he : 1 ≤ e) (hcop : q.Coprime m) :
     9 ≤ m.primeFactors.card :=
   nine_le_card_primeFactors_of_nielsen nielsenOddPerfectPrimeFactorBound ho hp hn hq he hcop
-
-/-- In $n = q^e m^2$ for an odd perfect number with $q$ prime, $e \ge 1$, and $\gcd(q, m) = 1$,
-the square base satisfies $1 < m$. -/
-@[megatheorem_corollary]
-theorem one_lt_base_of_odd_perfect {n q e m : ℕ}
-    (ho : Odd n) (hp : n.Perfect) (hn : n = q ^ e * m ^ 2)
-    (hq : q.Prime) (he : 1 ≤ e) (hcop : q.Coprime m) :
-    1 < m :=
-  one_lt_of_nielsen nielsenOddPerfectPrimeFactorBound ho hp hn hq he hcop
 
 /-- Factored radical lower bound for odd perfect numbers: the product of the first ten odd primes
 is at most $\mathrm{rad}(n)$. -/
