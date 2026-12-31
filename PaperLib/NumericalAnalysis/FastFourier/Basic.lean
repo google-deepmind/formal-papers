@@ -7,24 +7,34 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 This module develops the unnormalized 1D and $d$-dimensional discrete Fourier transforms (DFT) and
 the radix-2 decimation-in-time Cooley–Tukey fast Fourier transform (FFT) on power-of-two grids of
-size $2^L$, together with exact arithmetic operation counts and concrete finite witnesses:
+size $2^L$, together with a butterfly cost model and concrete finite witnesses:
 
 1. **1D DFT and radix-2 Cooley–Tukey FFT** (`dft1D`, `cooleyTukeyFFT1D`,
    `cooleyTukeyFFT1D_eq_dft1D`, `cooleyTukeyFFT1DOps`):
    definition of the length-$M$ complex DFT, recursive decimation-in-time butterfly decomposition
    on length $2^L$, proof that `cooleyTukeyFFT1D L x = dft1D (2 ^ L) x` for all `L` and `x`, and
-   exact complex operation count `2 * cooleyTukeyFFT1DOps L = 3 * L * 2 ^ L` (hence
+   exact count for the shared butterfly schedule `2 * cooleyTukeyFFT1DOps L = 3 * L * 2 ^ L` (hence
    `cooleyTukeyFFT1DOps L ≤ 3 * 2 ^ L * L`).
 2. **Multidimensional $d$-D DFT and radix-2 FFT** (`dftND`, `cooleyTukeyFFTND`,
    `cooleyTukeyFFTND_eq_dftND`, `cooleyTukeyFFTNDOps`):
    definition of the $d$-dimensional DFT on `(Fin d → Fin M) → ℂ`, recursive dimension reduction
    `dftND_zero` / `dftND_succ`, tensor-product radix-2 FFT slicing along axis `0`, proof that
-   `cooleyTukeyFFTND d L x = dftND d (2 ^ L) x`, and exact operation count
+   `cooleyTukeyFFTND d L x = dftND d (2 ^ L) x`, and exact count for the corresponding
+   axis-by-axis schedule
    `cooleyTukeyFFTNDOps (d + 1) L = (d + 1) * (2 ^ L) ^ d * cooleyTukeyFFT1DOps L` (hence
    `cooleyTukeyFFTNDOps d L ≤ 3 * d * (2 ^ L) ^ d * L`).
 3. **Concrete finite witnesses**:
    explicit verification on length-$4$ 1D input `![1, 2, 3, 4]` and on a $2 \times 2$ 2D grid
    (`d = 2, L = 1`).
+
+## What the operation counts measure
+
+The cost model charges one multiplication and two additions/subtractions per butterfly: a single
+twiddle product serves both outputs. Twiddle factors are provided, and multiplication by `1` still
+counts. The multidimensional model likewise counts each slice transform once. These are counts for
+a shared schedule, not evaluation costs proved for the noncomputable, pointwise Lean definitions.
+For example, at length two the schedule costs three operations; expanding the two output formulas
+separately applies the same twiddle multiplication twice.
 
 ## Main declarations
 
@@ -50,6 +60,10 @@ size $2^L$, together with exact arithmetic operation counts and concrete finite 
 
 ## References
 
+* James W. Cooley and John W. Tukey, *An Algorithm for the Machine Calculation of Complex Fourier
+  Series*, Math. Comp. 19 (1965), 297–301, [DOI](https://doi.org/10.1090/S0025-5718-1965-0178586-1).
+  Their operation unit on p. 297 groups a multiplication with an addition; it differs from the
+  separate arithmetic operations counted here.
 * Tizian Sommerfeld, *Acceleration of the BSS Algorithm*, arXiv:2610.35474 (2026) (source
   licensed under CC BY 4.0).
 -/
@@ -263,9 +277,9 @@ theorem cooleyTukeyFFT1D_eq_dft1D (L : ℕ) (x : Fin (2 ^ L) → ℂ) :
     rw [cooleyTukeyFFT1D_succ, ih, ih, dft1D_two_pow_succ]
     split_ifs <;> ring
 
-/-- Exact complex arithmetic operation count of `Fourier.cooleyTukeyFFT1D L`: `0` for `L = 0`,
-and `2 * T(L) + 3 * 2 ^ L` for `L + 1` (two half-size transforms plus `2 ^ L` butterflies each
-using one twiddle multiplication, one addition, and one subtraction). -/
+/-- Arithmetic cost of the shared radix-2 butterfly schedule: two half-size transforms and
+`2 ^ L` butterflies at level `L + 1`, each using one twiddle multiplication, one addition, and one
+subtraction. This counter is defined separately from `Fourier.cooleyTukeyFFT1D`. -/
 def cooleyTukeyFFT1DOps : ℕ → ℕ
   | 0 => 0
   | L + 1 => 2 * cooleyTukeyFFT1DOps L + 3 * 2 ^ L
@@ -278,12 +292,12 @@ theorem cooleyTukeyFFT1DOps_def (L : ℕ) :
       | L + 1 => 2 * cooleyTukeyFFT1DOps L + 3 * 2 ^ L := by
   cases L <;> rfl
 
-/-- Base operation count of `Fourier.cooleyTukeyFFT1D` at `L = 0`. -/
+/-- Base cost of the one-dimensional butterfly schedule at `L = 0`. -/
 @[simp, grind =]
 theorem cooleyTukeyFFT1DOps_zero : cooleyTukeyFFT1DOps 0 = 0 :=
   rfl
 
-/-- Recursive operation count of `Fourier.cooleyTukeyFFT1D` at `L + 1`. -/
+/-- Recursive cost of the one-dimensional butterfly schedule at `L + 1`. -/
 @[simp, grind =]
 theorem cooleyTukeyFFT1DOps_succ (L : ℕ) :
     cooleyTukeyFFT1DOps (L + 1) = 2 * cooleyTukeyFFT1DOps L + 3 * 2 ^ L :=
@@ -427,8 +441,8 @@ theorem cooleyTukeyFFTND_eq_dftND (d L : ℕ) (x : (Fin d → Fin (2 ^ L)) → �
     ext k0
     exact congrFun (ih fun kRest ↦ x (Fin.cons k0 kRest)) (Fin.tail l)
 
-/-- Exact complex arithmetic operation count of `Fourier.cooleyTukeyFFTND d L`: `0` at `d = 0`,
-and `2 ^ L` recursive $d$-dimensional transforms plus `(2 ^ L) ^ d` 1D transforms at `d + 1`. -/
+/-- Arithmetic cost of the shared multidimensional schedule: `0` at `d = 0`, and `2 ^ L` recursive
+$d$-dimensional slice transforms plus `(2 ^ L) ^ d` one-dimensional transforms at `d + 1`. -/
 def cooleyTukeyFFTNDOps : ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, L => 2 ^ L * cooleyTukeyFFTNDOps d L + (2 ^ L) ^ d * cooleyTukeyFFT1DOps L
@@ -441,12 +455,12 @@ theorem cooleyTukeyFFTNDOps_def (d L : ℕ) :
       | d + 1 => 2 ^ L * cooleyTukeyFFTNDOps d L + (2 ^ L) ^ d * cooleyTukeyFFT1DOps L := by
   cases d <;> rfl
 
-/-- Base operation count of `Fourier.cooleyTukeyFFTND` at dimension `d = 0`. -/
+/-- Base cost of the multidimensional butterfly schedule at dimension `d = 0`. -/
 @[simp, grind =]
 theorem cooleyTukeyFFTNDOps_zero (L : ℕ) : cooleyTukeyFFTNDOps 0 L = 0 :=
   rfl
 
-/-- Recursive operation count of `Fourier.cooleyTukeyFFTND` at dimension `d + 1`. -/
+/-- Recursive cost of the multidimensional butterfly schedule at dimension `d + 1`. -/
 @[simp, grind =]
 theorem cooleyTukeyFFTNDOps_succ (d L : ℕ) :
     cooleyTukeyFFTNDOps (d + 1) L =
