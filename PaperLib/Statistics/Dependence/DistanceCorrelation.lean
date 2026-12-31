@@ -26,9 +26,10 @@ and non-degeneracy via sorted cut-metric decompositions:
    `ProbabilityTheory.empiricalDistVarSq`, empirical distance covariance
    `ProbabilityTheory.empiricalDistCov`, empirical distance standard-deviation normalization
    `ProbabilityTheory.empiricalDistStd`, distance correlation `ProbabilityTheory.empiricalDistCorr`,
-   and squared distance correlation `ProbabilityTheory.empiricalDistCorrSq`, with Cauchy–Schwarz
-   bounds, `[0, 1]` range containment, constant-sample vanishing, isometry invariance, and scaling
-   and translation laws on real normed spaces.
+   and the signed normalization `ProbabilityTheory.empiricalDistCorrSq`. The correlation lies
+   in `[0, 1]` and the signed quantity in `[-1, 1]`. It is the square of the correlation when
+   the centered cross sum is nonnegative. Other results cover constant samples, isometries,
+   and scaling and translation on real normed spaces.
 3. **One-Dimensional Cut-Metric Decomposition, Nonnegativity, and Non-Degeneracy**: The recursive
    sorted-list cut-metric decomposition `ProbabilityTheory.cutMetricSum` representing `|u - v|` on
    strictly increasing lists, implying unconditional nonnegativity
@@ -279,8 +280,8 @@ theorem distMatrix_comp_isometry {ι α γ : Type*} [PseudoMetricSpace α] [Pseu
     {f : α → γ} (hf : Isometry f) (x : ι → α) :
     distMatrix (f ∘ x) = distMatrix x := by ext j k; simp [hf.dist_eq]
 
-/-- Squared empirical distance covariance `𝒱_n²(x, y)` of samples `x : ι → α` and `y : ι → β`
-in pseudometric spaces. -/
+/-- Centered empirical distance cross sum `𝒱_n²(x, y)`. Despite the conventional notation, this
+quantity can be negative in general metric spaces. It is nonnegative for real-valued samples. -/
 def empiricalDistCovSq {ι α β : Type*} [Fintype ι] [PseudoMetricSpace α] [PseudoMetricSpace β]
     (x : ι → α) (y : ι → β) : ℝ :=
   ((Fintype.card ι : ℝ) ^ 2)⁻¹ *
@@ -301,8 +302,8 @@ def empiricalDistVarSq {ι α : Type*} [Fintype ι] [PseudoMetricSpace α] (x : 
 theorem empiricalDistVarSq_def {ι α : Type*} [Fintype ι] [PseudoMetricSpace α] (x : ι → α) :
     empiricalDistVarSq x = empiricalDistCovSq x x := by rfl
 
-/-- Empirical distance covariance `𝒱_n(x, y) = √(𝒱_n²(x, y))` (evaluating to `0` when
-`𝒱_n²(x, y) ≤ 0` on non-negative-type pseudometric spaces). -/
+/-- Empirical distance covariance `𝒱_n(x, y) = √(𝒱_n²(x, y))`. On arbitrary pseudometric spaces,
+Lean's real square root returns zero for a nonpositive centered cross sum. -/
 def empiricalDistCov {ι α β : Type*} [Fintype ι] [PseudoMetricSpace α] [PseudoMetricSpace β]
     (x : ι → α) (y : ι → β) : ℝ :=
   Real.sqrt (empiricalDistCovSq x y)
@@ -333,8 +334,9 @@ theorem empiricalDistCorr_def {ι α β : Type*} [Fintype ι] [PseudoMetricSpace
     empiricalDistCorr x y = empiricalDistCov x y / (empiricalDistStd x * empiricalDistStd y) := by
   rfl
 
-/-- Squared empirical distance correlation `ℛ_n²(x, y) = 𝒱_n²(x, y) / √(𝒱_n²(x) * 𝒱_n²(y))`,
-evaluating to `0` when either sample has zero distance variance. -/
+/-- Signed normalization `𝒱_n²(x, y) / √(𝒱_n²(x) * 𝒱_n²(y))`, or zero when a variance vanishes.
+It is the square of `empiricalDistCorr` if `empiricalDistCovSq x y` is nonnegative; without this
+hypothesis the quotient itself can be negative. -/
 def empiricalDistCorrSq {ι α β : Type*} [Fintype ι] [PseudoMetricSpace α] [PseudoMetricSpace β]
     (x : ι → α) (y : ι → β) : ℝ :=
   empiricalDistCovSq x y / Real.sqrt (empiricalDistVarSq x * empiricalDistVarSq y)
@@ -364,7 +366,7 @@ theorem empiricalDistCorr_comm (x : ι → α) (y : ι → β) :
     empiricalDistCorr x y = empiricalDistCorr y x := by
   rw [empiricalDistCorr_def, empiricalDistCorr_def, empiricalDistCov_comm, mul_comm]
 
-/-- Squared empirical distance correlation is symmetric in its two sample arguments. -/
+/-- The signed empirical normalization is symmetric in its two sample arguments. -/
 theorem empiricalDistCorrSq_comm (x : ι → α) (y : ι → β) :
     empiricalDistCorrSq x y = empiricalDistCorrSq y x := by
   rw [empiricalDistCorrSq_def, empiricalDistCorrSq_def, empiricalDistCovSq_comm,
@@ -432,7 +434,7 @@ theorem empiricalDistCorr_mem_Icc (x : ι → α) (y : ι → β) :
     empiricalDistCorr x y ∈ Set.Icc 0 1 :=
   ⟨empiricalDistCorr_nonneg x y, empiricalDistCorr_le_one x y⟩
 
-/-- Squared empirical distance correlation has absolute value at most `1`. -/
+/-- The signed empirical normalization has absolute value at most `1`. -/
 theorem abs_empiricalDistCorrSq_le_one (x : ι → α) (y : ι → β) :
     |empiricalDistCorrSq x y| ≤ 1 := by
   rw [empiricalDistCorrSq_def, abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
