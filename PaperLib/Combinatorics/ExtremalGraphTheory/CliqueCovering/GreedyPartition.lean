@@ -221,22 +221,16 @@ theorem Iso.isGreedyCliquePartition_iff (e : G ≃g H) {L : List (Finset V)} :
       IsGreedyCliquePartition H (L.map (Finset.map e.toEquiv.toEmbedding)) := by
   let f : V ↪ W := e.toEquiv.toEmbedding
   let finv : W ↪ V := e.symm.toEquiv.toEmbedding
+  have hcomap : H.comap f = G := e.toEmbedding.comap_eq
+  have hGmap : G.map f = H := by
+    rw [← hcomap]
+    exact _root_.SimpleGraph.map_comap_eq (f := (f : V → W)) e.surjective H
   have hClique : ∀ C : Finset V, G.IsClique (C : Set V) ↔ H.IsClique (C.map f : Set W) := by
     intro C
-    refine ⟨fun h x hx y hy hne ↦ ?_, fun h x hx y hy hne ↦ ?_⟩
-    · obtain ⟨x', hx', rfl⟩ := Finset.mem_map.mp hx
-      obtain ⟨y', hy', rfl⟩ := Finset.mem_map.mp hy
-      exact e.map_adj_iff.mpr (h hx' hy' fun hEq ↦ hne (congrArg f hEq))
-    · exact e.map_adj_iff.mp (h (Finset.mem_map_of_mem f hx) (Finset.mem_map_of_mem f hy)
-        (f.injective.ne hne))
-  have hDisj : ∀ A B : Finset V, Disjoint (A.map f) (B.map f) ↔ Disjoint A B := by
-    intro A B
-    refine ⟨fun h ↦ Finset.disjoint_left.mpr fun x hxA hxB ↦
-      Finset.disjoint_left.mp h (Finset.mem_map_of_mem f hxA) (Finset.mem_map_of_mem f hxB),
-      fun h ↦ Finset.disjoint_left.mpr fun w hwA hwB ↦ ?_⟩
-    obtain ⟨x, hxA, rfl⟩ := Finset.mem_map.mp hwA
-    obtain ⟨y, hyB, hfy⟩ := Finset.mem_map.mp hwB
-    exact Finset.disjoint_left.mp h hxA (f.injective hfy ▸ hyB)
+    rw [← hGmap, Finset.coe_map]
+    exact isClique_map_image_iff.symm
+  have hDisj : ∀ A B : Finset V, Disjoint (A.map f) (B.map f) ↔ Disjoint A B :=
+    fun _ _ ↦ Finset.disjoint_map f
   refine ⟨fun hL ↦ ⟨fun B hB ↦ ?_, fun B hB ↦ ?_, ?_, fun w ↦ ?_, fun i D hD hDcl ↦ ?_⟩,
     fun hL ↦ ⟨fun A hA ↦ ?_, fun A hA ↦ ?_, ?_, fun v ↦ ?_, fun i C hC hCcl ↦ ?_⟩⟩
   · obtain ⟨A, hA, rfl⟩ := List.mem_map.mp hB; exact (hL.nonempty_mem A hA).map
@@ -246,17 +240,13 @@ theorem Iso.isGreedyCliquePartition_iff (e : G ≃g H) {L : List (Finset V)} :
     have hfw : f (e.symm w) = w := e.apply_symm_apply w
     exact ⟨A.map f, List.mem_map_of_mem hA, hfw ▸ Finset.mem_map_of_mem f hw⟩
   · let i' : Fin L.length := ⟨i.val, List.length_map (f := Finset.map f) ▸ i.isLt⟩
-    have hmap : (D.map finv).map f = D := by
-      ext w; simp only [Finset.mem_map, f, finv, RelIso.coe_fn_toEquiv, Equiv.coe_toEmbedding]
-      exact ⟨fun ⟨u, ⟨z, hz, hzu⟩, huw⟩ ↦ by rw [← huw, ← hzu, e.apply_symm_apply]; exact hz,
-        fun hw ↦ ⟨e.symm w, ⟨w, hw, rfl⟩, e.apply_symm_apply w⟩⟩
+    have hmap : (D.map finv).map f = D := e.toEquiv.finsetCongr.apply_symm_apply D
     have hD'cl : G.IsClique (D.map finv : Set V) := by rw [hClique, hmap]; exact hDcl
     have hD'disj : ∀ j : Fin L.length, j < i' → Disjoint (D.map finv) L[j] := fun j hj ↦ by
       rw [← hDisj, hmap]
       simpa using hD ⟨j.val, (List.length_map (f := Finset.map f)).symm ▸ j.isLt⟩ hj
     simpa using hL.maximal_step i' (D.map finv) hD'disj hD'cl
-  · obtain ⟨w, hw⟩ := hL.nonempty_mem (A.map f) (List.mem_map_of_mem hA)
-    obtain ⟨v, hv, _⟩ := Finset.mem_map.mp hw; exact ⟨v, hv⟩
+  · exact Finset.map_nonempty.mp (hL.nonempty_mem (A.map f) (List.mem_map_of_mem hA))
   · exact (hClique A).mpr (hL.isClique_mem (A.map f) (List.mem_map_of_mem hA))
   · have hpw := hL.pairwise_disjoint; rw [List.pairwise_map] at hpw
     exact hpw.imp fun {A B} hAB ↦ (hDisj A B).mp hAB
@@ -280,16 +270,27 @@ private lemma exists_max_clique_subset {V : Type*} (G : SimpleGraph V)
     ∃ A : Finset V, A ⊆ S ∧ A.Nonempty ∧ G.IsClique (A : Set V) ∧
       ∀ C : Finset V, C ⊆ S → G.IsClique (C : Set V) → C.card ≤ A.card := by
   classical
-  let cliques : Finset (Finset V) := S.powerset.filter fun C ↦ G.IsClique (C : Set V)
-  obtain ⟨v, hv⟩ := hS
-  have hmem_v : ({v} : Finset V) ∈ cliques :=
-    Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.singleton_subset_iff.mpr hv), by simp⟩
-  obtain ⟨A, hA, hmax⟩ := cliques.exists_max_image Finset.card ⟨{v}, hmem_v⟩
-  obtain ⟨hAS, hAcl⟩ := Finset.mem_filter.mp hA
-  have hAS' : A ⊆ S := Finset.mem_powerset.mp hAS
-  have hpos : 1 ≤ A.card := by simpa using hmax {v} hmem_v
-  refine ⟨A, hAS', Finset.card_pos.mp hpos, hAcl, fun C hCS hCcl ↦ ?_⟩
-  exact hmax C (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hCS, hCcl⟩)
+  obtain ⟨A, hA⟩ := (G.induce (S : Set V)).maximumClique_exists
+  let e : (S : Set V) ↪ V := Function.Embedding.subtype _
+  have hAne : A.Nonempty := by
+    obtain ⟨v, hv⟩ := hS
+    have hmax := hA.maximum ({⟨v, hv⟩} : Finset (S : Set V)) (by simp)
+    exact Finset.card_pos.mp (by simpa using hmax)
+  refine ⟨A.map e, Finset.coe_subset.mp (Finset.map_subtype_subset A), hAne.map, ?_, ?_⟩
+  · rw [Finset.coe_map e A]
+    exact isClique_induce_iff.mp hA.isClique
+  · intro C hCS hCcl
+    let C' := C.subtype (· ∈ (S : Set V))
+    have hmap : C'.map e = C := Finset.subtype_map_of_mem (fun _ hx ↦ hCS hx)
+    have hC'cl : (G.induce (S : Set V)).IsClique (C' : Set (S : Set V)) := by
+      apply isClique_induce_iff.mpr
+      change G.IsClique (e '' (C' : Set (S : Set V)))
+      rw [← Finset.coe_map e C', hmap]
+      exact hCcl
+    calc
+      C.card = C'.card := (congrArg Finset.card hmap).symm.trans (Finset.card_map e)
+      _ ≤ A.card := hA.maximum C' hC'cl
+      _ = (A.map e).card := (Finset.card_map e).symm
 
 private lemma exists_greedy_on_finset {V : Type*} (G : SimpleGraph V) :
     ∀ n : ℕ, ∀ S : Finset V, S.card = n →
