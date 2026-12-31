@@ -3,6 +3,8 @@ module
 public import PaperLib.Algebra.ContinuedFractions.Cylinders
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 
+import TauCeti.Analysis.SpecificLimits.HalfPowSucc
+
 /-!
 # Hausdorff Dimension of Bounded-Digit Continued-Fraction Cantor Sets
 
@@ -1124,22 +1126,6 @@ private lemma rpow_add_le_add_rpow {a b d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (
     have hpow_pos : 0 < (a + b) ^ d := Real.rpow_pos_of_pos hpos d
     exact (one_le_div hpow_pos).mp hsum1
 
-private lemma sum_half_pow_succ_le_one (M : ℕ) :
-    ∑ k ∈ Finset.range M, ((1 / 2 : ℝ) ^ (k + 1)) ≤ 1 := by
-  have hident : ∀ n : ℕ, ∑ k ∈ Finset.range n, ((1 / 2 : ℝ) ^ (k + 1)) =
-      1 - (1 / 2 : ℝ) ^ n := by
-    intro n
-    induction n with
-    | zero =>
-      simp
-    | succ n ih =>
-      rw [Finset.sum_range_succ, ih]
-      ring
-  rw [hident M]
-  have hpow : 0 ≤ (1 / 2 : ℝ) ^ M := by
-    positivity
-  linarith
-
 private lemma finset_sum_biUnion_le_of_nonneg {ι α : Type*} [DecidableEq α]
     (s : Finset ι) (t : ι → Finset α) {f : α → ℝ} (hf : ∀ a, 0 ≤ f a) :
     ∑ a ∈ s.biUnion t, f a ≤ ∑ i ∈ s, ∑ a ∈ t i, f a := by
@@ -1299,7 +1285,7 @@ private lemma hausdorffMeasure_boundedDigitSet_ne_zero {d : ℝ≥0} {N : ℕ}
         ∑ k ∈ Finset.range M_sup, (1 / 2 : ℝ) ^ (k + 1) := by
       refine Finset.sum_le_sum_of_subset_of_nonneg hF_sub fun _ _ _ ↦ ?_
       positivity
-    exact hle_range.trans (sum_half_pow_succ_le_one M_sup)
+    exact hle_range.trans (TauCeti.sum_half_pow_succ_le_one M_sup)
   have hsum_bound : (1 : ℝ) ≤
       C₀ * (2 : ℝ) ^ (d : ℝ) * (∑ k ∈ F, termReal k) + 1 / 4 := by
     have h2 : ∑ k ∈ F, ∑ w ∈ S_k k, wordWeight N w ≤
