@@ -76,55 +76,40 @@ the closure of every singleton is compact satisfies the $R_0$ separation axiom. 
 theorem IsHomogeneous.r0Space {X : Type*} [TopologicalSpace X] (hHom : IsHomogeneous X)
     (hComp : ∀ x : X, IsCompact (closure ({x} : Set X))) : R0Space X := by
   refine ⟨⟨fun x₀ y₀ hxy ↦ ?_⟩⟩
-  by_contra hyx
-  rw [specializes_iff_mem_closure] at hxy hyx
   let C : Set X := closure ({x₀} : Set X)
   let 𝒜 : Set (Set X) := {F : Set X | ∃ z ∈ C, F = closure ({z} : Set X)}
   have hchain : ∀ ℒ ⊆ 𝒜, IsChain (· ⊆ ·) ℒ → ∃ F₀ ∈ 𝒜, ∀ F ∈ ℒ, F₀ ⊆ F := by
     intro ℒ hℒsub hℒchain
-    rcases ℒ.eq_empty_or_nonempty with rfl | ⟨_, _⟩
+    rcases ℒ.eq_empty_or_nonempty with rfl | ⟨F₁, hF₁⟩
     · exact ⟨C, ⟨x₀, subset_closure (Set.mem_singleton x₀), rfl⟩, by simp⟩
-    · have hclosed : ∀ F : ℒ, IsClosed (F : Set X) := by
+    · let _ : Nonempty ℒ := ⟨⟨F₁, hF₁⟩⟩
+      have hclosed : ∀ F : ℒ, IsClosed (F : Set X) := by
         rintro ⟨F, hF⟩
         obtain ⟨z, _, rfl⟩ := hℒsub hF
         exact isClosed_closure
+      have hrev : IsChain (· ⊇ ·) ℒ := hℒchain.symm
+      have hdir : Directed (· ⊇ ·) (fun F : ℒ ↦ (F : Set X)) := hrev.directedOn.directed_val
+      -- The compact set C meets every member of the decreasing closed family.
       have hne : (C ∩ ⋂ F : ℒ, (F : Set X)).Nonempty := by
-        refine (hComp x₀).inter_iInter_nonempty (fun F : ℒ ↦ (F : Set X)) hclosed fun s ↦ ?_
-        rcases s.eq_empty_or_nonempty with rfl | hsne
-        · exact ⟨x₀, subset_closure (Set.mem_singleton x₀), by simp⟩
-        · obtain ⟨Fₘ, hFₘs, hFₘmin⟩ := s.exists_minimal hsne
-          obtain ⟨z, hzC, hFₘeq⟩ := hℒsub Fₘ.property
-          refine ⟨z, hzC, Set.mem_iInter.2 fun G ↦ Set.mem_iInter.2 fun hGs ↦ ?_⟩
-          have hzFₘ : z ∈ (Fₘ : Set X) := by
-            rw [hFₘeq]
-            exact subset_closure (Set.mem_singleton z)
-          rcases hℒchain.total Fₘ.property G.property with hsub | hsub
-          · exact hsub hzFₘ
-          · exact hFₘmin hGs hsub hzFₘ
+        refine not_disjoint_iff_nonempty_inter.mp fun hdisj ↦ ?_
+        obtain ⟨F, hdisjF⟩ := (hComp x₀).elim_directed_family_closed _ hclosed hdisj hdir
+        obtain ⟨z, hzC, hF⟩ := hℒsub F.property
+        rw [hF] at hdisjF
+        exact Set.disjoint_left.mp hdisjF hzC (subset_closure (Set.mem_singleton z))
       obtain ⟨z, hzC, hzInter⟩ := hne
       refine ⟨closure ({z} : Set X), ⟨z, hzC, rfl⟩, fun F hFℒ ↦ ?_⟩
       have hzF : z ∈ F := Set.mem_iInter.1 hzInter ⟨F, hFℒ⟩
       obtain ⟨w, _, rfl⟩ := hℒsub hFℒ
-      exact isClosed_closure.closure_subset_iff.2 (Set.singleton_subset_iff.2 hzF)
+      exact (specializes_iff_mem_closure.mpr hzF).closure_subset
   obtain ⟨_, ⟨z, hzC, rfl⟩, hmin⟩ := zorn_superset 𝒜 hchain
   obtain ⟨e, he⟩ := hHom x₀ z
-  let w : X := e y₀
-  have hw_mem : w ∈ closure ({z} : Set X) := by
-    have : e y₀ ∈ e '' closure ({x₀} : Set X) := ⟨y₀, hxy, rfl⟩
-    rwa [e.image_closure, Set.image_singleton, he] at this
-  have hwC : w ∈ C := isClosed_closure.closure_subset_iff.2 (Set.singleton_subset_iff.2 hzC) hw_mem
-  have hw_sub : closure ({w} : Set X) ⊆ closure ({z} : Set X) :=
-    isClosed_closure.closure_subset_iff.2 (Set.singleton_subset_iff.2 hw_mem)
-  have hz_sub : closure ({z} : Set X) ⊆ closure ({w} : Set X) :=
-    hmin ⟨w, hwC, rfl⟩ hw_sub
-  have hz_in_w : z ∈ closure ({w} : Set X) := hz_sub (subset_closure (Set.mem_singleton z))
-  have hx0_in : x₀ ∈ closure ({y₀} : Set X) := by
-    have h1 : e.symm z ∈ e.symm '' closure ({w} : Set X) := ⟨z, hz_in_w, rfl⟩
-    rw [e.symm.image_closure, Set.image_singleton] at h1
-    have hew : e.symm w = y₀ := e.symm_apply_apply y₀
-    have hez : e.symm z = x₀ := e.symm_apply_eq.2 he.symm
-    rwa [hew, hez] at h1
-  exact hyx hx0_in
+  have hxz : x₀ ⤳ z := specializes_iff_mem_closure.mpr hzC
+  have hzw : z ⤳ e y₀ := he ▸ hxy.map e.continuous
+  -- Minimality of the chosen singleton closure makes this specialization symmetric.
+  have hzw_rev : e y₀ ⤳ z :=
+    specializes_iff_closure_subset.mpr
+      (hmin ⟨e y₀, (hxz.trans hzw).mem_closure, rfl⟩ hzw.closure_subset)
+  simpa only [← he, e.symm_apply_apply] using hzw_rev.map e.symm.continuous
 
 /-- **Motorov's Theorem** (1984/85): every homogeneous compact topological space is an $R_0$
 space. -/
