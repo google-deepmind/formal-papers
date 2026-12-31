@@ -3,6 +3,8 @@ module
 public import PaperLib.Data.Nat.RadixCarry
 public import Mathlib.Data.List.Palindrome
 
+import TauCeti.Data.Nat.Digits
+
 /-!
 # Base-`b` Palindromes, Half-Word Enumeration, and Symmetric Digit Slices
 
@@ -638,20 +640,11 @@ theorem digitRev_zero_width (b v : ℕ) : digitRev b 0 v = 0 := by simp [digitRe
 @[simp, grind =]
 theorem digitRev_zero_val (b w : ℕ) : digitRev b w 0 = 0 := by simp [digitRev_def]
 
-private lemma ofDigits_map_range (b w : ℕ) (f : ℕ → ℕ) :
-    Nat.ofDigits b ((List.range w).map f) = ∑ i ∈ range w, f i * b ^ i := by
-  induction w with
-  | zero => simp
-  | succ w ih =>
-    rw [List.range_succ, List.map_append, List.map_singleton, ofDigits_append,
-      List.length_map, List.length_range, ofDigits_singleton, ih, sum_range_succ,
-      Nat.mul_comm (b ^ w)]
-
 /-- `Nat.digitRev b w v` coincides with `Nat.ofDigits b` applied to the reversed width-`w` digit
 list `(List.range w).map (fun i ↦ v / b ^ (w - 1 - i) % b)`. -/
 theorem digitRev_eq_ofDigits (b w v : ℕ) :
     digitRev b w v = Nat.ofDigits b ((List.range w).map fun i ↦ v / b ^ (w - 1 - i) % b) :=
-  (ofDigits_map_range b w _).symm
+  (Nat.ofDigits_map_range b (fun i ↦ v / b ^ (w - 1 - i) % b) w).symm
 
 private lemma ofDigits_lt_pow_length {b : ℕ} {L : List ℕ}
     (hL : ∀ x ∈ L, x < b) : Nat.ofDigits b L < b ^ L.length := by
