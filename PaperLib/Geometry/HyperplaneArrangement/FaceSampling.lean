@@ -14,10 +14,11 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Tactic.Positivity
 
 /-!
-# Constructive Polynomial-Time Hyperplane Arrangement Face Sampling
+# Constructive Hyperplane Arrangement Face Sampling with a Polynomial Arithmetic Budget
 
-Computable, verified polynomial-time arrangement face sampling over any linearly ordered field `K`,
-built on top of `PaperLib.Geometry.HyperplaneArrangement.OrderedGaussian`:
+Computable, verified arrangement face sampling over any linearly ordered field `K`, with
+polynomial bounds on the list length and the defined arithmetic/comparison budget, built on top of
+`PaperLib.Geometry.HyperplaneArrangement.OrderedGaussian`:
 
 1. **Algorithmic list helpers**:
    - `sublistsLenCost`: `r`-element sublists via `List.sublistsLen`, with exact length
@@ -33,8 +34,8 @@ built on top of `PaperLib.Geometry.HyperplaneArrangement.OrderedGaussian`:
      `(d + 1) × (d + 1)` system with `solveLinearSystemCost`, collects the last coordinates of
      unique solutions, sorts with `mergeSortCost`, deduplicates with `dedupSorted`, interleaves
      midpoints with `interleaveMidpoints`, restricts all hyperplanes to each slice `x_{d} = t`
-     via `restrictHyp`, recurses to dimension `d`, and lifts via `Fin.snoc`, tracking exact
-     arithmetic and comparison operation counts.
+     via `restrictHyp`, recurses to dimension `d`, and lifts via `Fin.snoc`, accumulating the
+     prescribed arithmetic and comparison charges.
    - `sampleArrangementCost` prepends all `D` coordinate hyperplanes `x_j = 0` so that every open
      face is pointed in each orthant.
 3. **Completeness (`exists_mem_sampleArrangement_of_point`)**: for any `L` and any `x : Fin D → K`,
@@ -42,9 +43,19 @@ built on top of `PaperLib.Geometry.HyperplaneArrangement.OrderedGaussian`:
    signOf h x` for all `h ∈ L`.
 4. **Polynomial bounds (`length_sampleArrangement_le`, `sampleArrangementOps_le`)**: explicit
    dimension-only coefficients and exponents `arrSampleCoeff`, `arrSampleExp`, `arrOpsCoeff`,
-   `arrOpsExp` bounding both point count and operation count polynomially in `L.length + 1`.
+   `arrOpsExp` bounding sample-list length and the prescribed operation budget polynomially in
+   `L.length + 1`.
 5. **Concrete `ℚ` witnesses**: 2D arrangement of 3 lines forming a triangle hitting all 7 regions,
    lower-dimensional boundary faces, the impossible sign pattern `(-1, -1, 1)`, and a 1D witness.
+
+## Cost model
+
+The second component is a budget in an abstract arithmetic schedule. It sums the Gaussian
+elimination charges and merge-sort comparisons, charges `sorted.1.length` for deduplication
+(even a singleton costs one unit, although `dedupSorted` makes no comparison on a singleton),
+`2 * ts'.length` for interleaving, and `2 * L.length` per slice restriction plus recursive costs.
+The polynomial bound is on this specified budget, not a bound on Lean reduction, execution time,
+bit complexity, or list-processing overhead.
 
 ## Main declarations
 
@@ -556,9 +567,9 @@ private lemma ops_sampleOverCoords_le {K : Type*} [Ring K]
     have h2 := ops_sampleOverCoords_le d L recFn hbound ts
     linarith
 
-/-- Dimension-recursive arrangement face sampler on an arrangement `L` assumed to contain the
-coordinate hyperplanes: returns both the list of sample points in `Fin D → K` and the exact
-number of field arithmetic and order comparisons performed. -/
+/-- Dimension-recursive face sampler on an arrangement `L` assumed to contain the coordinate
+hyperplanes, returning the sample points in `Fin D → K` and the modeled arithmetic/comparison
+budget specified above. -/
 def sampleArrangementAux {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] :
     (D : ℕ) → List ((Fin D → K) × K) → List (Fin D → K) × ℕ
   | 0, _ => ([fun i ↦ Fin.elim0 i], 0)
@@ -577,7 +588,7 @@ lemma sampleArrangementAux_zero {K : Type*} [Field K] [LinearOrder K] [IsStrictO
     (L : List ((Fin 0 → K) × K)) :
     sampleArrangementAux 0 L = ([fun i ↦ Fin.elim0 i], 0) := by rfl
 
-/-- Constructive polynomial-time arrangement face sampler with operation counter: prepends the `D`
+/-- Constructive arrangement face sampler with an abstract arithmetic budget: prepends the `D`
 coordinate hyperplanes `x_j = 0` to `L` and calls `sampleArrangementAux`. -/
 def sampleArrangementCost {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     (D : ℕ) (L : List ((Fin D → K) × K)) : List (Fin D → K) × ℕ :=
@@ -596,7 +607,8 @@ lemma sampleArrangement_def {K : Type*} [Field K] [LinearOrder K] [IsStrictOrder
     (D : ℕ) (L : List ((Fin D → K) × K)) :
     sampleArrangement D L = (sampleArrangementCost D L).1 := by rfl
 
-/-- Exact field arithmetic and order comparison operation count of `sampleArrangementCost D L`. -/
+/-- Prescribed arithmetic/comparison budget of `sampleArrangementCost D L`, not a measured
+operation count. -/
 def sampleArrangementOps {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     (D : ℕ) (L : List ((Fin D → K) × K)) : ℕ :=
   (sampleArrangementCost D L).2
@@ -1185,8 +1197,8 @@ theorem length_sampleArrangement_le {K : Type*} [Field K] [LinearOrder K]
       rw [arrSampleCoeff_def, mul_pow]
       ring
 
-/-- Polynomial upper bound on the total arithmetic and comparison operation count of
-`sampleArrangement D L`. -/
+/-- Polynomial upper bound on the abstract arithmetic/comparison budget of
+`sampleArrangementCost D L`. -/
 theorem sampleArrangementOps_le {K : Type*} [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] (D : ℕ) (L : List ((Fin D → K) × K)) :
     sampleArrangementOps D L ≤ arrOpsCoeff D * (L.length + 1) ^ arrOpsExp D := by

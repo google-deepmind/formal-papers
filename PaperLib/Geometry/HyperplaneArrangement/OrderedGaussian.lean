@@ -27,8 +27,13 @@ field `K`:
    `(mergeSortCost le xs).2 ≤ 4 * (xs.length + 1) * (Nat.clog 2 (xs.length + 1) + 1)`.
 2. **Exact Gaussian elimination (`solveLinearSystem`, `solveLinearSystemOps`)**: computable
    Gauss–Jordan elimination on augmented `D × (D + 1)` systems over any `[Field K] [DecidableEq K]`,
-   tracking field-operation counts (`≤ solveLinearSystemOps D ≤ 10 * (D + 1) ^ 3`) and proving
-   soundness and completeness for uniquely solvable systems.
+   tracking an abstract arithmetic budget (`≤ solveLinearSystemOps D ≤ 10 * (D + 1) ^ 3`) and
+   proving soundness and completeness for uniquely solvable systems.
+   The budget charges each pivot test, `D + 2` per normalization (one shared inverse and `D + 1`
+   multiplications), and `2 * (D + 1)` per eliminated augmented row. These are charges for a dense
+   row-operation schedule, not measurements of evaluation: the Lean rows are functions and
+   coordinate access can recompute earlier expressions. No evaluator-time or bit-complexity
+   bound is proved by this counter.
 3. **Pointed orthant-face vertex-or-ray lemma** (`exists_unbounded_ge_or_vertex_ge`,
    `exists_unbounded_le_or_vertex_le`): over any linearly ordered field `K`, for any finite
    hyperplane list `L` containing all `D = d + 1` coordinate hyperplanes and any point `x₀`,
@@ -376,7 +381,7 @@ private def gaussSweep {K : Type*} [Field K] [DecidableEq K] {D : ℕ} :
     | (some (pivots', rest'), ops') => gaussSweep cs pivots' rest' ops'
 
 /-- Computable Gauss–Jordan solver returning both the optional solution of `M *ᵥ x = b` and the
-number of field arithmetic and pivot-test operations performed. -/
+prescribed pivot-test and dense-row arithmetic charges, not a count of evaluator operations. -/
 def solveLinearSystemCost {K : Type*} [Field K] [DecidableEq K] (D : ℕ)
     (M : Matrix (Fin D) (Fin D) K) (b : Fin D → K) : Option (Fin D → K) × ℕ :=
   let init : List ((Fin D → K) × K) := (List.finRange D).map (fun i ↦ (M i, b i))
@@ -400,8 +405,8 @@ lemma solveLinearSystem_def {K : Type*} [Field K] [DecidableEq K] (D : ℕ)
     (M : Matrix (Fin D) (Fin D) K) (b : Fin D → K) :
     solveLinearSystem D M b = (solveLinearSystemCost D M b).1 := by rfl
 
-/-- Worst-case field operation bound for `solveLinearSystem D`: the total pivot checks, row
-normalizations, and eliminations across `D` columns. -/
+/-- Uniform bound for the modeled pivot tests, row normalizations, and eliminations of
+`solveLinearSystemCost D` across `D` columns. -/
 @[expose] def solveLinearSystemOps (D : ℕ) : ℕ :=
   D * (D + (D + 2) + D * (2 * (D + 1)))
 
@@ -777,7 +782,7 @@ private lemma gaussSweep_ops_le {K : Type*} [Field K] [DecidableEq K] {D : ℕ} 
               cs.length * (D + (D + 2) + D * (2 * (D + 1))) := by omega
         _ = ops + (cs.length + 1) * (D + (D + 2) + D * (2 * (D + 1))) := by ring
 
-/-- The actual operation counter of `solveLinearSystemCost D M b` never exceeds
+/-- The modeled arithmetic counter of `solveLinearSystemCost D M b` never exceeds
 `solveLinearSystemOps D`. -/
 theorem solveLinearSystemCost_ops_le {K : Type*} [Field K] [DecidableEq K] (D : ℕ)
     (M : Matrix (Fin D) (Fin D) K) (b : Fin D → K) :
@@ -792,7 +797,7 @@ theorem solveLinearSystemCost_ops_le {K : Type*} [Field K] [DecidableEq K] (D : 
   rw [hsw] at h
   cases res <;> exact h
 
-/-- Cubic worst-case operation bound: `solveLinearSystemOps D ≤ 10 * (D + 1) ^ 3`. -/
+/-- Cubic bound on the modeled budget: `solveLinearSystemOps D ≤ 10 * (D + 1) ^ 3`. -/
 theorem solveLinearSystemOps_le (D : ℕ) : solveLinearSystemOps D ≤ 10 * (D + 1) ^ 3 := by
   rw [solveLinearSystemOps_def]
   have h1 : D * (D + (D + 2) + D * (2 * (D + 1))) = 2 * D * (D + 1) ^ 2 := by ring
