@@ -6,6 +6,8 @@ public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+
 /-!
 # The Gudermannian and Inverse Gudermannian Functions
 
@@ -286,25 +288,15 @@ theorem strictMonoOn_invGudermannian : StrictMonoOn invGudermannian (Ioo (-(π /
   rw [← gudermannian_invGudermannian hx, ← gudermannian_invGudermannian hy] at hxy
   exact strictMono_gudermannian.lt_iff_lt.mp hxy
 
-private theorem tendsto_sinh_atTop_aux : Tendsto Real.sinh atTop atTop := by
-  have hle : (fun x : ℝ ↦ (Real.exp x - 1) / 2) ≤ᶠ[atTop] Real.sinh := by
-    filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-    rw [Real.sinh_eq]
-    have hexp : Real.exp (-x) ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr hx)
-    linarith
-  exact tendsto_atTop_mono' atTop hle
-    ((Filter.tendsto_atTop_add_const_right atTop (-1) Real.tendsto_exp_atTop).atTop_div_const
-      two_pos)
-
 private theorem tendsto_sinh_atBot_aux : Tendsto Real.sinh atBot atBot := by
   have heq : Real.sinh = fun x ↦ -Real.sinh (-x) := funext fun x ↦ by simp [Real.sinh_neg]
   rw [heq]
   exact Filter.tendsto_neg_atTop_atBot.comp
-    (tendsto_sinh_atTop_aux.comp Filter.tendsto_neg_atBot_atTop)
+    (Real.tendsto_sinh_atTop.comp Filter.tendsto_neg_atBot_atTop)
 
 /-- Asymptotic limit at `+∞`: `gudermannian ψ → π / 2` as `ψ → +∞`. -/
 theorem tendsto_gudermannian_atTop : Tendsto gudermannian atTop (𝓝[<] (π / 2)) :=
-  Real.tendsto_arctan_atTop.comp tendsto_sinh_atTop_aux
+  Real.tendsto_arctan_atTop.comp Real.tendsto_sinh_atTop
 
 /-- Asymptotic limit at `-∞`: `gudermannian ψ → -(π / 2)` as `ψ → -∞`. -/
 theorem tendsto_gudermannian_atBot : Tendsto gudermannian atBot (𝓝[>] (-(π / 2))) :=
