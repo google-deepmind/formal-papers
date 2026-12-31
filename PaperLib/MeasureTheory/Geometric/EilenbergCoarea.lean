@@ -40,6 +40,20 @@ This module establishes three foundational measure-theoretic and geometric measu
    `MeasureTheory.eilenberg_harrold_lintegral_le`), as well as the Hausdorff-dimension slice
    lower bound `MeasureTheory.add_one_le_dimH_of_ae_slice_le`.
 
+The constant $1$ uses Mathlib's diameter-power normalization of Hausdorff measure, not the
+normalization in which Euclidean $n$-dimensional Hausdorff measure equals Lebesgue measure.
+For nonnegative degrees $a$, the latter convention multiplies the diameter-power measure by
+$\omega_a/2^a$, where $\omega_a = \pi^{a/2}/\Gamma(1+a/2)$. Consequently the normalized
+real-target inequality has coefficient $\omega_a\omega_1/\omega_{a+1}$ (see
+Esmayli–Hajłasz, Theorem 1.1 with target dimension one). For example, for $a=1$ this is
+$4/\pi$ rather than $1$.
+
+The global $1$-Lipschitz specialization at nonnegative degrees corresponds to Liu,
+Theorem 2.4, equation (2.9), which recalls Eilenberg–Harrold's inequality. The formal
+Lipschitz-on-set and everywhere measurable-majorant versions also allow all real exponents
+under Mathlib's Hausdorff-measure conventions. The same-dimension $G_\delta$ envelope is a
+separate fact used at the beginning of Section 3 of Liu's paper.
+
 ## Main definitions
 
 - `MeasureTheory.upperLIntegral`: outer/upper Lebesgue integral of `g : α → ℝ≥0∞` with respect
@@ -74,8 +88,11 @@ This module establishes three foundational measure-theoretic and geometric measu
   revised edition, 2025, §3.4.1, `doi:10.1201/9781003583004`, `ISBN 978-1-032-94644-3`.
 - P. R. Halmos, *Measure Theory*, Springer, 1950, `doi:10.1007/978-1-4684-9440-2`,
   `ISBN 978-1-4684-9440-2`.
-* Jiayin Liu, *On the dimension of Kakeya sets in the first Heisenberg group*, arXiv:2106.11937
-  (2021) (source licensed under CC BY 4.0).
+* Behnam Esmayli and Piotr Hajłasz, *The coarea inequality*, Ann. Fenn. Math. **46** (2021),
+  965–991, Theorem 1.1 and Section 1.1, `doi:10.5186/aasfm.2021.4654`.
+* Jiayin Liu, *On the dimension of Kakeya sets in the first Heisenberg group*, Proc. Amer. Math.
+  Soc. **150** (2022), no. 8, 3445–3455, Theorem 2.4 and Section 3, `doi:10.1090/proc/15914`;
+  arXiv:2106.11937 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
