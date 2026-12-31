@@ -887,6 +887,18 @@ theorem evalFree_commutatorABP_ne_zero : commutatorABP.evalFree ≠ 0 := by
 
 end ConstructionsAndWitnesses
 
+/-- The forward path equivalence forgets the endpoint proofs and retains the chosen vertices. -/
+theorem stPathEquivPi_apply {R : Type u} [CommSemiring R] {X : Type v} {d : ℕ}
+    (P : AlgebraicBranchingProgram.{u, v, w} R X d) (γ : P.STPath) :
+    P.stPathEquivPi γ = γ.val := by
+  rfl
+
+/-- The inverse path equivalence retains the chosen vertices, with the unique endpoints supplied. -/
+theorem stPathEquivPi_symm_val {R : Type u} [CommSemiring R] {X : Type v} {d : ℕ}
+    (P : AlgebraicBranchingProgram.{u, v, w} R X d) (f : ∀ i : Fin (d + 1), P.Vertex i) :
+    (P.stPathEquivPi.symm f).val = f := by
+  rfl
+
 end AlgebraicBranchingProgram
 
 end Computability
