@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 
 /-!
 # Permanent Inequalities for Nonnegative and Totally Nonnegative Matrices
@@ -56,17 +57,6 @@ private lemma permanent_nonneg_of_nonneg {R : Type*} [CommSemiring R] [PartialOr
     [IsOrderedRing R] {ι : Type*} [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι R} (hA : ∀ i j, 0 ≤ A i j) : 0 ≤ A.permanent :=
   Finset.sum_nonneg fun σ _ ↦ Finset.prod_nonneg fun i _ ↦ hA (σ i) i
-
-private lemma permanent_submatrix_equiv {R : Type*} [CommSemiring R]
-    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    (A : Matrix ι ι R) (e : κ ≃ ι) :
-    (A.submatrix e e).permanent = A.permanent := by
-  simp only [Matrix.permanent, Matrix.submatrix_apply]
-  refine (Finset.sum_congr rfl fun σ _ ↦ ?_).trans
-    ((Equiv.permCongr e).sum_comp fun τ : Equiv.Perm ι ↦ ∏ i : ι, A (τ i) i)
-  refine (Finset.prod_congr rfl fun i _ ↦ ?_).trans
-    (e.prod_comp fun i ↦ A (Equiv.permCongr e σ i) i)
-  simp
 
 private lemma permanent_submatrix_orderEmbOfFin_congr {R : Type*} [CommSemiring R] {m : ℕ}
     (A : Matrix (Fin m) (Fin m) R) {S T : Finset (Fin m)} (h : S = T) :
@@ -188,7 +178,7 @@ private lemma permanent_submatrix_filter_orderEmbOfFin {R : Type*} [CommSemiring
     have hu := congr_fun hf (e u); have hv := congr_fun hf (e v)
     simp only [Equiv.symm_apply_apply] at hu hv
     simp [Matrix.submatrix_apply, hu, hv]
-  rw [hsub, permanent_submatrix_equiv]
+  rw [hsub, Matrix.permanent_submatrix_equiv]
 
 private lemma permanent_submatrix_univ_orderEmbOfFin {R : Type*} [CommSemiring R] {n : ℕ}
     (A : Matrix (Fin n) (Fin n) R) :
@@ -199,7 +189,7 @@ private lemma permanent_submatrix_univ_orderEmbOfFin {R : Type*} [CommSemiring R
       (Finset.univ : Finset (Fin n)).orderEmbOfFin rfl :=
     Finset.orderEmbOfFin_unique rfl (fun _ ↦ Finset.mem_univ _)
       (Fin.cast_strictMono (Finset.card_fin n))
-  rw [← hf, permanent_submatrix_equiv]
+  rw [← hf, Matrix.permanent_submatrix_equiv]
 
 private lemma prod_permanent_principal_le_submatrix_of_nonneg {R : Type*} [CommRing R]
     [LinearOrder R] [IsStrictOrderedRing R] {n r : ℕ}
@@ -378,7 +368,7 @@ private lemma permanent_submatrix_pair {R : Type*} [CommSemiring R] {m : ℕ}
     have hv : S.orderEmbOfFin hS (e v) = S.orderEmbOfFin rfl v :=
       Finset.orderEmbOfFin_eq_orderEmbOfFin_iff.mpr rfl
     simp [Matrix.submatrix_apply, hf, hu, hv]
-  rw [hsub, permanent_submatrix_equiv, permanent_fin_two]
+  rw [hsub, Matrix.permanent_submatrix_equiv, permanent_fin_two]
   simp [Matrix.submatrix_apply]
 
 private lemma strictMono_fin_two_fin_three {f : Fin 2 → Fin 3} (hf : StrictMono f) :
