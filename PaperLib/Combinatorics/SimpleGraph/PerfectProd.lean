@@ -7,7 +7,7 @@ public import PaperLib.NumberTheory.PseudoCographsPolar.UnitaryCayley
 public import Mathlib.Combinatorics.SimpleGraph.Prod
 
 import PaperLib.Combinatorics.SimpleGraph.SmallInducedCycle
-import PaperLib.Combinatorics.StructuralDecomposition.PerfectGraph
+import PaperLib.Combinatorics.StructuralDecomposition.StrongPerfectGraph.Berge
 import Mathlib.Combinatorics.SimpleGraph.LineGraph
 import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
 import TauCeti.Combinatorics.Graph.Matching.VertexCover
@@ -53,7 +53,7 @@ Concrete perfection witnesses (`K₄ □ K₄`, `K₄ × K₄`) and sharpness co
   Cayley graphs*, arXiv:2409.01922 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
