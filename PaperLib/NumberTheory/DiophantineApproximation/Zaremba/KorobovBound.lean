@@ -17,8 +17,9 @@ establishes elementary logarithm-ratio positivity and finite-threshold absorptio
 Korobov's `O(log q / log log q)` scale (`q ≥ 3`), proves unconditional base cases (under standard
 Lean axioms via Niederreiter's prime-power theorems and conditional global Zaremba) together with
 sharp counterexamples at `q ≤ 2` and `a = 1`, and proves the fixed-prime eventual bound by folding.
-It registers the Moshchevitin–Murphy–Shkredov Korobov bound (IMRN 2026) as the canonical
-`megatheorem` `PaperLib.Zaremba.moshchevitin_murphy_shkredov_korobov_bound`, and derives its
+Only the large-prime-factor and squarefree regimes of Moshchevitin–Murphy–Shkredov (IMRN 2026)
+are registered as a `megatheorem`. Combining them with the folding proof recovers the original
+three-regime bound `PaperLib.Zaremba.moshchevitin_murphy_shkredov_korobov_bound` and its
 uniform squarefree, prime-power, large-prime-factor, and odd-prime consequences as
 `@[megatheorem_corollary]` theorems.
 
@@ -52,8 +53,8 @@ uniform squarefree, prime-power, large-prime-factor, and odd-prime consequences 
   `PaperLib.Zaremba.exists_prime_not_maxPartialQuotient_one_div_le_korobov`.
 - **Fixed-prime eventual bound by folding (standard Lean axioms)**:
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_prime_pow`.
-- **Canonical `megatheorem`**:
-  `PaperLib.Zaremba.moshchevitin_murphy_shkredov_korobov_bound`.
+- **Canonical `megatheorem`** (large-prime-factor and squarefree regimes):
+  `PaperLib.Zaremba.moshchevitin_murphy_shkredov_rough_squarefree`.
 - **`@[megatheorem_corollary]` consequences**:
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_large_primeFactors`,
   `PaperLib.Zaremba.moshchevitin_murphy_shkredov_squarefree_eventually`,
@@ -373,6 +374,16 @@ end BaseCasesAndSharpness
 
 section Megatheorem
 
+/-- Moshchevitin–Murphy–Shkredov (IMRN 2026, Theorem 1 and §3.1): the eventual Korobov
+bound for denominators with sufficiently large prime factors, and for squarefree denominators.
+The eventual bound for powers of each fixed prime is proved separately by folding. -/
+megatheorem moshchevitin_murphy_shkredov_rough_squarefree :
+  ∃ C > (0 : ℝ), ∃ P₀ Q₀ : ℕ, 3 ≤ P₀ ∧ 3 ≤ Q₀ ∧
+    (∀ q : ℕ, Q₀ ≤ q → (∀ p ∈ q.primeFactors, P₀ ≤ p) →
+      HasBoundedZarembaNumerator q (C * (Real.log q / Real.log (Real.log q)))) ∧
+    (∀ q : ℕ, Q₀ ≤ q → Squarefree q →
+      HasBoundedZarembaNumerator q (C * (Real.log q / Real.log (Real.log q))))
+
 /-- **Moshchevitin–Murphy–Shkredov Korobov Bound**:
 there exist an absolute constant `C > 0` and thresholds `P₀, Q₀ ≥ 3` such that Korobov's
 partial-quotient bound `HasBoundedZarembaNumerator q (C * (log q / log log q))` holds for:
@@ -384,7 +395,8 @@ Reference:
 N. Moshchevitin, B. Murphy, and I. Shkredov, "On Korobov Bound Concerning Zaremba's Conjecture",
 International Mathematics Research Notices (IMRN), Vol. 2026, Issue 6 (2026), rnag048,
 DOI 10.1093/imrn/rnag048. -/
-megatheorem moshchevitin_murphy_shkredov_korobov_bound :
+@[megatheorem_corollary]
+theorem moshchevitin_murphy_shkredov_korobov_bound :
   ∃ C > (0 : ℝ), ∃ P₀ Q₀ : ℕ, 3 ≤ P₀ ∧ 3 ≤ Q₀ ∧
     (∀ q : ℕ, Q₀ ≤ q → (∀ p ∈ q.primeFactors, P₀ ≤ p) →
       HasBoundedZarembaNumerator q (C * (Real.log q / Real.log (Real.log q)))) ∧
@@ -392,7 +404,23 @@ megatheorem moshchevitin_murphy_shkredov_korobov_bound :
       HasBoundedZarembaNumerator q (C * (Real.log q / Real.log (Real.log q)))) ∧
     (∀ p : ℕ, p.Prime → ∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ n : ℕ, N₀ ≤ n → 3 ≤ p ^ n →
       HasBoundedZarembaNumerator (p ^ n)
-        (C * (Real.log ((p ^ n : ℕ) : ℝ) / Real.log (Real.log ((p ^ n : ℕ) : ℝ)))))
+        (C * (Real.log ((p ^ n : ℕ) : ℝ) / Real.log (Real.log ((p ^ n : ℕ) : ℝ))))) := by
+  obtain ⟨C, hC, P₀, Q₀, hP₀, hQ₀, hrough, hsqf⟩ :=
+    moshchevitin_murphy_shkredov_rough_squarefree
+  obtain ⟨D, _, hpow⟩ := moshchevitin_murphy_shkredov_prime_pow
+  have enlarge {q : ℕ} (hq : 3 ≤ q) {E : ℝ} (hE : E ≤ max C D)
+      (h : HasBoundedZarembaNumerator q (E * (Real.log q / Real.log (Real.log q)))) :
+      HasBoundedZarembaNumerator q (max C D * (Real.log q / Real.log (Real.log q))) :=
+    h.mono (mul_le_mul_of_nonneg_right hE
+      (zero_le_one.trans (one_lt_log_div_log_log_of_three_le hq).le))
+  refine ⟨max C D, hC.trans_le (le_max_left _ _), P₀, Q₀, hP₀, hQ₀, ?_, ?_, ?_⟩
+  · intro q hq hf
+    exact enlarge (hQ₀.trans hq) (le_max_left _ _) (hrough q hq hf)
+  · intro q hq hf
+    exact enlarge (hQ₀.trans hq) (le_max_left _ _) (hsqf q hq hf)
+  · intro p hp
+    obtain ⟨N₀, hN₀, hpowAt⟩ := hpow p hp
+    exact ⟨N₀, hN₀, fun n hn hq ↦ enlarge hq (le_max_right _ _) (hpowAt n hn hq)⟩
 
 end Megatheorem
 
