@@ -14,7 +14,15 @@ and moving-interface equations:
 - Trapezoidal exponential integrating-factor Adams–Bashforth (IF-AB2) propagators
   $e_k^{(p)}(\lambda, \tau, L^n, L^{n+1})$ and
   $e_k^{(p)}(\lambda, \tau, L^{n-1}, L^n, L^{n+1})$ with multiplicative semigroup factorization,
-  zero-mode reduction, and unconditional modal contraction (A-stability).
+  zero-mode reduction, and step-size-unrestricted modal non-amplification
+  for the homogeneous (zero residual) update.
+
+These are scalar propagator and algebraic update results, not an A-stability result for the
+full IF-AB2 recurrence with an explicit residual. For example, at the zero Fourier mode with
+$p > 0$, the integrating factors are $1$. Applying the remaining ordinary AB2 method to
+$y' = -y$ with step size $2$ gives $y_{n+1} = -2y_n + y_{n-1}$. Its characteristic polynomial
+has a root $-1-\sqrt{2}$ of modulus greater than $1$. This illustrates the distinction
+between homogeneous linear damping and stability of the full residual-dependent scheme.
 
 ## Main declarations
 
@@ -26,12 +34,22 @@ and moving-interface equations:
   `ifAb2Step_eq_factored`, `expIntFactorStep_zero_mode`, `ifAb2Step_zero_mode`,
   `expIntFactorStep_pos`, `expIntFactorStep_le_one`, `expIntFactorStep_lt_one`,
   `norm_ifAb2Step_homogeneous_le`: modified Helmholtz reformulation, quadratic exactness,
-  semigroup factorization, and unconditional A-stability.
+  semigroup factorization, and non-amplification for the homogeneous IF-AB2 step.
 
 ## References
 
 * Xianyi Zeng, *An Explicit Fourth-Order Hybrid-Variable Method for Euler Equations with A
-  Residual-Consistent Viscosity*, arXiv:2308.10357 (2023) (source licensed under CC BY 4.0).
+  Residual-Consistent Viscosity*, arXiv:2308.10357 (2023) (preprint licensed under CC BY 4.0);
+  *Numerical Methods for Partial Differential Equations* 40 (2024), e23146,
+  DOI: 10.1002/num.23146. Section 4.1 uses backward differences for the entropy residual;
+  the time advancement in Section 2 uses explicit RK4, not IF-AB2.
+* Min-Jhe Lu, Chun Liu, and Shuwang Li, *Nonlinear simulation of an elastic tumor-host
+  interface*, *Computational and Mathematical Biophysics* 7 (2019), 25–47,
+  DOI: 10.1515/cmb-2019-0003 (CC BY 4.0). Equations (57), (63)–(66) give the arclength
+  scaling, IF-AB2 update and trapezoidal factors at order $p=3$ and coefficient $\lambda=1$,
+  with positive lengths. The general-order, scalar-coefficient formulation and its
+  algebraic bounds here are local extensions. The paper's residual-dependent evolution
+  is subject to a time-step restriction; the homogeneous bound does not remove it.
 -/
 
 @[expose] public section
@@ -295,8 +313,9 @@ theorem expIntFactorStep_pos (p : ℕ) (lam τ lCurr lNext : ℝ) (k : ℤ) :
 theorem expIntFactorTwoStep_pos (p : ℕ) (lam τ lPrev lCurr lNext : ℝ) (k : ℤ) :
     0 < expIntFactorTwoStep p lam τ lPrev lCurr lNext k := Real.exp_pos _
 
-/-- Unconditional modal contraction (A-stability) of the single-step exponential integrating
-factor: for $\lambda \ge 0$, $\tau \ge 0$, and $L^n, L^{n+1} > 0$, $e_k^{(p)}(\lambda, \tau,
+/-- Non-amplification of the single-step exponential integrating factor, without an upper bound
+on the step size: for $\lambda \ge 0$, $\tau \ge 0$, and $L^n, L^{n+1} > 0$,
+$e_k^{(p)}(\lambda, \tau,
 L^n, L^{n+1}) \le 1$ on every Fourier mode $k \in \mathbb{Z}$. -/
 theorem expIntFactorStep_le_one (p : ℕ) {lam τ lCurr lNext : ℝ}
     (hlam : 0 ≤ lam) (hτ : 0 ≤ τ) (hCurr : 0 < lCurr) (hNext : 0 < lNext) (k : ℤ) :
@@ -306,7 +325,8 @@ theorem expIntFactorStep_le_one (p : ℕ) {lam τ lCurr lNext : ℝ}
       (1 / lCurr ^ p + 1 / lNext ^ p) := by positivity
   linarith
 
-/-- Unconditional modal contraction of the two-step exponential integrating factor: for $\lambda
+/-- Non-amplification of the two-step exponential integrating factor, without an upper bound
+on the step size: for $\lambda
 \ge 0$, $\tau \ge 0$, and $L^{n-1}, L^n, L^{n+1} > 0$, $e_k^{(p)}(\lambda, \tau, L^{n-1}, L^n,
 L^{n+1}) \le 1$ on every mode $k \in \mathbb{Z}$. -/
 theorem expIntFactorTwoStep_le_one (p : ℕ) {lam τ lPrev lCurr lNext : ℝ}
@@ -322,8 +342,8 @@ theorem expIntFactorTwoStep_le_one (p : ℕ) {lam τ lPrev lCurr lNext : ℝ}
     _ = expIntFactorStep p lam τ lCurr lNext k := one_mul _
     _ ≤ 1 := expIntFactorStep_le_one p hlam hτ hCurr hNext k
 
-/-- Strict high-frequency damping of the single-step exponential integrating factor on every
-non-zero Fourier mode $k \neq 0$ whenever $\lambda > 0$, $\tau > 0$, and $L^n, L^{n+1} > 0$. -/
+/-- Strict attenuation of the single-step exponential integrating factor on every non-zero
+Fourier mode $k \neq 0$ whenever $\lambda > 0$, $\tau > 0$, and $L^n, L^{n+1} > 0$. -/
 theorem expIntFactorStep_lt_one (p : ℕ) {lam τ lCurr lNext : ℝ} {k : ℤ}
     (hlam : 0 < lam) (hτ : 0 < τ) (hCurr : 0 < lCurr) (hNext : 0 < lNext) (hk : k ≠ 0) :
     expIntFactorStep p lam τ lCurr lNext k < 1 := by
@@ -334,7 +354,8 @@ theorem expIntFactorStep_lt_one (p : ℕ) {lam τ lCurr lNext : ℝ} {k : ℤ}
       (1 / lCurr ^ p + 1 / lNext ^ p) := by positivity
   linarith
 
-/-- Homogeneous linear stability of the IF-AB2 update: when the nonlinear residuals vanish
+/-- Homogeneous linear non-amplification of the IF-AB2 update (not a bound on residual-dependent
+full-scheme stability): when the nonlinear residuals vanish
 ($\hat{\mathscr{N}}^{n-1} = \hat{\mathscr{N}}^n = 0$) and $\lambda, \tau \ge 0$, $L^n, L^{n+1} >
 0$, the Fourier mode amplitude is non-increasing: $\|\Phi_{\mathrm{IF\text{-}AB2}}^{(p)}(\dots;
 \hat{\theta}^n, 0, 0)\| \le \|\hat{\theta}^n\|$. -/
