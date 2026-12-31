@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
 # Single-Branch AC-Exact Conic Reduction and Minimum-Loss Dispatch
@@ -328,15 +329,6 @@ theorem singleBranchConicAngle_radicand_pos {x : ℝ} (hx : x ≠ 0) (r : ℝ) :
   have hx2 : 0 < x ^ 2 := sq_pos_of_ne_zero hx
   positivity
 
-private lemma sin_two_mul_arctan (t : ℝ) :
-    Real.sin (2 * Real.arctan t) = 2 * t / (1 + t ^ 2) := by
-  have hpos : 0 < 1 + t ^ 2 := by positivity
-  rw [Real.sin_two_mul, Real.sin_arctan, Real.cos_arctan]
-  calc
-    2 * (t / Real.sqrt (1 + t ^ 2)) * (1 / Real.sqrt (1 + t ^ 2))
-      = 2 * t / (Real.sqrt (1 + t ^ 2) * Real.sqrt (1 + t ^ 2)) := by ring
-    _ = 2 * t / (1 + t ^ 2) := by rw [Real.mul_self_sqrt hpos.le]
-
 private lemma cos_two_mul_arctan (t : ℝ) :
     Real.cos (2 * Real.arctan t) = (1 - t ^ 2) / (1 + t ^ 2) := by
   have hpos : 0 < 1 + t ^ 2 := by positivity
@@ -353,7 +345,7 @@ theorem singleBranchConicAngle_crossTerm_eq_zero {x : ℝ} (hx : x ≠ 0) (r : �
   set m := 1 - (r ^ 2 + x ^ 2)
   set t := -(1 / (2 * x)) * (m - S)
   change m * Real.sin (2 * Real.arctan t) + (-2 * x) * Real.cos (2 * Real.arctan t) = 0
-  rw [sin_two_mul_arctan, cos_two_mul_arctan]
+  rw [Real.sin_two_mul_arctan, cos_two_mul_arctan]
   have hS_sq : S ^ 2 = m ^ 2 + 4 * x ^ 2 := by
     have hrad : ((r ^ 2 + x ^ 2) - 1) ^ 2 + 4 * x ^ 2 = m ^ 2 + 4 * x ^ 2 := by
       dsimp [m]; ring
