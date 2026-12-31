@@ -390,15 +390,10 @@ theorem isBigOmega_refl [Norm E] (l : Filter α) (f : α → E) : f ≫[l] f :=
 theorem IsBigOmega.trans [Norm E] [SeminormedAddGroup F] [Norm G]
     {f : α → E} {g : α → F} {h : α → G}
     (h₁ : f ≫[l] g) (h₂ : g ≫[l] h) : f ≫[l] h := by
-  rw [isBigOmega_iff]
-  obtain ⟨c₁, hc₁, h₂'⟩ := isBigO_iff'.mp h₂.isBigO_symm
-  obtain ⟨c₂, h₁'⟩ := isBigO_iff.mp h₁.isBigO_symm
-  refine IsBigO.of_bound (c₁ * c₂) ?_
-  filter_upwards [h₂', h₁'] with x hx₂ hx₁
-  calc
-    ‖h x‖ ≤ c₁ * ‖g x‖ := hx₂
-    _ ≤ c₁ * (c₂ * ‖f x‖) := mul_le_mul_of_nonneg_left hx₁ hc₁.le
-    _ = (c₁ * c₂) * ‖f x‖ := by ring
+  obtain ⟨c, hc, hb⟩ := isBigO_iff'.mp h₂.isBigO_symm
+  obtain ⟨d, hd⟩ := isBigO_iff.mp h₁.isBigO_symm
+  exact ((IsBigOWith.of_bound hb : IsBigOWith c l h g).trans
+    (IsBigOWith.of_bound hd : IsBigOWith d l g f) hc.le).isBigO.isBigOmega
 
 /-- `IsSuperLittleO` implies `IsBigOmega`. -/
 theorem IsSuperLittleO.isBigOmega [Norm E] [Norm F] {f : α → E} {g : α → F}
