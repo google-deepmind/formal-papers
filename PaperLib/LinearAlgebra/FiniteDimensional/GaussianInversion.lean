@@ -289,44 +289,19 @@ private lemma sum_range_sum_range_eq_sum_range_sum_Icc {M : Type*} [AddCommMonoi
     (F : ℕ → ℕ → M) :
     ∑ m ∈ Finset.range (i + 1), ∑ j ∈ Finset.range (m + 1), F m j =
       ∑ j ∈ Finset.range (i + 1), ∑ m ∈ Finset.Icc j i, F m j := by
-  have hl : ∀ m ∈ Finset.range (i + 1),
-      ∑ j ∈ Finset.range (m + 1), F m j =
-        ∑ j ∈ Finset.range (i + 1), if j ≤ m then F m j else 0 := by
-    intro m hm
-    have hmi : m < i + 1 := Finset.mem_range.mp hm
-    have hset : Finset.range (m + 1) = (Finset.range (i + 1)).filter (fun j ↦ j ≤ m) := by
-      ext j; simp only [Finset.mem_range, Finset.mem_filter]; omega
-    rw [hset, Finset.sum_filter]
-  have hr : ∀ j ∈ Finset.range (i + 1),
-      ∑ m ∈ Finset.Icc j i, F m j =
-        ∑ m ∈ Finset.range (i + 1), if j ≤ m then F m j else 0 := by
-    intro j _
-    have hset : Finset.Icc j i = (Finset.range (i + 1)).filter (fun m ↦ j ≤ m) := by
-      ext m; simp only [Finset.mem_Icc, Finset.mem_filter, Finset.mem_range]; omega
-    rw [hset, Finset.sum_filter]
-  rw [Finset.sum_congr rfl hl, Finset.sum_comm, Finset.sum_congr rfl hr]
+  apply Finset.sum_comm'
+  intro m j
+  simp only [Finset.mem_range, Finset.mem_Icc]
+  omega
 
 private lemma sum_Icc_sum_Icc_eq_sum_Icc_sum_Icc {M : Type*} [AddCommMonoid M] (j n : ℕ)
     (F : ℕ → ℕ → M) :
     ∑ i ∈ Finset.Icc j n, ∑ k ∈ Finset.Icc i n, F i k =
       ∑ k ∈ Finset.Icc j n, ∑ i ∈ Finset.Icc j k, F i k := by
-  have hl : ∀ i ∈ Finset.Icc j n,
-      ∑ k ∈ Finset.Icc i n, F i k =
-        ∑ k ∈ Finset.Icc j n, if i ≤ k then F i k else 0 := by
-    intro i hi
-    obtain ⟨hji, _⟩ := Finset.mem_Icc.mp hi
-    have hset : Finset.Icc i n = (Finset.Icc j n).filter (fun k ↦ i ≤ k) := by
-      ext k; simp only [Finset.mem_Icc, Finset.mem_filter]; omega
-    rw [hset, Finset.sum_filter]
-  have hr : ∀ k ∈ Finset.Icc j n,
-      ∑ i ∈ Finset.Icc j k, F i k =
-        ∑ i ∈ Finset.Icc j n, if i ≤ k then F i k else 0 := by
-    intro k hk
-    obtain ⟨_, hkn⟩ := Finset.mem_Icc.mp hk
-    have hset : Finset.Icc j k = (Finset.Icc j n).filter (fun i ↦ i ≤ k) := by
-      ext i; simp only [Finset.mem_Icc, Finset.mem_filter]; omega
-    rw [hset, Finset.sum_filter]
-  rw [Finset.sum_congr rfl hl, Finset.sum_comm, Finset.sum_congr rfl hr]
+  apply Finset.sum_comm'
+  intro i k
+  simp only [Finset.mem_Icc]
+  omega
 
 section InversionModule
 
