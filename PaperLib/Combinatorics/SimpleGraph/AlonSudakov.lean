@@ -12,10 +12,12 @@ import Mathlib.Data.Finset.Card
 /-!
 # Alon–Sudakov Independence Number Lower Bound
 
-This module establishes the Alon–Sudakov lower bound on the independence number of a finite simple
-graph whose induced subgraphs on every `s`-vertex subset each contain a `t`-element independent
-set, following N. Alon and B. Sudakov, "On graphs with subgraphs having large independence
-numbers", *J. Graph Theory* 56(2):149–157 (2007), Theorem 2.1 (special case).
+This module derives a finite local-to-global independence bound by specializing the disjoint-clique
+argument at the start of the proof of Theorem 2.1 in N. Alon and B. Sudakov, "On graphs with
+subgraphs having large independence numbers", *J. Graph Theory* 56(2):149–157 (2007),
+pp. 151–152, DOI: 10.1002/jgt.20264. That theorem states asymptotic bounds for `t < s < n / 2`.
+The exact finite bound below follows here from the edge-matching argument, including when
+`s ≤ n` rather than `s < n / 2`.
 
 Specifically, if `t < s`, `s ≤ 2 * t - 2`, and `s ≤ Fintype.card V`, and every `s`-element subset
 of `V` contains a `t`-element independent set of `G : SimpleGraph V`, then
@@ -38,10 +40,18 @@ relaxed to `s = 2 * t` (at `t = 2`, `s = 4`).
   `SimpleGraph.alonSudakovSharpnessGraph_indepNum`,
   `SimpleGraph.alonSudakovSharpnessGraph_sharpness`.
 
-## References
+## Source correspondence
 
-* Boris Bukh, *Radon partitions in convexity spaces*, arXiv:1009.2384 (2010) (source licensed
-  under CC-PDDC).
+The proof uses a maximum edge matching. If it contained `s - t + 1` edges, their endpoints
+could be extended to an `s`-element vertex subset (using `s ≤ 2 * t - 2`), with independence
+number at most `t - 1`. The unmatched vertices therefore give the exact finite lower bound.
+
+Boris Bukh, *Radon partitions in convexity spaces*, arXiv:1009.2384v1 (2010), Lemma 10, p. 7
+(preprint, CC-PDDC), attributes the weaker conclusion `n - s + 1` to the Alon–Sudakov result.
+Its printed hypothesis `t < s ≤ 2 * s - 3` is insufficient for that conclusion: the local
+`K_3 ⊔ K_3` witness below meets the printed inequality for `t = 2`, `s = 4`. This module
+uses the explicit hypothesis `s ≤ 2 * t - 2` and does not assert the printed version.
+The witness and induced-subgraph identities are local Lean constructions.
 -/
 
 public section
@@ -188,7 +198,7 @@ theorem indepNum_ge_two_sub_of_forall_induce_indepNum {V : Type*} [Fintype V]
     omega
 
 /-- Under the hypotheses of `SimpleGraph.indepNum_ge_two_sub_of_forall_induce_indepNum`, the
-sharper linear bound `Fintype.card V - s + 2 ≤ G.indepNum` holds. -/
+linear corollary `Fintype.card V - s + 2 ≤ G.indepNum` holds. -/
 theorem indepNum_ge_add_two_of_forall_induce_indepNum {V : Type*} [Fintype V]
     (G : SimpleGraph V) {t s : ℕ} (hts : t < s) (hs : s ≤ 2 * t - 2)
     (hsn : s ≤ Fintype.card V)
@@ -197,9 +207,9 @@ theorem indepNum_ge_add_two_of_forall_induce_indepNum {V : Type*} [Fintype V]
   have h := indepNum_ge_two_sub_of_forall_induce_indepNum G hts hs hsn hsub
   omega
 
-/-- **Alon–Sudakov independence number bound**: if `t < s`, `s ≤ 2 * t - 2` (in particular, if
-`s ≤ 2 * t - 3`), and `s ≤ Fintype.card V`, and every `s`-element vertex subset contains a
-`t`-element independent set of `G`, then `Fintype.card V - s + 1 ≤ G.indepNum`. -/
+/-- **Finite consequence of the Alon–Sudakov clique argument**: if `t < s`, `s ≤ 2 * t - 2`
+(in particular, if `s ≤ 2 * t - 3`), and `s ≤ Fintype.card V`, and every `s`-element vertex subset
+contains a `t`-element independent set of `G`, then `Fintype.card V - s + 1 ≤ G.indepNum`. -/
 theorem indepNum_ge_of_forall_induce_indepNum {V : Type*} [Fintype V]
     (G : SimpleGraph V) {t s : ℕ} (hts : t < s) (hs : s ≤ 2 * t - 2)
     (hsn : s ≤ Fintype.card V)
@@ -252,7 +262,7 @@ theorem exists_isNIndepSet_subset_iff_le_indepNum_induce {V : Type*} (G : Simple
       exact hJ.isIndepSet (hJ'J hx) (hJ'J hy) (fun h ↦ hab (congrArg Subtype.val h)) hadj
     · rw [Finset.card_map, hJ'card]
 
-/-- Induced-subgraph formulation of the Alon–Sudakov lower bound: if `t < s`, `s ≤ 2 * t - 2`,
+/-- Induced-subgraph formulation of the finite lower bound: if `t < s`, `s ≤ 2 * t - 2`,
 and `s ≤ Fintype.card V`, and every `s`-element subset `S` satisfies
 `t ≤ (G.induce (S : Set V)).indepNum`, then `Fintype.card V - s + 1 ≤ G.indepNum`. -/
 theorem indepNum_ge_of_forall_induce_le_indepNum {V : Type*} [Fintype V]
