@@ -21,6 +21,14 @@ partial sums for integer tuples of total sum `1` (Graham–Knuth–Patashnik, *C
 §7.5, p. 359), the orbit-enumeration bijection `raneyActionEquiv` and `Finset` cardinality formula
 `mul_card_filter_finPrefixSum_pos`, and concrete non-vacuity and hypothesis-sharpness witnesses.
 
+The published cycle lemma in Dershowitz–Zaks (1990, §1, pp. 35–37) concerns sequences whose
+steps are `+1` or `-k`, for a positive integer `k`. With `m` positive steps and `n` negative
+steps, it counts `m - k*n` dominating cyclic shifts when `m ≥ k*n`. Its second proof uses
+a valley criterion that motivates the last-minimum construction here. Our unit-total theorem
+permits arbitrary integer steps, not just these two values; it does not state the general
+`m - k*n` counting theorem. The finite-index implementation, weight-parametrized orbit
+bijection, and sharpness examples are local constructions.
+
 ## Main declarations
 
 - `Combinatorics.val_finCycle_apply`, `Combinatorics.finCycle_zero`,
@@ -41,13 +49,16 @@ partial sums for integer tuples of total sum `1` (Graham–Knuth–Patashnik, *C
   `Combinatorics.raneyActionEquiv_symm_apply_snd`,
   `Combinatorics.mul_card_filter_finPrefixSum_pos`: cyclic shift orbit decomposition and `Finset`
   quotient enumeration corollary.
-- `Combinatorics.raneyShift_vec_four`, `Combinatorics.finPrefixSum_vec_four_comp_finCycle`,
-  `Combinatorics.exists_ne_finCycle_finPrefixSum_pos_of_sum_eq_two`,
-  `Combinatorics.exists_ne_finCycle_finPrefixSum_pos_rat`: concrete `m = 4` witness and sharpness
-  of the unit-sum and integrality hypotheses.
+- `Combinatorics.raneyShift_vec_four`, `Combinatorics.finPrefixSum_vec_four_comp_finCycle`:
+  concrete exported `m = 4` witness. The nonexported lemmas
+  `exists_ne_finCycle_finPrefixSum_pos_of_sum_eq_two` and
+  `exists_ne_finCycle_finPrefixSum_pos_rat` are local sharpness checks for the unit-sum and
+  integrality hypotheses.
 
 ## References
 
+* Nachum Dershowitz, Shmuel Zaks, *The Cycle Lemma and Some Applications*, European Journal of
+  Combinatorics 11 (1990), 35–40, §1 (DOI: 10.1016/S0195-6698(13)80053-4).
 * Mark Shattuck, *Combinatorial proofs of totals of some statistics on Catalan words*,
   arXiv:2512.07008 (2025) (source licensed under CC BY 4.0).
 -/
