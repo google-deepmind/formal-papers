@@ -557,10 +557,12 @@ lemma findCompress_rank_lt {n : ℕ} (ds : Forest n) (x y : Fin n)
 `ds.root x`, leaves all other parent pointers and all ranks unchanged, and returns the updated
 forest, the root representative, and the step count `ds.findSteps x`. -/
 def findCompress {n : ℕ} (ds : Forest n) (x : Fin n) : Forest n × Fin n × ℕ :=
-  ({ parent := fun y ↦ if y ∈ ds.pathNodes x then ds.root x else ds.parent y
+  let path := ds.pathNodes x
+  let r := ds.root x
+  ({ parent := fun y ↦ if y ∈ path then r else ds.parent y
      rank := ds.rank
      rank_lt_parent := findCompress_rank_lt ds x },
-   ds.root x, ds.findSteps x)
+   r, ds.findSteps x)
 
 lemma findCompress_def {n : ℕ} (ds : Forest n) (x : Fin n) :
     (ds.findCompress x).2.1 = ds.root x ∧ (ds.findCompress x).2.2 = ds.findSteps x :=
