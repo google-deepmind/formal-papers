@@ -1467,4 +1467,32 @@ theorem not_decidesInTime_hasZero_pred :
 
 end ComplexityAndWitnesses
 
+namespace RAMInstr
+
+/-- Definitional computation rule for the dependent case-analysis eliminator. -/
+lemma cases_def {motive : RAMInstr → Sort*}
+    (halt : motive .halt) (loadConst : ∀ d v, motive (.loadConst d v))
+    (mov : ∀ d s, motive (.mov d s)) (add : ∀ d a b, motive (.add d a b))
+    (addConst : ∀ d a c, motive (.addConst d a c)) (sub : ∀ d a b, motive (.sub d a b))
+    (subConst : ∀ d a c, motive (.subConst d a c)) (loadMem : ∀ d a, motive (.loadMem d a))
+    (storeMem : ∀ a s, motive (.storeMem a s)) (jmp : ∀ t, motive (.jmp t))
+    (jz : ∀ r t, motive (.jz r t)) (jlt : ∀ a b t, motive (.jlt a b t))
+    (jeq : ∀ a b t, motive (.jeq a b t)) (instr : RAMInstr) :
+    @RAMInstr.cases motive halt loadConst mov add addConst sub subConst loadMem storeMem
+        jmp jz jlt jeq instr =
+      (match (motive := ∀ i : RAMInstr, motive i) instr with
+      | .halt => halt
+      | .loadConst d v => loadConst d v
+      | .mov d s => mov d s
+      | .add d a b => add d a b
+      | .addConst d a c => addConst d a c
+      | .sub d a b => sub d a b
+      | .subConst d a c => subConst d a c
+      | .loadMem d a => loadMem d a
+      | .storeMem a s => storeMem a s
+      | .jmp t => jmp t
+      | .jz r t => jz r t
+      | .jlt a b t => jlt a b t
+      | .jeq a b t => jeq a b t) := by induction instr using RAMInstr.cases <;> rfl
+end RAMInstr
 end PaperLib.Computability
