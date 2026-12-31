@@ -19,6 +19,14 @@ exact extension on $S$, $K$-Lipschitz continuity on $M$ for $\alpha \in [0, 1]$,
 extremal sandwich inequality $F^M(x) \le F(x) \le F^W(x)$ for every $K$-Lipschitz extension $F$ of
 $\varphi_0$.
 
+The names for the two envelopes follow the convention in the introduction of Arnau et al.
+Gutev (2020), Remark 2.4, identifies the lower (supremum) envelope with the approach of both
+McShane and Whitney, and traces the use of the upper (infimum) envelope to Czipszer and Gehér.
+Whitney's 1934 footnote on p. 63 describes the lower-envelope construction in the Euclidean
+setting. The historical terminology does not change the definitions here. The parameter `α`
+weights the upper envelope, as in Arnau et al.'s introduction; their Section 5, equation (2),
+weights the lower envelope instead, giving the same family after replacing `α` by `1 - α`.
+
 ## Main declarations
 
 - `Metric.mcShaneExt`: $F^M(x) = \sup_{u \in S} (\varphi_0(u) - K \, d(x, u))$.
@@ -35,6 +43,13 @@ $\varphi_0$.
 
 ## References
 
+* E. J. McShane, *Extension of range of functions*, Bull. Amer. Math. Soc. **40** (1934),
+  837–842, `doi:10.1090/S0002-9904-1934-05978-0`.
+* H. Whitney, *Analytic extensions of differentiable functions defined in closed sets*,
+  Trans. Amer. Math. Soc. **36** (1934), 63–89, footnote on p. 63,
+  `doi:10.1090/S0002-9947-1934-1501735-3`.
+* V. Gutev, *Lipschitz extensions and approximations*, J. Math. Anal. Appl. **491** (2020),
+  124242, Theorem 2.3 and Remark 2.4, `doi:10.1016/j.jmaa.2020.124242`.
 * R. Arnau, A. González Cortés, E. A. Sánchez Pérez, S. Sanjuan, *Metric spaces of walks and
   Lipschitz duality on graphs*, arXiv:2508.19709 (2025) (source licensed under CC BY 4.0).
 -/
