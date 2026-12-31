@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Chen--Ismail Ladder Operators and Compatibility Conditions
@@ -705,18 +706,6 @@ private lemma integrable_pow_mul_exp_neg_sq (k : ℕ) :
     linarith
   simpa [Real.rpow_natCast] using integrable_rpow_mul_exp_neg_mul_sq (b := (1 : ℝ)) one_pos hk
 
-private lemma integrable_eval_mul_exp_neg_sq (Q : ℝ[X]) :
-    MeasureTheory.Integrable (fun x : ℝ ↦ Q.eval x * Real.exp (-(x ^ 2))) := by
-  have hfun : (fun x : ℝ ↦ Q.eval x * Real.exp (-(x ^ 2))) =
-      fun x ↦ ∑ k ∈ Finset.range (Q.natDegree + 1),
-        Q.coeff k * (x ^ k * Real.exp (-(x ^ 2))) := by
-    ext x
-    rw [Q.eval_eq_sum_range, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun k _ ↦ by ring
-  rw [hfun]
-  exact MeasureTheory.integrable_finsetSum _ fun k _ ↦
-    (integrable_pow_mul_exp_neg_sq k).const_mul (Q.coeff k)
-
 /-- Positive non-vacuity witness for `HasLadderIBP`: the Gaussian weight `w(x) = exp (-x^2)` on
 `Set.univ` with external potential derivative `v'(x) = 2 * x`, constant difference-quotient
 kernel `K(z, y) = 2`, and full spectral domain `Set.univ`. -/
@@ -727,11 +716,11 @@ theorem hasLadderIBP_gaussian :
   kernel_mul_sub := fun z _ y _ ↦ by ring
   integrable_kernel := fun _ _ Q ↦ by
     rw [MeasureTheory.integrableOn_univ]
-    convert (integrable_eval_mul_exp_neg_sq Q).const_mul 2 using 1
+    convert (TauCeti.integrable_eval_mul_exp_neg_sq Q).const_mul 2 using 1
     ext y; ring
   integrable_vDeriv := fun Q ↦ by
     rw [MeasureTheory.integrableOn_univ]
-    convert integrable_eval_mul_exp_neg_sq (C (2 : ℝ) * X * Q) using 1
+    convert TauCeti.integrable_eval_mul_exp_neg_sq (C (2 : ℝ) * X * Q) using 1
     ext y; simp only [eval_mul, eval_C, eval_X]; ring
   ibp := fun Q ↦ by
     simp only [MeasureTheory.setIntegral_univ]
@@ -748,15 +737,15 @@ theorem hasLadderIBP_gaussian :
       simpa [Function.comp_def, mul_comm] using (Real.hasDerivAt_exp (-(x ^ 2))).comp x hsq
     have huv' : MeasureTheory.Integrable
         ((fun y : ℝ ↦ Q.eval y) * fun y : ℝ ↦ -(2 * y) * Real.exp (-(y ^ 2))) := by
-      convert integrable_eval_mul_exp_neg_sq (-(C (2 : ℝ) * X * Q)) using 1
+      convert TauCeti.integrable_eval_mul_exp_neg_sq (-(C (2 : ℝ) * X * Q)) using 1
       ext y; simp only [Pi.mul_apply, eval_neg, eval_mul, eval_C, eval_X]; ring
     have hu'v : MeasureTheory.Integrable
         ((fun y : ℝ ↦ (Polynomial.derivative Q).eval y) *
           fun y : ℝ ↦ Real.exp (-(y ^ 2))) := by
-      simpa [Pi.mul_def] using integrable_eval_mul_exp_neg_sq (Polynomial.derivative Q)
+      simpa [Pi.mul_def] using TauCeti.integrable_eval_mul_exp_neg_sq (Polynomial.derivative Q)
     have huv : MeasureTheory.Integrable
         ((fun y : ℝ ↦ Q.eval y) * fun y : ℝ ↦ Real.exp (-(y ^ 2))) := by
-      simpa [Pi.mul_def] using integrable_eval_mul_exp_neg_sq Q
+      simpa [Pi.mul_def] using TauCeti.integrable_eval_mul_exp_neg_sq Q
     have hibp := MeasureTheory.integral_mul_deriv_eq_deriv_mul_of_integrable
       hu hv huv' hu'v huv
     have hneg :
@@ -797,7 +786,7 @@ theorem isMonicOrthogonalOn_gaussian :
     have hint_univ : MeasureTheory.IntegrableOn
         (fun x : ℝ ↦ (Q.eval x) ^ 2 * Real.exp (-(x ^ 2))) Set.univ := by
       rw [MeasureTheory.integrableOn_univ]
-      convert integrable_eval_mul_exp_neg_sq (Q * Q) using 1
+      convert TauCeti.integrable_eval_mul_exp_neg_sq (Q * Q) using 1
       ext x; simp only [eval_mul]; ring
     have hle :
         ∫ x in Set.Ioo (0 : ℝ) 1, (Q.eval x) ^ 2 * Real.exp (-(x ^ 2)) ≤
