@@ -162,40 +162,18 @@ end IntervalGrids
 
 section ReductionHelpers
 
-private lemma bddAbove_neg_image_Icc {lo hi : ℝ} {g : ℝ → ℝ}
-    (hbdd : BddBelow (g '' Set.Icc lo hi)) :
-    BddAbove ((fun x ↦ -g x) '' Set.Icc lo hi) := by
-  obtain ⟨c, hc⟩ := hbdd
-  refine ⟨-c, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  exact neg_le_neg (hc (Set.mem_image_of_mem g hx))
-
-private lemma sInf_image_Icc_eq_neg_sSup {lo hi : ℝ} (h_le : lo ≤ hi) {g : ℝ → ℝ}
-    (hbdd : BddBelow (g '' Set.Icc lo hi)) :
-    sInf (g '' Set.Icc lo hi) = -sSup ((fun x ↦ -g x) '' Set.Icc lo hi) := by
-  have hne : (g '' Set.Icc lo hi).Nonempty := (Set.nonempty_Icc.mpr h_le).image g
-  have hne_neg : ((fun x ↦ -g x) '' Set.Icc lo hi).Nonempty :=
-    (Set.nonempty_Icc.mpr h_le).image _
-  have hbdd_neg := bddAbove_neg_image_Icc hbdd
-  refine le_antisymm ?_ ?_
-  · refine le_neg.mp (csSup_le hne_neg ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    exact neg_le_neg (csInf_le hbdd (Set.mem_image_of_mem g hx))
-  · refine le_csInf hne ?_
-    rintro _ ⟨x, hx, rfl⟩
-    exact neg_le.mp (le_csSup hbdd_neg (Set.mem_image_of_mem _ hx))
-
-private lemma iInf_eq_neg_iSup_neg {ι : Type*} [Nonempty ι] {f : ι → ℝ}
-    (hbdd : BddBelow (Set.range f)) :
-    (⨅ i, f i) = -⨆ i, (-f i) := by
-  have hbdd_neg : BddAbove (Set.range fun i ↦ -f i) := by
-    obtain ⟨c, hc⟩ := hbdd
-    refine ⟨-c, ?_⟩
-    rintro _ ⟨i, rfl⟩
-    exact neg_le_neg (hc ⟨i, rfl⟩)
-  refine le_antisymm ?_ ?_
-  · refine le_neg.mp (ciSup_le fun i ↦ neg_le_neg (ciInf_le hbdd i))
-  · refine le_ciInf fun i ↦ neg_le.mp (le_ciSup hbdd_neg i)
+private lemma sInf_image_eq_iInf_of_neg {α ι : Type*} {s : Set α} {g : α → ℝ} {f : ι → ℝ}
+    (hbdd : BddBelow (g '' s))
+    (hsup : BddAbove ((fun x ↦ -g x) '' s) → sSup ((fun x ↦ -g x) '' s) = ⨆ i, -f i) :
+    sInf (g '' s) = ⨅ i, f i := by
+  have hanti : Antitone (fun x : ℝ ↦ -x) := fun _ _ h ↦ neg_le_neg h
+  have hneg : BddAbove ((fun x ↦ -g x) '' s) := by
+    simpa only [Set.image_image] using hanti.map_bddBelow hbdd
+  have hsup' := hsup hneg
+  change sSup ((fun x ↦ -g x) '' s) = sSup (Set.range fun i ↦ -f i) at hsup'
+  change sInf (g '' s) = sInf (Set.range f)
+  simpa only [Real.sInf_def, ← Set.image_neg_eq_neg, Set.image_image, ← Set.range_comp'] using
+    congrArg Neg.neg hsup'
 
 end ReductionHelpers
 
@@ -244,12 +222,9 @@ theorem sInf_image_Icc_eq_iInf_intervalGridPt_of_continuousWithinAt_Ici {lo hi :
     (h_le : lo ≤ hi) {g : ℝ → ℝ} (hbdd : BddBelow (g '' Set.Icc lo hi))
     (hrc : ∀ x ∈ Set.Ico lo hi, ContinuousWithinAt g (Set.Ici x) x) :
     sInf (g '' Set.Icc lo hi) = ⨅ q : Option ℚ, g (intervalGridPt lo hi q) := by
-  have h_sub : Set.range (fun q : Option ℚ ↦ g (intervalGridPt lo hi q)) ⊆ g '' Set.Icc lo hi := by
-    rintro _ ⟨q, rfl⟩
-    exact Set.mem_image_of_mem g (intervalGridPt_mem_Icc h_le q)
-  have hsup := sSup_image_Icc_eq_iSup_intervalGridPt_of_continuousWithinAt_Ici
-    h_le (bddAbove_neg_image_Icc hbdd) fun x hx ↦ (hrc x hx).neg
-  rw [sInf_image_Icc_eq_neg_sSup h_le hbdd, hsup, ← iInf_eq_neg_iSup_neg (hbdd.mono h_sub)]
+  exact sInf_image_eq_iInf_of_neg hbdd fun hneg ↦
+    sSup_image_Icc_eq_iSup_intervalGridPt_of_continuousWithinAt_Ici h_le hneg
+      fun x hx ↦ (hrc x hx).neg
 
 /-- Continuous supremum reduction onto the right-anchored rational grid: if `lo ≤ hi` and `g` is
 continuous on `Set.Icc lo hi`, then `sSup (g '' Set.Icc lo hi)` equals the countable supremum
@@ -320,13 +295,9 @@ theorem sInf_image_Icc_eq_iInf_intervalGridPtLeft_of_continuousWithinAt_Iic {lo 
     (h_le : lo ≤ hi) {g : ℝ → ℝ} (hbdd : BddBelow (g '' Set.Icc lo hi))
     (hlc : ∀ x ∈ Set.Ioc lo hi, ContinuousWithinAt g (Set.Iic x) x) :
     sInf (g '' Set.Icc lo hi) = ⨅ q : Option ℚ, g (intervalGridPtLeft lo hi q) := by
-  have h_sub :
-      Set.range (fun q : Option ℚ ↦ g (intervalGridPtLeft lo hi q)) ⊆ g '' Set.Icc lo hi := by
-    rintro _ ⟨q, rfl⟩
-    exact Set.mem_image_of_mem g (intervalGridPtLeft_mem_Icc h_le q)
-  have hsup := sSup_image_Icc_eq_iSup_intervalGridPtLeft_of_continuousWithinAt_Iic
-    h_le (bddAbove_neg_image_Icc hbdd) fun x hx ↦ (hlc x hx).neg
-  rw [sInf_image_Icc_eq_neg_sSup h_le hbdd, hsup, ← iInf_eq_neg_iSup_neg (hbdd.mono h_sub)]
+  exact sInf_image_eq_iInf_of_neg hbdd fun hneg ↦
+    sSup_image_Icc_eq_iSup_intervalGridPtLeft_of_continuousWithinAt_Iic h_le hneg
+      fun x hx ↦ (hlc x hx).neg
 
 /-- Continuous supremum reduction onto the left-anchored rational grid: if `lo ≤ hi` and `g` is
 continuous on `Set.Icc lo hi`, then `sSup (g '' Set.Icc lo hi)` equals the countable supremum
