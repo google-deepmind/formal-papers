@@ -8,6 +8,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Choose.Central
 import TauCeti.Combinatorics.Hall.Deficiency
+import TauCeti.Data.Nat.Choose.Unimodal
 
 /-!
 # Layer Incidence Degrees, Antichain Shadow Matchings, and Consecutive Three-Layer Lubell Bounds
@@ -294,13 +295,6 @@ private lemma choose_le_choose_succ_of_succ_le_half {n r : ℕ} (h : r + 1 ≤ n
     exact Nat.mul_le_mul_left _ (by omega)
   exact Nat.le_of_mul_le_mul_right hmul (Nat.succ_pos r)
 
-private lemma choose_succ_le_choose_of_half_le {n r : ℕ} (h : n / 2 ≤ r) :
-    n.choose (r + 1) ≤ n.choose r := by
-  have hmul : n.choose (r + 1) * (r + 1) ≤ n.choose r * (r + 1) := by
-    rw [Nat.choose_succ_right_eq n r]
-    exact Nat.mul_le_mul_left _ (by omega)
-  exact Nat.le_of_mul_le_mul_right hmul (Nat.succ_pos r)
-
 private lemma card_le_card_upShadow_add_choose_sub {𝒜 : Finset (Finset α)} {r : ℕ}
     (hr : r < Fintype.card α) (h𝒜 : (𝒜 : Set (Finset α)).Sized r) :
     𝒜.card ≤ (∂⁺ 𝒜).card + ((Fintype.card α).choose r - (Fintype.card α).choose (r + 1)) := by
@@ -467,7 +461,7 @@ theorem _root_.IsAntichain.exists_subset_powersetCard_of_card_le
         exact Nat.le_add_right _ _
       · have hhalf' : Fintype.card α / 2 ≤ r := Nat.lt_succ_iff.mp hgt
         have hch₁ : (Fintype.card α).choose (r + 1) ≤ (Fintype.card α).choose r :=
-          choose_succ_le_choose_of_half_le hhalf'
+          Nat.choose_succ_le_of_half_le hhalf'
         have hch₂ : (Fintype.card α).choose r ≤ (Fintype.card α).choose (Fintype.card α / 2) :=
           Nat.choose_le_middle r (Fintype.card α)
         rw [h𝒮'_card, hcard_split]
@@ -769,9 +763,9 @@ theorem three_layer_card_le_two_mul_choose_sub_one_of_half_le {k : ℕ} (hk : 1 
   have hk_eq : k - 1 + 1 = k := by omega
   have h₂ : (Fintype.card α).choose k ≤ (Fintype.card α).choose (k - 1) := by
     rw [← hk_eq]
-    exact choose_succ_le_choose_of_half_le hk_half
+    exact Nat.choose_succ_le_of_half_le hk_half
   have h₃ : (Fintype.card α).choose (k + 1) ≤ (Fintype.card α).choose (k - 1) :=
-    (choose_succ_le_choose_of_half_le (by omega)).trans h₂
+    (Nat.choose_succ_le_of_half_le (by omega)).trans h₂
   exact three_layer_card_le_of_choose_le hk h𝒮 h𝒯 h𝒰 le_rfl h₂ h₃
 
 /-- Lower-regime consecutive three-layer Lubell inequality: when
