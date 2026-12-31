@@ -21,6 +21,7 @@ import Mathlib.Basic.Real.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Normed.Module.Connected
 
 /-!
 # Fractional-Part Integral Representation and Analytic Continuation of the Riemann Zeta Function
@@ -418,87 +419,11 @@ theorem differentiableOn_integral_fract_cpow_Ioi :
   exact hderiv.differentiableAt.differentiableWithinAt
 
 private lemma isPreconnected_re_pos_diff_one :
-    IsPreconnected ({s : ℂ | 0 < s.re} \ {(1 : ℂ)}) := by
-  let U : Set ℂ := {s : ℂ | 0 < s.re} \ {(1 : ℂ)}
-  have hseg : ∀ (a b : ℂ),
-      (∀ t : ℝ, t ∈ Set.Icc 0 1 → (1 - t) • a + t • b ∈ U) → JoinedIn U a b := by
-    intro a b hmem
-    refine ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) • a + (t : ℝ) • b, by fun_prop⟩,
-      by simp, by simp⟩, fun t ↦ hmem t t.property⟩
-  have hre_seg : ∀ (t : ℝ) (a b : ℂ), ((1 - t) • a + t • b).re = (1 - t) * a.re + t * b.re := by
-    intro t a b
-    simp [Complex.real_smul]
-  have him_seg : ∀ (t : ℝ) (a b : ℂ), ((1 - t) • a + t • b).im = (1 - t) * a.im + t * b.im := by
-    intro t a b
-    simp [Complex.real_smul]
-  have hconn_pt : ∀ z ∈ U, JoinedIn U z 2 := by
-    intro z hz
-    have hz_re : 0 < z.re := hz.1
-    have hz_ne : z ≠ 1 := hz.2
-    by_cases him : 0 ≤ z.im
-    · refine JoinedIn.trans (y := 1 + Complex.I) ?_ ?_
-      · refine hseg z (1 + Complex.I) fun t ht ↦ ⟨?_, ?_⟩
-        · rw [Set.mem_ofPred_eq]
-          rw [hre_seg]
-          simp only [Complex.add_re, Complex.one_re, Complex.I_re, add_zero]
-          rcases eq_or_lt_of_le ht.2 with rfl | ht1
-          · norm_num
-          · have : 0 < (1 - t) * z.re := mul_pos (sub_pos.mpr ht1) hz_re
-            linarith [ht.1]
-        · intro h1
-          rcases eq_or_lt_of_le ht.1 with rfl | ht0
-          · apply hz_ne
-            simpa using h1
-          · have him0 := congrArg Complex.im h1
-            rw [him_seg] at him0
-            simp only [Complex.add_im, Complex.one_im, Complex.I_im, zero_add] at him0
-            nlinarith [ht.2]
-      · refine hseg (1 + Complex.I) 2 fun t ht ↦ ⟨?_, ?_⟩
-        · rw [Set.mem_ofPred_eq]
-          rw [hre_seg]
-          simp only [Complex.add_re, Complex.one_re, Complex.I_re, add_zero, Complex.re_ofNat]
-          linarith [ht.1, ht.2]
-        · intro h1
-          rcases eq_or_lt_of_le ht.2 with rfl | ht1
-          · norm_num at h1
-          · have him0 := congrArg Complex.im h1
-            rw [him_seg] at him0
-            simp only [Complex.add_im, Complex.one_im, Complex.I_im, zero_add,
-              Complex.im_ofNat] at him0
-            linarith
-    · push Not at him
-      refine JoinedIn.trans (y := 1 - Complex.I) ?_ ?_
-      · refine hseg z (1 - Complex.I) fun t ht ↦ ⟨?_, ?_⟩
-        · rw [Set.mem_ofPred_eq]
-          rw [hre_seg]
-          simp only [Complex.sub_re, Complex.one_re, Complex.I_re, sub_zero]
-          rcases eq_or_lt_of_le ht.2 with rfl | ht1
-          · norm_num
-          · have : 0 < (1 - t) * z.re := mul_pos (sub_pos.mpr ht1) hz_re
-            linarith [ht.1]
-        · intro h1
-          rcases eq_or_lt_of_le ht.1 with rfl | ht0
-          · apply hz_ne
-            simpa using h1
-          · have him0 := congrArg Complex.im h1
-            rw [him_seg] at him0
-            simp only [Complex.sub_im, Complex.one_im, Complex.I_im, zero_sub] at him0
-            nlinarith [ht.2]
-      · refine hseg (1 - Complex.I) 2 fun t ht ↦ ⟨?_, ?_⟩
-        · rw [Set.mem_ofPred_eq]
-          rw [hre_seg]
-          simp only [Complex.sub_re, Complex.one_re, Complex.I_re, sub_zero, Complex.re_ofNat]
-          linarith [ht.1, ht.2]
-        · intro h1
-          rcases eq_or_lt_of_le ht.2 with rfl | ht1
-          · norm_num at h1
-          · have him0 := congrArg Complex.im h1
-            rw [him_seg] at him0
-            simp only [Complex.sub_im, Complex.one_im, Complex.I_im, zero_sub,
-              Complex.im_ofNat] at him0
-            linarith
-  have hpath : IsPathConnected U := ⟨2, ⟨by simp, by norm_num⟩, fun z hz ↦ (hconn_pt z hz).symm⟩
-  exact hpath.isConnected.isPreconnected
+    IsPreconnected ({s : ℂ | 0 < s.re} \ {(1 : ℂ)}) :=
+  (convex_halfSpace_re_gt 0).isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    (by simp [Complex.rank_real_complex]) (isOpen_lt continuous_const continuous_re)
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    (Set.subsingleton_singleton.preimage Subtype.val_injective).isDiscrete
 
 /-- For every complex $s$ with $\mathrm{Re}(s) > 0$ and $s \ne 1$, the Riemann zeta function
 satisfies $\zeta(s) = 1 + \frac{1}{s - 1} - s \int_1^\infty \{t\} t^{-s-1}\, dt$. -/

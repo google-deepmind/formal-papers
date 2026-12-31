@@ -13,6 +13,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
@@ -660,43 +661,12 @@ private lemma primitive_eq_one_of_character_eq_one {K : Type} [Field K] [NumberF
     (GlobalNumberFields.Modulus.dvd_refl ψ.conductor)
     (GlobalNumberFields.Modulus.one_dvd ψ.conductor) h1
 
-private lemma isPreconnected_halfSpace_sdiff_one {c : ℝ} (hc : c < 1) :
-    IsPreconnected ({s : ℂ | c < s.re} \ {(1 : ℂ)}) := by
-  set U : Set ℂ := {s : ℂ | c < s.re}
-  set S1 : Set ℂ := {s : ℂ | 1 < s.re}
-  set S2 : Set ℂ := {s : ℂ | c < s.re ∧ 0 < s.im}
-  set S3 : Set ℂ := {s : ℂ | c < s.re ∧ s.im < 0}
-  set S4 : Set ℂ := {s : ℂ | c < s.re ∧ s.re < 1}
-  have hU_eq' : U \ {(1 : ℂ)} = ((S1 ∪ S2) ∪ S3) ∪ S4 := by
-    ext s; simp only [U, S1, S2, S3, S4, Set.mem_sdiff, mem_ofPred_eq, mem_union]
-    constructor
-    · rintro ⟨hs, hne⟩
-      rcases lt_trichotomy s.re 1 with hlt | heq | hgt
-      · exact Or.inr ⟨hs, hlt⟩
-      · rcases lt_trichotomy s.im 0 with him | him | him
-        · exact Or.inl (Or.inr ⟨hs, him⟩)
-        · exact absurd (Complex.ext heq him) hne
-        · exact Or.inl (Or.inl (Or.inr ⟨hs, him⟩))
-      · exact Or.inl (Or.inl (Or.inl hgt))
-    · rintro (((h | ⟨hs, him⟩) | ⟨hs, him⟩) | ⟨hs, hlt⟩)
-      · exact ⟨by linarith [hc], fun h1 ↦ by rw [h1] at h; norm_num at h⟩
-      · exact ⟨hs, fun h1 ↦ by rw [h1] at him; norm_num at him⟩
-      · exact ⟨hs, fun h1 ↦ by rw [h1] at him; norm_num at him⟩
-      · exact ⟨hs, fun h1 ↦ by rw [h1] at hlt; norm_num at hlt⟩
-  rw [hU_eq']
-  have hS1 : IsPreconnected S1 := (convex_halfSpace_re_gt 1).isPreconnected
-  have hS2 : IsPreconnected S2 :=
-    ((convex_halfSpace_re_gt c).inter (convex_halfSpace_im_gt 0)).isPreconnected
-  have hS3 : IsPreconnected S3 :=
-    ((convex_halfSpace_re_gt c).inter (convex_halfSpace_im_lt 0)).isPreconnected
-  have hS4 : IsPreconnected S4 :=
-    ((convex_halfSpace_re_gt c).inter (convex_halfSpace_re_lt 1)).isPreconnected
-  have h12 : IsPreconnected (S1 ∪ S2) :=
-    hS1.union' ⟨(2 : ℂ) + I, by simp [S1], by simp [S2]; linarith⟩ hS2
-  have h123 : IsPreconnected ((S1 ∪ S2) ∪ S3) :=
-    h12.union' ⟨(2 : ℂ) - I, Or.inl (by simp [S1]), by simp [S3]; linarith⟩ hS3
-  exact h123.union' ⟨(((c + 1) / 2 : ℝ) : ℂ) + I, Or.inl (Or.inr (by simp [S2]; linarith)),
-    by simp [S4]; constructor <;> linarith⟩ hS4
+private lemma isPreconnected_halfSpace_sdiff_one {c : ℝ} :
+    IsPreconnected ({s : ℂ | c < s.re} \ {(1 : ℂ)}) :=
+  (convex_halfSpace_re_gt c).isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    (by simp [Complex.rank_real_complex]) (isOpen_lt continuous_const continuous_re)
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    (subsingleton_singleton.preimage Subtype.val_injective).isDiscrete
 
 private lemma exists_entire_lFunction_sub_pole {K : Type} [Field K] [NumberField K]
     {ψ : PrimitiveRayClassCharacter K} {d : AnalyticLFunctionData} (hspec : HeckeTateSpec K ψ d)
@@ -732,7 +702,7 @@ private lemma exists_entire_lFunction_sub_pole {K : Type} [Field K] [NumberField
       ((hspec.2.2.2.2.2.2.2.2.2.2.2.2 h1 s hs.2).differentiableAt.sub
         (differentiableAt_const _ |>.div (differentiableAt_id.sub_const 1)
           (sub_ne_zero.mpr hs.2))).differentiableWithinAt
-    have hconn : IsPreconnected (U \ {(1 : ℂ)}) := isPreconnected_halfSpace_sdiff_one hce
+    have hconn : IsPreconnected (U \ {(1 : ℂ)}) := isPreconnected_halfSpace_sdiff_one
     have h2mem : (2 : ℂ) ∈ U \ {(1 : ℂ)} :=
       ⟨by simp only [U, mem_ofPred_eq, re_ofNat]; linarith [hce], by norm_num⟩
     have hev :

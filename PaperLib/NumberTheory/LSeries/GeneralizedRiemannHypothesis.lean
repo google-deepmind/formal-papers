@@ -10,6 +10,7 @@ public import PaperLib.NumberTheory.RiemannHypothesis.DirichletQuasi
 import PaperLib.Meta.Megatheorem
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Primitive
 
@@ -201,41 +202,11 @@ theorem generalizedRiemannHypothesis_iff_gammaFactor_ne_zero :
     fun h N _ χ hχ ↦ (riemannHypothesis_iff_gammaFactor_ne_zero hχ).mpr (h N χ hχ)⟩
 
 private theorem isPreconnected_re_pos_diff_one :
-    IsPreconnected ({s : ℂ | 0 < s.re} \ {(1 : ℂ)}) := by
-  set U : Set ℂ := {s : ℂ | 0 < s.re} \ {(1 : ℂ)}
-  have hseg : ∀ a b : ℂ, 0 < a.re → 0 < b.re → (1 : ℂ) ∉ segment ℝ a b → JoinedIn U a b := by
-    intro a b ha hb hnot
-    refine ((convex_segment a b).isPathConnected ⟨a, left_mem_segment ℝ a b⟩).joinedIn
-      a (left_mem_segment ℝ a b) b (right_mem_segment ℝ a b) |>.mono fun w hw ↦
-      ⟨(convex_halfSpace_re_gt 0).segment_subset ha hb hw, fun hw1 ↦ hnot (hw1 ▸ hw)⟩
-  have hpc : IsPathConnected U := by
-    refine ⟨(2 : ℂ), ⟨by norm_num, by norm_num⟩, fun z ⟨hz_pos, hz_ne⟩ ↦ ?_⟩
-    by_cases h1 : (1 : ℂ) ∈ segment ℝ z 2
-    · have hnot1 : (1 : ℂ) ∉ segment ℝ z (1 + I) := by
-        rintro ⟨t, u, _, _, htu, hcomb⟩
-        have him : t * z.im + u = 0 := by simpa using congrArg Complex.im hcomb
-        rcases h1 with ⟨t', u', _, _, htu', hcomb'⟩
-        have him' : t' * z.im = 0 := by simpa using congrArg Complex.im hcomb'
-        rcases mul_eq_zero.mp him' with rfl | hzim
-        · have hre' : u' * 2 = 1 := by simpa using congrArg Complex.re hcomb'
-          linarith
-        · rw [hzim, mul_zero, zero_add] at him
-          subst him
-          rw [add_zero] at htu
-          subst htu
-          exact hz_ne (by simpa using hcomb)
-      have hnot2 : (1 : ℂ) ∉ segment ℝ (1 + I) 2 := by
-        rintro ⟨t, u, _, _, htu, hcomb⟩
-        have him : t = 0 := by simpa using congrArg Complex.im hcomb
-        subst him
-        rw [zero_add] at htu
-        subst htu
-        have hre : (2 : ℝ) = 1 := by simpa using congrArg Complex.re hcomb
-        norm_num at hre
-      exact ((hseg z (1 + I) hz_pos (by simp) hnot1).trans
-        (hseg (1 + I) 2 (by simp) (by norm_num) hnot2)).symm
-    · exact (hseg z 2 hz_pos (by norm_num) h1).symm
-  exact hpc.isConnected.isPreconnected
+    IsPreconnected ({s : ℂ | 0 < s.re} \ {(1 : ℂ)}) :=
+  (convex_halfSpace_re_gt 0).isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    (by simp [Complex.rank_real_complex]) (isOpen_lt continuous_const continuous_re)
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    (subsingleton_singleton.preimage Subtype.val_injective).isDiscrete
 
 /-- Uniqueness of analytic continuation for Dirichlet series: any function $f$ analytic on
 $\{s \in \mathbb{C} : \mathrm{Re}(s) > 0,\; s \neq 1\}$ agreeing with `LSeries (χ ·)` on
