@@ -323,15 +323,7 @@ lemma basisLinearCombLM_def (b : ι → α → ℝ) (β : ι → ℝ) :
 
 private lemma continuous_sum {X γ : Type*} [TopologicalSpace X] (s : Finset γ) {f : γ → X → ℝ}
     (hf : ∀ i ∈ s, Continuous (f i)) : Continuous (fun x ↦ ∑ i ∈ s, f i x) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using continuous_const
-  | insert a s ha ih =>
-    have hsum : (fun x ↦ ∑ i ∈ insert a s, f i x) = fun x ↦ f a x + ∑ i ∈ s, f i x :=
-      funext fun x ↦ Finset.sum_insert ha
-    rw [hsum]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+  exact continuous_finsetSum s hf
 
 /-- Pointwise evaluation $\beta \mapsto \hat{q}_{b,\beta}(a)$ is continuous in product topology. -/
 theorem continuous_basisLinearComb (b : ι → α → ℝ) (a : α) :
@@ -540,9 +532,7 @@ theorem quantilePosSlack_sub_quantileNegSlack (b : ι → α → ℝ) (t : κ �
     (β : ι → ℝ) (k : κ) :
     quantilePosSlack b t x β k - quantileNegSlack b t x β k = x k - basisLinearComb b β (t k) := by
   rw [quantilePosSlack_def, quantileNegSlack_def]
-  rcases le_total 0 (x k - basisLinearComb b β (t k)) with hr | hr
-  · rw [max_eq_left hr, max_eq_right (neg_nonpos.mpr hr), sub_zero]
-  · rw [max_eq_right hr, max_eq_left (neg_nonneg.mpr hr), zero_sub, neg_neg]
+  exact max_zero_sub_max_neg_zero_eq_self _
 
 /-- Complementarity product $u^+_k(\beta) u^-_k(\beta) = 0$ of the canonical slacks. -/
 theorem quantilePosSlack_mul_quantileNegSlack (b : ι → α → ℝ) (t : κ → α) (x : κ → ℝ)
@@ -558,9 +548,8 @@ theorem min_quantilePosSlack_quantileNegSlack (b : ι → α → ℝ) (t : κ �
     (β : ι → ℝ) (k : κ) :
     min (quantilePosSlack b t x β k) (quantileNegSlack b t x β k) = 0 := by
   rw [quantilePosSlack_def, quantileNegSlack_def]
-  rcases le_total 0 (x k - basisLinearComb b β (t k)) with hr | hr
-  · rw [max_eq_left hr, max_eq_right (neg_nonpos.mpr hr), min_eq_right hr]
-  · rw [max_eq_right hr, max_eq_left (neg_nonneg.mpr hr), min_eq_left (neg_nonneg.mpr hr)]
+  simpa only [posPart_def, negPart_def] using
+    (posPart_inf_negPart_eq_zero (x k - basisLinearComb b β (t k)))
 
 /-- Every parameter vector $\beta$ is LP-feasible when paired with its canonical slacks. -/
 theorem isQuantileLPFeasible_quantileSlack (b : ι → α → ℝ) (t : κ → α) (x : κ → ℝ) (β : ι → ℝ) :
@@ -701,18 +690,10 @@ theorem quantileLPObj_eq_empiricalQuantileLoss_iff (p : ℝ) {b : ι → α → 
     (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ le_min (hfeas.1 i) (hfeas.2.1 i)).mp hdiff k
       (Finset.mem_univ k)
   refine ⟨funext fun k ↦ ?_, funext fun k ↦ ?_⟩
-  · rw [quantilePosSlack_def, hfeas.2.2 k]
-    rcases min_choice (uPos k) (uNeg k) with hmin | hmin
-    · have hp0 : uPos k = 0 := hmin.symm.trans (hzero k)
-      rw [hp0, zero_sub, max_eq_right (neg_nonpos.mpr (hfeas.2.1 k))]
-    · have hn0 : uNeg k = 0 := hmin.symm.trans (hzero k)
-      rw [hn0, sub_zero, max_eq_left (hfeas.1 k)]
-  · rw [quantileNegSlack_def, hfeas.2.2 k]
-    rcases min_choice (uPos k) (uNeg k) with hmin | hmin
-    · have hp0 : uPos k = 0 := hmin.symm.trans (hzero k)
-      rw [hp0, zero_sub, neg_neg, max_eq_left (hfeas.2.1 k)]
-    · have hn0 : uNeg k = 0 := hmin.symm.trans (hzero k)
-      rw [hn0, sub_zero, max_eq_right (neg_nonpos.mpr (hfeas.1 k))]
+  · rw [quantilePosSlack_def, hfeas.2.2 k, ← sub_self (uPos k),
+      max_sub_sub_left, min_comm, hzero k, sub_zero]
+  · rw [quantileNegSlack_def, hfeas.2.2 k, neg_sub, ← sub_self (uNeg k),
+      max_sub_sub_left, hzero k, sub_zero]
 
 /-- Koenker--Bassett global minimizer characterization: a triple $(\beta, u^+, u^-)$ is LP-feasible
 and globally minimizes `quantileLPObj` over the LP feasible set if and only if $\beta$ globally
