@@ -13,9 +13,17 @@ import Mathlib.Tactic.Ring
 /-!
 # Homomesy for Finite-Orbit Group Actions, Permutations, and Polynomial Statistics
 
-Infrastructure for Propp--Roby cyclic homomesy, finite-orbit group-action homomesy, and
-generalized polynomial (monomial-factor) homomesy in multivariate polynomial rings, proved under
-standard Lean axioms.
+Infrastructure for finite-orbit group-action homomesy, permutation homomesy, and polynomial
+(monomial-factor) homomesy, proved under standard Lean axioms. Propp--Roby (2015), Definition 1,
+uses finite permutation orbits over characteristic-zero fields and also allows vector-valued
+statistics. Jiang (arXiv:2312.09427), Definition 5.2, assumes a finite group and finitely many
+polynomial variables over a characteristic-zero field.
+
+The local definitions allow arbitrary groups with finite orbits, arbitrary variable index types
+for polynomials, and any characteristic-zero field `K`. The orbit's cardinality is nonzero in
+`K` because every orbit is nonempty and natural numbers embed in a characteristic-zero field.
+This avoids degenerate averages arising from the totalized inverse of zero in positive
+characteristic.
 
 ## Main declarations
 
@@ -59,9 +67,11 @@ standard Lean axioms.
 
 ## References
 
+* James Propp and Tom Roby, *Homomesy in Products of Two Chains*, The Electronic Journal of
+  Combinatorics 22(3) (2015), #P3.4, Definition 1, DOI: 10.37236/3579.
 * Yuhan Jiang, *The doubly asymmetric simple exclusion process, the colored Boolean process, and
-  the restricted random growth model*, arXiv:2312.09427 (2023) (source licensed under CC BY
-  4.0).
+  the restricted random growth model*, arXiv:2312.09427 (2023), Section 5, Definition 5.2
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,20 +148,26 @@ end OrbitFinset
 
 section OrbitAvg
 
-/-- Average of `f : S → V` over the finite `G`-orbit of `x : S`, scaled in `K`. -/
-noncomputable def orbitAvg (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
+/-- Average of `f : S → V` over the finite `G`-orbit of `x : S`, scaled in `K`.
+The characteristic-zero assumption ensures that the nonempty orbit's cardinality casts to a
+nonzero element of `K`. -/
+noncomputable def orbitAvg (K : Type*) [Field K] [CharZero K] {G S V : Type*}
+    [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] (f : S → V) (x : S)
     (hfin : (MulAction.orbit G x).Finite) : V :=
-  ((hfin.toFinset.card : K)⁻¹) • ∑ y ∈ hfin.toFinset, f y
+  let n : Kˣ := Units.mk0 (hfin.toFinset.card : K)
+    (Nat.cast_ne_zero.mpr (orbitFinset_nonempty G x hfin).card_pos.ne')
+  ((n⁻¹ : Kˣ) : K) • ∑ y ∈ hfin.toFinset, f y
 
 /-- Definitional formula for `orbitAvg`. -/
-theorem orbitAvg_def (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
+theorem orbitAvg_def (K : Type*) [Field K] [CharZero K] {G S V : Type*} [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] (f : S → V) (x : S)
     (hfin : (MulAction.orbit G x).Finite) :
     orbitAvg K f x hfin = ((hfin.toFinset.card : K)⁻¹) • ∑ y ∈ hfin.toFinset, f y := rfl
 
 /-- `orbitAvg` depends only on the `G`-orbit of `x`. -/
-theorem orbitAvg_eq_of_mem (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
+theorem orbitAvg_eq_of_mem (K : Type*) [Field K] [CharZero K] {G S V : Type*}
+    [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] (f : S → V) {x y : S}
     (hy : y ∈ MulAction.orbit G x) (hfiny : (MulAction.orbit G y).Finite)
     (hfinx : (MulAction.orbit G x).Finite) :
@@ -161,21 +177,22 @@ theorem orbitAvg_eq_of_mem (K : Type*) [Field K] {G S V : Type*} [Group G] [MulA
   rw [orbitAvg_def, orbitAvg_def, horb]
 
 /-- `orbitAvg` is invariant under replacing `x` by `g • x`. -/
-theorem orbitAvg_smul (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
+theorem orbitAvg_smul (K : Type*) [Field K] [CharZero K] {G S V : Type*} [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] (f : S → V) (g : G) (x : S)
     (hfing : (MulAction.orbit G (g • x)).Finite) (hfin : (MulAction.orbit G x).Finite) :
     orbitAvg K f (g • x) hfing = orbitAvg K f x hfin :=
   orbitAvg_eq_of_mem K f (MulAction.mem_orbit x g) hfing hfin
 
 /-- Additivity of `orbitAvg` on pointwise sums `f + g`. -/
-theorem orbitAvg_add (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
+theorem orbitAvg_add (K : Type*) [Field K] [CharZero K] {G S V : Type*} [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] (f g : S → V) (x : S)
     (hfin : (MulAction.orbit G x).Finite) :
     orbitAvg K (f + g) x hfin = orbitAvg K f x hfin + orbitAvg K g x hfin := by
   simp only [orbitAvg_def, Pi.add_apply, Finset.sum_add_distrib, smul_add]
 
 /-- `K`-linearity of `orbitAvg` under scalar multiplication `a • f`. -/
-theorem orbitAvg_const_smul (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
+theorem orbitAvg_const_smul (K : Type*) [Field K] [CharZero K] {G S V : Type*}
+    [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] (a : K) (f : S → V) (x : S)
     (hfin : (MulAction.orbit G x).Finite) :
     orbitAvg K (a • f) x hfin = a • orbitAvg K f x hfin := by
@@ -202,7 +219,8 @@ theorem orbitAvg_const (K : Type*) [Field K] [CharZero K] {G S V : Type*} [Group
   rw [orbitAvg_eq_iff, Finset.sum_const, Nat.cast_smul_eq_nsmul K]
 
 /-- On a `Fintype` carrier `S`, `orbitAvg` can be expressed using the `orbitRel` filter. -/
-theorem orbitAvg_eq_orbitFilter (K : Type*) [Field K] {G S V : Type*} [Group G] [MulAction G S]
+theorem orbitAvg_eq_orbitFilter (K : Type*) [Field K] [CharZero K] {G S V : Type*}
+    [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] [Fintype S] (f : S → V) (x : S)
     (hfin : (MulAction.orbit G x).Finite)
     [DecidablePred (fun y ↦ MulAction.orbitRel G S y x)] :
@@ -213,7 +231,7 @@ theorem orbitAvg_eq_orbitFilter (K : Type*) [Field K] {G S V : Type*} [Group G] 
   rw [orbitFinset_def] at hfilt; rw [orbitAvg_def, hfilt]
 
 /-- Transport of `orbitAvg` along an equivariant bijection intertwining `φ : G₁ ≃* G₂`. -/
-theorem orbitAvg_comp_mulEquiv (K : Type*) [Field K] {G₁ G₂ S₁ S₂ V : Type*}
+theorem orbitAvg_comp_mulEquiv (K : Type*) [Field K] [CharZero K] {G₁ G₂ S₁ S₂ V : Type*}
     [Group G₁] [Group G₂] [MulAction G₁ S₁] [MulAction G₂ S₂]
     [AddCommMonoid V] [Module K V] (φ : G₁ ≃* G₂) (e : S₁ ≃ S₂)
     (he : ∀ (g : G₁) (x : S₁), e (g • x) = φ g • e x) (f : S₂ → V) (x : S₁)
@@ -224,7 +242,7 @@ theorem orbitAvg_comp_mulEquiv (K : Type*) [Field K] {G₁ G₂ S₁ S₂ V : Ty
   rw [orbitAvg_def, orbitAvg_def, hmap, Finset.card_map, Finset.sum_map]; rfl
 
 /-- Transport of `orbitAvg` along a same-group equivariant bijection `e : S₁ ≃ S₂`. -/
-theorem orbitAvg_comp_equiv (K : Type*) [Field K] (G : Type*) {S₁ S₂ V : Type*}
+theorem orbitAvg_comp_equiv (K : Type*) [Field K] [CharZero K] (G : Type*) {S₁ S₂ V : Type*}
     [Group G] [MulAction G S₁] [MulAction G S₂] [AddCommMonoid V] [Module K V]
     (e : S₁ ≃ S₂) (he : ∀ (g : G) (x : S₁), e (g • x) = g • e x) (f : S₂ → V) (x : S₁)
     (hfin₁ : (MulAction.orbit G x).Finite) (hfin₂ : (MulAction.orbit G (e x)).Finite) :
@@ -239,20 +257,20 @@ section GroupHomomesy
 
 /-- A statistic `f : S → V` is `c`-homomesic under `G` over `K` if every `G`-orbit is finite
 and has `orbitAvg` equal to `c`. -/
-def IsGroupHomomesicWith (K G : Type*) [Field K] {S V : Type*} [Group G]
+def IsGroupHomomesicWith (K G : Type*) [Field K] [CharZero K] {S V : Type*} [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] (f : S → V) (c : V) : Prop :=
   (∀ x : S, (MulAction.orbit G x).Finite) ∧
     ∀ (x : S) (hfin : (MulAction.orbit G x).Finite), orbitAvg K f x hfin = c
 
 /-- Definitional equivalence for `IsGroupHomomesicWith`. -/
-theorem isGroupHomomesicWith_def (K G : Type*) [Field K] {S V : Type*} [Group G]
+theorem isGroupHomomesicWith_def (K G : Type*) [Field K] [CharZero K] {S V : Type*} [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] (f : S → V) (c : V) :
     IsGroupHomomesicWith K G f c ↔ (∀ x : S, (MulAction.orbit G x).Finite) ∧
       ∀ (x : S) (hfin : (MulAction.orbit G x).Finite), orbitAvg K f x hfin = c := Iff.rfl
 
 /-- Characterization of `IsGroupHomomesicWith`. -/
 @[simp, grind =]
-theorem isGroupHomomesicWith_iff (K G : Type*) [Field K] {S V : Type*} [Group G]
+theorem isGroupHomomesicWith_iff (K G : Type*) [Field K] [CharZero K] {S V : Type*} [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] (f : S → V) (c : V) :
     IsGroupHomomesicWith K G f c ↔ (∀ x : S, (MulAction.orbit G x).Finite) ∧
       ∀ (x : S) (hfin : (MulAction.orbit G x).Finite), orbitAvg K f x hfin = c := Iff.rfl
@@ -265,14 +283,14 @@ theorem IsGroupHomomesicWith.const (K G : Type*) [Field K] [CharZero K] {S V : T
   ⟨hfin, fun x hx ↦ orbitAvg_const K c x hx⟩
 
 /-- Pointwise sum of `c₁`- and `c₂`-homomesic statistics is `(c₁ + c₂)`-homomesic. -/
-theorem IsGroupHomomesicWith.add {K G S V : Type*} [Field K] [Group G] [MulAction G S]
+theorem IsGroupHomomesicWith.add {K G S V : Type*} [Field K] [CharZero K] [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] {f g : S → V} {c₁ c₂ : V}
     (hf : IsGroupHomomesicWith K G f c₁) (hg : IsGroupHomomesicWith K G g c₂) :
     IsGroupHomomesicWith K G (f + g) (c₁ + c₂) :=
   ⟨hf.1, fun x hx ↦ by rw [orbitAvg_add, hf.2 x hx, hg.2 x hx]⟩
 
 /-- Scalar multiple `a • f` of a `c`-homomesic statistic is `(a • c)`-homomesic. -/
-theorem IsGroupHomomesicWith.smul {K G S V : Type*} [Field K] [Group G] [MulAction G S]
+theorem IsGroupHomomesicWith.smul {K G S V : Type*} [Field K] [CharZero K] [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] {f : S → V} {c : V}
     (hf : IsGroupHomomesicWith K G f c) (a : K) :
     IsGroupHomomesicWith K G (a • f) (a • c) :=
@@ -280,32 +298,32 @@ theorem IsGroupHomomesicWith.smul {K G S V : Type*} [Field K] [Group G] [MulActi
 
 /-- A statistic `f : S → V` is group-homomesic under `G` over `K` if every `G`-orbit is finite
 and there exists `c : V` equal to every orbit average of `f`. -/
-def IsGroupHomomesic (K G : Type*) [Field K] {S V : Type*} [Group G]
+def IsGroupHomomesic (K G : Type*) [Field K] [CharZero K] {S V : Type*} [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] (f : S → V) : Prop :=
   (∀ x : S, (MulAction.orbit G x).Finite) ∧
     ∃ c : V, ∀ (x : S) (hfin : (MulAction.orbit G x).Finite), orbitAvg K f x hfin = c
 
 /-- Definitional equivalence for `IsGroupHomomesic`. -/
-theorem isGroupHomomesic_def (K G : Type*) [Field K] {S V : Type*} [Group G]
+theorem isGroupHomomesic_def (K G : Type*) [Field K] [CharZero K] {S V : Type*} [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] (f : S → V) :
     IsGroupHomomesic K G f ↔ (∀ x : S, (MulAction.orbit G x).Finite) ∧
       ∃ c : V, ∀ (x : S) (hfin : (MulAction.orbit G x).Finite), orbitAvg K f x hfin = c := Iff.rfl
 
 /-- Characterization of `IsGroupHomomesic`. -/
 @[simp, grind =]
-theorem isGroupHomomesic_iff (K G : Type*) [Field K] {S V : Type*} [Group G]
+theorem isGroupHomomesic_iff (K G : Type*) [Field K] [CharZero K] {S V : Type*} [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] (f : S → V) :
     IsGroupHomomesic K G f ↔ (∀ x : S, (MulAction.orbit G x).Finite) ∧
       ∃ c : V, ∀ (x : S) (hfin : (MulAction.orbit G x).Finite), orbitAvg K f x hfin = c := Iff.rfl
 
 /-- `IsGroupHomomesic K G f` holds iff `f` is `c`-homomesic for some `c : V`. -/
-theorem isGroupHomomesic_iff_exists (K G : Type*) [Field K] {S V : Type*} [Group G]
+theorem isGroupHomomesic_iff_exists (K G : Type*) [Field K] [CharZero K] {S V : Type*} [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] (f : S → V) :
     IsGroupHomomesic K G f ↔ ∃ c : V, IsGroupHomomesicWith K G f c :=
   ⟨fun ⟨hfin, c, hc⟩ ↦ ⟨c, hfin, hc⟩, fun ⟨c, hfin, hc⟩ ↦ ⟨hfin, c, hc⟩⟩
 
 /-- Any `c`-homomesic statistic is group-homomesic. -/
-theorem IsGroupHomomesicWith.isGroupHomomesic {K G S V : Type*} [Field K] [Group G]
+theorem IsGroupHomomesicWith.isGroupHomomesic {K G S V : Type*} [Field K] [CharZero K] [Group G]
     [MulAction G S] [AddCommMonoid V] [Module K V] {f : S → V} {c : V}
     (hf : IsGroupHomomesicWith K G f c) : IsGroupHomomesic K G f :=
   ⟨hf.1, c, hf.2⟩
@@ -318,7 +336,7 @@ theorem IsGroupHomomesic.const (K G : Type*) [Field K] [CharZero K] {S V : Type*
   (IsGroupHomomesicWith.const K G hfin c).isGroupHomomesic
 
 /-- Pointwise sum of two group-homomesic statistics is group-homomesic. -/
-theorem IsGroupHomomesic.add {K G S V : Type*} [Field K] [Group G] [MulAction G S]
+theorem IsGroupHomomesic.add {K G S V : Type*} [Field K] [CharZero K] [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] {f g : S → V}
     (hf : IsGroupHomomesic K G f) (hg : IsGroupHomomesic K G g) :
     IsGroupHomomesic K G (f + g) := by
@@ -326,7 +344,7 @@ theorem IsGroupHomomesic.add {K G S V : Type*} [Field K] [Group G] [MulAction G 
   exact ⟨hfin, c₁ + c₂, fun x hx ↦ by rw [orbitAvg_add, hc₁ x hx, hc₂ x hx]⟩
 
 /-- Scalar multiple `a • f` of a group-homomesic statistic is group-homomesic. -/
-theorem IsGroupHomomesic.smul {K G S V : Type*} [Field K] [Group G] [MulAction G S]
+theorem IsGroupHomomesic.smul {K G S V : Type*} [Field K] [CharZero K] [Group G] [MulAction G S]
     [AddCommMonoid V] [Module K V] {f : S → V} (hf : IsGroupHomomesic K G f) (a : K) :
     IsGroupHomomesic K G (a • f) := by
   rcases hf with ⟨hfin, c, hc⟩
@@ -356,7 +374,7 @@ private lemma orbit_finite_iff_of_mulEquiv {G₁ G₂ S₁ S₂ : Type*} [Group 
   exact ⟨fun h y ↦ by simpa [horb] using (h (e.symm y)).image e,
     fun h x ↦ Set.Finite.of_finite_image ((horb x).symm ▸ h (e x)) e.injective.injOn⟩
 
-private lemma orbitAvg_comp_mulEquiv_symm (K : Type*) [Field K] {G₁ G₂ S₁ S₂ V : Type*}
+private lemma orbitAvg_comp_mulEquiv_symm (K : Type*) [Field K] [CharZero K] {G₁ G₂ S₁ S₂ V : Type*}
     [Group G₁] [Group G₂] [MulAction G₁ S₁] [MulAction G₂ S₂]
     [AddCommMonoid V] [Module K V] (φ : G₁ ≃* G₂) (e : S₁ ≃ S₂)
     (he : ∀ (g : G₁) (x : S₁), e (g • x) = φ g • e x) (f : S₂ → V) (y : S₂)
@@ -369,7 +387,7 @@ private lemma orbitAvg_comp_mulEquiv_symm (K : Type*) [Field K] {G₁ G₂ S₁ 
     (orbitAvg_eq_of_mem K f hmem hy' hy)
 
 /-- Transport of `IsGroupHomomesicWith` along an equivariant bijection intertwining `φ`. -/
-theorem isGroupHomomesicWith_comp_mulEquiv_iff (K : Type*) [Field K]
+theorem isGroupHomomesicWith_comp_mulEquiv_iff (K : Type*) [Field K] [CharZero K]
     {G₁ G₂ S₁ S₂ V : Type*} [Group G₁] [Group G₂] [MulAction G₁ S₁] [MulAction G₂ S₂]
     [AddCommMonoid V] [Module K V] (φ : G₁ ≃* G₂) (e : S₁ ≃ S₂)
     (he : ∀ (g : G₁) (x : S₁), e (g • x) = φ g • e x) (f : S₂ → V) (c : V) :
@@ -382,14 +400,14 @@ theorem isGroupHomomesicWith_comp_mulEquiv_iff (K : Type*) [Field K]
   · rw [orbitAvg_comp_mulEquiv K φ e he f x hx (hfin₂ (e x)), hc]
 
 /-- Transport of `IsGroupHomomesicWith` along a same-group equivariant bijection. -/
-theorem isGroupHomomesicWith_comp_equiv_iff (K G : Type*) [Field K] {S₁ S₂ V : Type*}
+theorem isGroupHomomesicWith_comp_equiv_iff (K G : Type*) [Field K] [CharZero K] {S₁ S₂ V : Type*}
     [Group G] [MulAction G S₁] [MulAction G S₂] [AddCommMonoid V] [Module K V]
     (e : S₁ ≃ S₂) (he : ∀ (g : G) (x : S₁), e (g • x) = g • e x) (f : S₂ → V) (c : V) :
     IsGroupHomomesicWith K G (f ∘ e) c ↔ IsGroupHomomesicWith K G f c :=
   isGroupHomomesicWith_comp_mulEquiv_iff K (MulEquiv.refl G) e he f c
 
 /-- Transport of `IsGroupHomomesic` along an equivariant bijection intertwining `φ`. -/
-theorem isGroupHomomesic_comp_mulEquiv_iff (K : Type*) [Field K]
+theorem isGroupHomomesic_comp_mulEquiv_iff (K : Type*) [Field K] [CharZero K]
     {G₁ G₂ S₁ S₂ V : Type*} [Group G₁] [Group G₂] [MulAction G₁ S₁] [MulAction G₂ S₂]
     [AddCommMonoid V] [Module K V] (φ : G₁ ≃* G₂) (e : S₁ ≃ S₂)
     (he : ∀ (g : G₁) (x : S₁), e (g • x) = φ g • e x) (f : S₂ → V) :
@@ -398,7 +416,7 @@ theorem isGroupHomomesic_comp_mulEquiv_iff (K : Type*) [Field K]
   exact exists_congr fun c ↦ isGroupHomomesicWith_comp_mulEquiv_iff K φ e he f c
 
 /-- Transport of `IsGroupHomomesic` along a same-group equivariant bijection. -/
-theorem isGroupHomomesic_comp_equiv_iff (K G : Type*) [Field K] {S₁ S₂ V : Type*}
+theorem isGroupHomomesic_comp_equiv_iff (K G : Type*) [Field K] [CharZero K] {S₁ S₂ V : Type*}
     [Group G] [MulAction G S₁] [MulAction G S₂] [AddCommMonoid V] [Module K V]
     (e : S₁ ≃ S₂) (he : ∀ (g : G) (x : S₁), e (g • x) = g • e x) (f : S₂ → V) :
     IsGroupHomomesic K G (f ∘ e) ↔ IsGroupHomomesic K G f :=
@@ -410,20 +428,22 @@ end GroupHomomesy
 
 section PermHomomesy
 
-/-- A statistic `f : S → V` exhibits Propp--Roby permutation homomesy under `τ : Equiv.Perm S`
-over `K` if it is group-homomesic under `Subgroup.zpowers τ` acting on `S`. -/
-def IsPermHomomesic (K : Type*) [Field K] {S V : Type*} (τ : Equiv.Perm S)
+/-- A statistic `f : S → V` is locally permutation-homomesic under `τ : Equiv.Perm S`
+over `K` if it is group-homomesic under `Subgroup.zpowers τ` acting on `S`.
+This realizes the characteristic-zero, finite-orbit notion of Propp--Roby (2015),
+Definition 1, including their vector-valued generalization. -/
+def IsPermHomomesic (K : Type*) [Field K] [CharZero K] {S V : Type*} (τ : Equiv.Perm S)
     [AddCommMonoid V] [Module K V] (f : S → V) : Prop :=
   IsGroupHomomesic K (Subgroup.zpowers τ) f
 
 /-- Definitional bridge from `IsPermHomomesic` to `IsGroupHomomesic`. -/
-theorem isPermHomomesic_def (K : Type*) [Field K] {S V : Type*} (τ : Equiv.Perm S)
+theorem isPermHomomesic_def (K : Type*) [Field K] [CharZero K] {S V : Type*} (τ : Equiv.Perm S)
     [AddCommMonoid V] [Module K V] (f : S → V) :
     IsPermHomomesic K τ f ↔ IsGroupHomomesic K (Subgroup.zpowers τ) f := Iff.rfl
 
 /-- Characterization of `IsPermHomomesic` via `Subgroup.zpowers τ`-orbits and averages. -/
 @[simp, grind =]
-theorem isPermHomomesic_iff (K : Type*) [Field K] {S V : Type*} (τ : Equiv.Perm S)
+theorem isPermHomomesic_iff (K : Type*) [Field K] [CharZero K] {S V : Type*} (τ : Equiv.Perm S)
     [AddCommMonoid V] [Module K V] (f : S → V) :
     IsPermHomomesic K τ f ↔ (∀ x : S, (MulAction.orbit (Subgroup.zpowers τ) x).Finite) ∧
       ∃ c : V, ∀ (x : S) (hfin : (MulAction.orbit (Subgroup.zpowers τ) x).Finite),
@@ -453,19 +473,19 @@ theorem isPermHomomesic_const (K : Type*) [Field K] [CharZero K] {S V : Type*}
   IsGroupHomomesic.const K (Subgroup.zpowers τ) hfin c
 
 /-- Pointwise sum of two `τ`-homomesic statistics is `τ`-homomesic. -/
-theorem isPermHomomesic_add {K S V : Type*} [Field K] {τ : Equiv.Perm S}
+theorem isPermHomomesic_add {K S V : Type*} [Field K] [CharZero K] {τ : Equiv.Perm S}
     [AddCommMonoid V] [Module K V] {f g : S → V}
     (hf : IsPermHomomesic K τ f) (hg : IsPermHomomesic K τ g) :
     IsPermHomomesic K τ (f + g) := IsGroupHomomesic.add hf hg
 
 /-- Scalar multiple `a • f` of a `τ`-homomesic statistic is `τ`-homomesic. -/
-theorem isPermHomomesic_smul {K S V : Type*} [Field K] {τ : Equiv.Perm S}
+theorem isPermHomomesic_smul {K S V : Type*} [Field K] [CharZero K] {τ : Equiv.Perm S}
     [AddCommMonoid V] [Module K V] {f : S → V} (hf : IsPermHomomesic K τ f) (a : K) :
     IsPermHomomesic K τ (a • f) := IsGroupHomomesic.smul hf a
 
 /-- Conjugacy transport of `IsPermHomomesic`: if `e : S₁ ≃ S₂` satisfies `e (τ₁ x) = τ₂ (e x)` for
 all `x`, then `f ∘ e` is `τ₁`-homomesic iff `f` is `τ₂`-homomesic. -/
-theorem isPermHomomesic_comp_equiv_iff (K : Type*) [Field K] {S₁ S₂ V : Type*}
+theorem isPermHomomesic_comp_equiv_iff (K : Type*) [Field K] [CharZero K] {S₁ S₂ V : Type*}
     (τ₁ : Equiv.Perm S₁) (τ₂ : Equiv.Perm S₂) [AddCommMonoid V] [Module K V]
     (e : S₁ ≃ S₂) (he : ∀ x : S₁, e (τ₁ x) = τ₂ (e x)) (f : S₂ → V) :
     IsPermHomomesic K τ₁ (f ∘ e) ↔ IsPermHomomesic K τ₂ f := by
@@ -487,8 +507,12 @@ section PolynomialHomomesy
 
 /-- A polynomial-valued statistic `f : S → MvPolynomial σ K` exhibits *polynomial homomesy* under
 `G` if every `G`-orbit is finite and there exists `c : MvPolynomial σ K` such that every orbit
-average equals `MvPolynomial.monomial e 1 * c` for some exponent `e : σ →₀ ℕ`. -/
-def IsPolynomialHomomesic (G : Type*) [Group G] {S σ K : Type*} [MulAction G S] [Field K]
+average equals `MvPolynomial.monomial e 1 * c` for some exponent `e : σ →₀ ℕ`.
+This local extension of Jiang (arXiv:2312.09427), Definition 5.2, permits arbitrary groups with
+finite orbits and arbitrary variable index types, retaining the characteristic-zero assumption.
+The original definition uses a finite group and finitely many variables. -/
+def IsPolynomialHomomesic (G : Type*) [Group G] {S σ K : Type*} [MulAction G S]
+    [Field K] [CharZero K]
     (f : S → MvPolynomial σ K) : Prop :=
   (∀ x : S, (MulAction.orbit G x).Finite) ∧
     ∃ c : MvPolynomial σ K, ∀ x : S, ∃ e : σ →₀ ℕ,
@@ -496,7 +520,7 @@ def IsPolynomialHomomesic (G : Type*) [Group G] {S σ K : Type*} [MulAction G S]
 
 /-- Definitional equivalence for `IsPolynomialHomomesic`. -/
 theorem isPolynomialHomomesic_def (G : Type*) [Group G] {S σ K : Type*} [MulAction G S]
-    [Field K] (f : S → MvPolynomial σ K) :
+    [Field K] [CharZero K] (f : S → MvPolynomial σ K) :
     IsPolynomialHomomesic G f ↔ (∀ x : S, (MulAction.orbit G x).Finite) ∧
       ∃ c : MvPolynomial σ K, ∀ x : S, ∃ e : σ →₀ ℕ,
         ∀ hfin : (MulAction.orbit G x).Finite,
@@ -505,7 +529,7 @@ theorem isPolynomialHomomesic_def (G : Type*) [Group G] {S σ K : Type*} [MulAct
 /-- Characterization of `IsPolynomialHomomesic`. -/
 @[simp, grind =]
 theorem isPolynomialHomomesic_iff (G : Type*) [Group G] {S σ K : Type*} [MulAction G S]
-    [Field K] (f : S → MvPolynomial σ K) :
+    [Field K] [CharZero K] (f : S → MvPolynomial σ K) :
     IsPolynomialHomomesic G f ↔ (∀ x : S, (MulAction.orbit G x).Finite) ∧
       ∃ c : MvPolynomial σ K, ∀ x : S, ∃ e : σ →₀ ℕ,
         ∀ hfin : (MulAction.orbit G x).Finite,
@@ -520,7 +544,7 @@ theorem monomial_one_eq_prod_X {σ R : Type*} [Fintype σ] [CommSemiring R] (e :
 /-- On a finite variable index type `σ`, `IsPolynomialHomomesic` expressed with `e : σ → ℕ` and
 `∏ i : σ, MvPolynomial.X i ^ (e i)`. -/
 theorem isPolynomialHomomesic_iff_prod_X (G : Type*) [Group G] {S σ K : Type*}
-    [MulAction G S] [Fintype σ] [Field K] (f : S → MvPolynomial σ K) :
+    [MulAction G S] [Fintype σ] [Field K] [CharZero K] (f : S → MvPolynomial σ K) :
     IsPolynomialHomomesic G f ↔ (∀ x : S, (MulAction.orbit G x).Finite) ∧
       ∃ c : MvPolynomial σ K, ∀ x : S, ∃ e : σ → ℕ, ∀ hfin : (MulAction.orbit G x).Finite,
         orbitAvg K f x hfin = (∏ i : σ, MvPolynomial.X i ^ (e i)) * c := by
@@ -564,7 +588,7 @@ theorem isPolynomialHomomesic_of_sum_eq_prod_X (G : Type*) [Group G] {S σ K : T
   rw [monomial_one_eq_prod_X, Finsupp.coe_equivFunOnFinite_symm]; exact he
 
 /-- Ordinary group homomesy implies polynomial homomesy (taking the zero exponent `e = 0`). -/
-theorem IsGroupHomomesic.isPolynomialHomomesic {K G S σ : Type*} [Field K] [Group G]
+theorem IsGroupHomomesic.isPolynomialHomomesic {K G S σ : Type*} [Field K] [CharZero K] [Group G]
     [MulAction G S] {f : S → MvPolynomial σ K} (hf : IsGroupHomomesic K G f) :
     IsPolynomialHomomesic G f := by
   rcases hf with ⟨hfin, c, hc⟩
@@ -572,7 +596,8 @@ theorem IsGroupHomomesic.isPolynomialHomomesic {K G S σ : Type*} [Field K] [Gro
     rw [hc x hx, MvPolynomial.monomial_zero', MvPolynomial.C_1, one_mul]⟩⟩
 
 /-- Scaling by `a : K` preserves `IsPolynomialHomomesic`. -/
-theorem IsPolynomialHomomesic.smul {G S σ K : Type*} [Group G] [MulAction G S] [Field K]
+theorem IsPolynomialHomomesic.smul {G S σ K : Type*} [Group G] [MulAction G S]
+    [Field K] [CharZero K]
     {f : S → MvPolynomial σ K} (hf : IsPolynomialHomomesic G f) (a : K) :
     IsPolynomialHomomesic G (a • f) := by
   rcases hf with ⟨hfin, c, hc⟩
@@ -583,7 +608,8 @@ theorem IsPolynomialHomomesic.smul {G S σ K : Type*} [Group G] [MulAction G S] 
       mul_left_comm]⟩
 
 /-- Left multiplication by a fixed polynomial `p` preserves `IsPolynomialHomomesic`. -/
-theorem IsPolynomialHomomesic.mul_left {G S σ K : Type*} [Group G] [MulAction G S] [Field K]
+theorem IsPolynomialHomomesic.mul_left {G S σ K : Type*} [Group G] [MulAction G S]
+    [Field K] [CharZero K]
     {f : S → MvPolynomial σ K} (hf : IsPolynomialHomomesic G f) (p : MvPolynomial σ K) :
     IsPolynomialHomomesic G (fun x ↦ p * f x) := by
   rcases hf with ⟨hfin, c, hc⟩
@@ -597,7 +623,7 @@ theorem IsPolynomialHomomesic.mul_left {G S σ K : Type*} [Group G] [MulAction G
 
 /-- Transport of `IsPolynomialHomomesic` along an equivariant bijection intertwining `φ`. -/
 theorem isPolynomialHomomesic_comp_mulEquiv_iff {G₁ G₂ S₁ S₂ σ K : Type*}
-    [Group G₁] [Group G₂] [MulAction G₁ S₁] [MulAction G₂ S₂] [Field K]
+    [Group G₁] [Group G₂] [MulAction G₁ S₁] [MulAction G₂ S₂] [Field K] [CharZero K]
     (φ : G₁ ≃* G₂) (e : S₁ ≃ S₂)
     (he : ∀ (g : G₁) (x : S₁), e (g • x) = φ g • e x) (f : S₂ → MvPolynomial σ K) :
     IsPolynomialHomomesic G₁ (f ∘ e) ↔ IsPolynomialHomomesic G₂ f := by
@@ -616,7 +642,7 @@ theorem isPolynomialHomomesic_comp_mulEquiv_iff {G₁ G₂ S₁ S₂ σ K : Type
 
 /-- Transport of `IsPolynomialHomomesic` along a same-group equivariant bijection. -/
 theorem isPolynomialHomomesic_comp_equiv_iff (G : Type*) [Group G] {S₁ S₂ σ K : Type*}
-    [MulAction G S₁] [MulAction G S₂] [Field K] (e : S₁ ≃ S₂)
+    [MulAction G S₁] [MulAction G S₂] [Field K] [CharZero K] (e : S₁ ≃ S₂)
     (he : ∀ (g : G) (x : S₁), e (g • x) = g • e x) (f : S₂ → MvPolynomial σ K) :
     IsPolynomialHomomesic G (f ∘ e) ↔ IsPolynomialHomomesic G f :=
   isPolynomialHomomesic_comp_mulEquiv_iff (MulEquiv.refl G) e he f
