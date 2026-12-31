@@ -29,8 +29,9 @@ and the truncated smooth floor approximation `Real.smoothFloor`:
    $\tau > 0$ and $a + 2 \le b$. Pointwise convergence to $\lfloor x \rfloor$ as
    $\tau \to \infty$ holds for noninteger $x \in [a, b)$, with limit $q - 1 + e^{-1}$ at
    interior integers $a < q < b$. The module also gives exponential derivative decay and
-   non-integrality under the stated hypotheses, with counterexamples to Remark 3.1's
-   nonconstancy and non-integrality claims under its original range $a < b$, $\tau > 0$.
+   non-integrality under the stated hypotheses, with counterexamples to the nonconstancy and
+   non-integrality claims in Bouchet–Audet–Bourdin (arXiv:2112.00413), Remark 3.1,
+   under the original range $a < b$, $\tau > 0$.
 
 ## Main declarations
 
