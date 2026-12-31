@@ -567,39 +567,35 @@ section Dynamics
 variable {V : Type u}
 
 /-- Outgoing transition indexed by a switch bit `σ : Bool` (`false` for `s⁰`, `true` for `s¹`). -/
-@[expose]
-def succ (G : SwitchGraph V) : Bool → V → V
+@[expose] def succ (G : SwitchGraph V) : Bool → V → V
   | false => G.s0
   | true => G.s1
 
-@[simp]
-theorem succ_false (G : SwitchGraph V) : G.succ false = G.s0 := rfl
+@[simp] theorem succ_false (G : SwitchGraph V) : G.succ false = G.s0 := rfl
 
-@[simp]
-theorem succ_true (G : SwitchGraph V) : G.succ true = G.s1 := rfl
+@[simp] theorem succ_true (G : SwitchGraph V) : G.succ true = G.s1 := rfl
 
 /-- Edges of `G` with specific switch label `σ : Bool`: `E_σ = {(v, s^σ(v)) | v ∈ V}`. -/
-def edgesOf (G : SwitchGraph V) (σ : Bool) : Set (V × V) :=
-  {e | e.2 = G.succ σ e.1}
+def edgesOf (G : SwitchGraph V) (σ : Bool) : Set (V × V) := {e | e.2 = G.succ σ e.1}
+
+/-- A labeled edge ends at the successor for that label. -/
+theorem mem_edgesOf_iff {G : SwitchGraph V} {σ : Bool} {e : V × V} :
+    e ∈ G.edgesOf σ ↔ e.2 = G.succ σ e.1 := Iff.rfl
 
 /-- Directed edge set `E = E₀ ∪ E₁ = {(v, s⁰(v)) | v ∈ V} ∪ {(v, s¹(v)) | v ∈ V}`. -/
-def edges (G : SwitchGraph V) : Set (V × V) :=
-  G.edgesOf false ∪ G.edgesOf true
+def edges (G : SwitchGraph V) : Set (V × V) := G.edgesOf false ∪ G.edgesOf true
 
 theorem mem_edges_iff {G : SwitchGraph V} {u w : V} :
-    (u, w) ∈ G.edges ↔ w = G.s0 u ∨ w = G.s1 u :=
-  Iff.rfl
+    (u, w) ∈ G.edges ↔ w = G.s0 u ∨ w = G.s1 u := Iff.rfl
 
 /-- A switch position `q : V → Bool` recording the current outgoing edge (`false` for `0`, `true`
 for `1`) at each vertex of `V`. -/
 abbrev SwitchPos (V : Type u) : Type u := V → Bool
 
 /-- Initial switch position `q⁰`, assigning `0` (`false`) to every vertex. -/
-@[expose]
-def initSwitch : SwitchPos V := fun _ => false
+@[expose] def initSwitch : SwitchPos V := fun _ => false
 
-@[simp]
-theorem initSwitch_apply (v : V) : (initSwitch : SwitchPos V) v = false := rfl
+@[simp] theorem initSwitch_apply (v : V) : (initSwitch : SwitchPos V) v = false := rfl
 
 /-- Flip action `flip(v, q)`: toggles the switch bit at `v` and leaves all other vertices
 unchanged. -/
@@ -607,12 +603,10 @@ unchanged. -/
 def flip [DecidableEq V] (v : V) (q : SwitchPos V) : SwitchPos V :=
   Function.update q v (!q v)
 
-@[simp]
-theorem flip_self [DecidableEq V] (v : V) (q : SwitchPos V) : flip v q v = !q v := by
+@[simp] theorem flip_self [DecidableEq V] (v : V) (q : SwitchPos V) : flip v q v = !q v := by
   simp only [flip, Function.update_self]
 
-@[simp]
-theorem flip_of_ne [DecidableEq V] {v u : V} (h : u ≠ v) (q : SwitchPos V) :
+@[simp] theorem flip_of_ne [DecidableEq V] {v u : V} (h : u ≠ v) (q : SwitchPos V) :
     flip v q u = q u := by
   simp only [flip, Function.update_of_ne h]
 
@@ -620,13 +614,11 @@ theorem flip_of_ne [DecidableEq V] {v u : V} (h : u ≠ v) (q : SwitchPos V) :
 abbrev State (V : Type u) : Type u := V × SwitchPos V
 
 /-- Deterministic one-step transition `δ(v, q) = (s^{q(v)}(v), flip(v, q))`. -/
-@[expose]
-def step [DecidableEq V] (G : SwitchGraph V) (γ : State V) : State V :=
+@[expose] def step [DecidableEq V] (G : SwitchGraph V) (γ : State V) : State V :=
   (G.succ (γ.2 γ.1) γ.1, flip γ.1 γ.2)
 
 /-- Infinite run `RUN^∞(G, γ₀)` starting at initial state `γ₀`, given by `γ_t = δ^t(γ₀)`. -/
-@[expose]
-def run [DecidableEq V] (G : SwitchGraph V) (γ₀ : State V) (t : ℕ) : State V :=
+@[expose] def run [DecidableEq V] (G : SwitchGraph V) (γ₀ : State V) (t : ℕ) : State V :=
   G.step^[t] γ₀
 
 @[simp]
@@ -658,6 +650,15 @@ theorem run_edge [DecidableEq V] (G : SwitchGraph V) (γ₀ : State V) (t : ℕ)
 /-- Termination time `T = inf {t | ∀ i ≥ t, v_i = v_t} ∈ ℕ∞`, with `inf ∅ = ⊤`. -/
 noncomputable def terminationTime [DecidableEq V] (G : SwitchGraph V) (γ₀ : State V) : ℕ∞ :=
   sInf {(t : ℕ∞) | ∃ n : ℕ, t = n ∧ ∀ i ≥ n, (G.run γ₀ i).1 = (G.run γ₀ n).1}
+
+/-- The run's vertex stabilizes strictly before `b` iff the termination time is less than `b`. -/
+theorem terminationTime_lt_iff [DecidableEq V] {G : SwitchGraph V} {γ₀ : State V} {b : ℕ∞} :
+    G.terminationTime γ₀ < b ↔
+      ∃ n : ℕ, (n : ℕ∞) < b ∧ ∀ i ≥ n, (G.run γ₀ i).1 = (G.run γ₀ n).1 := by
+  delta terminationTime; rw [sInf_lt_iff]
+  constructor
+  · rintro ⟨_, ⟨n, rfl, hn⟩, hnb⟩; exact ⟨n, hnb, hn⟩
+  · rintro ⟨n, hnb, hn⟩; exact ⟨n, ⟨n, rfl, hn⟩, hnb⟩
 
 /-- The run from `γ₀` *hits* `v` if `(run γ₀ t).1 = v` for some `t : ℕ`. -/
 def Hits [DecidableEq V] (G : SwitchGraph V) (γ₀ : State V) (v : V) : Prop :=
@@ -711,6 +712,10 @@ def ReachesStar (G : SwitchGraph V) (u v : V) : Prop :=
 /-- One-or-more-step directed reachability `u →⁺ v` in `(V, E)`. -/
 def ReachesPlus (G : SwitchGraph V) (u v : V) : Prop :=
   Relation.TransGen (fun a b => (a, b) ∈ G.edges) u v
+
+/-- Positive reachability is the transitive closure of taking either outgoing transition. -/
+theorem reachesPlus_iff_transGen {G : SwitchGraph V} {u v : V} :
+    G.ReachesPlus u v ↔ Relation.TransGen (fun a b : V ↦ b = G.s0 a ∨ b = G.s1 a) u v := Iff.rfl
 
 /-- If a run starting at `(v, q)` hits `w`, then `v →* w`. -/
 theorem reachesStar_of_hits [DecidableEq V] {G : SwitchGraph V} {v w : V} {q : SwitchPos V}
