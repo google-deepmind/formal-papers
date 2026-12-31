@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.NumberTheory.Zsqrtd.Basic
+import PaperLib.NumberTheory.DiophantineApproximation.VariedSimultaneousDirichlet
 
 /-!
 # Nesterenko's Linear Independence Criterion
@@ -65,50 +66,11 @@ $x : \mathrm{Fin}\,m \to \mathbb{Z}$ with $|X \theta_j - x_j| < 1 / M$ for all $
 private lemma exists_simultaneous_dirichlet_approx {m : ℕ} (θ : Fin m → ℝ) {M : ℕ} (hM : 1 ≤ M) :
     ∃ X : ℕ, 1 ≤ X ∧ X ≤ M ^ m ∧
       ∃ x : Fin m → ℤ, ∀ j : Fin m, |(X : ℝ) * θ j - (x j : ℝ)| < 1 / (M : ℝ) := by
-  have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (by omega : 0 < M)
-  let box : Fin (M ^ m + 1) → (Fin m → Fin M) := fun t j ↦
-    ⟨⌊(M : ℝ) * Int.fract ((t.val : ℝ) * θ j)⌋₊, by
-      rw [Nat.floor_lt (mul_nonneg hM_pos.le (Int.fract_nonneg _))]
-      calc (M : ℝ) * Int.fract ((t.val : ℝ) * θ j)
-          < (M : ℝ) * 1 := mul_lt_mul_of_pos_left (Int.fract_lt_one _) hM_pos
-        _ = (M : ℝ) := mul_one _⟩
-  have hcard : Fintype.card (Fin m → Fin M) < Fintype.card (Fin (M ^ m + 1)) := by
-    simp
-  obtain ⟨a, b, hab, hbox⟩ := Fintype.exists_ne_map_eq_of_card_lt box hcard
-  have hwlog : ∀ u v : Fin (M ^ m + 1), u < v → box u = box v →
-      ∃ X : ℕ, 1 ≤ X ∧ X ≤ M ^ m ∧
-        ∃ x : Fin m → ℤ, ∀ j : Fin m, |(X : ℝ) * θ j - (x j : ℝ)| < 1 / (M : ℝ) := by
-    intro u v huv hbuv
-    refine ⟨v.val - u.val, by omega, by omega,
-      fun j ↦ ⌊(v.val : ℝ) * θ j⌋ - ⌊(u.val : ℝ) * θ j⌋, fun j ↦ ?_⟩
-    have hj := congrArg Fin.val (congrFun hbuv j)
-    dsimp [box] at hj
-    set f₁ : ℝ := Int.fract ((u.val : ℝ) * θ j)
-    set f₂ : ℝ := Int.fract ((v.val : ℝ) * θ j)
-    have hf₁_lo : (⌊(M : ℝ) * f₁⌋₊ : ℝ) ≤ (M : ℝ) * f₁ :=
-      Nat.floor_le (mul_nonneg hM_pos.le (Int.fract_nonneg _))
-    have hf₁_hi : (M : ℝ) * f₁ < (⌊(M : ℝ) * f₁⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one _
-    have hf₂_lo : (⌊(M : ℝ) * f₁⌋₊ : ℝ) ≤ (M : ℝ) * f₂ := by
-      rw [hj]; exact Nat.floor_le (mul_nonneg hM_pos.le (Int.fract_nonneg _))
-    have hf₂_hi : (M : ℝ) * f₂ < (⌊(M : ℝ) * f₁⌋₊ : ℝ) + 1 := by
-      rw [hj]; exact Nat.lt_floor_add_one _
-    have hdiff_eq : ((v.val - u.val : ℕ) : ℝ) * θ j -
-        ((⌊(v.val : ℝ) * θ j⌋ - ⌊(u.val : ℝ) * θ j⌋ : ℤ) : ℝ) = f₂ - f₁ := by
-      have hsub_cast : ((v.val - u.val : ℕ) : ℝ) = (v.val : ℝ) - (u.val : ℝ) :=
-        Nat.cast_sub (le_of_lt huv)
-      have hu_eq := Int.floor_add_fract ((u.val : ℝ) * θ j)
-      have hv_eq := Int.floor_add_fract ((v.val : ℝ) * θ j)
-      rw [hsub_cast, Int.cast_sub]
-      dsimp [f₁, f₂]
-      linarith
-    rw [hdiff_eq]
-    have habs : |f₂ - f₁| * (M : ℝ) < 1 := by
-      rw [← abs_of_pos hM_pos, ← abs_mul, abs_lt]
-      exact ⟨by nlinarith, by nlinarith⟩
-    exact (lt_div_iff₀ hM_pos).mpr habs
-  rcases lt_or_gt_of_ne hab with hlt | hgt
-  · exact hwlog a b hlt hbox
-  · exact hwlog b a hgt hbox.symm
+  have hMpos : 0 < M := by omega
+  obtain ⟨X, x, hX1, hXpow, hx⟩ :=
+    PaperLib.Real.exists_nat_int_abs_mul_sub_lt_varied θ (fun _ : Fin m ↦ M) (fun _ ↦ hMpos)
+  exact ⟨X, hX1, by simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using hXpow,
+    x, hx⟩
 
 /-- Logarithmic gap helper for the two upper bounds in `exists_nesterenko_window_scale`. -/
 private lemma nesterenko_log_window_bounds {m N₀ M X n : ℕ} {A B δ : ℝ}
