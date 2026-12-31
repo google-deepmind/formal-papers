@@ -25,6 +25,8 @@ constructs a `C`-Tutte path whenever a circuit graph admits no `(v, e)`-separati
   of `L₁` lies inside `InCluster` for some maximal span `[lo, hi]`.
 * `inCluster_inter_eq_endpoint`: two clusters of maximal spans with `hi₁ ≤ lo₂` meet at most at
   the shared endpoint `L₁[hi₁]` (when `hi₁ = lo₂`).
+* `exists_tuttePath_of_outerBlock`: the spliced path can retain a specified vertex of `L₂`
+  when it ends at the last vertex of `L₂`.
 * `exists_tuttePath_of_no_veSep`: if a circuit graph `(G, ν, γ, C)` admits no `(v, e)`-separating
   set (for `v, u ∈ C`, `v ≠ u`, `e ∈ cycleEdgeSet C`, `u ∉ e`), then the induction hypothesis on
   strictly smaller circuit graphs produces a `C`-Tutte `v`--`u` path containing `e`.
@@ -194,7 +196,7 @@ private lemma outerBlock_tuttePath_ge_three {V : Type u} [Finite V] {G : SimpleG
     {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C' L₁ L₂ : List V}
     (hCG' : IsCircuitGraph G ν γ C') (hL1 : L₁ ≠ []) (hL2 : L₂ ≠ []) (hC'_eq : C' = L₁ ++ L₂)
     {v u : V} (hL1_head : L₁.head hL1 = v) (huL2 : u ∈ L₂) (hu_ne_v1 : u ≠ L₂.head hL2)
-    (hL2_len : 2 ≤ L₂.length) {B : Set ({w : V | w ∉ L₁} : Set V)}
+    {i : ℕ} (hi : i + 1 < L₂.length) {B : Set ({w : V | w ∉ L₁} : Set V)}
     (hB : (G.induce {w : V | w ∉ L₁}).IsBlock B) (hL2_sub_B : ∀ z ∈ L₂, z ∈ Subtype.val '' B)
     (hreach_B : ∀ x : V, x ∉ Subtype.val '' B →
       ∃ q : G.Walk v x, ∀ z ∈ q.support, z ∉ Subtype.val '' B)
@@ -207,7 +209,7 @@ private lemma outerBlock_tuttePath_ge_three {V : Type u} [Finite V] {G : SimpleG
         ∃ p : H.Walk v' u', IsTuttePath H C p ∧ e' ∈ p.edges) :
     let B_V : Set V := Subtype.val '' B
     ∃ p' : G.Walk (L₂.head hL2) u, p'.IsPath ∧ (∀ z ∈ p'.support, z ∈ B_V) ∧
-      L₂.getLast hL2 ∈ p'.support ∧
+      L₂[i + 1]'hi ∈ p'.support ∧
       (∀ d : B_V, d.val ∉ p'.support →
         (∃ x : B_V, x ∈ compOf (G.induce B_V) {t | t.val ∈ p'.support} d ∧
           ∃ y : V, y ∉ B_V ∧ G.Adj x.val y) →
@@ -234,14 +236,13 @@ private lemma outerBlock_tuttePath_ge_three {V : Type u} [Finite V] {G : SimpleG
       (isVertexConnected_two_induce_image_of_isBlock hB hcard3) hreach_B
   let v1B : B_V := ⟨L₂.head hL2, hL2_sub_B _ (List.head_mem hL2)⟩
   let uB : B_V := ⟨u, hL2_sub_B u huL2⟩
-  let prevB : B_V := ⟨L₂[L₂.length - 2]'(by omega), hL2_sub_B _ (List.getElem_mem _)⟩
-  let v2B : B_V := ⟨L₂.getLast hL2, hL2_sub_B _ (List.getLast_mem hL2)⟩
-  have heB_CB : s(prevB, v2B) ∈ cycleEdgeSet C_B := by
-    refine hCB_edge prevB v2B ⟨L₁.length + (L₂.length - 2), by omega, ?_⟩
-    have hm : (L₁.length + (L₂.length - 2) + 1) % C'.length = L₁.length + (L₂.length - 1) := by
+  let prevB : B_V := ⟨L₂[i]'(by omega), hL2_sub_B _ (List.getElem_mem _)⟩
+  let nextB : B_V := ⟨L₂[i + 1]'hi, hL2_sub_B _ (List.getElem_mem _)⟩
+  have heB_CB : s(prevB, nextB) ∈ cycleEdgeSet C_B := by
+    refine hCB_edge prevB nextB ⟨L₁.length + i, by omega, ?_⟩
+    have hm : (L₁.length + i + 1) % C'.length = L₁.length + (i + 1) := by
       rw [Nat.mod_eq_of_lt (by omega)]; omega
-    simp only [hm, hC'_L2 (L₂.length - 2) (by omega), hC'_L2 (L₂.length - 1) (by omega),
-      ← List.getLast_eq_getElem hL2, prevB, v2B]
+    simp only [hm, hC'_L2 i (by omega), hC'_L2 (i + 1) hi, prevB, nextB]
   obtain ⟨qB, hqB_tutte, heB_qB⟩ := ih hcard_lt hCG_B
     (hCB_vert v1B (hC'_eq ▸ List.mem_append_right L₁ (List.head_mem hL2)))
     (hCB_vert uB (hC'_eq ▸ List.mem_append_right L₁ huL2))
@@ -250,11 +251,11 @@ private lemma outerBlock_tuttePath_ge_three {V : Type u} [Finite V] {G : SimpleG
   have hp'_supp : p'.support = qB.support.map Subtype.val := Walk.support_map _ _
   have hp'_sub : ∀ z ∈ p'.support, z ∈ B_V := fun z hz ↦ by
     rw [hp'_supp, List.mem_map] at hz; obtain ⟨a, -, rfl⟩ := hz; exact a.property
-  have hv2_mem : L₂.getLast hL2 ∈ p'.support :=
-    hp'_supp ▸ List.mem_map.mpr ⟨v2B, qB.snd_mem_support_of_mem_edges heB_qB, rfl⟩
+  have hnext_mem : L₂[i + 1]'hi ∈ p'.support :=
+    hp'_supp ▸ List.mem_map.mpr ⟨nextB, qB.snd_mem_support_of_mem_edges heB_qB, rfl⟩
   have hp'_path : p'.IsPath := by
     rw [Walk.isPath_def, hp'_supp]; exact hqB_tutte.isPath.support_nodup.map Subtype.val_injective
-  refine ⟨p', hp'_path, hp'_sub, hv2_mem, ?_, fun w hw hnoL1 ↦
+  refine ⟨p', hp'_path, hp'_sub, hnext_mem, ?_, fun w hw hnoL1 ↦
     tutte_bounds_of_disjoint_outerArc hCG' hL1 hB hp'_sub hCB_vert hp'_supp.symm hqB_tutte hw hnoL1⟩
   intro d _ ⟨x0, hx0_comp, y0, hy0, hx0y0⟩
   have hEqS : {t : B_V | t.val ∈ p'.support} = {t : B_V | t ∈ qB.support} := by
@@ -268,7 +269,7 @@ private lemma outerBlock_tuttePath_eq_two [Finite V] {G : SimpleGraph V} {ν : V
     {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C' L₁ L₂ : List V}
     (hCG' : IsCircuitGraph G ν γ C') (hL1 : L₁ ≠ []) (hL2 : L₂ ≠ []) (hC'_eq : C' = L₁ ++ L₂)
     {v u : V} (hL1_head : L₁.head hL1 = v) (huL2 : u ∈ L₂) (hu_ne_v1 : u ≠ L₂.head hL2)
-    (hL2_len : 2 ≤ L₂.length) {B : Set ({w : V | w ∉ L₁} : Set V)}
+    (hL2_eq2 : L₂.length = 2) {B : Set ({w : V | w ∉ L₁} : Set V)}
     (hB : (G.induce {w : V | w ∉ L₁}).IsBlock B) (hL2_sub_B : ∀ z ∈ L₂, z ∈ Subtype.val '' B)
     (hcard2 : Nat.card (Subtype.val '' B : Set V) = 2) :
     let B_V : Set V := Subtype.val '' B
@@ -286,16 +287,11 @@ private lemma outerBlock_tuttePath_eq_two [Finite V] {G : SimpleGraph V} {ν : V
   classical
   let B_V : Set V := Subtype.val '' B
   obtain ⟨hC'_nd, -, hadjC'⟩ := hCG'.outer.cycle
-  obtain ⟨-, hL2_nd, hdisj12⟩ := List.nodup_append.mp (hC'_eq ▸ hC'_nd)
+  obtain ⟨-, -, hdisj12⟩ := List.nodup_append.mp (hC'_eq ▸ hC'_nd)
   have hClen : C'.length = L₁.length + L₂.length := by rw [hC'_eq, List.length_append]
   have hC'_L2 : ∀ (k : ℕ) (hk : k < L₂.length), C'[L₁.length + k]'(by omega) = L₂[k]'hk :=
     fun k hk ↦ by
       simp only [hC'_eq, List.getElem_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
-  have hL2_eq2 : L₂.length = 2 := by
-    have hle := Set.ncard_le_ncard (fun z hz ↦ hL2_sub_B z (List.mem_toFinset.mp hz) :
-      (L₂.toFinset : Set V) ⊆ B_V) (Set.toFinite _)
-    rw [Set.ncard_coe_finset, List.toFinset_card_of_nodup hL2_nd, ← Nat.card_coe_set_eq,
-      hcard2] at hle; omega
   have hu_eq_v2 : u = L₂.getLast hL2 := by
     obtain ⟨k, hk, hku⟩ := List.mem_iff_getElem.mp huL2
     have hk1 : k = 1 := by
@@ -764,7 +760,7 @@ private lemma exists_outerBlock_tuttePath {V : Type u} [Finite V] {G : SimpleGra
     {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C' L₁ L₂ : List V}
     (hCG' : IsCircuitGraph G ν γ C') (hL1 : L₁ ≠ []) (hL2 : L₂ ≠ []) (hC'_eq : C' = L₁ ++ L₂)
     {v u : V} (hL1_head : L₁.head hL1 = v) (huL2 : u ∈ L₂) (hu_ne_v1 : u ≠ L₂.head hL2)
-    (hL2_len : 2 ≤ L₂.length) {B : Set ({w : V | w ∉ L₁} : Set V)}
+    {i : ℕ} (hi : i + 1 < L₂.length) {B : Set ({w : V | w ∉ L₁} : Set V)}
     (hB : (G.induce {w : V | w ∉ L₁}).IsBlock B) (hL2_sub_B : ∀ z ∈ L₂, z ∈ Subtype.val '' B)
     (hreach_B : ∀ x : V, x ∉ Subtype.val '' B →
       ∃ q : G.Walk v x, ∀ z ∈ q.support, z ∉ Subtype.val '' B)
@@ -777,7 +773,7 @@ private lemma exists_outerBlock_tuttePath {V : Type u} [Finite V] {G : SimpleGra
     let B_V : Set V := Subtype.val '' B
     G.Adj (L₁[L₁.length - 1]'(by have := List.length_pos_iff.mpr hL1; omega)) (L₂.head hL2) ∧
     ∃ p' : G.Walk (L₂.head hL2) u, p'.IsPath ∧ (∀ z ∈ p'.support, z ∈ B_V) ∧
-      L₂.getLast hL2 ∈ p'.support ∧
+      L₂[i + 1]'hi ∈ p'.support ∧
       (∀ d : B_V, d.val ∉ p'.support →
         (∃ x : B_V, x ∈ compOf (G.induce B_V) {t | t.val ∈ p'.support} d ∧
           ∃ y : V, y ∉ B_V ∧ G.Adj x.val y) →
@@ -801,52 +797,50 @@ private lemma exists_outerBlock_tuttePath {V : Type u} [Finite V] {G : SimpleGra
       simp only [hC'_eq, List.getElem_append_right le_rfl, Nat.sub_self,
         List.head_eq_getElem_zero hL2]
     simpa only [hm, h1, h2] using hadjC' (L₁.length - 1) (by omega)
-  · have hcard_BV_ge2 : 2 ≤ Nat.card (Subtype.val '' B : Set V) := by
-      rw [Nat.card_coe_set_eq]
-      have h01 : L₂[0]'(by omega) ≠ L₂[1]'(by omega) := fun hEq ↦ by
-        have hidx := (List.Nodup.getElem_inj_iff hL2_nd).mp hEq; omega
-      have hsub : ({L₂[0]'(by omega), L₂[1]'(by omega)} : Set V) ⊆ Subtype.val '' B := by
-        rintro t (rfl | rfl) <;> exact hL2_sub_B _ (List.getElem_mem _)
-      exact Set.ncard_pair h01 ▸ Set.ncard_le_ncard hsub (Set.toFinite _)
-    by_cases hcard3 : 3 ≤ Nat.card (Subtype.val '' B : Set V)
-    · exact outerBlock_tuttePath_ge_three hCG' hL1 hL2 hC'_eq hL1_head huL2 hu_ne_v1 hL2_len hB
+  · by_cases hcard3 : 3 ≤ Nat.card (Subtype.val '' B : Set V)
+    · exact outerBlock_tuttePath_ge_three hCG' hL1 hL2 hC'_eq hL1_head huL2 hu_ne_v1 hi hB
         hL2_sub_B hreach_B hcard3 ih
-    · exact outerBlock_tuttePath_eq_two hCG' hL1 hL2 hC'_eq hL1_head huL2 hu_ne_v1 hL2_len hB
-        hL2_sub_B (by omega)
+    · have hle := Set.ncard_le_ncard (fun z hz ↦ hL2_sub_B z (List.mem_toFinset.mp hz) :
+        (L₂.toFinset : Set V) ⊆ Subtype.val '' B) (Set.toFinite _)
+      rw [Set.ncard_coe_finset, List.toFinset_card_of_nodup hL2_nd,
+        ← Nat.card_coe_set_eq] at hle
+      have hlast : L₂[i + 1]'hi = L₂.getLast hL2 := by
+        rw [List.getLast_eq_getElem]; congr 1; omega
+      rw [hlast]
+      exact outerBlock_tuttePath_eq_two hCG' hL1 hL2 hC'_eq hL1_head huL2 hu_ne_v1 (by omega)
+        hB hL2_sub_B (by omega)
 
-/-- When a circuit graph `(G, ν, γ, C)` admits no `(v, e)`-separating set (with `v, u ∈ C`,
-`v ≠ u`, `e ∈ cycleEdgeSet C`, `u ∉ e`), the induction hypothesis on strictly smaller circuit
-graphs produces a `C`-Tutte `v`--`u` path containing `e`. -/
-theorem exists_tuttePath_of_no_veSep {V : Type u} [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
-    {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C : List V}
-    (hCG : IsCircuitGraph G ν γ C)
-    {v u : V} (hvC : v ∈ C) (huC : u ∈ C) (hvu : v ≠ u)
-    {e : Sym2 V} (heC : e ∈ cycleEdgeSet C) (hu_not_e : u ∉ e)
-    (hno_sep : ∀ (x y : V) (pL pR : G.Walk x y) (V₂ : Set V),
-      ¬ IsVESeparatingSet G C v e x y pL pR V₂)
+/-- A Tutte path from `v` to `u` that uses the joining edge from the last vertex of `L₁` to
+the first vertex of `L₂` and visits the marked vertex `L₂[i + 1]`. It is built by splicing a
+block path through the edge from `L₂[i]` to `L₂[i + 1]` into the rerouted `L₁` arc; the last
+vertex of `L₂` must be covered, either by this edge or as the endpoint `u`. -/
+theorem exists_tuttePath_of_outerBlock {V : Type u} [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
+    {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C' L₁ L₂ : List V}
+    (hCG' : IsCircuitGraph G ν γ C') (hL1 : L₁ ≠ []) (hL2 : L₂ ≠ []) (hC'_eq : C' = L₁ ++ L₂)
+    {v u : V} (hL1_head : L₁.head hL1 = v) (huL2 : u ∈ L₂) (hu_ne_v1 : u ≠ L₂.head hL2)
+    {i : ℕ} (hi : i + 1 < L₂.length) {B : Set ({w : V | w ∉ L₁} : Set V)}
+    (hcover : i + 2 = L₂.length ∨ u = L₂.getLast hL2)
+    (hB : (G.induce {w : V | w ∉ L₁}).IsBlock B) (hL2_sub_B : ∀ z ∈ L₂, z ∈ Subtype.val '' B)
+    (hreach_B : ∀ x : V, x ∉ Subtype.val '' B →
+      ∃ q : G.Walk v x, ∀ z ∈ q.support, z ∉ Subtype.val '' B)
     (ih : ∀ {W : Type u} [Finite W] {H : SimpleGraph W} {ν' : W → ℂ}
-      {γ' : ∀ ⦃a b : W⦄, H.Adj a b → _root_.Path (ν' a) (ν' b)} {C' : List W},
-      Nat.card W < Nat.card V → IsCircuitGraph H ν' γ' C' →
-      ∀ {v' u' : W}, v' ∈ C' → u' ∈ C' → v' ≠ u' →
-      ∀ {e' : Sym2 W}, e' ∈ cycleEdgeSet C' →
-        ∃ p : H.Walk v' u', IsTuttePath H C' p ∧ e' ∈ p.edges) :
-    ∃ p : G.Walk v u, IsTuttePath G C p ∧ e ∈ p.edges := by
+      {γ' : ∀ ⦃a b : W⦄, H.Adj a b → _root_.Path (ν' a) (ν' b)} {C : List W},
+      Nat.card W < Nat.card V → IsCircuitGraph H ν' γ' C →
+      ∀ {v' u' : W}, v' ∈ C → u' ∈ C → v' ≠ u' →
+      ∀ {e' : Sym2 W}, e' ∈ cycleEdgeSet C →
+        ∃ p : H.Walk v' u', IsTuttePath H C p ∧ e' ∈ p.edges) :
+    ∃ p : G.Walk v u, IsTuttePath G C' p ∧ s(L₁.getLast hL1, L₂.head hL2) ∈ p.edges ∧
+      L₂[i + 1]'hi ∈ p.support := by
   classical
-  obtain ⟨C', L₁, L₂, hL1, hL2, hCG', hC'_mem, hC'_edges, hC'_eq, hL1_head, he_eq, huL2,
-      hu_ne_v1, hL2_len, -⟩ := exists_canonical_outer_split hCG hvC huC hvu heC hu_not_e
-  have hno_sep' : ∀ (x y : V) (pL pR : G.Walk x y) (V₂ : Set V),
-      ¬ IsVESeparatingSet G C' v e x y pL pR V₂ := fun x y pL pR V₂ hsep ↦
-    hno_sep x y pL pR V₂
-      { hsep with
-        left_mem_cycle := (hC'_mem x).mp hsep.left_mem_cycle
-        right_mem_cycle := (hC'_mem y).mp hsep.right_mem_cycle
-        mem_cycleEdgeSet_iff := fun e' ↦ by
-          rw [← hC'_edges]; exact hsep.mem_cycleEdgeSet_iff e' }
-  obtain ⟨B, hB, hL2_sub_B, hreach_B⟩ :=
-    exists_outerBlock_of_no_veSep hCG' hL1 hL2 hC'_eq hL1_head he_eq hL2_len hno_sep'
-  obtain ⟨hv0_v1, p', hp'_path, hp'_sub_BV, hv2_mem, hB_tutte, htutte_noL1⟩ :=
-    exists_outerBlock_tuttePath hCG' hL1 hL2 hC'_eq hL1_head huL2 hu_ne_v1 hL2_len hB hL2_sub_B
+  obtain ⟨hv0_v1, p', hp'_path, hp'_sub_BV, hmark, hB_tutte, htutte_noL1⟩ :=
+    exists_outerBlock_tuttePath hCG' hL1 hL2 hC'_eq hL1_head huL2 hu_ne_v1 hi hB hL2_sub_B
       hreach_B ih
+  have hv2_mem : L₂.getLast hL2 ∈ p'.support := by
+    rcases hcover with hlast | hu
+    · have heq : L₂.getLast hL2 = L₂[i + 1]'hi := by
+        rw [List.getLast_eq_getElem]; congr 1; omega
+      exact heq.symm ▸ hmark
+    · exact hu ▸ p'.end_mem_support
   let S₀ : Set V := {z : V | z ∈ L₁} ∪ {z : V | z ∈ p'.support}
   have hp'_disj_L1 : ∀ z ∈ p'.support, z ∉ L₁ := fun z hzp' hzL1 ↦ by
     obtain ⟨b, -, hbz⟩ := hp'_sub_BV z hzp'; exact b.property (hbz ▸ hzL1)
@@ -896,9 +890,44 @@ theorem exists_tuttePath_of_no_veSep {V : Type u} [Finite V] {G : SimpleGraph V}
       exact bounds_outside_all_clusters hCG' hL1 hL2 hC'_eq hB hp'_sub_BV hv2_mem hB_tutte
         htutte_noL1 hPfinal_supp_iff hPL1_U hPL1_cov hw_notP hinK
   refine ⟨P_final, ⟨hPfinal_path, fun w hw ↦ (hbounds w hw).left, fun x hxC hx ↦
-    (hbounds x hx).right ⟨x, self_mem_compOf hx, (hC'_mem x).mpr hxC⟩⟩, ?_⟩
-  rw [he_eq, List.getLast_eq_getElem hL1, Walk.edges_append, List.mem_append]
+    (hbounds x hx).right ⟨x, self_mem_compOf hx, hxC⟩⟩, ?_, (hPfinal_supp_iff _).mpr
+      (Or.inr hmark)⟩
+  rw [List.getLast_eq_getElem hL1, Walk.edges_append, List.mem_append]
   exact Or.inr List.mem_cons_self
+
+/-- When a circuit graph `(G, ν, γ, C)` admits no `(v, e)`-separating set (with `v, u ∈ C`,
+`v ≠ u`, `e ∈ cycleEdgeSet C`, `u ∉ e`), the induction hypothesis on strictly smaller circuit
+graphs produces a `C`-Tutte `v`--`u` path containing `e`. -/
+theorem exists_tuttePath_of_no_veSep {V : Type u} [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
+    {γ : ∀ ⦃a b : V⦄, G.Adj a b → _root_.Path (ν a) (ν b)} {C : List V}
+    (hCG : IsCircuitGraph G ν γ C)
+    {v u : V} (hvC : v ∈ C) (huC : u ∈ C) (hvu : v ≠ u)
+    {e : Sym2 V} (heC : e ∈ cycleEdgeSet C) (hu_not_e : u ∉ e)
+    (hno_sep : ∀ (x y : V) (pL pR : G.Walk x y) (V₂ : Set V),
+      ¬ IsVESeparatingSet G C v e x y pL pR V₂)
+    (ih : ∀ {W : Type u} [Finite W] {H : SimpleGraph W} {ν' : W → ℂ}
+      {γ' : ∀ ⦃a b : W⦄, H.Adj a b → _root_.Path (ν' a) (ν' b)} {C' : List W},
+      Nat.card W < Nat.card V → IsCircuitGraph H ν' γ' C' →
+      ∀ {v' u' : W}, v' ∈ C' → u' ∈ C' → v' ≠ u' →
+      ∀ {e' : Sym2 W}, e' ∈ cycleEdgeSet C' →
+        ∃ p : H.Walk v' u', IsTuttePath H C' p ∧ e' ∈ p.edges) :
+    ∃ p : G.Walk v u, IsTuttePath G C p ∧ e ∈ p.edges := by
+  classical
+  obtain ⟨C', L₁, L₂, hL1, hL2, hCG', hC'_mem, hC'_edges, hC'_eq, hL1_head, he_eq, huL2,
+      hu_ne_v1, hL2_len, -⟩ := exists_canonical_outer_split hCG hvC huC hvu heC hu_not_e
+  have hno_sep' : ∀ (x y : V) (pL pR : G.Walk x y) (V₂ : Set V),
+      ¬ IsVESeparatingSet G C' v e x y pL pR V₂ := fun x y pL pR V₂ hsep ↦
+    hno_sep x y pL pR V₂
+      { hsep with
+        left_mem_cycle := (hC'_mem x).mp hsep.left_mem_cycle
+        right_mem_cycle := (hC'_mem y).mp hsep.right_mem_cycle
+        mem_cycleEdgeSet_iff := fun e' ↦ by
+          rw [← hC'_edges]; exact hsep.mem_cycleEdgeSet_iff e' }
+  obtain ⟨B, hB, hL2_sub_B, hreach_B⟩ :=
+    exists_outerBlock_of_no_veSep hCG' hL1 hL2 hC'_eq hL1_head he_eq hL2_len hno_sep'
+  obtain ⟨p, hp, he, -⟩ := exists_tuttePath_of_outerBlock hCG' hL1 hL2 hC'_eq hL1_head huL2
+    hu_ne_v1 (i := L₂.length - 2) (by omega) (Or.inl (by omega)) hB hL2_sub_B hreach_B ih
+  exact ⟨p, hp.of_cycle_subset (fun x ↦ (hC'_mem x).mpr), he_eq ▸ he⟩
 
 end IntervalSplicing
 
