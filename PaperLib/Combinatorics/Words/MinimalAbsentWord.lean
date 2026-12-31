@@ -249,58 +249,36 @@ theorem IsMinimalAbsentWord.length_le_succ {w S : List α} (h : IsMinimalAbsentW
   simp only [length_dropLast] at hle
   omega
 
-private theorem reverse_infix_reverse_iff {u v : List α} :
-    u.reverse <:+: v.reverse ↔ u <:+: v := by
-  constructor
-  · rintro ⟨l, r, hlr⟩
-    refine ⟨r.reverse, l.reverse, ?_⟩
-    have h := congrArg List.reverse hlr
-    simpa [reverse_append, reverse_reverse, append_assoc] using h
-  · rintro ⟨l, r, rfl⟩
-    refine ⟨r.reverse, l.reverse, ?_⟩
-    simp [reverse_append, append_assoc]
-
-private theorem drop_one_reverse_eq (w : List α) : w.reverse.drop 1 = w.dropLast.reverse := by
-  cases w using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u b => simp
-
-private theorem dropLast_reverse_eq (w : List α) : w.reverse.dropLast = (w.drop 1).reverse := by
-  cases w with
-  | nil => simp
-  | cons a t => simp
-
 /-- Reversal symmetry: `w.reverse` is a minimal absent word for `S.reverse` if and only if `w` is a
 minimal absent word for `S`. -/
 theorem isMinimalAbsentWord_reverse_iff {w S : List α} :
     IsMinimalAbsentWord w.reverse S.reverse ↔ IsMinimalAbsentWord w S := by
   rw [isMinimalAbsentWord_iff_drop_dropLast, isMinimalAbsentWord_iff_drop_dropLast]
-  rw [reverse_infix_reverse_iff, drop_one_reverse_eq, dropLast_reverse_eq,
-    reverse_infix_reverse_iff, reverse_infix_reverse_iff]
+  simp only [reverse_infix, drop_one, tail_reverse, dropLast_reverse]
   tauto
 
 private theorem map_infix_map_iff {β : Type*} {f : α → β} (hf : Function.Injective f)
     {u v : List α} : u.map f <:+: v.map f ↔ u <:+: v := by
   constructor
-  · rintro ⟨l, r, hlr⟩
-    have h1 : ((v.map f).drop l.length).take u.length = u.map f := by
-      rw [← hlr, append_assoc, drop_left' rfl, take_left' (by simp)]
-    have hu_eq : ((v.drop l.length).take u.length).map f = u.map f := by
-      simpa [map_drop, map_take] using h1
-    have hu_eq' : (v.drop l.length).take u.length = u := map_injective_iff.mpr hf hu_eq
-    rw [← hu_eq']
-    exact (take_prefix _ _).isInfix.trans (drop_suffix _ _).isInfix
+  · intro h
+    obtain ⟨l, hl, heq⟩ := infix_map_iff.mp h
+    exact (map_injective_iff.mpr hf heq).symm ▸ hl
   · exact fun h ↦ h.map f
 
-/-- Under any injective letter map `f : α → β`, minimal absentness of words of length at least `2`
-is preserved and reflected. -/
-theorem isMinimalAbsentWord_map_iff_of_injective_of_two_le {β : Type*} {f : α → β}
-    (hf : Function.Injective f) {w S : List α} (_hw : 2 ≤ w.length) :
+private theorem isMinimalAbsentWord_map_iff_of_injective {β : Type*} {f : α → β}
+    (hf : Function.Injective f) {w S : List α} :
     IsMinimalAbsentWord (w.map f) (S.map f) ↔ IsMinimalAbsentWord w S := by
   rw [isMinimalAbsentWord_iff_drop_dropLast, isMinimalAbsentWord_iff_drop_dropLast]
   have hmap_drop : (w.map f).drop 1 = (w.drop 1).map f := map_drop.symm
   have hmap_dl : (w.map f).dropLast = w.dropLast.map f := map_dropLast.symm
   rw [hmap_drop, hmap_dl, map_infix_map_iff hf, map_infix_map_iff hf, map_infix_map_iff hf]
+
+/-- Under any injective letter map `f : α → β`, minimal absentness of words of length at least `2`
+is preserved and reflected. -/
+theorem isMinimalAbsentWord_map_iff_of_injective_of_two_le {β : Type*} {f : α → β}
+    (hf : Function.Injective f) {w S : List α} (_hw : 2 ≤ w.length) :
+    IsMinimalAbsentWord (w.map f) (S.map f) ↔ IsMinimalAbsentWord w S :=
+  isMinimalAbsentWord_map_iff_of_injective hf
 
 private theorem exists_list_map_eq_of_subset_range {β : Type*} (f : α → β) {l : List β}
     (hl : ∀ b ∈ l, b ∈ Set.range f) : ∃ u : List α, u.map f = l := by
@@ -351,20 +329,8 @@ theorem mem_minimalAbsentWordSet {w S : List α} :
 /-- Over any finite alphabet `α`, the set of minimal absent words for any string `S : List α` is
 finite. -/
 theorem finite_setOf_isMinimalAbsentWord [Finite α] (S : List α) :
-    { w : List α | IsMinimalAbsentWord w S }.Finite := by
-  have hfin_len : ∀ k : ℕ, { w : List α | w.length = k }.Finite := by
-    intro k
-    have hbij : { w : List α | w.length = k } ⊆ Set.range (List.ofFn : (Fin k → α) → List α) := by
-      intro w hw
-      have hw' : w.length = k := hw
-      refine ⟨fun i ↦ w[i.val]'(by omega), ext_getElem (by simp [hw']) (by simp)⟩
-    exact (Set.finite_range _).subset hbij
-  have hsub : { w : List α | IsMinimalAbsentWord w S } ⊆
-      ⋃ k ∈ (Finset.range (S.length + 2) : Set ℕ), { w : List α | w.length = k } := by
-    intro w hw
-    exact Set.mem_biUnion
-      (Finset.mem_coe.mpr (Finset.mem_range.mpr (Nat.lt_succ_of_le hw.length_le_succ))) rfl
-  exact ((Finset.range (S.length + 2)).finite_toSet.biUnion fun k _ ↦ hfin_len k).subset hsub
+    { w : List α | IsMinimalAbsentWord w S }.Finite :=
+  (finite_length_le α (S.length + 1)).subset fun _ hw ↦ hw.length_le_succ
 
 /-- Decidability of `List.IsMinimalAbsentWord w S` under `[DecidableEq α]`. -/
 instance instDecidablePredIsMinimalAbsentWord [DecidableEq α] (S : List α) :
@@ -498,28 +464,7 @@ theorem symmDiff_minimalAbsentWords_map_of_injective {β : Type*}
       exact ⟨w, Finset.mem_symmDiff.mpr (Or.inr ⟨by simpa using hw2, by simpa using hwn1⟩), rfl⟩
   · rintro ⟨w, hw, rfl⟩
     rw [Finset.mem_symmDiff, mem_minimalAbsentWords, mem_minimalAbsentWords] at hw
-    have htransfer : ∀ A B : List α,
-        IsMinimalAbsentWord w A → ¬ IsMinimalAbsentWord w B →
-        IsMinimalAbsentWord (w.map f) (A.map f) ∧ ¬ IsMinimalAbsentWord (w.map f) (B.map f) := by
-      intro A B hwA hwnB
-      by_cases hlen : w.length ≤ 1
-      · have hpos := hwA.length_pos
-        obtain ⟨a, rfl⟩ := length_eq_one_iff.mp (by omega : w.length = 1)
-        simp only [map_cons, map_nil, isMinimalAbsentWord_singleton_iff] at hwA hwnB ⊢
-        push Not at hwnB
-        refine ⟨?_, ?_⟩
-        · intro ha
-          obtain ⟨a', ha'A, heq⟩ := mem_map.mp ha
-          exact hwA ((hf heq) ▸ ha'A)
-        · push Not
-          exact mem_map_of_mem hwnB
-      · have htwo : 2 ≤ w.length := by omega
-        rw [isMinimalAbsentWord_map_iff_of_injective_of_two_le hf htwo,
-          isMinimalAbsentWord_map_iff_of_injective_of_two_le hf htwo]
-        exact ⟨hwA, hwnB⟩
-    rcases hw with ⟨h1, hn2⟩ | ⟨h2, hn1⟩
-    · exact Or.inl (htransfer S₁ S₂ h1 hn2)
-    · exact Or.inr (htransfer S₂ S₁ h2 hn1)
+    simpa only [isMinimalAbsentWord_map_iff_of_injective hf] using hw
 
 /-- Injective alphabet embeddings preserve the cardinality of symmetric differences between minimal
 absent word sets. -/
