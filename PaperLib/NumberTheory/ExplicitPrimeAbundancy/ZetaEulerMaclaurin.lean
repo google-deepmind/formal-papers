@@ -16,6 +16,7 @@ import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.PSeriesComplex
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.ZetaValues
 
@@ -714,67 +715,11 @@ private lemma differentiableOn_tsum_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN :
     exact hnorm_le.trans_eq (by ring)
   exact hdiffU s₀ hs₀
 
-private lemma isPreconnected_re_pos_diff_one : IsPreconnected ({s : ℂ | 0 < s.re} \ {1}) := by
-  let A : Set ℂ := {s : ℂ | 0 < s.re ∧ 0 < s.im}
-  let B : Set ℂ := {s : ℂ | 1 < s.re}
-  let C : Set ℂ := {s : ℂ | 0 < s.re ∧ s.im < 0}
-  let D : Set ℂ := {s : ℂ | 0 < s.re ∧ s.re < 1}
-  have hA : IsPreconnected A := by
-    refine Convex.isPreconnected fun x hx y hy a b ha hb hab ↦ ?_
-    simp only [A, mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul,
-      sub_zero, add_im, mul_im] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · have hb1 : b = 1 := by linarith
-      subst hb1; simp [hy.1, hy.2]
-    · exact ⟨by nlinarith, by nlinarith⟩
-  have hB : IsPreconnected B := by
-    refine Convex.isPreconnected fun x hx y hy a b ha hb hab ↦ ?_
-    simp only [B, mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul,
-      sub_zero] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · have hb1 : b = 1 := by linarith
-      subst hb1; simpa using hy
-    · nlinarith
-  have hC : IsPreconnected C := by
-    refine Convex.isPreconnected fun x hx y hy a b ha hb hab ↦ ?_
-    simp only [C, mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul,
-      sub_zero, add_im, mul_im] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · have hb1 : b = 1 := by linarith
-      subst hb1; simp [hy.1, hy.2]
-    · exact ⟨by nlinarith, by nlinarith⟩
-  have hD : IsPreconnected D := by
-    refine Convex.isPreconnected fun x hx y hy a b ha hb hab ↦ ?_
-    simp only [D, mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul,
-      sub_zero] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · have hb1 : b = 1 := by linarith
-      subst hb1; simp [hy.1, hy.2]
-    · exact ⟨by nlinarith, by nlinarith⟩
-  have hAB : IsPreconnected (A ∪ B) :=
-    hA.union ((2 : ℂ) + I) (by simp [A]) (by simp [B]) hB
-  have hABC : IsPreconnected ((A ∪ B) ∪ C) :=
-    hAB.union ((2 : ℂ) - I) (Or.inr (by simp [B])) (by simp [C]) hC
-  have hABCD : IsPreconnected (((A ∪ B) ∪ C) ∪ D) :=
-    hABC.union ((1 / 2 : ℂ) + I) (Or.inl (Or.inl (by simp [A]))) (by simp [D]; norm_num) hD
-  have heq : (((A ∪ B) ∪ C) ∪ D) = {s : ℂ | 0 < s.re} \ {1} := by
-    ext s
-    simp only [A, B, C, D, mem_union, mem_ofPred_eq, Set.mem_sdiff, mem_singleton_iff]
-    constructor
-    · rintro (((⟨hr, hi⟩ | hr) | ⟨hr, hi⟩) | ⟨hr, hlt⟩)
-      · exact ⟨hr, fun h ↦ by rw [h, one_im] at hi; linarith⟩
-      · exact ⟨by linarith, fun h ↦ by rw [h, one_re] at hr; linarith⟩
-      · exact ⟨hr, fun h ↦ by rw [h, one_im] at hi; linarith⟩
-      · exact ⟨hr, fun h ↦ by rw [h, one_re] at hlt; linarith⟩
-    · rintro ⟨hr, hne⟩
-      rcases lt_trichotomy s.im 0 with hi | hi | hi
-      · exact Or.inl (Or.inr ⟨hr, hi⟩)
-      · rcases lt_trichotomy s.re 1 with hlt | heq1 | hgt
-        · exact Or.inr ⟨hr, hlt⟩
-        · exact absurd (Complex.ext (by simp [heq1]) (by simp [hi])) hne
-        · exact Or.inl (Or.inl (Or.inr hgt))
-      · exact Or.inl (Or.inl (Or.inl ⟨hr, hi⟩))
-  rwa [← heq]
+private lemma isPreconnected_re_pos_diff_one : IsPreconnected ({s : ℂ | 0 < s.re} \ {1}) :=
+  (convex_halfSpace_re_gt 0).isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    (by simp [Complex.rank_real_complex]) (isOpen_lt continuous_const continuous_re)
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    (subsingleton_singleton.preimage Subtype.val_injective).isDiscrete
 
 private lemma differentiable_ascPochhammer (m : ℕ) :
     Differentiable ℂ (fun s : ℂ ↦ ascPochhammer s m) := by

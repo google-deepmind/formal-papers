@@ -20,6 +20,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.NumberTheory.ZetaValues
 
 /-!
@@ -663,84 +664,12 @@ private lemma differentiableOn_tsum_emCell_even {r N : ℕ} (hN : 1 ≤ N)
   rw [intervalIntegral.integral_const_mul, heval] at hnorm_le
   exact hnorm_le.trans_eq (by ring)
 
-private lemma isPreconnected_re_gt_diff_one {σ₀ : ℝ} (hσ₀ : σ₀ < 1) :
-    IsPreconnected ({s : ℂ | σ₀ < s.re} \ {1}) := by
-  let U : Set ℂ := {s : ℂ | σ₀ < s.re} \ {1}
-  let A : Set ℂ := {s : ℂ | σ₀ < s.re ∧ 0 < s.im}
-  let B : Set ℂ := {s : ℂ | σ₀ < s.re ∧ s.im < 0}
-  let C : Set ℂ := {s : ℂ | 1 < s.re}
-  let L : ℝ → Set ℂ := fun x ↦ {s : ℂ | s.re = x ∧ 0 ≤ s.im}
-  have hA : IsPreconnected A := by
-    refine Convex.isPreconnected fun x hx y hy a b ha hb hab ↦ ?_
-    simp only [A, mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul,
-      sub_zero, add_im, mul_im] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | _
-    · have hb1 : b = 1 := by linarith
-      subst hb1; simp [hy.1, hy.2]
-    · exact ⟨by nlinarith, by nlinarith⟩
-  have hB : IsPreconnected B := by
-    refine Convex.isPreconnected fun x hx y hy a b ha hb hab ↦ ?_
-    simp only [B, mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul,
-      sub_zero, add_im, mul_im] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | _
-    · have hb1 : b = 1 := by linarith
-      subst hb1; simp [hy.1, hy.2]
-    · exact ⟨by nlinarith, by nlinarith⟩
-  have hC : IsPreconnected C := by
-    refine Convex.isPreconnected fun x hx y hy a b ha hb hab ↦ ?_
-    simp only [C, mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im, zero_mul,
-      sub_zero] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | _
-    · have hb1 : b = 1 := by linarith
-      subst hb1; simpa using hy
-    · nlinarith
-  have hM : IsPreconnected ((A ∪ C) ∪ B) := by
-    have hAC : IsPreconnected (A ∪ C) :=
-      hA.union ((2 : ℂ) + I) (by simp [A]; linarith) (by simp [C]) hC
-    exact hAC.union ((2 : ℂ) - I) (Or.inr (by simp [C])) (by simp [B]; linarith) hB
-  let M : Set ℂ := (A ∪ C) ∪ B
-  have hL : ∀ x : ℝ, IsPreconnected (L x) := fun x ↦ by
-    refine Convex.isPreconnected fun z hz w hw a b ha hb hab ↦ ?_
-    simp only [L, mem_ofPred_eq, add_re, add_im, real_smul, mul_re, mul_im, ofReal_re, ofReal_im,
-      zero_mul, sub_zero, add_zero] at hz hw ⊢
-    exact ⟨by linear_combination x * hab + a * hz.1 + b * hw.1,
-      add_nonneg (mul_nonneg ha hz.2) (mul_nonneg hb hw.2)⟩
-  have hML : ∀ x ∈ Ioo σ₀ 1, IsPreconnected (M ∪ L x) := fun x hx ↦
-    hM.union ((x : ℂ) + I)
-      (Or.inl (Or.inl (by simp [A, hx.1]))) (by simp [L]) (hL x)
-  have hU_eq : (M ∪ ⋃ x ∈ Ioo σ₀ 1, M ∪ L x) = U := by
-    ext z
-    simp only [M, U, A, B, C, L, mem_union, mem_iUnion, mem_ofPred_eq, Set.mem_sdiff,
-      mem_singleton_iff, exists_prop]
-    constructor
-    · rintro ((((⟨hr, hi⟩ | hr) | ⟨hr, hi⟩)) |
-        ⟨x, hx, (((⟨hr, hi⟩ | hr) | ⟨hr, hi⟩) | ⟨hr, hi⟩)⟩)
-      · exact ⟨hr, fun h ↦ by rw [h, one_im] at hi; linarith⟩
-      · exact ⟨by linarith, fun h ↦ by rw [h, one_re] at hr; linarith⟩
-      · exact ⟨hr, fun h ↦ by rw [h, one_im] at hi; linarith⟩
-      · exact ⟨hr, fun h ↦ by rw [h, one_im] at hi; linarith⟩
-      · exact ⟨by linarith, fun h ↦ by rw [h, one_re] at hr; linarith⟩
-      · exact ⟨hr, fun h ↦ by rw [h, one_im] at hi; linarith⟩
-      · exact ⟨hr ▸ hx.1, fun h ↦ by rw [h, one_re] at hr; linarith [hx.2]⟩
-    · rintro ⟨hr, hne⟩
-      rcases lt_trichotomy z.im 0 with hi | hi | hi
-      · exact Or.inl (Or.inr ⟨hr, hi⟩)
-      · rcases lt_trichotomy z.re 1 with hlt | heq | hgt
-        · exact Or.inr ⟨z.re, ⟨hr, hlt⟩, Or.inr ⟨rfl, hi.ge⟩⟩
-        · exact absurd (Complex.ext (by simp [heq]) (by simp [hi])) hne
-        · exact Or.inl (Or.inl (Or.inr hgt))
-      · exact Or.inl (Or.inl (Or.inl ⟨hr, hi⟩))
-  change IsPreconnected U
-  rw [← hU_eq]
-  refine hM.union (2 : ℂ) (Or.inl (Or.inr (by simp [C])))
-    (mem_iUnion.mpr ⟨(σ₀ + 1) / 2, mem_iUnion.mpr
-      ⟨⟨by linarith, by linarith⟩, Or.inl (Or.inl (Or.inr (by simp [C])))⟩⟩) ?_
-  rw [← Set.sUnion_image]
-  refine isPreconnected_sUnion (2 : ℂ) (c := (fun x ↦ M ∪ L x) '' Ioo σ₀ 1) ?_ ?_
-  · rintro _ ⟨_, _, rfl⟩
-    exact Or.inl (Or.inl (Or.inr (by simp [C])))
-  · rintro _ ⟨x, hx, rfl⟩
-    exact hML x hx
+private lemma isPreconnected_re_gt_diff_one {σ₀ : ℝ} :
+    IsPreconnected ({s : ℂ | σ₀ < s.re} \ {1}) :=
+  (convex_halfSpace_re_gt σ₀).isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    (by simp [Complex.rank_real_complex]) (isOpen_lt continuous_const continuous_re)
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    (subsingleton_singleton.preimage Subtype.val_injective).isDiscrete
 
 private lemma differentiableOn_zetaEMMain {r N : ℕ} (hN : 1 ≤ N) {σ₀ : ℝ} :
     DifferentiableOn ℂ (zetaEMMain r N) ({s : ℂ | σ₀ < s.re} \ {1}) := by
@@ -775,7 +704,6 @@ private lemma riemannZeta_eq_em {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
   have hσ₀_gt : 1 - (2 * r : ℝ) < σ₀ := by
     have : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
     exact lt_min (by linarith) (by linarith)
-  have hσ₀_lt1 : σ₀ < 1 := (min_le_right _ _).trans_lt zero_lt_one
   have hs_re_gt : σ₀ < s.re := by
     rcases le_or_gt s.re 0 with h | h
     · exact (min_le_left _ _).trans_lt (by linarith)
@@ -801,7 +729,7 @@ private lemma riemannZeta_eq_em {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
     filter_upwards [hopen.mem_nhds (by simp : (1 : ℝ) < (2 : ℂ).re)] with z hz
     exact riemannZeta_eq_em_of_one_lt_re hr hN hz
   exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hζ_an hg_an
-    (isPreconnected_re_gt_diff_one hσ₀_lt1) h2U hev ⟨hs_re_gt, hs1⟩
+    isPreconnected_re_gt_diff_one h2U hev ⟨hs_re_gt, hs1⟩
 
 /-! ### Half-Plane Remainder Bound and Asymptotic Expansion -/
 

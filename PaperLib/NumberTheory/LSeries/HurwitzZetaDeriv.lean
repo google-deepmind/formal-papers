@@ -9,6 +9,7 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
+import TauCeti.Analysis.Normed.Module.Connected
 
 /-!
 # Derivative of the Hurwitz Zeta Function at Zero and Distribution Identities
@@ -536,59 +537,12 @@ private lemma hurwitzZetaPos_eq_eulerMaclaurin_of_one_lt_re {x : ℝ} (hx : 0 < 
     field_simp [hs1, hs1']; ring
   linear_combination hdiv
 
-private lemma isPreconnected_of_forall_joinedIn {X : Type*} [TopologicalSpace X] {U : Set X}
-    (h : ∀ z ∈ U, ∀ w ∈ U, JoinedIn U z w) : IsPreconnected U := by
-  intro u v hu hv huv ⟨z, hz, hzu⟩ ⟨w, hw, hwv⟩
-  rcases h z hz w hw with ⟨γ, hγ⟩
-  have hconn : IsPreconnected (Set.range γ) := by
-    rw [← Set.image_univ]; exact isConnected_univ.isPreconnected.image γ γ.continuous.continuousOn
-  rcases hconn u v hu hv (by rintro _ ⟨t, rfl⟩; exact huv (hγ t))
-    ⟨z, ⟨⟨0, γ.source⟩, hzu⟩⟩ ⟨w, ⟨⟨1, γ.target⟩, hwv⟩⟩ with ⟨y, ⟨t, rfl⟩, hyuv⟩
-  exact ⟨γ t, hγ t, hyuv⟩
-
 private lemma isPreconnected_halfPlane_sdiff_one :
-    IsPreconnected ({z : ℂ | -1 / 2 < z.re} \ {(1 : ℂ)}) := by
-  let U : Set ℂ := {z : ℂ | -1 / 2 < z.re} \ {(1 : ℂ)}
-  have hconv : Convex ℝ {z : ℂ | -1 / 2 < z.re} := by
-    intro x hx y hy a b ha hb hab
-    simp only [Set.mem_ofPred_eq, add_re, real_smul, mul_re, ofReal_re, ofReal_im,
-      zero_mul, sub_zero] at hx hy ⊢
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · simp only [zero_add] at hab; subst hab; simpa using hy
-    · nlinarith
-  have hseg : ∀ {z w : ℂ}, z ∈ U → w ∈ U →
-      (∀ t ∈ Icc (0 : ℝ) 1, ((1 - t) • z + t • w) ≠ 1) → JoinedIn U z w := by
-    intro z w hz hw havoid
-    refine JoinedIn.of_segment_subset fun y ⟨a, b, ha, hb, hab, hy⟩ ↦ ?_
-    subst hy; refine ⟨hconv hz.1 hw.1 ha hb hab, ?_⟩
-    have ha_eq : a = 1 - b := by linarith
-    subst ha_eq; exact havoid b ⟨hb, by linarith⟩
-  have h2_join : ∀ z ∈ U, JoinedIn U z (2 + I) := by
-    intro z hz
-    by_cases him : 0 ≤ z.im
-    · refine hseg hz ⟨by norm_num, by intro h; simpa using congr_arg Complex.im h⟩ fun t ht h1 ↦ ?_
-      rcases eq_or_lt_of_le ht.1 with rfl | ht0
-      · simp only [sub_zero, one_smul, zero_smul, add_zero] at h1; exact absurd h1 hz.2
-      · have him_eq := congr_arg Complex.im h1
-        simp only [real_smul, add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero,
-          one_im, I_im, im_ofNat] at him_eq
-        nlinarith [ht.2]
-    · push Not at him
-      have h_neg_I : (2 - I : ℂ) ∈ U :=
-        ⟨by norm_num, by intro h; simpa using congr_arg Complex.im h⟩
-      refine (hseg hz h_neg_I fun t ht h1 ↦ ?_).trans
-        (hseg h_neg_I ⟨by norm_num, by intro h; simpa using congr_arg Complex.im h⟩ fun t _ h1 ↦ ?_)
-      · rcases eq_or_lt_of_le ht.1 with rfl | ht0
-        · simp only [sub_zero, one_smul, zero_smul, add_zero] at h1; exact absurd h1 hz.2
-        · have him_eq := congr_arg Complex.im h1
-          simp only [real_smul, add_im, sub_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero,
-            one_im, I_im, im_ofNat] at him_eq
-          nlinarith [ht.2]
-      · have hre := congr_arg Complex.re h1
-        simp only [real_smul, add_re, sub_re, mul_re, ofReal_re, ofReal_im, zero_mul,
-          sub_zero, one_re, I_re, re_ofNat] at hre
-        linarith
-  exact isPreconnected_of_forall_joinedIn fun z hz w hw ↦ (h2_join z hz).trans (h2_join w hw).symm
+    IsPreconnected ({z : ℂ | -1 / 2 < z.re} \ {(1 : ℂ)}) :=
+  (convex_halfSpace_re_gt (-1 / 2)).isPreconnected.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank
+    (by simp [Complex.rank_real_complex]) (isOpen_lt continuous_const continuous_re)
+    (isClosed_singleton.preimage continuous_subtypeVal)
+    (subsingleton_singleton.preimage Subtype.val_injective).isDiscrete
 
 private lemma hurwitzZetaPos_eq_eulerMaclaurin {x : ℝ} (hx : 0 < x)
     {s : ℂ} (hs_re : -1 / 2 < s.re) (hs_ne : s ≠ 1) :
