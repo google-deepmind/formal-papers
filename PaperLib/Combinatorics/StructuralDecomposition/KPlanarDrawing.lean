@@ -7,48 +7,43 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Finset.Powerset
 
 /-!
-# Topological $k$-Planar Drawings, Greedy Crossing Reduction, and Linear-to-Cubic Sampling
+# $k$-planar graphs
 
-Develops per-edge crossing counts and topological $k$-planar simple drawings (`IsKPlanarDrawing`,
-`IsKPlanar`) on top of `SimpleGraph.IsSimpleDrawing` and `SimpleGraph.topologicalCrossingNumber`,
-proves the exact handshake identity $\sum_{e \in E(G)} \mathrm{cr}_D(e) = 2\,\mathrm{cr}(D)$,
-establishes greedy $(k + 1)$-crossing edge-deletion reduction from arbitrary simple drawings to
-spanning $k$-planar subgraphs, and proves the general probabilistic Bernoulli vertex-sampling
-reduction from any universal linear crossing lower bound $a |E| - b |V| \le \mathrm{cr}(G)$ to the
-cubic Crossing Lemma $\frac{4 a^3}{27 b^2} |E|^3 / |V|^2 \le \mathrm{cr}(G)$ for classical
-topological crossing numbers. All results in this module are proved under standard Lean axioms.
+A finite graph is *$k$-planar* if it admits a drawing in which each edge has at most $k$ crossings.
+We count the points of intersection of the edge interiors. For example, two edges meeting
+twice in their interiors contribute two crossings to each edge.
 
-## Main declarations
+In this file we relate $k$-planarity to the crossing number and give two ways of deducing
+lower bounds on the crossing number of a graph from bounds on its subgraphs.
 
-- Restriction and pullback of simple topological drawings:
-  `SimpleGraph.IsSimpleDrawing.mono`, `SimpleGraph.IsSimpleDrawing.comap`,
-  `SimpleGraph.IsSimpleDrawing.induce`, `SimpleGraph.IsSimpleDrawing.comap_copy`,
-  `SimpleGraph.topologicalCrossingNumber_mono`,
-  `SimpleGraph.topologicalCrossingNumber_le_of_copy`,
-  `SimpleGraph.Iso.topologicalCrossingNumber_eq`.
-- Per-edge crossing counts and $k$-planar topological graphs:
-  `SimpleGraph.edgeCrossingCount`, `SimpleGraph.edgeCrossingCount_def`,
-  `SimpleGraph.edgeCrossingCount_le_crossingCount`,
-  `SimpleGraph.IsSimpleDrawing.sum_edgeCrossingCount_eq_two_mul_crossingCount`,
-  `SimpleGraph.IsKPlanarDrawing`, `SimpleGraph.isKPlanarDrawing_def`,
-  `SimpleGraph.isKPlanarDrawing_iff`, `SimpleGraph.IsKPlanar`,
-  `SimpleGraph.isKPlanar_def`, `SimpleGraph.isKPlanar_iff`,
-  `SimpleGraph.IsKPlanar.mono_k`, `SimpleGraph.IsKPlanar.mono_graph`,
-  `SimpleGraph.isKPlanar_of_topologicalCrossingNumber_le`,
-  `SimpleGraph.isKPlanar_zero_iff_isTopologicallyPlanar`,
-  `SimpleGraph.IsKPlanar.two_mul_topologicalCrossingNumber_le`,
-  `SimpleGraph.not_isKPlanar_completeGraph_fin11_one`, and `[Nontrivial]` witnesses.
-- Greedy $(k + 1)$-crossing edge deletion:
-  `SimpleGraph.exists_le_isKPlanar_of_isSimpleDrawing`,
-  `SimpleGraph.exists_le_isKPlanar_topologicalCrossingNumber`.
-- General Bernoulli random-induced-subgraph inequality for `topologicalCrossingNumber`:
-  `SimpleGraph.bernoulli_topologicalCrossingNumber_of_linear`,
-  `SimpleGraph.mul_pow_three_div_le_topologicalCrossingNumber_of_linear`.
+## Main definitions
+
+* `SimpleGraph.edgeCrossingCount` is the number of crossings on a given edge of a drawing.
+* `SimpleGraph.IsKPlanarDrawing` is the predicate that a drawing is $k$-planar.
+* `SimpleGraph.IsKPlanar` is the corresponding predicate on graphs.
+
+## Main results
+
+* `SimpleGraph.IsSimpleDrawing.sum_edgeCrossingCount_eq_two_mul_crossingCount` is the
+  analogue of the degree-sum formula for crossings.
+* `SimpleGraph.exists_le_isKPlanar_topologicalCrossingNumber` gives a $k$-planar spanning
+  subgraph obtained by deleting edges. Each deletion removes at least $k+1$ crossings.
+* `SimpleGraph.mul_pow_three_div_le_topologicalCrossingNumber_of_linear` deduces a cubic
+  lower bound on the crossing number of a sufficiently dense graph from a linear lower
+  bound on the crossing numbers of its induced subgraphs.
+
+For applications see `PaperLib.Combinatorics.StructuralDecomposition.AckermanCrossing`.
 
 ## References
 
-* Adrian Dumitrescu, *The Dirac--Goodman--Pollack Conjecture*, arXiv:2204.06101 (2022) (source
-  licensed under CC BY 4.0).
+* J. Pach, R. Radoičić, G. Tardos and G. Tóth,
+  [Improving the Crossing Lemma by Finding More Crossings in Sparse Graphs](
+  https://doi.org/10.1007/s00454-006-1264-9) (2006), §4.
+* E. Ackerman, [On topological graphs with at most four crossings per edge](
+  https://doi.org/10.1016/j.comgeo.2019.101574) (2019), §3 of the
+  [preprint](https://arxiv.org/abs/1509.01932v2).
+* A. Dumitrescu, *The Dirac–Goodman–Pollack Conjecture*, arXiv:2204.06101 (2022),
+  licensed under CC BY 4.0.
 -/
 
 public section
@@ -58,7 +53,7 @@ namespace SimpleGraph
 open Complex Function Set
 open scoped unitInterval
 
-/-! ### 1. Subgraph Restriction, Pullback, and Isomorphism Invariance of Simple Drawings -/
+/-! ### Restricting a drawing to a subgraph -/
 
 section SimpleDrawingPullback
 
@@ -169,7 +164,7 @@ theorem Iso.topologicalCrossingNumber_eq [Finite W] [Finite V] {H : SimpleGraph 
 
 end SimpleDrawingPullback
 
-/-! ### 2. Per-Edge Crossing Counts, Handshake Identity, and $k$-Planar Drawings -/
+/-! ### Crossings on an edge and $k$-planarity -/
 
 section KPlanarDrawings
 
@@ -193,6 +188,17 @@ theorem edgeCrossingCount_def (G : SimpleGraph V) (ν : V → ℂ)
             q.2 ∈ (γ h '' Ioo (0 : I) 1) ∩ (γ h' '' Ioo (0 : I) 1)) ∧ e ∈ q.1}.ncard := by
   unfold edgeCrossingCount; rfl
 
+/-- In a simple drawing of a finite graph there are only finitely many crossings on
+any given edge. -/
+theorem IsSimpleDrawing.finite_edgeCrossingIncidences [Finite V] {G : SimpleGraph V}
+    {ν : V → ℂ} {γ : ∀ ⦃u v : V⦄, G.Adj u v → _root_.Path (ν u) (ν v)}
+    (hD : G.IsSimpleDrawing ν γ) (e : Sym2 V) :
+    {q : Sym2 (Sym2 V) × ℂ |
+      (∃ (u v u' v' : V) (h : G.Adj u v) (h' : G.Adj u' v'),
+        q.fst = s(s(u, v), s(u', v')) ∧ s(u, v) ≠ s(u', v') ∧
+          q.snd ∈ (γ h '' Ioo (0 : I) 1) ∩ (γ h' '' Ioo (0 : I) 1)) ∧ e ∈ q.fst}.Finite :=
+    (finite_crossingIncidenceSet hD).subset fun _ hq ↦ hq.left
+
 /-- In any simple drawing of a finite graph, each edge participates in at most `crossingCount`
 crossings. -/
 theorem IsSimpleDrawing.edgeCrossingCount_le_crossingCount [Finite V] {G : SimpleGraph V}
@@ -202,8 +208,8 @@ theorem IsSimpleDrawing.edgeCrossingCount_le_crossingCount [Finite V] {G : Simpl
   rw [edgeCrossingCount_def, crossingCount_eq_ncard_crossingIncidenceSet]
   exact Set.ncard_le_ncard (fun _ hq ↦ hq.1) (finite_crossingIncidenceSet hD)
 
-/-- **Edge-crossing handshake identity**: in any simple drawing `(ν, γ)` of a finite graph `G`,
-summing `edgeCrossingCount` over all edges of `G` equals twice `crossingCount`. -/
+/-- Summing the crossing counts over the edges of a drawing counts each crossing twice,
+once for each of the two edges through it. -/
 theorem IsSimpleDrawing.sum_edgeCrossingCount_eq_two_mul_crossingCount [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {ν : V → ℂ}
     {γ : ∀ ⦃u v : V⦄, G.Adj u v → _root_.Path (ν u) (ν v)} (hD : G.IsSimpleDrawing ν γ) :
@@ -239,8 +245,7 @@ theorem IsSimpleDrawing.sum_edgeCrossingCount_eq_two_mul_crossingCount [Fintype 
         rw [hset, Finset.card_pair hne]
     _ = 2 * G.crossingCount ν γ := by rw [Finset.sum_const, smul_eq_mul, hScard, mul_comm]
 
-/-- A simple topological drawing `(ν, γ)` of `G` in `ℂ` is **`k`-planar** when every edge of `G`
-participates in at most `k` interior crossing incidences. -/
+/-- A simple drawing of a finite graph is *$k$-planar* if each edge has at most $k$ crossings. -/
 def IsKPlanarDrawing (G : SimpleGraph V) (k : ℕ) (ν : V → ℂ)
     (γ : ∀ ⦃u v : V⦄, G.Adj u v → _root_.Path (ν u) (ν v)) : Prop :=
   G.IsSimpleDrawing ν γ ∧ ∀ e ∈ G.edgeSet, G.edgeCrossingCount ν γ e ≤ k
@@ -259,8 +264,7 @@ theorem isKPlanarDrawing_iff {G : SimpleGraph V} {k : ℕ} {ν : V → ℂ}
       G.IsSimpleDrawing ν γ ∧ ∀ e ∈ G.edgeSet, G.edgeCrossingCount ν γ e ≤ k := by
   unfold IsKPlanarDrawing; rfl
 
-/-- A simple graph `G` is **topologically `k`-planar** if it admits a `k`-planar simple
-topological drawing in `ℂ`. -/
+/-- A graph is *$k$-planar* if it admits a $k$-planar drawing. -/
 def IsKPlanar (G : SimpleGraph V) (k : ℕ) : Prop :=
   ∃ (ν : V → ℂ) (γ : ∀ ⦃u v : V⦄, G.Adj u v → _root_.Path (ν u) (ν v)),
     G.IsKPlanarDrawing k ν γ
@@ -279,7 +283,7 @@ theorem isKPlanar_iff {G : SimpleGraph V} {k : ℕ} :
         G.IsKPlanarDrawing k ν γ := by
   unfold IsKPlanar; rfl
 
-/-- Monotonicity of `IsKPlanar` in the crossing budget `k`. -/
+/-- A $k$-planar graph is also $k'$-planar for $k ≤ k'$. -/
 theorem IsKPlanar.mono_k {G : SimpleGraph V} {k k' : ℕ} (h : G.IsKPlanar k) (hle : k ≤ k') :
     G.IsKPlanar k' := by
   rw [isKPlanar_iff] at h ⊢
@@ -287,23 +291,25 @@ theorem IsKPlanar.mono_k {G : SimpleGraph V} {k k' : ℕ} (h : G.IsKPlanar k) (h
   rw [isKPlanarDrawing_iff] at hD
   exact ⟨ν, γ, isKPlanarDrawing_iff.mpr ⟨hD.1, fun e he ↦ (hD.2 e he).trans hle⟩⟩
 
-/-- Monotonicity of `IsKPlanar` under spanning subgraphs on finite vertex types. -/
+/-- The restriction of a $k$-planar drawing to a spanning subgraph is $k$-planar. -/
+theorem IsKPlanarDrawing.mono [Finite V] {H G : SimpleGraph V} {k : ℕ}
+    {ν : V → ℂ} {γ : ∀ ⦃u v : V⦄, G.Adj u v → _root_.Path (ν u) (ν v)}
+    (hDK : G.IsKPlanarDrawing k ν γ) (hle : H ≤ G) :
+    H.IsKPlanarDrawing k ν (fun _ _ h ↦ γ (hle h)) := by
+  obtain ⟨hD, hbound⟩ := isKPlanarDrawing_iff.mp hDK
+  refine isKPlanarDrawing_iff.mpr ⟨hD.mono hle, fun e he ↦ ?_⟩
+  have hb := hbound e (edgeSet_mono hle he)
+  rw [edgeCrossingCount_def] at hb ⊢
+  refine (Set.ncard_le_ncard ?_ (hD.finite_edgeCrossingIncidences e)).trans hb
+  rintro ⟨p, z⟩ ⟨⟨u, v, u', v', h₁, h₂, rfl, hne, hz⟩, hmem⟩
+  exact ⟨⟨u, v, u', v', hle h₁, hle h₂, rfl, hne, hz⟩, hmem⟩
+
+/-- A spanning subgraph of a finite $k$-planar graph is $k$-planar. -/
 theorem IsKPlanar.mono_graph [Finite V] {H G : SimpleGraph V} (hle : H ≤ G) {k : ℕ}
     (h : G.IsKPlanar k) : H.IsKPlanar k := by
   rw [isKPlanar_iff] at h ⊢
   obtain ⟨ν, γ, hDK⟩ := h
-  obtain ⟨hD, hbound⟩ := isKPlanarDrawing_iff.mp hDK
-  refine ⟨ν, fun _ _ hadj ↦ γ (hle hadj), isKPlanarDrawing_iff.mpr ⟨hD.mono hle, fun e he ↦ ?_⟩⟩
-  have hb := hbound e (edgeSet_mono hle he)
-  rw [edgeCrossingCount_def] at hb ⊢
-  have hfin : {q : Sym2 (Sym2 V) × ℂ |
-      (∃ (u v u' v' : V) (h : G.Adj u v) (h' : G.Adj u' v'),
-        q.1 = s(s(u, v), s(u', v')) ∧ s(u, v) ≠ s(u', v') ∧
-          q.2 ∈ (γ h '' Ioo (0 : I) 1) ∩ (γ h' '' Ioo (0 : I) 1)) ∧ e ∈ q.1}.Finite :=
-    (finite_crossingIncidenceSet hD).subset fun _ hq ↦ hq.1
-  refine (Set.ncard_le_ncard ?_ hfin).trans hb
-  rintro ⟨p, z⟩ ⟨⟨u, v, u', v', h₁, h₂, rfl, hne, hz⟩, hmem⟩
-  exact ⟨⟨u, v, u', v', hle h₁, hle h₂, rfl, hne, hz⟩, hmem⟩
+  exact ⟨ν, _, hDK.mono hle⟩
 
 /-- Any finite graph with `topologicalCrossingNumber ≤ k` is topologically `k`-planar. -/
 theorem isKPlanar_of_topologicalCrossingNumber_le [Finite V] {G : SimpleGraph V} {k : ℕ}
@@ -312,8 +318,7 @@ theorem isKPlanar_of_topologicalCrossingNumber_le [Finite V] {G : SimpleGraph V}
   exact isKPlanar_iff.mpr ⟨ν, γ, isKPlanarDrawing_iff.mpr
     ⟨hD, fun e _ ↦ (hD.edgeCrossingCount_le_crossingCount e).trans (hcount ▸ hcr)⟩⟩
 
-/-- **Equivalence of $0$-planarity and topological planarity**: a finite simple graph `G` is
-$0$-planar if and only if it is topologically planar. -/
+/-- A finite graph is $0$-planar iff it is planar. -/
 theorem isKPlanar_zero_iff_isTopologicallyPlanar [Finite V] (G : SimpleGraph V) :
     G.IsKPlanar 0 ↔ G.IsTopologicallyPlanar := by
   refine ⟨fun hk ↦ ?_, fun hplan ↦
@@ -329,7 +334,7 @@ theorem isKPlanar_zero_iff_isTopologicallyPlanar [Finite V] (G : SimpleGraph V) 
   exact (isTopologicallyPlanar_iff_topologicalCrossingNumber_eq_zero G).mpr
     (Nat.eq_zero_of_le_zero (hc0 ▸ hD.topologicalCrossingNumber_le))
 
-/-- Every finite $k$-planar graph satisfies `2 * G.topologicalCrossingNumber ≤ k * |E(G)|`. -/
+/-- The crossing number of a finite $k$-planar graph with $m$ edges is at most $km/2$. -/
 theorem IsKPlanar.two_mul_topologicalCrossingNumber_le [Finite V] {G : SimpleGraph V} {k : ℕ}
     (h : G.IsKPlanar k) :
     2 * G.topologicalCrossingNumber ≤ k * G.edgeSet.ncard := by
@@ -391,13 +396,15 @@ theorem exists_nontrivial_not_isKPlanar :
 
 end KPlanarDrawings
 
-/-! ### 3. Greedy $(k + 1)$-Crossing Edge-Deletion Reduction -/
+/-! ### Deleting edges with more than $k$ crossings -/
 
 section GreedyKPlanarReduction
 
 variable {V : Type*}
 
-private lemma crossingCount_deleteEdges_singleton_add_edgeCrossingCount [Finite V]
+/-- Deleting `e₀` decreases the number of crossings by at least the number of
+crossings on `e₀`. -/
+theorem IsSimpleDrawing.crossingCount_deleteEdges_add_edgeCrossingCount_le [Finite V]
     {G : SimpleGraph V} {ν : V → ℂ} {γ : ∀ ⦃u v : V⦄, G.Adj u v → _root_.Path (ν u) (ν v)}
     (hD : G.IsSimpleDrawing ν γ) (e₀ : Sym2 V) :
     (G.deleteEdges {e₀}).crossingCount ν (fun _ _ h ↦ γ (G.deleteEdges_le {e₀} h)) +
@@ -423,10 +430,8 @@ private lemma crossingCount_deleteEdges_singleton_add_edgeCrossingCount [Finite 
   rw [← Set.ncard_union_eq hdisj (hfinG.subset hsub') (hfinG.subset fun _ hq ↦ hq.1)]
   exact Set.ncard_le_ncard (Set.union_subset hsub' fun _ hq ↦ hq.1) hfinG
 
-/-- **Greedy $(k + 1)$-crossing edge deletion**: given any simple drawing `(ν, γ)` of a finite
-simple graph `G`, iteratively deleting edges with at least `k + 1` crossings produces a spanning
-$k$-planar subgraph `H ≤ G` satisfying
-`(k + 1) * (|E(G)| - |E(H)|) + H.topologicalCrossingNumber ≤ G.crossingCount ν γ`. -/
+/-- Deleting edges with more than $k$ crossings gives a $k$-planar spanning subgraph
+`H` of `G`. We lose at least $k+1$ crossings for each edge we delete. -/
 theorem exists_le_isKPlanar_of_isSimpleDrawing [Finite V] {G : SimpleGraph V} (k : ℕ)
     {ν : V → ℂ} {γ : ∀ ⦃u v : V⦄, G.Adj u v → _root_.Path (ν u) (ν v)}
     (hD : G.IsSimpleDrawing ν γ) :
@@ -458,7 +463,7 @@ theorem exists_le_isKPlanar_of_isSimpleDrawing [Finite V] {G : SimpleGraph V} (k
         rw [edgeSet_deleteEdges]
         exact Set.ncard_sdiff_singleton_add_one he₀ (Set.toFinite _)
       have hlt : G''.edgeSet.ncard < m := by omega
-      have hcr_step := crossingCount_deleteEdges_singleton_add_edgeCrossingCount hD' e₀
+      have hcr_step := hD'.crossingCount_deleteEdges_add_edgeCrossingCount_le e₀
       obtain ⟨H, hHG'', hHk, hHcard, hHcr⟩ := ih G''.edgeSet.ncard hlt G'' hG'' rfl
       refine ⟨H, hHG''.trans hle'', hHk, hHcard.trans (by omega), ?_⟩
       dsimp only [G'', γ', hle'', hG''] at hcr_step hHcr hgt hdel hHcard ⊢
@@ -478,7 +483,7 @@ theorem exists_le_isKPlanar_topologicalCrossingNumber [Finite V] (G : SimpleGrap
 
 end GreedyKPlanarReduction
 
-/-! ### 4. Bernoulli Random-Subgraph Sampling for Classical Topological Crossing Number -/
+/-! ### Sampling vertices independently -/
 
 section BernoulliTopologicalCrossing
 
@@ -597,10 +602,12 @@ private lemma induce_crossing_le_of_linear {V : Type*} [Fintype V] [DecidableEq 
     ((Nat.cast_le.mpr (hD.induce (S : Set V)).topologicalCrossingNumber_le).trans
       (Nat.cast_le.mpr hcr))
 
-/-- **Bernoulli random-induced-subgraph inequality for classical crossing number**: if every induced
-subgraph `G.induce S` of a finite simple graph `G` satisfies the linear lower bound
-`a * |E(G[S])| - b * |S| ≤ cr(G[S])`, then for every sampling probability `p ∈ [0, 1]`,
-`a * p ^ 2 * |E(G)| - b * p * |V| ≤ p ^ 4 * G.topologicalCrossingNumber`. -/
+/-- Suppose $\operatorname{cr}(H) ≥ a|E(H)| - b|V(H)|$ for every induced subgraph $H$
+of $G$. Retaining each vertex independently with probability $p$ and taking expectations
+gives $p^4\operatorname{cr}(G) ≥ ap^2|E(G)| - bp|V(G)|$.
+
+The exponent four comes from the fact that the two edges at a crossing have four distinct
+endpoints, all of which must be retained for the crossing to survive. -/
 theorem bernoulli_topologicalCrossingNumber_of_linear {V : Type*} [Finite V] (G : SimpleGraph V)
     {a b p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1)
     (hlin : ∀ S : Set V,
@@ -653,11 +660,11 @@ theorem bernoulli_topologicalCrossingNumber_of_linear {V : Type*} [Finite V] (G 
     exact Finset.sum_congr rfl fun S _ ↦ by dsimp [w]; ring
   dsimp [w] at hsum hsub; rw [hsub, hq4, hcr_card] at hsum; exact hsum
 
-/-- **Linear-to-cubic Crossing Lemma optimization**: if every induced subgraph `G.induce S` of a
-nonempty finite simple graph `G` satisfies `a * |E(G[S])| - b * |S| ≤ cr(G[S])` (`0 < a`, `0 < b`)
-and `(3 * b / (2 * a)) * |V| ≤ |E(G)|`, choosing the optimal Bernoulli sampling probability
-`p = (3 * b / (2 * a)) * |V| / |E(G)|` yields
-`(4 * a ^ 3 / (27 * b ^ 2)) * |E(G)| ^ 3 / |V| ^ 2 ≤ G.topologicalCrossingNumber`. -/
+/-- The crossing lemma for a graph on $n > 0$ vertices with $m ≥ 3bn/(2a)$ edges, given
+a linear bound with coefficients $a,b > 0$ on all its induced subgraphs.
+
+Taking $p = 3bn/(2am)$ in `bernoulli_topologicalCrossingNumber_of_linear` gives the
+lower bound $\frac{4a^3}{27b^2}\frac{m^3}{n^2}$ on the crossing number. -/
 theorem mul_pow_three_div_le_topologicalCrossingNumber_of_linear {V : Type*} [Finite V]
     (G : SimpleGraph V) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hn : 0 < Nat.card V)
     (hm : (3 * b / (2 * a)) * (Nat.card V : ℝ) ≤ (G.edgeSet.ncard : ℝ))

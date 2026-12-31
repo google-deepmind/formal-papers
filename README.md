@@ -183,6 +183,22 @@ If you use **Formal Papers** or **PaperLib** in your work, please cite this repo
 
 If you rely on a specific formalized paper (or a `PaperLib` module with literature links under `annotations/`), please also cite the original source paper(s).
 
+## Source & Attribution
+
+The proofs of the [crossing inequalities](PaperLib/Combinatorics/StructuralDecomposition/AckermanCrossing.lean)
+adapt the arguments on plane drawings, transitions in words and degrees in cliques from
+[Caius Folkerts's Lean formalization of *Indecomposable generalized permutahedra*](https://github.com/caiusdfolkerts/research/tree/4b455f80df437627864bbf3b44ccd44e03a92de8/graphical_zonotopes)
+(© 2026 Caius Folkerts, Apache-2.0). The two projects share the proofs about
+[subdividing paths into arcs](https://github.com/caiusdfolkerts/research/blob/90fa9aba5b43b0b7aaddb5b0d375681f7cd474d7/graphical_zonotopes/source/verified/subdivision.lean).
+The ordering of the subdivision points is adapted from
+[Álvaro Begué's formalization of the Schoenflies theorem](https://github.com/alonamaloh/schoenflies-lean/blob/e983f268a552838c8a40d7a6bd35f033097f83ab/Schoenflies/Realization.lean#L721-L825)
+(© 2026 Álvaro Begué, Apache-2.0).
+
+The proof of the 4-planar bound follows §3 of Aaron Büngener,
+[*A Simplified Proof for the Edge-Density of 4-Planar Graphs*](https://arxiv.org/abs/2509.20999v3)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). We use Euler's inequality in place
+of the hexagon construction in Proposition 7.
+
 ## License
 
 All code and documentation in `formal-papers` and `formal-papers-<period>` are licensed under the [Apache License, Version 2.0](LICENSE). We only publish formalizations of permissively licensed works (such as CC BY, CC0, MIT, Apache-2.0, or public domain), and do not redistribute the works themselves.
