@@ -1362,4 +1362,80 @@ end TwoThreeTree
 
 end Data
 
+section ConvenienceAPI
+
+open Data
+open Data.TwoThreeTree
+
+namespace PaperLib.Data.TwoThreeTree
+
+variable {α μ : Type*}
+
+/-- On a balanced tree, the leftmost leaf is the head of its leaf sequence. -/
+theorem headLeaf_eq_head? {t : TwoThreeTree α μ} (ht : t.IsBalanced) :
+    headLeaf t = t.toList.head? :=
+  headLeafWithVisits_fst_eq_head? ht
+
+/-- On a balanced tree, the rightmost leaf is the last element of its leaf sequence. -/
+theorem lastLeaf_eq_getLast? {t : TwoThreeTree α μ} (ht : t.IsBalanced) :
+    lastLeaf t = t.toList.getLast? :=
+  lastLeafWithVisits_fst_eq_getLast? ht
+
+/-- Updating the rightmost leaf of a nonempty balanced tree changes precisely the final
+element of its leaf sequence. -/
+theorem replaceLast_toList [Monoid μ] (meas : α → μ) (f : α → α)
+    {t : TwoThreeTree α μ} {h : ℕ} (ht : IsBalancedAt t h) :
+    (replaceLast meas f t).toList = t.toList.dropLast ++ [f (t.toList.getLast ht.toList_ne_nil)] :=
+  replaceLastWithVisits_toList meas f ht
+
+/-- Right-spine insertion preserves leaf order regardless of balance, cached heights or
+cache validity: the inserted sequence goes after the original sequence. -/
+theorem insertRightWithSplits_toList [MulOneClass μ] (t ins : TwoThreeTree α μ) :
+    (insertRightWithSplits t ins).1.toList = t.toList ++ ins.toList := by
+  induction t with
+  | empty => simp [insertRightWithSplits, PushResult.toList]
+  | leaf => simp [insertRightWithSplits, PushResult.toList]
+  | node2 cs ch c l r _ ih =>
+    rw [insertRightWithSplits]
+    split
+    · rfl
+    · rcases he : insertRightWithSplits r ins with ⟨res, v, s⟩
+      simp only [he] at ih ⊢
+      cases res <;> simpa [PushResult.toList] using congrArg (fun xs ↦ l.toList ++ xs) ih
+  | node3 cs ch c l m r _ _ ih =>
+    rw [insertRightWithSplits]
+    split
+    · rfl
+    · rcases he : insertRightWithSplits r ins with ⟨res, v, s⟩
+      simp only [he] at ih ⊢
+      cases res <;>
+        simpa [PushResult.toList] using congrArg (fun xs ↦ l.toList ++ m.toList ++ xs) ih
+
+/-- Left-spine insertion preserves leaf order regardless of balance, cached heights or
+cache validity: the inserted sequence goes before the original sequence. -/
+theorem insertLeftWithSplits_toList [MulOneClass μ] (ins t : TwoThreeTree α μ) :
+    (insertLeftWithSplits ins t).1.toList = ins.toList ++ t.toList := by
+  induction t with
+  | empty => simp [insertLeftWithSplits, PushResult.toList]
+  | leaf => simp [insertLeftWithSplits, PushResult.toList]
+  | node2 cs ch c l r ih _ =>
+    rw [insertLeftWithSplits]
+    split
+    · rfl
+    · rcases he : insertLeftWithSplits ins l with ⟨res, v, s⟩
+      simp only [he] at ih ⊢
+      cases res <;> simpa [PushResult.toList] using congrArg (fun xs ↦ xs ++ r.toList) ih
+  | node3 cs ch c l m r ih _ _ =>
+    rw [insertLeftWithSplits]
+    split
+    · rfl
+    · rcases he : insertLeftWithSplits ins l with ⟨res, v, s⟩
+      simp only [he] at ih ⊢
+      cases res <;>
+        simpa [PushResult.toList] using congrArg (fun xs ↦ xs ++ m.toList ++ r.toList) ih
+
+end PaperLib.Data.TwoThreeTree
+
+end ConvenienceAPI
+
 end
