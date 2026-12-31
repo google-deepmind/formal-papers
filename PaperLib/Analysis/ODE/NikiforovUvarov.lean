@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # Nikiforov–Uvarov Method for Hypergeometric-Type ODEs
@@ -220,14 +221,6 @@ end GaugeReduction
 
 section Quantization
 
-private lemma coeff_X_mul_derivative (P : ℝ[X]) (n : ℕ) :
-    (X * P.derivative).coeff n = (n : ℝ) * P.coeff n := by
-  cases n with
-  | zero => simp
-  | succ m =>
-    rw [coeff_X_mul, coeff_derivative]
-    push_cast; ring
-
 private lemma coeff_X_sq_mul_derivative_derivative (P : ℝ[X]) (n : ℕ) :
     (X ^ 2 * P.derivative.derivative).coeff n = (n : ℝ) * ((n : ℝ) - 1) * P.coeff n := by
   cases n with
@@ -259,8 +252,9 @@ theorem eigenvalue_eq_of_poly_hypergeom {s₂ s₁ s₀ t₁ t₀ lam : ℝ} {P 
   have hP2 : P.derivative.derivative.coeff n = 0 := by
     rw [coeff_derivative, coeff_derivative, coeff_eq_zero_of_natDegree_lt (by omega)]; ring
   have hXP2 : (X * P.derivative.derivative).coeff n = 0 := by
-    rw [coeff_X_mul_derivative, hP1, mul_zero]
-  have hXP1 : (X * P.derivative).coeff n = (n : ℝ) * P.coeff n := coeff_X_mul_derivative P n
+    rw [Polynomial.coeff_X_mul_derivative, hP1, mul_zero]
+  have hXP1 : (X * P.derivative).coeff n = (n : ℝ) * P.coeff n :=
+      Polynomial.coeff_X_mul_derivative P n
   have hX2P2 : (X ^ 2 * P.derivative.derivative).coeff n =
       (n : ℝ) * ((n : ℝ) - 1) * P.coeff n := coeff_X_sq_mul_derivative_derivative P n
   have hexpand : ((C s₂ * X ^ 2 + C s₁ * X + C s₀) * P.derivative.derivative +
