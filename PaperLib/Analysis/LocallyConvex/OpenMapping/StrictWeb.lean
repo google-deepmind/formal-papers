@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Analysis.SpecificLimits.HalfPowSucc
 
 /-!
 # Strict De Wilde Webs, Permanence, and W. Robertson's Localization Theorem
@@ -115,23 +116,6 @@ private lemma absConvex_linear_preimage {𝕜 E F : Type*} [SeminormedRing 𝕜]
     [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
     {s : Set F} (hs : AbsConvex 𝕜 s) (f : E →ₗ[𝕜] F) : AbsConvex 𝕜 (f ⁻¹' s) :=
   ⟨hs.1.mulActionHom_preimage f.toMulActionHom, hs.2.linear_preimage f⟩
-
-private lemma sum_half_pow_succ_le_one (N : ℕ) :
-    ∑ j ∈ Finset.range N, (1 / 2 : ℝ) ^ (j + 1) ≤ 1 := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    have hgeom : ∑ j ∈ Finset.range (N + 1), (1 / 2 : ℝ) ^ (j + 1) =
-        1 - (1 / 2 : ℝ) ^ (N + 1) := by
-      clear ih
-      induction N with
-      | zero => norm_num
-      | succ k ihk =>
-        rw [Finset.sum_range_succ, ihk, pow_succ]
-        ring
-    rw [hgeom]
-    have hpos : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (N + 1) := by positivity
-    linarith
 
 end InternalHelpers
 
@@ -257,7 +241,7 @@ noncomputable def StrictWeb.ofCountableSeminorms
       _ = (∑ j ∈ Finset.range N, (1 / 2 : ℝ) ^ (j + 1)) * ((s r : ℝ) + 1) := by
           rw [← Finset.sum_mul]
       _ ≤ 1 * ((s r : ℝ) + 1) :=
-          mul_le_mul_of_nonneg_right (sum_half_pow_succ_le_one N) (by positivity)
+          mul_le_mul_of_nonneg_right (TauCeti.sum_half_pow_succ_le_one N) (by positivity)
       _ = (s r : ℝ) + 1 := one_mul _
 
 /-- Web sets of `StrictWeb.ofCountableSeminorms hp`. -/
