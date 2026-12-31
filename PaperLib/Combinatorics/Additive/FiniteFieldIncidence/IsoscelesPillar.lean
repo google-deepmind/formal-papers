@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Combinatorics.FiniteFieldIncidence.IsoscelesTriples
-public import PaperLib.Meta.Megatheorem
 
 import Mathlib.Algebra.Field.ULift
 import Mathlib.Data.Nat.Factorial.Basic
@@ -9,21 +8,22 @@ import Mathlib.Data.Nat.Factors
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.NumberTheory.LegendreSymbol.Basic
 import Mathlib.Tactic.Positivity
+import PaperLib.Combinatorics.PlanarDistance.IsoscelesPrimeField
 
 /-!
 # Murphy–Petridis–Pham–Rudnev–Stevens Nonzero-Distance Isosceles Triple Bound
 
-This module states the published prime-field bound of Murphy, Petridis, Pham, Rudnev, and Stevens
+This module proves the prime-field bound of Murphy, Petridis, Pham, Rudnev, and Stevens
 (*J. London Math. Soc.* (2) 105 (2022), no. 1, 469–499, Theorem 4) on planar nonzero-distance
-isosceles triples (`FiniteFieldIncidence.nonzeroIsoscelesTriples`), derives its `ZMod p` and
-super-critical `|Z| ≳ p ^ (5 / 4)` corollaries, and proves three unconditional companion results
-under standard Lean axioms:
+isosceles triples (`FiniteFieldIncidence.nonzeroIsoscelesTriples`) under standard Lean axioms,
+derives its `ZMod p` and super-critical `|Z| ≳ p ^ (5 / 4)` corollaries, and proves three
+companion results under standard Lean axioms:
 
 1. **Prime-field pillar (`murphy_petridis_pham_rudnev_stevens_nonzeroIsoscelesTriples`)**:
    there exists an absolute constant `C > 0` such that for every finite field `F` of prime
    cardinality and every `Z ⊆ F × F`,
    `((nonzeroIsoscelesTriples Z).card : ℝ) ≤ C * (|Z| ^ 3 / |F| + |F| ^ (2 / 3) * |Z| ^ (5 / 3)
-   + |F| ^ (1 / 4) * |Z| ^ 2)`, together with `@[megatheorem_corollary]` specializations to
+   + |F| ^ (1 / 4) * |Z| ^ 2)`, together with specializations to
    `ZMod p` (`exists_const_card_nonzeroIsoscelesTriples_zmod_le`) and the cubic regime
    `C₀ * p ^ (5 / 4) ≤ |Z|` (`exists_const_card_nonzeroIsoscelesTriples_le_cubic_div_prime`).
 2. **Unconditional small-set and large-set base regimes under standard Lean axioms**:
@@ -68,14 +68,102 @@ namespace PaperLib.FiniteFieldIncidence
 
 universe u
 
-/-! ### 1. Published prime-field megatheorem and `ZMod p` corollaries -/
+/-! ### 1. Prime-field isosceles triple bound and `ZMod p` corollaries -/
+
+private lemma card_nonzeroIsoscelesTriples_le_cube {F : Type*} [Ring F] (Z : Finset (F × F)) :
+    (nonzeroIsoscelesTriples Z).card ≤ Z.card ^ 3 := by
+  rw [nonzeroIsoscelesTriples_def]
+  let _ := Classical.decEq F
+  calc ((Z ×ˢ Z ×ˢ Z).filter _).card
+      ≤ (Z ×ˢ Z ×ˢ Z).card := Finset.card_filter_le _ _
+    _ = Z.card ^ 3 := by
+        simp only [Finset.card_product]
+        ring
+
+/-- Over any field with `(2 : F) ≠ 0`, an isosceles triple `(a, b, c)` with nonzero legs and
+isotropic base `planarNormSq (b - c) = 0` must be degenerate (`b = c`). -/
+private lemma eq_of_planarNormSq_sub_eq_of_ne_zero_of_sub_eq_zero {F : Type*} [Field F]
+    (h2 : (2 : F) ≠ 0) {a b c : F × F}
+    (heq : PlanarDistance.planarNormSq (a - b) = PlanarDistance.planarNormSq (a - c))
+    (hnz : PlanarDistance.planarNormSq (a - b) ≠ 0)
+    (hbc : PlanarDistance.planarNormSq (b - c) = 0) : b = c := by
+  let u : F × F := a - b
+  let v : F × F := a - c
+  have hu : u.1 ^ 2 + u.2 ^ 2 = v.1 ^ 2 + v.2 ^ 2 := by
+    simpa only [u, v, PlanarDistance.planarNormSq_def] using heq
+  have hu_nz : u.1 ^ 2 + u.2 ^ 2 ≠ 0 := by
+    simpa only [u, PlanarDistance.planarNormSq_def] using hnz
+  have huv : (v.1 - u.1) ^ 2 + (v.2 - u.2) ^ 2 = 0 := by
+    have hsub : b - c = v - u := by simp [u, v]
+    rw [hsub, PlanarDistance.planarNormSq_def] at hbc
+    simpa only [Prod.fst_sub, Prod.snd_sub] using hbc
+  have hdot : u.1 * v.1 + u.2 * v.2 - (u.1 ^ 2 + u.2 ^ 2) = 0 := by
+    have h2dot : 2 * (u.1 * v.1 + u.2 * v.2 - (u.1 ^ 2 + u.2 ^ 2)) = 0 := by
+      linear_combination -(huv + hu)
+    exact (mul_eq_zero.mp h2dot).resolve_left h2
+  have hcross : u.1 * v.2 - u.2 * v.1 = 0 := by
+    apply sq_eq_zero_iff.mp
+    linear_combination
+      -(u.1 ^ 2 + u.2 ^ 2) * hu - (u.1 * v.1 + u.2 * v.2 + (u.1 ^ 2 + u.2 ^ 2)) * hdot
+  have hv1 : (u.1 ^ 2 + u.2 ^ 2) * (v.1 - u.1) = 0 := by
+    linear_combination u.1 * hdot - u.2 * hcross
+  have hv2 : (u.1 ^ 2 + u.2 ^ 2) * (v.2 - u.2) = 0 := by
+    linear_combination u.2 * hdot + u.1 * hcross
+  have h1 : v.1 = u.1 := sub_eq_zero.mp ((mul_eq_zero.mp hv1).resolve_left hu_nz)
+  have h2' : v.2 = u.2 := sub_eq_zero.mp ((mul_eq_zero.mp hv2).resolve_left hu_nz)
+  have hvu : a - c = a - b := Prod.ext h1 h2'
+  exact (sub_right_inj.mp hvu).symm
+
+/-- Bridge from `FiniteFieldIncidence.nonzeroIsoscelesTriples` to
+`PlanarDistance.isoscelesTriples`: in characteristic `≠ 2`, nonzero-leg triples with isotropic base
+are diagonal (`b = c`), contributing at most `|Z| ^ 2`. -/
+private lemma card_nonzeroIsoscelesTriples_le_planarDistance_add_sq {F : Type*} [Field F]
+    [DecidableEq F] (h2 : (2 : F) ≠ 0) (Z : Finset (F × F)) :
+    (nonzeroIsoscelesTriples Z).card ≤ PlanarDistance.isoscelesTriples Z Z + Z.card ^ 2 := by
+  let T := nonzeroIsoscelesTriples Z
+  let Tnoniso := T.filter fun t ↦ PlanarDistance.planarNormSq (t.2.1 - t.2.2) ≠ 0
+  let Tiso := T.filter fun t ↦ PlanarDistance.planarNormSq (t.2.1 - t.2.2) = 0
+  have hsplit : T.card = Tnoniso.card + Tiso.card := by
+    simpa only [Tnoniso, Tiso, Classical.not_not] using
+      (Finset.card_filter_add_card_filter_not (s := T)
+        (p := fun t ↦ PlanarDistance.planarNormSq (t.2.1 - t.2.2) ≠ 0)).symm
+  have h1 : Tnoniso.card ≤ PlanarDistance.isoscelesTriples Z Z := by
+    rw [PlanarDistance.isoscelesTriples_def]
+    refine Finset.card_le_card fun t ht ↦ ?_
+    rcases Finset.mem_filter.mp ht with ⟨htT, hbc⟩
+    rcases mem_nonzeroIsoscelesTriples_iff.mp htT with ⟨ha, hb, hc, heq, _⟩
+    rw [planarDistSq_eq_planarNormSq_sub, planarDistSq_eq_planarNormSq_sub] at heq
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_product.mpr ⟨ha, Finset.mem_product.mpr ⟨hb, hc⟩⟩, heq, hbc⟩
+  have h2' : Tiso.card ≤ Z.card ^ 2 := by
+    calc Tiso.card ≤ (Z ×ˢ Z).card := by
+          refine Finset.card_le_card_of_injOn (fun t ↦ (t.1, t.2.1)) ?_ ?_
+          · intro t ht
+            rcases Finset.mem_filter.mp (Finset.mem_coe.mp ht) with ⟨htT, _⟩
+            rcases mem_nonzeroIsoscelesTriples_iff.mp htT with ⟨ha, hb, _, _, _⟩
+            exact Finset.mem_coe.mpr (Finset.mem_product.mpr ⟨ha, hb⟩)
+          · intro t₁ ht₁ t₂ ht₂ hfst
+            rcases Finset.mem_filter.mp (Finset.mem_coe.mp ht₁) with ⟨ht₁T, hbc₁⟩
+            rcases Finset.mem_filter.mp (Finset.mem_coe.mp ht₂) with ⟨ht₂T, hbc₂⟩
+            rcases mem_nonzeroIsoscelesTriples_iff.mp ht₁T with ⟨_, _, _, heq₁, hnz₁⟩
+            rcases mem_nonzeroIsoscelesTriples_iff.mp ht₂T with ⟨_, _, _, heq₂, hnz₂⟩
+            rw [planarDistSq_eq_planarNormSq_sub, planarDistSq_eq_planarNormSq_sub] at heq₁ heq₂
+            rw [planarDistSq_eq_planarNormSq_sub] at hnz₁ hnz₂
+            have h1eq : t₁.2.1 = t₁.2.2 :=
+              eq_of_planarNormSq_sub_eq_of_ne_zero_of_sub_eq_zero h2 heq₁ hnz₁ hbc₁
+            have h2eq : t₂.2.1 = t₂.2.2 :=
+              eq_of_planarNormSq_sub_eq_of_ne_zero_of_sub_eq_zero h2 heq₂ hnz₂ hbc₂
+            rcases Prod.mk.inj hfst with ⟨ha, hb⟩
+            exact Prod.ext ha (Prod.ext hb (h1eq.symm.trans (hb.trans h2eq)))
+      _ = Z.card ^ 2 := by rw [Finset.card_product, sq]
+  exact hsplit.le.trans (Nat.add_le_add h1 h2')
 
 /-- Prime-field planar nonzero-distance isosceles triple bound of Murphy, Petridis, Pham, Rudnev,
 and Stevens (*J. London Math. Soc.* (2) 105 (2022), 469–499): there exists an absolute constant
 `C > 0` such that for every finite field `F` of prime cardinality and every finite point set
 `Z ⊆ F × F`, the cardinality of `nonzeroIsoscelesTriples Z` is at most
 `C * (|Z| ^ 3 / |F| + |F| ^ (2 / 3) * |Z| ^ (5 / 3) + |F| ^ (1 / 4) * |Z| ^ 2)`. -/
-megatheorem murphy_petridis_pham_rudnev_stevens_nonzeroIsoscelesTriples :
+theorem murphy_petridis_pham_rudnev_stevens_nonzeroIsoscelesTriples :
     ∃ C : ℝ, 0 < C ∧
       ∀ (F : Type u) [Field F] [Fintype F],
         Nat.Prime (Fintype.card F) →
@@ -83,11 +171,39 @@ megatheorem murphy_petridis_pham_rudnev_stevens_nonzeroIsoscelesTriples :
             ((nonzeroIsoscelesTriples Z).card : ℝ) ≤
               C * ((Z.card : ℝ) ^ 3 / (Fintype.card F : ℝ) +
                 (Fintype.card F : ℝ) ^ (2 / 3 : ℝ) * (Z.card : ℝ) ^ (5 / 3 : ℝ) +
-                (Fintype.card F : ℝ) ^ (1 / 4 : ℝ) * (Z.card : ℝ) ^ 2)
+                (Fintype.card F : ℝ) ^ (1 / 4 : ℝ) * (Z.card : ℝ) ^ 2) := by
+  obtain ⟨C₀, hC₀, hbound⟩ := PlanarDistance.exists_isoscelesTriples_prime_le.{u}
+  refine ⟨C₀ + 2, by positivity, fun F _ _ hp Z ↦ ?_⟩
+  classical
+  let q : ℝ := (Fintype.card F : ℝ)
+  let n : ℝ := (Z.card : ℝ)
+  have hS1 : 0 ≤ n ^ 3 / q := by positivity
+  have hS2 : 0 ≤ q ^ (2 / 3 : ℝ) * n ^ (5 / 3 : ℝ) := by positivity
+  have hS3 : 0 ≤ q ^ (1 / 4 : ℝ) * n ^ 2 := by positivity
+  by_cases hp2 : Fintype.card F = 2
+  · have hcube : ((nonzeroIsoscelesTriples Z).card : ℝ) ≤ n ^ 3 := by
+      dsimp only [n]; exact_mod_cast card_nonzeroIsoscelesTriples_le_cube Z
+    have hq2 : q = 2 := by dsimp only [q]; exact_mod_cast hp2
+    have h2eq : n ^ 3 = 2 * (n ^ 3 / q) := by rw [hq2]; ring
+    have hle : 2 * (n ^ 3 / q) ≤
+        (C₀ + 2) * (n ^ 3 / q + q ^ (2 / 3 : ℝ) * n ^ (5 / 3 : ℝ) + q ^ (1 / 4 : ℝ) * n ^ 2) := by
+      nlinarith
+    linarith
+  · have hrc : ringChar F ≠ 2 := by
+      rw [PlanarDistance.ringChar_eq_card_of_prime hp]; exact hp2
+    have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hrc
+    have hbridge : ((nonzeroIsoscelesTriples Z).card : ℝ) ≤
+        (PlanarDistance.isoscelesTriples Z Z : ℝ) + n ^ 2 := by
+      dsimp only [n]
+      exact_mod_cast card_nonzeroIsoscelesTriples_le_planarDistance_add_sq h2 Z
+    have hmain := hbound F hp Z
+    have hq1 : (1 : ℝ) ≤ q := by dsimp only [q]; exact_mod_cast hp.one_lt.le
+    have hq14 : (1 : ℝ) ≤ q ^ (1 / 4 : ℝ) := Real.one_le_rpow hq1 (by norm_num)
+    have hn2 : n ^ 2 ≤ q ^ (1 / 4 : ℝ) * n ^ 2 := le_mul_of_one_le_left (sq_nonneg n) hq14
+    nlinarith
 
 /-- Specialization of `murphy_petridis_pham_rudnev_stevens_nonzeroIsoscelesTriples` to prime
 fields `ZMod p`. -/
-@[megatheorem_corollary]
 theorem exists_const_card_nonzeroIsoscelesTriples_zmod_le :
     ∃ C : ℝ, 0 < C ∧
       ∀ (p : ℕ) [Fact p.Prime] (Z : Finset (ZMod p × ZMod p)),
@@ -102,7 +218,6 @@ theorem exists_const_card_nonzeroIsoscelesTriples_zmod_le :
 
 /-- Above the threshold `C₀ * p ^ (5 / 4) ≤ |Z|` (`C₀ > 0`), both lower-order terms in the
 prime-field nonzero-distance isosceles bound are absorbed into `K * (|Z| ^ 3 / p)`. -/
-@[megatheorem_corollary]
 theorem exists_const_card_nonzeroIsoscelesTriples_le_cubic_div_prime
     {C₀ : ℝ} (hC₀ : 0 < C₀) :
     ∃ K : ℝ, 0 < K ∧
@@ -158,16 +273,6 @@ theorem exists_const_card_nonzeroIsoscelesTriples_le_cubic_div_prime
 /-! ### 2. Unconditional small-set and large-set base cases -/
 
 section BaseCases
-
-private lemma card_nonzeroIsoscelesTriples_le_cube {F : Type*} [Ring F] (Z : Finset (F × F)) :
-    (nonzeroIsoscelesTriples Z).card ≤ Z.card ^ 3 := by
-  rw [nonzeroIsoscelesTriples_def]
-  let _ := Classical.decEq F
-  calc ((Z ×ˢ Z ×ˢ Z).filter _).card
-      ≤ (Z ×ˢ Z ×ˢ Z).card := Finset.card_filter_le _ _
-    _ = Z.card ^ 3 := by
-        simp only [Finset.card_product]
-        ring
 
 /-- Small-set base regime under standard Lean axioms: over any finite ring `F`, if
 `|Z| ≤ |F| ^ (1 / 2)`, then
