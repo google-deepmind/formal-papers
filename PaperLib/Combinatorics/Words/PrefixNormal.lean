@@ -67,14 +67,62 @@ section LetterCounts
 
 variable {α : Type*} [DecidableEq α]
 
+private theorem foldl_factorCount (a : α) (w : List α) (acc : ℕ) :
+    w.foldl (fun n x ↦ n + if x == a then 1 else 0) acc = acc + w.count a := by
+  induction w generalizing acc with
+  | nil => simp
+  | cons x w ih =>
+    rw [List.foldl_cons, ih, List.count_cons]
+    omega
+
+private theorem foldl_reverseCounts (a : α) (w : List α) (init : ℕ) (acc : List ℕ) :
+    (w.foldl (fun (p : ℕ × List ℕ) x ↦
+      let n := p.1 + if x == a then 1 else 0
+      (n, n :: p.2)) (init, init :: acc)).2.reverse =
+      acc.reverse ++ w.scanl (fun n x ↦ n + if x == a then 1 else 0) init := by
+  induction w generalizing init acc with
+  | nil => simp
+  | cons x w ih =>
+    simp only [List.foldl_cons]
+    rw [ih]
+    simp only [List.reverse_cons, List.scanl_cons, List.append_assoc, List.singleton_append]
+
+private theorem factorPrefixCounts_getD (a : α) (w : List α) (i : ℕ) (hi : i ≤ w.length) :
+    ((w.foldl (fun (p : ℕ × List ℕ) x ↦
+      let n := p.1 + if x == a then 1 else 0
+      (n, n :: p.2)) (0, [0])).2.reverse.toArray)[i]?.getD 0 =
+      (w.take i).count a := by
+  have h := foldl_reverseCounts a w 0 []
+  simp only [List.reverse_nil, List.nil_append] at h
+  rw [h, List.getElem?_toArray, List.getElem?_scanl, ite_eq_left hi, Option.getD_some,
+    foldl_factorCount, zero_add]
+
 /-- Maximum number of occurrences of `a` in any length-`k` contiguous factor of `w`
-(totalized to `0` when `w.length < k`). -/
+(totalized to `0` when `w.length < k`). Compute a prefix count array once and obtain each window
+count by subtracting the counts at its two endpoints. -/
 @[expose] def maxFactorCount (a : α) (w : List α) (k : ℕ) : ℕ :=
-  (Finset.range (w.length + 1 - k)).sup fun i ↦ ((w.drop i).take k).count a
+  if w.length < k then 0 else
+    let counts : Array ℕ := (w.foldl (fun (p : ℕ × List ℕ) x ↦
+      let n := p.1 + if x == a then 1 else 0
+      (n, n :: p.2)) (0, [0])).2.reverse.toArray
+    (Finset.range (w.length + 1 - k)).sup fun i ↦
+      counts[i + k]?.getD 0 - counts[i]?.getD 0
 
 lemma maxFactorCount_def (a : α) (w : List α) (k : ℕ) :
     maxFactorCount a w k =
-      (Finset.range (w.length + 1 - k)).sup fun i ↦ ((w.drop i).take k).count a := rfl
+      (Finset.range (w.length + 1 - k)).sup fun i ↦ ((w.drop i).take k).count a := by
+  by_cases h : w.length < k
+  · rw [maxFactorCount, ite_eq_left h]
+    have hzero : w.length + 1 - k = 0 := by omega
+    simp [hzero]
+  · rw [maxFactorCount, ite_eq_right h]
+    refine Finset.sup_congr rfl ?_
+    intro i hi
+    have hlen : i + k ≤ w.length := by
+      rw [Finset.mem_range] at hi
+      omega
+    rw [factorPrefixCounts_getD a w (i + k) hlen, factorPrefixCounts_getD a w i (by omega),
+      List.take_add, List.count_append, Nat.add_sub_cancel_left]
 
 /-- Number of occurrences of `a` in the length-`k` prefix of `w`. -/
 @[expose] def prefCount (a : α) (w : List α) (k : ℕ) : ℕ :=
@@ -162,7 +210,8 @@ theorem exists_infix_count_eq_maxFactorCount (a : α) {w : List α} {k : ℕ} (h
     Finset.exists_mem_eq_sup (Finset.range (w.length + 1 - k)) hne
       (fun i ↦ ((w.drop i).take k).count a)
   obtain ⟨hinf, hlen⟩ := (infix_and_length_iff_exists_drop_take hk).mpr ⟨i, hi, rfl⟩
-  exact ⟨(w.drop i).take k, hinf, hlen, hsup.symm⟩
+  exact ⟨(w.drop i).take k, hinf, hlen,
+    hsup.symm.trans (maxFactorCount_def a w k).symm⟩
 
 /-- Prefix letter counts never exceed maximum factor letter counts. -/
 theorem prefCount_le_maxFactorCount (a : α) {w : List α} {k : ℕ} (hk : k ≤ w.length) :
