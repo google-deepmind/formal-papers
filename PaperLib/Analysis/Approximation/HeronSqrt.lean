@@ -203,13 +203,10 @@ theorem tendsto_heronSeq_sqrt {x : ℝ} (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) :
   have hpow : Filter.Tendsto (fun n : ℕ ↦ (2 : ℝ) ^ (-(n : ℤ))) Filter.atTop (𝓝 0) := by
     refine hhalf.congr fun n ↦ ?_
     rw [zpow_neg, zpow_natCast, one_div, inv_pow]
-  have hupper : Filter.Tendsto (fun n : ℕ ↦ √x + (2 : ℝ) ^ (-(n : ℤ))) Filter.atTop (𝓝 √x) := by
-    simpa using tendsto_const_nhds.add hpow
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper
-    (fun n ↦ sqrt_le_heronSeq hx₀ hx₁ n) fun n ↦ ?_
-  have hle := abs_heronSeq_sub_sqrt_le hx₀ hx₁ n
-  rw [abs_of_nonneg (sub_nonneg.mpr (sqrt_le_heronSeq hx₀ hx₁ n))] at hle
-  linarith
+  refine tendsto_iff_dist_tendsto_zero.mpr (squeeze_zero (fun _ ↦ dist_nonneg) ?_ hpow)
+  intro n
+  rw [_root_.Real.dist_eq]
+  exact abs_heronSeq_sub_sqrt_le hx₀ hx₁ n
 
 end LinearConvergence
 
