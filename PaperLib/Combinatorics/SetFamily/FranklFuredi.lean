@@ -23,6 +23,11 @@ This module proves the specialized Frankl–Füredi forbidden-intersection theor
 `h ≥ 1`, there exists an explicit positive constant `C_h` (`C_1 = 1`) such that any
 `(2h - 1)`-uniform finite family `𝒜` of subsets of a finite ground set `U` of size `m ≥ 2h - 1`
 whose distinct members never intersect in `h - 1` elements satisfies `|𝒜| ≤ C_h m^{h - 1}`.
+For `h ≥ 2`, this is the qualitative upper-bound specialization of Frankl–Füredi (1985),
+Theorem 2.1, with uniformity `k = 2h - 1` and intersection parameters `l = l' = h - 1`.
+The paper gives a constant depending only on `k`; the explicit `C_h` below is chosen by this
+formalization's direct proof, not a numerical formula attributed to that paper. The `h = 1`
+case is handled separately.
 
 The proof is completely elementary and self-contained under standard Lean axioms:
 1. **Base case `h = 1`**: distinct singletons are disjoint, so `|𝒜| ≤ 1`.
@@ -51,6 +56,9 @@ The proof is completely elementary and self-contained under standard Lean axioms
 
 ## References
 
+* Peter Frankl, Zoltán Füredi, *Forbidding just one intersection*, Journal of Combinatorial
+  Theory, Series A **39** (1985), no. 2, 160–176, Theorem 2.1 and Section 5.
+  DOI: `10.1016/0097-3165(85)90035-4`.
 * Nader H. Bshouty, *Sharp Bounds for Graph-Codes Avoiding Complete Bipartite Differences*,
   arXiv:2610.35136 (2026) (source licensed under CC BY 4.0).
 -/
@@ -61,8 +69,8 @@ namespace Finset
 
 /-! ### 1. Explicit Frankl–Füredi Constants -/
 
-/-- Explicit natural-number constant `C_h ≥ 1` (`C_1 = 1`) for the specialized Frankl–Füredi
-forbidden-intersection theorem on `(2h - 1)`-uniform set families avoiding intersection `h - 1`. -/
+/-- Explicit natural-number constant `C_h ≥ 1` (`C_1 = 1`) chosen in this formalization of the
+specialized Frankl–Füredi forbidden-intersection bound, not a formula from Frankl–Füredi (1985). -/
 @[expose] def franklFurediNatConst (h : ℕ) : ℕ :=
   if h ≤ 1 then 1
   else (2 * h - 1) ^ (2 * h - 1) * (2 * h - 1) ^ (2 * 2 ^ (2 * h - 1)) * h
@@ -85,8 +93,8 @@ theorem franklFurediNatConst_pos (h : ℕ) : 0 < franklFurediNatConst h := by
     have h0 : 0 < h := by omega
     positivity
 
-/-- Explicit positive real constant `C_h > 0` (`C_1 = 1`) for the specialized Frankl–Füredi
-forbidden-intersection theorem on `(2h - 1)`-uniform set families. -/
+/-- Real cast of the explicit positive constant `C_h > 0` (`C_1 = 1`) chosen by this
+formalization of the specialized Frankl–Füredi bound. -/
 @[expose] def franklFurediConst (h : ℕ) : ℝ :=
   (franklFurediNatConst h : ℝ)
 
