@@ -4,6 +4,7 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
 # Dingle's Stokes Lines, Berry's Smoothing Integral, and Hyperterminant Matching
@@ -638,41 +639,6 @@ private lemma exists_pos_le_norm_one_sub_div {lam : ℂ} (hlam0 : lam ≠ 0)
       _ = |(lam - (u : ℂ)).re| := by simp
       _ ≤ ‖lam - (u : ℂ)‖ := Complex.abs_re_le_norm _
 
-/-- Integrability of `u ↦ u ^ (a - 1) * (1 + u) ^ (-(a + b))` on `Ioi 0` for `a > 0`, `b > 0`. -/
-private lemma integrableOn_rpow_mul_one_add_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    IntegrableOn (fun u : ℝ ↦ u ^ (a - 1) * (1 + u) ^ (-(a + b))) (Ioi 0) := by
-  have h1 : IntegrableOn (fun u : ℝ ↦ u ^ (a - 1) * (1 + u) ^ (-(a + b))) (Ioc 0 1) := by
-    have hbase : IntegrableOn (fun u : ℝ ↦ u ^ (a - 1)) (Ioc 0 1) :=
-      (intervalIntegral.intervalIntegrable_rpow' (r := a - 1) (by linarith) (a := 0) (b := 1)).1
-    refine hbase.mono' ?_ ?_
-    · exact (Measurable.aestronglyMeasurable (by fun_prop))
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with u hu
-      have hu0 : 0 < u := hu.1
-      have h1u : (1 : ℝ) ≤ 1 + u := by linarith
-      have hpow : (1 + u) ^ (-(a + b)) ≤ 1 :=
-        Real.rpow_le_one_of_one_le_of_nonpos h1u (by linarith)
-      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      exact mul_le_of_le_one_right (Real.rpow_nonneg hu0.le _) hpow
-  have h2 : IntegrableOn (fun u : ℝ ↦ u ^ (a - 1) * (1 + u) ^ (-(a + b))) (Ioi 1) := by
-    have hbase : IntegrableOn (fun u : ℝ ↦ u ^ (-b - 1)) (Ioi 1) :=
-      integrableOn_Ioi_rpow_of_lt (by linarith) zero_lt_one
-    refine hbase.mono' ?_ ?_
-    · exact (Measurable.aestronglyMeasurable (by fun_prop))
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 1 < u)
-      have h1u : u ≤ 1 + u := by linarith
-      have hpow : (1 + u) ^ (-(a + b)) ≤ u ^ (-(a + b)) :=
-        Real.rpow_le_rpow_of_nonpos (by linarith) h1u (by linarith)
-      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      calc
-        u ^ (a - 1) * (1 + u) ^ (-(a + b))
-            ≤ u ^ (a - 1) * u ^ (-(a + b)) :=
-              mul_le_mul_of_nonneg_left hpow (Real.rpow_nonneg (by linarith) _)
-        _ = u ^ (-b - 1) := by
-            rw [← Real.rpow_add (by linarith)]
-            congr 1
-            ring
-  simpa [Ioc_union_Ioi_eq_Ioi zero_le_one] using h1.union h2
-
 /-- **Hyperterminant double-to-single integral reduction.** For $a, b > 0$ and
 $\lambda \in \mathbb{C} \setminus (0, \infty)$ (that is, $\lambda \ne 0$ and either
 $\mathrm{Im}(\lambda) \ne 0$ or $\mathrm{Re}(\lambda) \le 0$), the two-parameter hyperterminant
@@ -804,7 +770,7 @@ theorem integral_hyperterminant_double_eq_single {a b : ℝ} (ha : 0 < a) (hb : 
         exact hbound_norm t u ht hu
     · have hbase_u : IntegrableOn
           (fun u : ℝ ↦ c⁻¹ * Real.Gamma (a + b) * (u ^ (a - 1) * (1 + u) ^ (-(a + b)))) (Ioi 0) :=
-        (integrableOn_rpow_mul_one_add_rpow ha hb).const_mul _
+        (TauCeti.integrableOn_rpow_mul_one_add_rpow ha hb).const_mul _
       refine hbase_u.mono' ?_ ?_
       · exact (hsm.norm.integral_prod_left'
           (μ := volume.restrict (Ioi (0 : ℝ)))).aestronglyMeasurable
