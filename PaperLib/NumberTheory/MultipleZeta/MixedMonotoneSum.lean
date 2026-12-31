@@ -2,6 +2,8 @@ module
 
 public import PaperLib.NumberTheory.MultipleZeta.QHarmonicSum
 
+import TauCeti.Order.Fin.Basic
+
 /-!
 # Mixed-Monotone Multiple Sums and Strict-Endpoint Bridges
 
@@ -195,16 +197,6 @@ end PrefixSumAndMixedMono
 
 section BridgeLemmas
 
-private lemma strictMono_snoc_aux {α : Type*} [Preorder α] {r : ℕ} {init : Fin r → α}
-    {last : α} (hinit : StrictMono init) (hlast : ∀ i : Fin r, init i < last) :
-    StrictMono (Fin.snoc init last) := fun i₁ i₂ ↦ by
-  refine Fin.lastCases ?_ (fun i₁' ↦ ?_) i₁ <;>
-    refine Fin.lastCases ?_ (fun i₂' ↦ ?_) i₂ <;> intro hi
-  · exact (lt_irrefl _ hi).elim
-  · exact absurd hi (not_lt_of_ge (Fin.le_last _))
-  · simpa using hlast i₁'
-  · simpa using hinit (Fin.castSucc_lt_castSucc_iff.mp hi)
-
 private def strictMonoLastSplitEquiv (n k r : ℕ) (hk1 : 1 ≤ k) (hkn : k ≤ n) :
     {u : Fin (r + 1) → Fin n // StrictMono u ∧ (u (Fin.last r) : ℕ) + 1 = k} ≃
       {u' : Fin r → Fin (k - 1) // StrictMono u'} where
@@ -215,7 +207,7 @@ private def strictMonoLastSplitEquiv (n k r : ℕ) (hk1 : 1 ≤ k) (hkn : k ≤ 
       fun _ _ hij ↦ u.property.1 (Fin.castSucc_lt_castSucc_iff.mpr hij)⟩
   invFun u' :=
     ⟨Fin.snoc (fun i ↦ ⟨(u'.val i : ℕ), by have := (u'.val i).isLt; omega⟩) ⟨k - 1, by omega⟩,
-      strictMono_snoc_aux (fun _ _ hij ↦ u'.property hij) (fun i ↦ (u'.val i).isLt),
+      Fin.strictMono_snoc (fun _ _ hij ↦ u'.property hij) (fun i ↦ (u'.val i).isLt),
       by simp only [Fin.snoc_last]; omega⟩
   left_inv u := Subtype.ext (funext fun i ↦ Fin.lastCases
     (by simp only [Fin.snoc_last]; have hlast := u.property.2; exact Fin.ext (by dsimp; omega))
