@@ -53,16 +53,34 @@ private def groupConsecutiveAux (lo hi : ℕ) : List ℕ → List (ℕ × ℕ)
     if x = hi + 1 then groupConsecutiveAux lo x xs
     else (lo, hi) :: groupConsecutiveAux x x xs
 
+/-- Tail-recursive grouping with the completed intervals accumulated in reverse order. -/
+private def groupConsecutiveGo (lo hi : ℕ) (acc : List (ℕ × ℕ)) : List ℕ → List (ℕ × ℕ)
+  | [] => ((lo, hi) :: acc).reverse
+  | x :: xs =>
+    if x = hi + 1 then groupConsecutiveGo lo x acc xs
+    else groupConsecutiveGo x x ((lo, hi) :: acc) xs
+
+private theorem groupConsecutiveGo_spec (lo hi : ℕ) (acc : List (ℕ × ℕ)) (xs : List ℕ) :
+    groupConsecutiveGo lo hi acc xs = acc.reverse ++ groupConsecutiveAux lo hi xs := by
+  induction xs generalizing lo hi acc with
+  | nil => simp [groupConsecutiveGo, groupConsecutiveAux]
+  | cons x xs ih =>
+    simp only [groupConsecutiveGo, groupConsecutiveAux]
+    split_ifs with h
+    · exact ih lo x acc
+    · rw [ih x x ((lo, hi) :: acc)]
+      simp [List.reverse_cons, List.append_assoc]
+
 private def groupConsecutive : List ℕ → List (ℕ × ℕ)
   | [] => []
-  | x :: xs => groupConsecutiveAux x x xs
+  | x :: xs => groupConsecutiveGo x x [] xs
 
 private lemma groupConsecutive_nil : groupConsecutive [] = [] := by
   rw [groupConsecutive]
 
 private lemma groupConsecutive_cons (x : ℕ) (xs : List ℕ) :
     groupConsecutive (x :: xs) = groupConsecutiveAux x x xs := by
-  rw [groupConsecutive]
+  simpa [groupConsecutive] using groupConsecutiveGo_spec x x [] xs
 
 private lemma pairwise_lt_sort (s : Finset ℕ) : List.Pairwise (· < ·) (s.sort (· ≤ ·)) :=
   ((s.pairwise_sort (· ≤ ·)).and (s.sort_nodup (· ≤ ·))).imp
