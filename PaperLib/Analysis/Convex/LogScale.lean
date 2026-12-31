@@ -112,45 +112,9 @@ public theorem logLogTransform_const_mul_rpow {c p : ℝ} (hc : 0 < c) (s : ℝ)
 public theorem convex_log_image_of_convex {S : Set ℝ}
     (hS_pos : S ⊆ Set.Ioi 0) (hS : Convex ℝ S) :
     Convex ℝ (Real.log '' S) := by
-  refine convex_iff_forall_pos.mpr ?_
-  rintro _ ⟨x₁, hx₁, rfl⟩ _ ⟨x₂, hx₂, rfl⟩ a b ha hb hab
-  have hx₁_pos : 0 < x₁ := hS_pos hx₁
-  have hx₂_pos : 0 < x₂ := hS_pos hx₂
-  have hmin_pos : 0 < min x₁ x₂ := lt_min hx₁_pos hx₂_pos
-  have hmax_pos : 0 < max x₁ x₂ := lt_max_of_lt_left hx₁_pos
-  let u : ℝ := a * Real.log x₁ + b * Real.log x₂
-  have hmin_le : Real.log (min x₁ x₂) ≤ u := by
-    have h₁ := Real.log_le_log hmin_pos (min_le_left x₁ x₂)
-    have h₂ := Real.log_le_log hmin_pos (min_le_right x₁ x₂)
-    calc
-      Real.log (min x₁ x₂) = a * Real.log (min x₁ x₂) + b * Real.log (min x₁ x₂) := by
-        rw [← add_mul, hab, one_mul]
-      _ ≤ u := by dsimp [u]; gcongr
-  have hle_max : u ≤ Real.log (max x₁ x₂) := by
-    have h₁ := Real.log_le_log hx₁_pos (le_max_left x₁ x₂)
-    have h₂ := Real.log_le_log hx₂_pos (le_max_right x₁ x₂)
-    calc
-      u ≤ a * Real.log (max x₁ x₂) + b * Real.log (max x₁ x₂) := by dsimp [u]; gcongr
-      _ = Real.log (max x₁ x₂) := by rw [← add_mul, hab, one_mul]
-  have hexp_mem : Real.exp u ∈ Icc (min x₁ x₂) (max x₁ x₂) := by
-    refine ⟨?_, ?_⟩
-    · calc
-        min x₁ x₂ = Real.exp (Real.log (min x₁ x₂)) := (Real.exp_log hmin_pos).symm
-        _ ≤ Real.exp u := Real.exp_le_exp.mpr hmin_le
-    · calc
-        Real.exp u ≤ Real.exp (Real.log (max x₁ x₂)) := Real.exp_le_exp.mpr hle_max
-        _ = max x₁ x₂ := Real.exp_log hmax_pos
-  have hmin_mem : min x₁ x₂ ∈ S := by
-    rcases le_total x₁ x₂ with h | h
-    · simpa [min_eq_left h] using hx₁
-    · simpa [min_eq_right h] using hx₂
-  have hmax_mem : max x₁ x₂ ∈ S := by
-    rcases le_total x₁ x₂ with h | h
-    · simpa [max_eq_right h] using hx₂
-    · simpa [max_eq_left h] using hx₁
-  refine ⟨Real.exp u, hS.ordConnected.out hmin_mem hmax_mem hexp_mem, ?_⟩
-  rw [Real.log_exp]
-  simp [u, smul_eq_mul]
+  refine Real.convex_iff_isPreconnected.mpr
+    ((Real.convex_iff_isPreconnected.mp hS).image Real.log ?_)
+  exact Real.continuousOn_log.mono (fun _ hx ↦ ne_of_gt (hS_pos hx))
 
 /-- For positive `f` on `S ⊆ Set.Ioi 0`, `logLogTransform f` is antitone on `Real.log '' S` if
 and only if `f` is antitone on `S`. -/
