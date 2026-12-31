@@ -75,24 +75,24 @@ theorem mem_pascalPairSet_symm {a n k : ℕ} :
     have hkn' : k < n := by omega
     exact ⟨by omega, hkn', by rw [← Nat.choose_symm hkn'.le, hch]⟩
 
+private lemma choose_le_choose_of_le_of_add_le {n i j : ℕ} (hij : i ≤ j) (hadd : i + j ≤ n) :
+    n.choose i ≤ n.choose j := by
+  have hmono (k : ℕ) (hik : i ≤ k) (hk : k ≤ n / 2) : n.choose i ≤ n.choose k :=
+    Nat.le_induction (m := i) (motive := fun k _ ↦ k ≤ n / 2 → n.choose i ≤ n.choose k)
+      (fun _ ↦ le_rfl)
+      (fun l _ ih hl ↦ (ih (by omega)).trans (Nat.choose_le_succ_of_lt_half_left (by omega)))
+      k hik hk
+  by_cases hj : j ≤ n / 2
+  · exact hmono j hij hj
+  · rw [← Nat.choose_symm (by omega : j ≤ n)]
+    exact hmono (n - j) (by omega) (by omega)
+
 /-- Every interior binomial coefficient satisfies $n \le \binom{n}{k}$ for $1 \le k < n$. -/
 theorem le_choose_of_one_le_of_lt {n k : ℕ} (hk : 1 ≤ k) (hkn : k < n) :
     n ≤ n.choose k := by
-  induction n generalizing k with
-  | zero => omega
-  | succ n ih =>
-    rcases eq_or_lt_of_le hk with rfl | hk2
-    · simp
-    · rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp hkn) with rfl | hlt
-      · simp [Nat.choose_succ_self_right]
-      · cases k with
-        | zero => omega
-        | succ j =>
-          rw [Nat.choose_succ_succ]
-          have h1 := ih (by omega : 1 ≤ j) (by omega : j < n)
-          have h2 := ih (by omega : 1 ≤ j + 1) hlt
-          rw [Nat.succ_eq_add_one]
-          omega
+  calc
+    n = n.choose 1 := (Nat.choose_one_right n).symm
+    _ ≤ n.choose k := choose_le_choose_of_le_of_add_le hk (by omega)
 
 /-- Computable finset of interior Pascal's triangle positions $(n, k)$ with $1 \le k < n$ and
 $\binom{n}{k} = a$. -/
@@ -326,25 +326,7 @@ theorem isBigO_pascalMultiplicity_log :
 
 private lemma choose_two_le_of_two_le {m j : ℕ} (hj1 : 2 ≤ j) (hj2 : j + 2 ≤ m) :
     m.choose 2 ≤ m.choose j := by
-  have hm4 : 4 ≤ m := by omega
-  induction m, hm4 using Nat.le_induction generalizing j with
-  | base =>
-    have hj : j = 2 := by omega
-    subst hj
-    exact le_rfl
-  | succ m hm ih =>
-    rcases eq_or_lt_of_le hj1 with rfl | hj3
-    · exact le_rfl
-    · rcases eq_or_lt_of_le (show j ≤ m - 1 by omega) with rfl | hjm
-      · rw [show m - 1 = (m + 1) - 2 by omega, Nat.choose_symm (by omega)]
-      · cases j with
-        | zero => omega
-        | succ l =>
-          rw [Nat.choose_succ_succ m 1, Nat.choose_one_right, Nat.choose_succ_succ m l]
-          have h1 : m ≤ m.choose l := le_choose_of_one_le_of_lt (by omega) (by omega)
-          have h2 : m.choose 2 ≤ m.choose (l + 1) := ih (by omega) (by omega)
-          simp only [Nat.succ_eq_add_one, show (1 + 1 : ℕ) = 2 by rfl]
-          omega
+  exact choose_le_choose_of_le_of_add_le hj1 (by omega)
 
 private theorem mem_pascalLeftPairs {a n k : ℕ} :
     (n, k) ∈ (Finset.Icc 4 ((2 * a).sqrt + 1) ×ˢ Finset.Icc 2 (Nat.log 2 a)).filter
@@ -455,23 +437,6 @@ theorem fib_sq_sub_fib_mul_fib (m : ℕ) :
       _ = -((-1 : ℤ) ^ m) := by rw [ih]
       _ = (-1 : ℤ) ^ (m + 1) := by rw [pow_succ]; ring
 
-private lemma choose_succ_mul_sub (m k : ℕ) (hkm : k ≤ m) :
-    (m + 1).choose k * (m + 1 - k) = (m + 1) * m.choose k := by
-  have h1 := Nat.choose_mul_factorial_mul_factorial (show k ≤ m + 1 by omega)
-  have h2 := Nat.choose_mul_factorial_mul_factorial hkm
-  have hfac : (m + 1 - k).factorial = (m + 1 - k) * (m - k).factorial := by
-    rw [show m + 1 - k = (m - k) + 1 by omega, Nat.factorial_succ]
-  have hpos : 0 < k.factorial * (m - k).factorial :=
-    Nat.mul_pos (Nat.factorial_pos k) (Nat.factorial_pos (m - k))
-  refine Nat.eq_of_mul_eq_mul_right hpos ?_
-  calc
-    (m + 1).choose k * (m + 1 - k) * (k.factorial * (m - k).factorial)
-        = (m + 1).choose k * k.factorial * ((m + 1 - k) * (m - k).factorial) := by ring
-    _ = (m + 1).factorial := by rw [← hfac, h1]
-    _ = (m + 1) * m.factorial := Nat.factorial_succ m
-    _ = (m + 1) * (m.choose k * k.factorial * (m - k).factorial) := by rw [h2]
-    _ = (m + 1) * m.choose k * (k.factorial * (m - k).factorial) := by ring
-
 /-- Singmaster--Lind binomial identity: for every $i \ge 1$, setting
 $n = F_{2 i + 2} F_{2 i + 3}$ and $k = F_{2 i} F_{2 i + 3}$, one has
 $\binom{n}{k} = \binom{n - 1}{k + 1}$. -/
@@ -515,13 +480,15 @@ theorem choose_fib_mul_eq {i : ℕ} (hi : 1 ≤ i) :
       push_cast [hbd_sub]; exact h2
     exact_mod_cast hcast
   set m := n - 1
-  have hpos : 0 < (k + 1) * (m + 1 - k) := Nat.mul_pos (Nat.succ_pos k) (by omega)
+  have hpos : 0 < (k + 1) * (m + 1 - k) :=
+    Nat.mul_pos (Nat.succ_pos k) (Nat.sub_pos_of_lt (Nat.lt_succ_of_le hkm))
   refine Nat.eq_of_mul_eq_mul_right hpos ?_
   have hleft : (m + 1).choose k * ((k + 1) * (m + 1 - k)) = ((m + 1) * (k + 1)) * m.choose k := by
     calc
       (m + 1).choose k * ((k + 1) * (m + 1 - k))
           = (k + 1) * ((m + 1).choose k * (m + 1 - k)) := by ring
-      _ = (k + 1) * ((m + 1) * m.choose k) := by rw [choose_succ_mul_sub m k hkm]
+      _ = (k + 1) * ((m + 1) * m.choose k) := by
+        rw [← Nat.choose_mul_succ_eq m k, Nat.mul_comm (m.choose k) (m + 1)]
       _ = ((m + 1) * (k + 1)) * m.choose k := by ring
   have hright : m.choose (k + 1) * ((k + 1) * (m + 1 - k)) =
       ((m + 1 - k) * (m - k)) * m.choose k := by
