@@ -233,105 +233,54 @@ theorem subtractiveEuclidSet_comm (x y : ℕ) :
     subtractiveEuclidSet x y = subtractiveEuclidSet y x :=
   subtractiveEuclidSet_comm_aux (x + y) x y rfl
 
-private theorem pos_of_mem_subtractiveEuclidSet_aux :
-    ∀ n x y z : ℕ, x + y = n → z ∈ subtractiveEuclidSet x y → 0 < z := by
+private theorem mem_subtractiveEuclidSet_bounds_aux :
+    ∀ n x y z : ℕ, x + y = n → z ∈ subtractiveEuclidSet x y →
+      0 < z ∧ z ≤ max x y ∧ Nat.gcd x y ∣ z := by
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro x y z hxy hz
     rcases Nat.eq_zero_or_pos x with rfl | hx
     · simp at hz
-    · rcases Nat.eq_zero_or_pos y with rfl | hy
-      · simp at hz
-      · rcases lt_trichotomy x y with hlt | rfl | hgt
-        · rw [subtractiveEuclidSet_step_right hx hlt] at hz
-          rcases hz with hzy | hz
-          · exact hzy ▸ hy
-          · exact ih (x + (y - x)) (by omega) x (y - x) z rfl hz
-        · rw [subtractiveEuclidSet_self hx, Set.mem_singleton_iff] at hz
-          exact hz ▸ hx
-        · rw [subtractiveEuclidSet_step_left hy hgt] at hz
-          rcases hz with hzx | hz
-          · exact hzx ▸ hx
-          · exact ih ((x - y) + y) (by omega) (x - y) y z rfl hz
+    rcases Nat.eq_zero_or_pos y with rfl | hy
+    · simp at hz
+    rcases lt_trichotomy x y with hlt | rfl | hgt
+    · rw [subtractiveEuclidSet_step_right hx hlt] at hz
+      rcases hz with rfl | hz
+      · exact ⟨hy, le_max_right x z, Nat.gcd_dvd_right x z⟩
+      · obtain ⟨hpos, hmax, hdvd⟩ := ih (x + (y - x)) (by omega) x (y - x) z rfl hz
+        exact ⟨hpos, hmax.trans (by omega),
+          by simpa only [Nat.gcd_sub_self_right hlt.le] using hdvd⟩
+    · rw [subtractiveEuclidSet_self hx, Set.mem_singleton_iff] at hz
+      subst z
+      exact ⟨hx, le_max_left x x, Nat.gcd_dvd_left x x⟩
+    · rw [subtractiveEuclidSet_step_left hy hgt] at hz
+      rcases hz with rfl | hz
+      · exact ⟨hx, le_max_left z y, Nat.gcd_dvd_left z y⟩
+      · obtain ⟨hpos, hmax, hdvd⟩ := ih ((x - y) + y) (by omega) (x - y) y z rfl hz
+        exact ⟨hpos, hmax.trans (by omega),
+          by simpa only [Nat.gcd_sub_self_left hgt.le] using hdvd⟩
 
 /-- Every element of `Nat.subtractiveEuclidSet x y` is positive. -/
 theorem pos_of_mem_subtractiveEuclidSet {x y z : ℕ} (hz : z ∈ subtractiveEuclidSet x y) :
     0 < z :=
-  pos_of_mem_subtractiveEuclidSet_aux (x + y) x y z rfl hz
-
-private theorem le_max_of_mem_subtractiveEuclidSet_aux :
-    ∀ n x y z : ℕ, x + y = n → z ∈ subtractiveEuclidSet x y → z ≤ max x y := by
-  intro n; induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro x y z hxy hz
-    rcases Nat.eq_zero_or_pos x with rfl | hx; · simp at hz
-    rcases Nat.eq_zero_or_pos y with rfl | hy; · simp at hz
-    rcases lt_trichotomy x y with hlt | rfl | hgt
-    · rw [subtractiveEuclidSet_step_right hx hlt] at hz
-      rcases hz with rfl | hz
-      · exact le_max_right x z
-      · exact (ih (x + (y - x)) (by omega) x (y - x) z rfl hz).trans (by omega)
-    · rw [subtractiveEuclidSet_self hx, Set.mem_singleton_iff] at hz; exact hz ▸ le_max_left x x
-    · rw [subtractiveEuclidSet_step_left hy hgt] at hz
-      rcases hz with rfl | hz
-      · exact le_max_left z y
-      · exact (ih ((x - y) + y) (by omega) (x - y) y z rfl hz).trans (by omega)
+  (mem_subtractiveEuclidSet_bounds_aux (x + y) x y z rfl hz).left
 
 /-- Every element of `Nat.subtractiveEuclidSet x y` is bounded above by `max x y`. -/
 theorem le_max_of_mem_subtractiveEuclidSet {x y z : ℕ} (hz : z ∈ subtractiveEuclidSet x y) :
     z ≤ max x y :=
-  le_max_of_mem_subtractiveEuclidSet_aux (x + y) x y z rfl hz
-
-private theorem finite_subtractiveEuclidSet_aux :
-    ∀ n x y : ℕ, x + y = n → (subtractiveEuclidSet x y).Finite := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro x y hxy
-    rcases Nat.eq_zero_or_pos x with rfl | hx
-    · simp
-    · rcases Nat.eq_zero_or_pos y with rfl | hy
-      · simp
-      · rcases lt_trichotomy x y with hlt | rfl | hgt
-        · rw [subtractiveEuclidSet_step_right hx hlt]
-          exact (ih (x + (y - x)) (by omega) x (y - x) rfl).insert y
-        · simp [hx]
-        · rw [subtractiveEuclidSet_step_left hy hgt]
-          exact (ih ((x - y) + y) (by omega) (x - y) y rfl).insert x
+  (mem_subtractiveEuclidSet_bounds_aux (x + y) x y z rfl hz).right.left
 
 /-- `Nat.subtractiveEuclidSet x y` is finite for all `x, y : ℕ`. -/
-theorem finite_subtractiveEuclidSet (x y : ℕ) : (subtractiveEuclidSet x y).Finite :=
-  finite_subtractiveEuclidSet_aux (x + y) x y rfl
-
-private theorem nat_gcd_dvd_aux :
-    ∀ n x y z : ℕ, x + y = n → z ∈ subtractiveEuclidSet x y → Nat.gcd x y ∣ z := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro x y z hxy hz
-    rcases Nat.eq_zero_or_pos x with rfl | hx
-    · simp at hz
-    · rcases Nat.eq_zero_or_pos y with rfl | hy
-      · simp at hz
-      · rcases lt_trichotomy x y with hlt | rfl | hgt
-        · rw [subtractiveEuclidSet_step_right hx hlt] at hz
-          rcases hz with hzy | hz
-          · exact hzy ▸ Nat.gcd_dvd_right x y
-          · rw [← Nat.gcd_sub_self_right hlt.le]
-            exact ih (x + (y - x)) (by omega) x (y - x) z rfl hz
-        · rw [subtractiveEuclidSet_self hx, Set.mem_singleton_iff] at hz
-          exact hz ▸ Nat.gcd_dvd_left x x
-        · rw [subtractiveEuclidSet_step_left hy hgt] at hz
-          rcases hz with hzx | hz
-          · exact hzx ▸ Nat.gcd_dvd_left x y
-          · rw [← Nat.gcd_sub_self_left hgt.le]
-            exact ih ((x - y) + y) (by omega) (x - y) y z rfl hz
+theorem finite_subtractiveEuclidSet (x y : ℕ) : (subtractiveEuclidSet x y).Finite := by
+  refine (Set.finite_Icc 1 (max x y)).subset ?_
+  intro z hz
+  exact ⟨pos_of_mem_subtractiveEuclidSet hz, le_max_of_mem_subtractiveEuclidSet hz⟩
 
 /-- Every element of `Nat.subtractiveEuclidSet x y` is divisible by `Nat.gcd x y`. -/
 theorem nat_gcd_dvd_of_mem_subtractiveEuclidSet {x y z : ℕ}
     (hz : z ∈ subtractiveEuclidSet x y) : Nat.gcd x y ∣ z :=
-  nat_gcd_dvd_aux (x + y) x y z rfl hz
+  (mem_subtractiveEuclidSet_bounds_aux (x + y) x y z rfl hz).right.right
 
 private theorem nat_gcd_mem_aux :
     ∀ n x y : ℕ, x + y = n → 0 < x → 0 < y → Nat.gcd x y ∈ subtractiveEuclidSet x y := by
