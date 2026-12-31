@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Algebra.Polynomial.CompNegX
 
 /-!
 # Newman's Root-Exponential Rational Approximation of `|x|` on `[-1, 1]`
@@ -180,19 +181,6 @@ theorem newmanRat_eq_eval_div (n : ℕ) (x : ℝ) :
     newmanRat n x = (newmanNumP n).eval x / (newmanDenomP n).eval x := by
   simp [newmanRat]
 
-private theorem coeff_comp_neg_X (p : ℝ[X]) (k : ℕ) :
-    (p.comp (-Polynomial.X)).coeff k = (-1 : ℝ) ^ k * p.coeff k := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [Polynomial.add_comp, hp, hq, mul_add]
-  | monomial m a =>
-    rw [Polynomial.monomial_comp, neg_eq_neg_one_mul, mul_pow]
-    have hpow : (-1 : ℝ[X]) ^ m = Polynomial.C ((-1 : ℝ) ^ m) := by simp
-    rw [hpow, ← mul_assoc, ← map_mul, Polynomial.C_mul_X_pow_eq_monomial,
-      Polynomial.coeff_monomial, Polynomial.coeff_monomial]
-    by_cases h : m = k
-    · subst h; simp [mul_comm]
-    · simp [h]
-
 private theorem natDegree_comp_neg_X_le (p : ℝ[X]) :
     (p.comp (-Polynomial.X)).natDegree ≤ p.natDegree :=
   Polynomial.natDegree_comp_le.trans_eq (by simp)
@@ -222,7 +210,7 @@ theorem natDegree_newmanNumP_le_of_even {n : ℕ} (hn : Even n) :
   · have hsub : (newmanPolyP n - (newmanPolyP n).comp (-Polynomial.X)).natDegree ≤ n - 1 := by
       rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
       intro k hk
-      rw [Polynomial.coeff_sub, coeff_comp_neg_X]
+      rw [Polynomial.coeff_sub, Polynomial.coeff_comp_neg_X]
       rcases eq_or_lt_of_le (Nat.le_of_pred_lt hk) with rfl | hgt
       · simp [hn.neg_one_pow]
       · have hz : (newmanPolyP n).coeff k = 0 :=
