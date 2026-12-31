@@ -23,6 +23,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Probability.ProbabilityMassFunction.Finite
 
 /-!
 # Adapted Bernoulli Concentration and Sparse `t`-Independent Distributions
@@ -80,12 +81,6 @@ open scoped ENNReal
 section Helpers
 
 variable {α β : Type*}
-
-private lemma sum_toReal_eq_one [Fintype α] (μ : PMF α) :
-    ∑ a : α, (μ a).toReal = 1 := by
-  have hne : ∀ a ∈ (univ : Finset α), μ a ≠ ⊤ := fun a _ ↦ μ.apply_ne_top a
-  rw [← ENNReal.toReal_sum hne, ← tsum_fintype (L := .unconditional _), μ.tsum_coe,
-    ENNReal.toReal_one]
 
 private lemma outerMeasure_toReal_eq_sum [Fintype α] (μ : PMF α) (S : Set α)
     [DecidablePred (· ∈ S)] :
@@ -373,7 +368,7 @@ private lemma step_exp_factor {α : Type*} [Fintype α] (μ : PMF α) (flag : α
         (1 + (μ.toOuterMeasure {a | flag a = true}).toReal * (Real.exp c - 1)) := by
   classical
   have hpr := outerMeasure_toReal_eq_sum μ {a | flag a = true}
-  have htot := sum_toReal_eq_one μ
+  have htot := PMF.sum_toReal_eq_one μ
   have hlhs : ∑ a : α, (μ a).toReal *
         Real.exp (c * (base + if flag a = true then (1 : ℝ) else 0)) =
       Real.exp (c * base) *
@@ -402,7 +397,7 @@ private lemma seqRun_mgf_upper {α : Type*} [Fintype α]
   | 0, _ => by
     simp only [seqRun_zero, flagCount_zero, Nat.cast_zero, mul_zero, Real.exp_zero, mul_one,
       zero_mul]
-    exact le_of_eq (sum_toReal_eq_one _)
+    exact le_of_eq (PMF.sum_toReal_eq_one _)
   | q + 1, hp => by
     have ih := seqRun_mgf_upper step flag hlam q (fun t ht ↦ hp t (Nat.lt_succ_of_lt ht))
     rw [seqRun_succ, bind_sum_toReal]
@@ -533,7 +528,7 @@ private lemma seqRun_mgf_lower {α : Type*} [Fintype α]
   | 0, _ => by
     simp only [seqRun_zero, flagCount_zero, Nat.cast_zero, mul_zero, Real.exp_zero, mul_one,
       zero_mul, neg_zero]
-    exact le_of_eq (sum_toReal_eq_one _)
+    exact le_of_eq (PMF.sum_toReal_eq_one _)
   | q + 1, hp => by
     have ih := seqRun_mgf_lower step flag hlam q (fun t ht ↦ hp t (Nat.lt_succ_of_lt ht))
     rw [seqRun_succ, bind_sum_toReal]
@@ -1006,7 +1001,7 @@ theorem exists_isTIndependentPMF_card_le (α β : Type*) [Fintype α] [Fintype �
         outerMeasure_toReal_eq_sum]
       rfl
     rw [← htarget_eq]
-    exact hconv.sum_mem (fun _ _ ↦ ENNReal.toReal_nonneg) (sum_toReal_eq_one unif)
+    exact hconv.sum_mem (fun _ _ ↦ ENNReal.toReal_nonneg) (PMF.sum_toReal_eq_one unif)
       (fun h _ ↦ hrange (Set.mem_range_self h))
   obtain ⟨ι, hfin, z, w, hrange, haff, hw_pos, hw_sum, hw_eq⟩ :=
     eq_pos_convex_span_of_mem_convexHull hmem
