@@ -31,8 +31,10 @@ normed and Banach spaces, and a concrete non-homogeneous convex modular witness 
   `ρ` is a convex modular.
 * `NormedSpace.HasDeltaCondition`: the $\Delta_s$-condition
   `∃ τ > 0, ∀ u ∈ Y_ρ, ρ ((s : 𝕜) • u) ≤ τ * ρ u`, iterated power scaling
-  `HasDeltaCondition.pow_smul_le`, and the sharp lower bound `s ≤ τ` on nontrivial convex modular
-  spaces (`IsConvexModular.le_tau_of_hasDeltaCondition`).
+  `HasDeltaCondition.pow_smul_le`, and, for `1 ≤ s`, the sharp lower bound `s ≤ τ` on nontrivial
+  convex modular spaces (`IsConvexModular.le_tau_of_hasDeltaCondition`). For `0 < s < 1`, this
+  lower bound need not hold: the convex modular `ρ : ℝ → ℝ` given by `ρ x = x ^ 2` satisfies
+  the growth condition with `τ = s ^ 2 < s`.
 * `NormedSpace.ModularTendsto`, `NormedSpace.IsModularCauchy`, `NormedSpace.IsModularComplete`:
   sequential modular convergence, limit uniqueness `IsModular.eq_of_modularTendsto`, translation
   and convex-combination stability, unit-scalar stability, and Cauchy completeness.
@@ -47,6 +49,11 @@ normed and Banach spaces, and a concrete non-homogeneous convex modular witness 
 
 * Abderrahman Baza, Mohamed Rossafi, Mohammed Mouniane, *Hyperstability of some functional
   equations in modular spaces*, arXiv:2410.09082 (2024) (source licensed under CC BY 4.0).
+  Published as *Methods of Functional Analysis and Topology* **31** (2025), no. 4, 310–324,
+  DOI: 10.31392/MFAT-npu26_4.2025.02. Definitions 1.1–1.2, Proposition 1.3 and Remark 1.4
+  (pp. 311–312) give the modular-space framework used here. Our model is finite-valued; the
+  convex-combination axiom is stated only for admissible weights. The argument for the lower
+  bound on a growth constant uses `1 ≤ s` and a nonzero vector, as in the Lean theorem.
 -/
 
 public section

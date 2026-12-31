@@ -172,18 +172,15 @@ reduction sequence starting at `a`. -/
 theorem exists_relatesInSteps_of_derivationHeight_eq_coe {r : α → α → Prop} {a : α} {m : ℕ}
     (h : derivationHeight r a = (m : ℕ∞)) :
     ∃ b, RelatesInSteps r a b m := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · exact ⟨a, .refl a⟩
-  · by_contra hnot
-    have hle : derivationHeight r a ≤ ((m - 1 : ℕ) : ℕ∞) := by
-      rw [derivationHeight_le_iff]
-      intro n b hnb
-      have hnm : n ≤ m := Nat.cast_le.mp (h ▸ le_derivationHeight_of_relatesInSteps hnb)
-      have hne : n ≠ m := fun hEq ↦ hnot ⟨b, hEq ▸ hnb⟩
-      exact Nat.cast_le.mpr (Nat.le_sub_one_of_lt (lt_of_le_of_ne hnm hne))
-    rw [h] at hle
-    have hlt : m - 1 < m := Nat.sub_lt (Nat.pos_of_ne_zero hm) Nat.one_pos
-    exact (not_lt_of_ge (Nat.cast_le.mp hle)) hlt
+  have hnonempty : Nonempty {n : ℕ // ∃ b, RelatesInSteps r a b n} := ⟨⟨0, ⟨a, .refl a⟩⟩⟩
+  have hsup : (⨆ n : {n : ℕ // ∃ b, RelatesInSteps r a b n}, (n.val : ℕ∞)) = (m : ℕ∞) := by
+    simpa only [derivationHeight, iSup_subtype'] using h
+  have hlt : (⨆ n : {n : ℕ // ∃ b, RelatesInSteps r a b n}, (n.val : ℕ∞)) < ⊤ := by
+    rw [hsup]
+    exact ENat.natCast_lt_top m
+  obtain ⟨k, hk⟩ := @ENat.exists_eq_iSup_of_lt_top _ _ hnonempty hlt
+  have hkm : k.val = m := ENat.natCast_inj.mp (hk.trans hsup)
+  exact hkm ▸ k.property
 
 /-- If `a` is in `r`-normal form, then `derivationHeight r a = 0`. -/
 theorem derivationHeight_eq_zero_of_normal {r : α → α → Prop} {a : α}
@@ -207,28 +204,19 @@ theorem derivationHeight_eq_zero_iff {r : α → α → Prop} {a : α} :
   rw [h] at h1
   exact absurd h1 (by decide)
 
-/-- A single reduction step `r a b` increases the derivation height by at least `1`:
-`derivationHeight r b + 1 ≤ derivationHeight r a`. -/
+/-- Along a step `r a b`, the source derivation height is at least the successor height plus `1`:
+`derivationHeight r b + 1 ≤ derivationHeight r a`. In particular, the height strictly decreases
+along the step when the source height is finite. -/
 theorem add_one_le_derivationHeight_of_rel {r : α → α → Prop} {a b : α} (hab : r a b) :
     derivationHeight r b + 1 ≤ derivationHeight r a := by
-  cases hdh : derivationHeight r b with
-  | top =>
-    rw [top_add, top_le_iff]
-    cases ha : derivationHeight r a with
-    | top => rfl
-    | coe m =>
-      have hle : derivationHeight r b ≤ (m : ℕ∞) := by
-        rw [derivationHeight_le_iff]
-        intro n c hbc
-        have hstep : RelatesInSteps r a c (n + 1) := .head a b c n hab hbc
-        have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (m : ℕ∞) :=
-          ha ▸ le_derivationHeight_of_relatesInSteps hstep
-        exact Nat.cast_le.mpr (Nat.le_of_succ_le (Nat.cast_le.mp h1))
-      rw [hdh] at hle
-      exact absurd hle (by simp)
-  | coe m =>
-    obtain ⟨c, hbc⟩ := exists_relatesInSteps_of_derivationHeight_eq_coe hdh
-    exact le_derivationHeight_of_relatesInSteps (.head a b c m hab hbc)
+  change (⨆ (n : ℕ) (_ : ∃ c : α, RelatesInSteps r b c n), (n : ℕ∞)) + 1 ≤
+    derivationHeight r a
+  have hnonempty : ∃ n : ℕ, ∃ c : α, RelatesInSteps r b c n := ⟨0, b, .refl b⟩
+  rw [ENat.biSup_add' hnonempty (fun n : ℕ ↦ (n : ℕ∞))]
+  refine iSup₂_le fun n hn ↦ ?_
+  obtain ⟨c, hbc⟩ := hn
+  simpa only [Nat.cast_add, Nat.cast_one] using
+    (le_derivationHeight_of_relatesInSteps (.head a b c n hab hbc))
 
 /-- Dynamic-programming recurrence for derivation height: `derivationHeight r a` equals the
 supremum of `derivationHeight r b + 1` over all one-step successors `b` of `a`. -/
@@ -287,13 +275,7 @@ theorem derivationHeight_lt_top_of_sn {r : α → α → Prop}
     rw [Finset.sup_lt_iff (ENat.natCast_lt_top 0)]
     intro b _
     split_ifs with hxb
-    · have hlt : derivationHeight r b < ⊤ := ih b hxb
-      cases hdh : derivationHeight r b with
-      | top =>
-        rw [hdh] at hlt
-        exact absurd hlt (lt_irrefl ⊤)
-      | coe m =>
-        exact ENat.natCast_lt_top (m + 1)
+    · exact ENat.add_lt_top.2 ⟨ih b hxb, ENat.natCast_lt_top 1⟩
     · exact ENat.natCast_lt_top 0
 
 /-- Finite derivation height implies strong normalization (`SN r a`), without any

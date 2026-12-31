@@ -22,10 +22,11 @@ modular recurrence and binary closed forms on `ℕ`:
    maps `f : α → β`, `PaperLib.List.josephusElim_mem` shows the survivor belongs to the initial
    list, and `PaperLib.List.josephusElim_eq_getElem_josephusZero` identifies the survivor of any
    non-empty list `l` with `l[PaperLib.Nat.josephusZero l.length k]`.
-3. **Zero-indexed and one-indexed Josephus numbers**: `PaperLib.Nat.josephusZero` and
-   `PaperLib.Nat.josephus` specialize circular elimination to `List.range n` and
-   `List.Ico 1 (n + 1)`, linked by `PaperLib.Nat.josephus_eq_josephusZero_add_one` via
-   functoriality along `(· + 1)`.
+3. **Zero-indexed and one-indexed Josephus numbers**: `PaperLib.Nat.josephusZero` evaluates the
+   modular recurrence without constructing a list, and `PaperLib.Nat.josephus` shifts the index
+   for nonempty circles. The equations `josephusZero_def` and `josephus_def` prove agreement with
+   circular elimination on `List.range n` and `List.Ico 1 (n + 1)`, including the totalized
+   cases `n = 0` and `k = 0`.
 4. **Modular recurrence and closed forms**: `PaperLib.Nat.josephusZero_succ` and
    `PaperLib.Nat.josephus_succ` derive the modular one-step recurrence directly from circular
    rotation on `List.range (n + 1)`, yielding closed forms for `k = 1`, parity doubling laws for
@@ -271,40 +272,80 @@ namespace PaperLib.Nat
 
 open _root_.Nat
 
-/-- The 0-indexed Josephus survivor on `[0, 1, ..., n - 1]` with step size `k`, defined directly by
-iterated circular elimination `PaperLib.List.josephusElim` on `List.range n` (with value `0` at
-`n = 0`). -/
+/-- The 0-indexed Josephus survivor on `[0, 1, ..., n - 1]` with step size `k`.
+The modular recurrence uses `Nat.fold` (which is tail-recursive at runtime), performs
+`n` updates, and constructs no circle list. For `k = 0`, the
+effective step is `1`, as for the original rotation by `k - 1` in natural arithmetic.
+The value at `n = 0` is `0`. -/
 @[expose] def josephusZero (n k : ℕ) : ℕ :=
-  if hn : n = 0 then 0
-  else PaperLib.List.josephusElim k (_root_.List.range n) (_root_.List.range_ne_nil.mpr hn)
+  _root_.Nat.fold n (fun m _ r ↦ (r + (k - 1 + 1)) % (m + 1)) 0
 
-/-- The 1-indexed Josephus survivor on `[1, 2, ..., n]` with step size `k`, defined directly by
-iterated circular elimination `PaperLib.List.josephusElim` on `List.Ico 1 (n + 1)` (with value `0`
-at `n = 0`). -/
+private theorem josephusZero_succ_total (n k : ℕ) :
+    josephusZero (n + 1) k = (josephusZero n k + (k - 1 + 1)) % (n + 1) := by
+  simp only [josephusZero, _root_.Nat.fold_succ]
+
+/-- The 1-indexed Josephus survivor on `[1, 2, ..., n]`, obtained by shifting the 0-indexed
+survivor for a nonempty circle. The value at `n = 0` is `0`. -/
 @[expose] def josephus (n k : ℕ) : ℕ :=
-  if hn : n = 0 then 0
-  else PaperLib.List.josephusElim k (_root_.List.Ico 1 (n + 1))
-    (by rw [ne_eq, _root_.List.Ico.eq_empty_iff]; omega)
+  if n = 0 then 0 else josephusZero n k + 1
 
-/-- Definitional equation for `PaperLib.Nat.josephusZero`. -/
+/-- The modular-recurrence implementation of `PaperLib.Nat.josephusZero` agrees with
+iterated circular elimination on the list of indices. -/
 theorem josephusZero_def (n k : ℕ) :
     josephusZero n k =
       if hn : n = 0 then 0
-      else PaperLib.List.josephusElim k (_root_.List.range n) (_root_.List.range_ne_nil.mpr hn) :=
-  rfl
+      else PaperLib.List.josephusElim k (_root_.List.range n)
+        (_root_.List.range_ne_nil.mpr hn) := by
+  induction n with
+  | zero => simp [josephusZero]
+  | succ n ih =>
+    rcases eq_or_ne n 0 with rfl | hne
+    · simp [josephusZero, _root_.Nat.mod_one]
+    · have hne_succ : n + 1 ≠ 0 := _root_.Nat.succ_ne_zero n
+      have htwo : 2 ≤ (_root_.List.range (n + 1)).length := by
+        rw [_root_.List.length_range]
+        omega
+      rw [josephusZero_succ_total, ih]
+      simp only [hne, hne_succ, ↓reduceDIte]
+      rw [PaperLib.List.josephusElim_of_two_le_length
+        (_root_.List.range_ne_nil.mpr hne_succ) htwo]
+      have hround :
+          PaperLib.List.josephusRound k (_root_.List.range (n + 1)) =
+            (_root_.List.range n).map (fun j ↦ (j + (k - 1 + 1)) % (n + 1)) := by
+        calc
+          _ = PaperLib.List.josephusRound (k - 1 + 1) (_root_.List.range (n + 1)) := by
+            simp only [PaperLib.List.josephusRound_def, _root_.Nat.add_sub_cancel]
+          _ = _ := PaperLib.List.josephusRound_range_succ n (by omega)
+      simp only [hround]
+      rw [PaperLib.List.josephusElim_map (fun j ↦ (j + (k - 1 + 1)) % (n + 1)) k
+        (_root_.List.range n) (_root_.List.range_ne_nil.mpr hne) _]
 
-/-- Definitional equation for `PaperLib.Nat.josephus` on non-zero `n` and `0`. -/
+private theorem ico_one_succ_eq_map_range (n : ℕ) :
+    _root_.List.Ico 1 (n + 1) = (_root_.List.range n).map (· + 1) := by
+  apply _root_.List.ext_getElem
+  · simp
+  · intro i h₁ h₂
+    simp [_root_.List.Ico, _root_.Nat.add_comm]
+
+/-- The numeric implementation of `PaperLib.Nat.josephus` agrees with circular elimination on
+the list of one-indexed positions. -/
 theorem josephus_def (n k : ℕ) :
     josephus n k =
       if hn : n = 0 then 0
       else PaperLib.List.josephusElim k (_root_.List.Ico 1 (n + 1))
-        (by rw [ne_eq, _root_.List.Ico.eq_empty_iff]; omega) :=
-  rfl
+        (by rw [ne_eq, _root_.List.Ico.eq_empty_iff]; omega) := by
+  rcases eq_or_ne n 0 with rfl | hne
+  · rfl
+  · rw [josephus, josephusZero_def]
+    simp only [hne, ↓reduceIte, ↓reduceDIte, ico_one_succ_eq_map_range]
+    symm
+    exact PaperLib.List.josephusElim_map (· + 1) k (_root_.List.range n)
+      (_root_.List.range_ne_nil.mpr hne) _
 
 /-- At `n = 0`, `PaperLib.Nat.josephusZero 0 k` evaluates to `0`. -/
 @[simp, grind =]
-theorem josephusZero_zero (k : ℕ) : josephusZero 0 k = 0 :=
-  rfl
+theorem josephusZero_zero (k : ℕ) : josephusZero 0 k = 0 := by
+  simp only [josephusZero, _root_.Nat.fold_zero]
 
 /-- At `n = 0`, `PaperLib.Nat.josephus 0 k` evaluates to `0`. -/
 @[simp, grind =]
@@ -320,13 +361,6 @@ theorem josephusZero_one (k : ℕ) : josephusZero 1 k = 0 := by
 @[simp, grind =]
 theorem josephus_one (k : ℕ) : josephus 1 k = 1 := by
   simp [josephus_def]
-
-private theorem ico_one_succ_eq_map_range (n : ℕ) :
-    _root_.List.Ico 1 (n + 1) = (_root_.List.range n).map (· + 1) := by
-  apply _root_.List.ext_getElem
-  · simp
-  · intro i h₁ h₂
-    simp [_root_.List.Ico, _root_.Nat.add_comm]
 
 /-- For `1 ≤ n`, the 1-indexed Josephus survivor equals the 0-indexed survivor plus `1`. -/
 theorem josephus_eq_josephusZero_add_one {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :

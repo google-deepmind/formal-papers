@@ -234,16 +234,11 @@ theorem IsWF.isNowhereDense {α : Type*} [LinearOrder α] [DenselyOrdered α] [N
     obtain ⟨y, ⟨hay, hyu⟩, hys⟩ := mem_closure_iff.mp hc_cl (Set.Ioo a u) isOpen_Ioo ⟨hac, hcu⟩
     exact ⟨y, hys, hay, hyu⟩
   obtain ⟨y₀, hy₀s, hay₀, hy₀b⟩ := hstep b hab le_rfl
-  let step : {y : α // y ∈ s ∧ a < y ∧ y < b} → {y : α // y ∈ s ∧ a < y ∧ y < b} := fun y ↦
-    let h := hstep y.val y.property.2.1 y.property.2.2.le
-    ⟨Classical.choose h,
-      let hspec := Classical.choose_spec h
-      ⟨hspec.1, hspec.2.1, hspec.2.2.trans y.property.2.2⟩⟩
-  let seq : ℕ → {y : α // y ∈ s ∧ a < y ∧ y < b} := Nat.rec ⟨y₀, hy₀s, hay₀, hy₀b⟩ fun _ y ↦ step y
-  have hanti : StrictAnti fun n ↦ (seq n).val :=
-    strictAnti_nat_of_succ_lt fun n ↦ (Classical.choose_spec
-      (hstep (seq n).val (seq n).property.2.1 (seq n).property.2.2.le)).2.2
-  exact Set.isWF_iff_no_descending_seq.mp hs (fun n ↦ (seq n).val) hanti fun n ↦ (seq n).property.1
+  have hne : (s ∩ Set.Ioi a).Nonempty := ⟨y₀, hy₀s, hay₀⟩
+  have hsucc_le : hs.strictSucc hne ≤ b :=
+    (hs.strictSucc_le_of_lt hne hy₀s hay₀).trans hy₀b.le
+  obtain ⟨y, hys, hay, hylt⟩ := hstep (hs.strictSucc hne) (hs.lt_strictSucc hne) hsucc_le
+  exact hylt.not_ge (hs.strictSucc_le_of_lt hne hys hay)
 
 /-- Dual version of `Set.IsWF.isNowhereDense`: in a nontrivial densely ordered linear order
 equipped with the order topology, every subset well-founded with respect to `>` (containing no

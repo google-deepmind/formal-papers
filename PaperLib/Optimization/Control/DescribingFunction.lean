@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # Sinusoidal-Input Describing Functions and Hysteresis Relay Harmonic Linearization
@@ -336,75 +337,6 @@ theorem abs_hysteresisRelayWave_le (M β θ : ℝ) :
   rw [hysteresisRelayWave, abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg M) (abs_real_sign_le_one _)
 
-private lemma measurable_real_sign : Measurable Real.sign := by
-  intro s _
-  have hpart : Real.sign ⁻¹' s =
-      (Real.sign ⁻¹' s ∩ Iio 0) ∪ (Real.sign ⁻¹' s ∩ {0}) ∪ (Real.sign ⁻¹' s ∩ Ioi 0) := by
-    ext r
-    simp only [mem_union, mem_inter_iff, mem_Iio, mem_singleton_iff, mem_Ioi]
-    constructor
-    · intro hr
-      rcases lt_trichotomy r 0 with h | rfl | h
-      · exact Or.inl (Or.inl ⟨hr, h⟩)
-      · exact Or.inl (Or.inr ⟨hr, rfl⟩)
-      · exact Or.inr ⟨hr, h⟩
-    · rintro ((⟨hr, _⟩ | ⟨hr, _⟩) | ⟨hr, _⟩) <;> exact hr
-  rw [hpart]
-  refine MeasurableSet.union (MeasurableSet.union ?_ ?_) ?_
-  · by_cases h : (-1 : ℝ) ∈ s
-    · have heq : Real.sign ⁻¹' s ∩ Iio 0 = Iio 0 := by
-        ext r
-        simp only [mem_inter_iff, mem_preimage, mem_Iio, and_iff_right_iff_imp]
-        intro hr
-        rw [Real.sign_of_neg hr]
-        exact h
-      rw [heq]
-      exact measurableSet_Iio
-    · have heq : Real.sign ⁻¹' s ∩ Iio 0 = ∅ := by
-        ext r
-        simp only [mem_inter_iff, mem_preimage, mem_Iio, mem_empty_iff_false, iff_false, not_and]
-        intro hr hlt
-        rw [Real.sign_of_neg hlt] at hr
-        exact h hr
-      rw [heq]
-      exact MeasurableSet.empty
-  · by_cases h : (0 : ℝ) ∈ s
-    · have heq : Real.sign ⁻¹' s ∩ {0} = {0} := by
-        ext r
-        simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, and_iff_right_iff_imp]
-        rintro rfl
-        rw [Real.sign_zero]
-        exact h
-      rw [heq]
-      exact measurableSet_singleton 0
-    · have heq : Real.sign ⁻¹' s ∩ {0} = ∅ := by
-        ext r
-        simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false,
-          not_and]
-        intro hr h0
-        subst h0
-        rw [Real.sign_zero] at hr
-        exact h hr
-      rw [heq]
-      exact MeasurableSet.empty
-  · by_cases h : (1 : ℝ) ∈ s
-    · have heq : Real.sign ⁻¹' s ∩ Ioi 0 = Ioi 0 := by
-        ext r
-        simp only [mem_inter_iff, mem_preimage, mem_Ioi, and_iff_right_iff_imp]
-        intro hr
-        rw [Real.sign_of_pos hr]
-        exact h
-      rw [heq]
-      exact measurableSet_Ioi
-    · have heq : Real.sign ⁻¹' s ∩ Ioi 0 = ∅ := by
-        ext r
-        simp only [mem_inter_iff, mem_preimage, mem_Ioi, mem_empty_iff_false, iff_false, not_and]
-        intro hr hgt
-        rw [Real.sign_of_pos hgt] at hr
-        exact h hr
-      rw [heq]
-      exact MeasurableSet.empty
-
 /-- `Optimization.Control.hysteresisRelayWave M β` is Lebesgue integrable over every compact
 interval `[a, b]`. -/
 theorem intervalIntegrable_hysteresisRelayWave (M β a b : ℝ) :
@@ -412,7 +344,7 @@ theorem intervalIntegrable_hysteresisRelayWave (M β a b : ℝ) :
   have hmeas : Measurable (hysteresisRelayWave M β) := by
     unfold hysteresisRelayWave
     exact measurable_const.mul
-      (measurable_real_sign.comp (Real.continuous_sin.measurable.comp
+      (TauCeti.measurable_real_sign.comp (Real.continuous_sin.measurable.comp
         (measurable_id.add measurable_const)))
   have hbound : ∀ᵐ θ ∂volume.restrict (uIoc a b), ‖hysteresisRelayWave M β θ‖ ≤ |M| :=
     Filter.Eventually.of_forall fun θ ↦ by

@@ -262,9 +262,8 @@ private lemma tendsto_succ_div_natCast :
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega); field_simp
 
 private lemma tendsto_natCast_div_succ :
-    Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 1) := by
-  have hinv := tendsto_succ_div_natCast.inv₀ one_ne_zero; rw [inv_one] at hinv
-  refine hinv.congr' ?_; filter_upwards [eventually_ge_atTop (1 : ℕ)] with _ _; rw [inv_div]
+    Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 1) :=
+  tendsto_natCast_div_add_atTop (1 : ℝ)
 
 private lemma tendsto_pred_div_natCast :
     Tendsto (fun n : ℕ ↦ ((n - 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 1) := by
@@ -781,10 +780,8 @@ private lemma tendsto_sum_arrival_div {g : ℕ → ℝ} (hmono : Monotone A) (hA
   simp only [Function.comp_apply, discreteEventSet_eq_range hmono hA τ]; field_simp
 
 private lemma tendsto_floor_div_const_atTop {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun τ : ℕ ↦ ⌊(τ : ℝ) / c⌋₊) atTop atTop := by
-  rw [Filter.tendsto_atTop]; intro M
-  filter_upwards [Filter.tendsto_atTop.mp (tendsto_natCast_atTop_atTop.atTop_div_const hc)
-    (M : ℝ)] with _ hτ using Nat.le_floor hτ
+    Tendsto (fun τ : ℕ ↦ ⌊(τ : ℝ) / c⌋₊) atTop atTop :=
+  tendsto_nat_floor_atTop.comp (tendsto_natCast_atTop_atTop.atTop_div_const hc)
 
 private lemma tendsto_floor_div_const_ratio {c : ℝ} (hc : 0 < c) :
     Tendsto (fun τ : ℕ ↦ (⌊(τ : ℝ) / c⌋₊ : ℝ) / (τ : ℝ)) atTop (𝓝 c⁻¹) := by

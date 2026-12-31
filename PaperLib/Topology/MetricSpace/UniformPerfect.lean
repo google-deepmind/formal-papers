@@ -13,6 +13,13 @@ This module formalizes pointwise, thresholded, large-scale, and global uniform p
 pseudometric spaces (`Metric.IsUniformlyPerfectAtFrom`, `Metric.IsUniformlyPerfectAt`,
 `Metric.IsUniformlyPerfectAtLargeScales`, `Metric.IsUniformlyPerfect`).
 
+The pointwise and global formulations are discussed by Björn--Björn (2023), Section 2;
+see also Heinonen (2001), Chapter 11, for the classical global condition. The thresholded and
+large-scale formulations are given in Björn et al. (2026), Section 2.2. Their complete metric
+spaces have positive diameter and the threshold is nonnegative. The local predicates instead
+use a fixed dilation constant on arbitrary pseudometric spaces, allow negative thresholds, and
+include the vacuous pointwise and global cases on one-point spaces.
+
 It establishes the full definitional and monotonicity API, isometric-equivalence invariance, the
 equivalent outer-ball non-surjectivity formulation replacing $B(x, r) \ne X$ by
 $B(x, \kappa r) \ne X$, threshold rescaling between any two positive minimum scales with an explicit
@@ -76,6 +83,14 @@ $\mathbb{R}$, $\mathbb{Z}$, and $[0, 1] \subseteq \mathbb{R}$.
 
 ## References
 
+* Juha Heinonen, *Lectures on Analysis on Metric Spaces*, Springer (2001), Chapter 11,
+  DOI: 10.1007/978-1-4613-0131-8.
+* Anders Björn and Jana Björn, *Sharp Besov capacity estimates for annuli in metric spaces with
+  doubling measures*, Mathematische Zeitschrift 305 (2023), article 41, Section 2,
+  DOI: 10.1007/s00209-023-03360-0.
+* Anders Björn, Jana Björn, Riikka Korte, Sari Rogovin, and Timo Takala, *Preserving Besov
+  (fractional Sobolev) energies under sphericalization and flattening*, Journal für die reine
+  und angewandte Mathematik 833 (2026), 285–315, Section 2.2, DOI: 10.1515/crelle-2026-0015.
 * Claudio A. DiMarco, *Zygmund graphs are thin for doubling measures*, arXiv:2306.12852 (2023)
   (source licensed under CC BY 4.0).
 -/
@@ -93,7 +108,10 @@ variable {X : Type*} [PseudoMetricSpace X]
 
 /-- A pseudometric space `X` is *uniformly perfect at `x` for radii `r ≥ m₀` with constant `κ`* if
 `1 < κ` and every open ball `ball x r ≠ univ` with `0 < r` and `m₀ ≤ r` satisfies
-`(ball x (κ * r) \ ball x r).Nonempty`. -/
+`(ball x (κ * r) \ ball x r).Nonempty`.
+This is the thresholded condition in Björn et al. (2026), Section 2.2, at a fixed `κ`,
+extended from complete metric spaces of positive diameter to arbitrary pseudometric spaces.
+Negative thresholds are also allowed here and give the same condition as threshold zero. -/
 def IsUniformlyPerfectAtFrom (x : X) (m₀ κ : ℝ) : Prop :=
   1 < κ ∧ ∀ r : ℝ, 0 < r → m₀ ≤ r → ball x r ≠ univ → (ball x (κ * r) \ ball x r).Nonempty
 
@@ -114,7 +132,10 @@ lemma isUniformlyPerfectAtFrom_iff {x : X} {m₀ κ : ℝ} :
   Iff.rfl
 
 /-- A pseudometric space `X` is *uniformly perfect at `x` with constant `κ`* if it is uniformly
-perfect at `x` for all positive radii `r > 0` (equivalently `r ≥ 0`). -/
+perfect at `x` for all positive radii `r > 0` (equivalently `r ≥ 0`).
+This is the fixed-constant version of the pointwise formulation in Björn--Björn (2023),
+Section 2, which assumes metric spaces with at least two points. The local predicate also
+allows one-point spaces, where the annular condition is vacuous. -/
 def IsUniformlyPerfectAt (x : X) (κ : ℝ) : Prop :=
   IsUniformlyPerfectAtFrom x 0 κ
 
@@ -145,7 +166,9 @@ lemma isUniformlyPerfectAtFrom_of_nonpos_iff {x : X} {m₀ κ : ℝ} (hm₀ : m�
     ⟨fun h r hr hne ↦ h r hr (hm₀.trans hr.le) hne, fun h r hr _ hne ↦ h r hr hne⟩
 
 /-- A pseudometric space `X` is *uniformly perfect at large scales at `x` with constant `κ`* if `X`
-is unbounded and uniformly perfect at `x` for radii `r ≥ 1` with constant `κ`. -/
+is unbounded and uniformly perfect at `x` for radii `r ≥ 1` with constant `κ`.
+This is the large-scale condition of Björn et al. (2026), Section 2.2, on a pseudometric
+space rather than their complete metric space of positive diameter. -/
 def IsUniformlyPerfectAtLargeScales (x : X) (κ : ℝ) : Prop :=
   ¬ IsBounded (univ : Set X) ∧ IsUniformlyPerfectAtFrom x 1 κ
 
@@ -184,7 +207,10 @@ end Definitions
 section GlobalDefinitions
 
 /-- A pseudometric space `X` is *uniformly perfect with constant `κ`* if `1 < κ` and `X` is
-uniformly perfect at every point `x : X` with the same constant `κ`. -/
+uniformly perfect at every point `x : X` with the same constant `κ`.
+This is the fixed-constant form of the classical global condition (Heinonen, Chapter 11;
+Björn--Björn, 2023, Section 2). On empty and one-point spaces the local condition reduces
+to `1 < κ`. -/
 def IsUniformlyPerfect (κ : ℝ) (X : Type*) [PseudoMetricSpace X] : Prop :=
   1 < κ ∧ ∀ x : X, IsUniformlyPerfectAt x κ
 

@@ -9,6 +9,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Univariate Van Trees (Bayesian Cramér–Rao) Inequality
@@ -207,49 +208,6 @@ private lemma vanTrees_ibp_slice {a b : ℝ} (hab : a ≤ b)
     hla, hlb, mul_zero, mul_zero, mul_zero, mul_zero, sub_zero, zero_sub,
     ← intervalIntegral.integral_neg]
   exact intervalIntegral.integral_congr fun θ _ ↦ by ring
-
-private lemma sq_integral_mul_le_integral_sq_mul_integral_sq {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
-    (∫ x, f x * g x ∂μ) ^ 2 ≤ (∫ x, f x ^ 2 ∂μ) * ∫ x, g x ^ 2 ∂μ := by
-  have hf2 : Integrable (fun x ↦ f x ^ 2) μ := hf.integrable_sq
-  have hg2 : Integrable (fun x ↦ g x ^ 2) μ := hg.integrable_sq
-  have hfg : Integrable (fun x ↦ f x * g x) μ := hf.integrable_mul hg
-  let a := ∫ x, f x ^ 2 ∂μ
-  let b := ∫ x, f x * g x ∂μ
-  let c := ∫ x, g x ^ 2 ∂μ
-  change b ^ 2 ≤ a * c
-  have hquad : ∀ t : ℝ, 0 ≤ t ^ 2 * a + 2 * t * b + c := fun t ↦ by
-    have h0 : 0 ≤ ∫ x, (t ^ 2 * f x ^ 2 + 2 * t * (f x * g x) + g x ^ 2) ∂μ :=
-      integral_nonneg fun x ↦ by
-        calc 0 ≤ (t * f x + g x) ^ 2 := sq_nonneg _
-          _ = t ^ 2 * f x ^ 2 + 2 * t * (f x * g x) + g x ^ 2 := by ring
-    have h12 : Integrable (fun x ↦ t ^ 2 * f x ^ 2 + 2 * t * (f x * g x)) μ :=
-      (hf2.const_mul (t ^ 2)).add (hfg.const_mul (2 * t))
-    rw [integral_add h12 hg2,
-      integral_add (hf2.const_mul (t ^ 2)) (hfg.const_mul (2 * t)),
-      integral_const_mul, integral_const_mul] at h0
-    exact h0
-  have ha_nn : 0 ≤ a := integral_nonneg fun x ↦ sq_nonneg (f x)
-  rcases eq_or_lt_of_le ha_nn with ha0 | ha_pos
-  · by_cases hb0 : b = 0
-    · rw [hb0, ← ha0]; simp
-    · have h := hquad (-(c + 1) / (2 * b))
-      rw [← ha0, mul_zero, zero_add] at h
-      have h2b : 2 * b ≠ 0 := mul_ne_zero two_ne_zero hb0
-      have hcancel : 2 * (-(c + 1) / (2 * b)) * b = -(c + 1) := by
-        rw [show 2 * (-(c + 1) / (2 * b)) * b = (-(c + 1) / (2 * b)) * (2 * b) by ring,
-          div_mul_cancel₀ _ h2b]
-      linarith
-  · have h := mul_nonneg (hquad (-b / a)) ha_pos.le
-    have ha : a ≠ 0 := ha_pos.ne'
-    have hid : ((-b / a) ^ 2 * a + 2 * (-b / a) * b + c) * a = a * c - b ^ 2 := by
-      rw [div_pow]
-      calc ((-b) ^ 2 / a ^ 2 * a + 2 * (-b / a) * b + c) * a
-          = (-b) ^ 2 / a ^ 2 * a ^ 2 + 2 * (-b / a * a) * b + c * a := by ring
-        _ = (-b) ^ 2 + 2 * (-b) * b + c * a := by
-            rw [div_mul_cancel₀ _ (pow_ne_zero 2 ha), div_mul_cancel₀ _ ha]
-        _ = a * c - b ^ 2 := by ring
-    linarith
 
 variable {X : Type*} [MeasurableSpace X]
 
@@ -450,7 +408,7 @@ theorem sq_integral_mul_deriv_le_bayesMSE_mul_fisherInfo
         rw [integral_const_mul, hf'_int_zero θ hθ, mul_zero]
       rw [integral_congr_ae hae0, integral_zero]
     rw [h1, h2, h3, add_zero]
-  have hCS := sq_integral_mul_le_integral_sq_mul_integral_sq hA_lp hB_lp
+  have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hA_lp hB_lp
   rwa [hLHS, hMSE_eq, hFI_eq] at hCS
 
 /-- Division-form univariate Van Trees inequality for a differentiable scalar target `ψ : ℝ → ℝ`:
@@ -1010,7 +968,16 @@ theorem exists_vanTrees_counterexample_without_boundary_zero :
       bayesFisherInfo μ f f' lp 0 1 + priorFisherInfo lp lp' 0 1 = 0 ∧
       ¬ ((∫ θ in (0 : ℝ)..1, lp θ * 1) ^ 2 ≤
           (∫ θ in (0 : ℝ)..1, lp θ * ∫ x, (T x - θ) ^ 2 * f x θ ∂μ) *
-            (bayesFisherInfo μ f f' lp 0 1 + priorFisherInfo lp lp' 0 1)) := by
+            (bayesFisherInfo μ f f' lp 0 1 + priorFisherInfo lp lp' 0 1)) ∧
+      (∀ x, ∀ θ ∈ Icc (0 : ℝ) 1, f x θ = 0 → f' x θ = 0) ∧
+      AEStronglyMeasurable (Function.uncurry f) (μ.prod (volume.restrict (Icc (0 : ℝ) 1))) ∧
+      AEStronglyMeasurable (Function.uncurry f') (μ.prod (volume.restrict (Icc (0 : ℝ) 1))) ∧
+      AEStronglyMeasurable T μ ∧
+      Integrable (fun p : ℝ × ℝ ↦ (T p.1 - p.2) ^ 2 * (f p.1 p.2 * lp p.2))
+        (μ.prod (volume.restrict (Icc (0 : ℝ) 1))) ∧
+      Integrable (fun p : ℝ × ℝ ↦ ((f' p.1 p.2) ^ 2 / f p.1 p.2) * lp p.2)
+        (μ.prod (volume.restrict (Icc (0 : ℝ) 1))) ∧
+      IntervalIntegrable (fun θ ↦ (lp' θ) ^ 2 / lp θ) volume 0 1 := by
   let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
   have hμ_prob : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
   have hμ_one : ∫ _x : ℝ, (1 : ℝ) ∂μ = 1 := by simp [μ, Measure.real]
@@ -1021,7 +988,18 @@ theorem exists_vanTrees_counterexample_without_boundary_zero :
     fun _ _ ↦ zero_le_one, fun θ _ ↦ hasDerivAt_const θ (1 : ℝ), fun _ _ _ ↦ rfl, by simp,
     fun _ _ _ ↦ zero_le_one, ae_of_all μ fun _ θ _ ↦ hasDerivAt_const θ (1 : ℝ),
     fun _ _ ↦ hμ_one, fun _ _ ↦ integral_zero ℝ ℝ, by rw [hbfi, hpfi, add_zero], ?_⟩
-  rw [hbfi, hpfi, add_zero, mul_zero]; simp
+  have h_mse : Integrable (fun p : ℝ × ℝ ↦ ((1 : ℝ) / 2 - p.2) ^ 2 * ((1 : ℝ) * 1))
+      (μ.prod (volume.restrict (Icc (0 : ℝ) 1))) := by
+    have hc : Continuous (fun θ : ℝ ↦ ((1 : ℝ) / 2 - θ) ^ 2) := by fun_prop
+    have := hμ_prob
+    have h := (integrable_const (1 : ℝ) (μ := μ)).mul_prod
+      (hc.integrableOn_Icc (μ := volume) (a := (0 : ℝ)) (b := 1))
+    simpa using h
+  refine ⟨?_, fun _ _ _ h ↦ (one_ne_zero h).elim, aestronglyMeasurable_const,
+    aestronglyMeasurable_const, aestronglyMeasurable_const, h_mse, ?_, ?_⟩
+  · rw [hbfi, hpfi, add_zero, mul_zero]; simp
+  · simp only [zero_pow two_ne_zero, zero_div, zero_mul]; exact integrable_zero _ _ _
+  · simp only [zero_pow two_ne_zero, zero_div]; exact intervalIntegrable_const
 
 end Witnesses
 

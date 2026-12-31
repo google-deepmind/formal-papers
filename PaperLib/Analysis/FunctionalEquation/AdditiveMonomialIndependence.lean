@@ -205,10 +205,9 @@ theorem mvPolynomial_eval_eq_zero_of_mul_add {G 𝔽 : Type*} [CommGroup G] [Fie
       dsimp [Q, φ_M]
       change MvPolynomial.aeval (fun j ↦ (t j : 𝔽)) (MvPolynomial.aeval _ P) =
         MvPolynomial.aeval (fun i ↦ a i x_t) P
-      clear hP Q
-      induction P using MvPolynomial.induction_on' with
-      | add p q ihp ihq => simp [map_add, ihp, ihq]
-      | monomial α c => simp [MvPolynomial.aeval_monomial, ha_xt]
+      rw [MvPolynomial.comp_aeval_apply]
+      exact congrArg (fun z : Fin n → 𝔽 ↦ MvPolynomial.aeval z P)
+        (funext fun i ↦ (ha_xt i).symm)
     rw [heval]
     exact hP x_t
   let φ_N : MvPolynomial (Fin n) 𝔽 →ₐ[𝔽] MvPolynomial (Fin n) 𝔽 :=

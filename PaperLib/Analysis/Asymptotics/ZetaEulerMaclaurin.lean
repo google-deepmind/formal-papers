@@ -21,6 +21,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # Arbitrary-Half-Plane Euler–Maclaurin Formula for `riemannZeta`
@@ -67,52 +68,6 @@ theorem norm_eval_ascPochhammer (s : ℂ) (m : ℕ) :
   | zero => simp
   | succ m ih =>
     rw [_root_.ascPochhammer_succ_eval, norm_mul, ih, Finset.prod_range_succ]
-
-/-- Explicit value `|(bernoulliFun (2 * k) x)| ≤ |(bernoulli (2 * k) : ℝ)|` for `x ∈ [0, 1]` and
-`k ≠ 0`. -/
-private lemma abs_bernoulliFun_even_le {k : ℕ} (hk : k ≠ 0) {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    |bernoulliFun (2 * k) x| ≤ |(bernoulli (2 * k) : ℝ)| := by
-  have hcos := hasSum_one_div_nat_pow_mul_cos hk hx
-  have hzeta := hasSum_zeta_nat hk
-  set c : ℝ := (2 * Real.pi) ^ (2 * k) / 2 / ((2 * k).factorial : ℝ)
-  have hc_pos : 0 < c := by positivity
-  have hcos_eq : ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x) =
-      (-1 : ℝ) ^ (k + 1) * c * bernoulliFun (2 * k) x := by
-    rw [hcos.tsum_eq, bernoulliFun]
-    simp only [c]
-    ring
-  have hzeta_eq : ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) =
-      (-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ) := by
-    rw [hzeta.tsum_eq]
-    have h2 : (2 : ℝ) ^ (2 * k - 1) = (2 : ℝ) ^ (2 * k) / 2 := by
-      rw [eq_div_iff (two_ne_zero' ℝ), ← pow_succ, Nat.sub_add_cancel (by omega)]
-    simp only [c, h2, mul_pow]
-    ring
-  have hterm : ∀ n : ℕ, ‖1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)‖ ≤
-      1 / (n : ℝ) ^ (2 * k) := fun n ↦ by
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity)]
-    exact mul_le_of_le_one_right (by positivity) (Real.abs_cos_le_one _)
-  have hnorm_sum : Summable (fun n : ℕ ↦
-      ‖1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)‖) :=
-    hzeta.summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm
-  have habs_le : |∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)| ≤
-      ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * k) := by
-    have hnorm := norm_tsum_le_tsum_norm hnorm_sum
-    rw [Real.norm_eq_abs] at hnorm
-    exact hnorm.trans (Summable.tsum_le_tsum hterm hnorm_sum hzeta.summable)
-  rw [hcos_eq, hzeta_eq] at habs_le
-  have hzeta_nn : 0 ≤ (-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ) := by
-    rw [← hzeta_eq]
-    exact tsum_nonneg fun _ ↦ by positivity
-  have h1 : c * |bernoulliFun (2 * k) x| ≤ c * |(bernoulli (2 * k) : ℝ)| := by
-    calc c * |bernoulliFun (2 * k) x|
-        = |(-1 : ℝ) ^ (k + 1) * c * bernoulliFun (2 * k) x| := by
-          simp [abs_mul, abs_pow, abs_of_pos hc_pos]
-      _ ≤ (-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ) := habs_le
-      _ = |(-1 : ℝ) ^ (k + 1) * c * (bernoulli (2 * k) : ℝ)| := (abs_of_nonneg hzeta_nn).symm
-      _ = c * |(bernoulli (2 * k) : ℝ)| := by
-          simp [abs_mul, abs_pow, abs_of_pos hc_pos]
-  exact le_of_mul_le_mul_left h1 hc_pos
 
 /-! ### Euler–Maclaurin Main Approximation and Remainder Cells -/
 
@@ -314,7 +269,7 @@ private lemma emCell_sum_even_eq (r : ℕ) (s : ℂ) (a : ℕ → ℂ) :
         hIcc', Finset.sum_insert (by simp),
         show 2 * (r + 1) - 1 = 2 * r + 1 by omega, show 2 * (r + 1) = 2 * r + 1 + 1 by omega]
 
-private lemma norm_emCell_even_le {r n : ℕ} (hr : 1 ≤ r) (hn : 1 ≤ n) {s : ℂ}
+private lemma norm_emCell_even_le {r n : ℕ} (hn : 1 ≤ n) {s : ℂ}
     (hs : 1 - (2 * r : ℝ) < s.re) :
     ‖emCell (2 * r) n s‖ ≤
       |(bernoulli (2 * r) : ℝ)| / (s.re + (2 * r : ℝ) - 1) *
@@ -330,7 +285,7 @@ private lemma norm_emCell_even_le {r n : ℕ} (hr : 1 ≤ r) (hn : 1 ≤ n) {s :
     have hre : (-(s + ((2 * r : ℕ) : ℂ))).re = -(s.re + (2 * r : ℝ)) := by simp
     rw [hre]
     exact mul_le_mul_of_nonneg_right
-      (abs_bernoulliFun_even_le (k := r) (by omega) ⟨hu.1.le, hu.2⟩)
+      (TauCeti.abs_bernoulliFun_even_le r ⟨hu.1.le, hu.2⟩)
       (Real.rpow_nonneg (by linarith [hu.1]) _)
   have hcont_rhs : ContinuousOn (fun u : ℝ ↦ |(bernoulli (2 * r) : ℝ)| *
       ((n : ℝ) + u) ^ (-(s.re + (2 * r : ℝ)))) (uIcc (0 : ℝ) 1) := by
@@ -395,7 +350,7 @@ private lemma hasSum_telesc_rpow_neg {N : ℕ} (hN : 1 ≤ N) {α : ℝ} (hα : 
     have hpos : (0 : ℝ) < ((N + m : ℕ) : ℝ) := by exact_mod_cast (show 0 < N + m by omega)
     exact Real.rpow_le_rpow_of_nonpos hpos hle (by linarith)
 
-private lemma summable_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N) {s : ℂ}
+private lemma summable_emCell_even {r N : ℕ} (hN : 1 ≤ N) {s : ℂ}
     (hs : 1 - (2 * r : ℝ) < s.re) :
     Summable (fun m : ℕ ↦ emCell (2 * r) (N + m) s) := by
   set α : ℝ := s.re + (2 * r : ℝ) - 1
@@ -404,9 +359,9 @@ private lemma summable_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N) {s 
       |(bernoulli (2 * r) : ℝ)| / α *
         (((N + m : ℕ) : ℝ) ^ (-α) - ((N + m + 1 : ℕ) : ℝ) ^ (-α))) :=
     (hasSum_telesc_rpow_neg hN hα_pos).summable.mul_left _
-  exact Summable.of_norm_bounded hdom fun m ↦ norm_emCell_even_le hr (by omega) hs
+  exact Summable.of_norm_bounded hdom fun m ↦ norm_emCell_even_le (by omega) hs
 
-private lemma norm_tsum_emCell_even_le {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N) {s : ℂ}
+private lemma norm_tsum_emCell_even_le {r N : ℕ} (hN : 1 ≤ N) {s : ℂ}
     (hs : 1 - (2 * r : ℝ) < s.re) :
     ‖∑' m : ℕ, emCell (2 * r) (N + m) s‖ ≤
       |(bernoulli (2 * r) : ℝ)| /
@@ -415,12 +370,12 @@ private lemma norm_tsum_emCell_even_le {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
   have hα_pos : 0 < α := by dsimp [α]; linarith
   have hdom := (hasSum_telesc_rpow_neg hN hα_pos).mul_left (|(bernoulli (2 * r) : ℝ)| / α)
   have hnorm_sum : Summable (fun m : ℕ ↦ ‖emCell (2 * r) (N + m) s‖) :=
-    (summable_emCell_even hr hN hs).norm
+    (summable_emCell_even hN hs).norm
   calc ‖∑' m : ℕ, emCell (2 * r) (N + m) s‖
       ≤ ∑' m : ℕ, ‖emCell (2 * r) (N + m) s‖ := norm_tsum_le_tsum_norm hnorm_sum
     _ ≤ ∑' m : ℕ, (|(bernoulli (2 * r) : ℝ)| / α *
           (((N + m : ℕ) : ℝ) ^ (-α) - ((N + m + 1 : ℕ) : ℝ) ^ (-α))) :=
-        Summable.tsum_le_tsum (fun m ↦ norm_emCell_even_le hr (by omega) hs) hnorm_sum
+        Summable.tsum_le_tsum (fun m ↦ norm_emCell_even_le (by omega) hs) hnorm_sum
           hdom.summable
     _ = |(bernoulli (2 * r) : ℝ)| / α * (N : ℝ) ^ (-α) := hdom.tsum_eq
     _ = |(bernoulli (2 * r) : ℝ)| / (α * (N : ℝ) ^ α) := by
@@ -637,7 +592,7 @@ private lemma riemannZeta_eq_em_of_one_lt_re {r N : ℕ} (hr : 1 ≤ r) (hN : 1 
         ∑ m ∈ Finset.range M, emCell (2 * r) (N + m) s)
       atTop (𝓝 (((_root_.ascPochhammer ℂ (2 * r)).eval s / ((2 * r).factorial : ℂ)) *
         ∑' m : ℕ, emCell (2 * r) (N + m) s)) :=
-    ((summable_emCell_even hr hN (by linarith)).hasSum.tendsto_sum_nat).const_mul _
+    ((summable_emCell_even hN (by linarith)).hasSum.tendsto_sum_nat).const_mul _
   have hlim_RHS :=
     ((tendsto_const_nhds (x := ∑ n ∈ Finset.Ico 1 N, (n : ℂ) ^ (-s)).add hlim_pole).sub
       hlim_bern).sub hlim_rem
@@ -645,7 +600,7 @@ private lemma riemannZeta_eq_em_of_one_lt_re {r N : ℕ} (hr : 1 ≤ r) (hN : 1 
   rw [zetaEMMain]
   linear_combination heq
 
-private lemma differentiableOn_tsum_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
+private lemma differentiableOn_tsum_emCell_even {r N : ℕ} (hN : 1 ≤ N)
     {σ₀ : ℝ} (hσ₀ : 1 - (2 * r : ℝ) < σ₀) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∑' m : ℕ, emCell (2 * r) (N + m) s) {s : ℂ | σ₀ < s.re} := by
   let U : Set ℂ := {s : ℂ | σ₀ < s.re}
@@ -676,7 +631,7 @@ private lemma differentiableOn_tsum_emCell_even {r N : ℕ} (hr : 1 ≤ r) (hN :
         simp only [neg_re, add_re, natCast_re]
         push_cast
         linarith [hs0]
-      exact mul_le_mul (abs_bernoulliFun_even_le (k := r) (by omega) ⟨hu.1.le, hu.2⟩)
+      exact mul_le_mul (TauCeti.abs_bernoulliFun_even_le r ⟨hu.1.le, hu.2⟩)
         (Real.rpow_le_rpow_of_exponent_le h1u hre) (by positivity) (abs_nonneg _)
     · refine (continuousOn_const.mul
         (((continuous_const.add continuous_id).continuousOn).rpow_const fun u hu ↦ Or.inl ?_))
@@ -765,7 +720,7 @@ private lemma riemannZeta_eq_em {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
   have hg_diff : DifferentiableOn ℂ g U :=
     (differentiableOn_zetaEMMain hN).sub
       ((((_root_.ascPochhammer ℂ (2 * r)).differentiable).div_const _).differentiableOn.mul
-        ((differentiableOn_tsum_emCell_even hr hN hσ₀_gt).mono sdiff_subset))
+        ((differentiableOn_tsum_emCell_even hN hσ₀_gt).mono sdiff_subset))
   have hg_an : AnalyticOnNhd ℂ g U := hg_diff.analyticOnNhd hU_open
   have h2U : (2 : ℂ) ∈ U :=
     ⟨(min_le_right _ _).trans_lt (by norm_num : (0 : ℝ) < (2 : ℂ).re), by norm_num⟩
@@ -792,7 +747,7 @@ theorem norm_riemannZeta_sub_zetaEMMain_le {r N : ℕ} (hr : 1 ≤ r) (hN : 1 �
         ∑' m : ℕ, emCell (2 * r) (N + m) s := by
     linear_combination heq
   rw [hsub, norm_mul, norm_neg, norm_div, Complex.norm_natCast]
-  have hrem := norm_tsum_emCell_even_le hr hN hs
+  have hrem := norm_tsum_emCell_even_le hN hs
   exact (mul_le_mul_of_nonneg_left hrem
     (div_nonneg (norm_nonneg _) (Nat.cast_nonneg _))).trans_eq (by ring)
 

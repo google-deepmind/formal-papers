@@ -75,15 +75,15 @@ theorem right_mem_boolInterval {U V : Set E} (hUV : U ⊆ V) : V ∈ boolInterva
 
 /-- When `U ⊆ V`, `⋂₀ Set.boolInterval U V = U`. -/
 @[simp]
-theorem sInter_boolInterval {U V : Set E} (hUV : U ⊆ V) : ⋂₀ boolInterval U V = U :=
-  subset_antisymm (sInter_subset_of_mem (left_mem_boolInterval hUV))
-    (subset_sInter fun _ hF ↦ (mem_boolInterval_iff.mp hF).1)
+theorem sInter_boolInterval {U V : Set E} (hUV : U ⊆ V) : ⋂₀ boolInterval U V = U := by
+  change sInf (Set.Icc U V) = U
+  exact csInf_Icc hUV
 
 /-- When `U ⊆ V`, `⋃₀ Set.boolInterval U V = V`. -/
 @[simp]
-theorem sUnion_boolInterval {U V : Set E} (hUV : U ⊆ V) : ⋃₀ boolInterval U V = V :=
-  subset_antisymm (sUnion_subset fun _ hF ↦ (mem_boolInterval_iff.mp hF).2)
-    (subset_sUnion_of_mem (right_mem_boolInterval hUV))
+theorem sUnion_boolInterval {U V : Set E} (hUV : U ⊆ V) : ⋃₀ boolInterval U V = V := by
+  change sSup (Set.Icc U V) = V
+  exact csSup_Icc hUV
 
 /-- Nonempty Boolean intervals determine their endpoints uniquely. -/
 theorem boolInterval_eq_boolInterval_iff {U₁ V₁ U₂ V₂ : Set E} (h₁ : U₁ ⊆ V₁) (h₂ : U₂ ⊆ V₂) :
@@ -99,7 +99,9 @@ theorem boolInterval_eq_empty_of_not_subset {U V : Set E} (h : ¬ U ⊆ V) :
   simp only [mem_boolInterval_iff, mem_empty_iff_false, iff_false]
   exact fun ⟨hUF, hFV⟩ ↦ h (hUF.trans hFV)
 
-/-- The intersection of two Boolean intervals is again a Boolean interval. -/
+/-- The intersection of two closed Boolean intervals is the displayed closed interval, which may
+be empty. It is nonempty precisely when the union of the lower endpoints is contained in the
+intersection of the upper endpoints. -/
 theorem boolInterval_inter (U₁ V₁ U₂ V₂ : Set E) :
     boolInterval U₁ V₁ ∩ boolInterval U₂ V₂ = boolInterval (U₁ ∪ U₂) (V₁ ∩ V₂) := by
   ext F

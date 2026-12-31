@@ -738,29 +738,19 @@ private lemma birthDeathSteinSetSol_lt_eq_envelope (m : ℕ) :
 theorem iSup_abs_birthDeathSteinSetSol_eq_envelope (k : ℕ) :
     sSup ((fun A : Set ℕ ↦ |birthDeathSteinSetSol π A k|) '' Set.univ) =
       birthDeathEnvelope π k := by
-  have hne : ((fun A : Set ℕ ↦ |birthDeathSteinSetSol π A k|) '' Set.univ).Nonempty :=
-    ⟨_, ⟨∅, Set.mem_univ _, rfl⟩⟩
-  have hbdd : BddAbove ((fun A : Set ℕ ↦ |birthDeathSteinSetSol π A k|) '' Set.univ) := by
-    refine ⟨birthDeathEnvelope π k, ?_⟩
-    rintro _ ⟨A, -, rfl⟩
-    exact abs_birthDeathSteinSol_le_envelope (b := b)
-      (fun j ↦ by by_cases hj : j ∈ A <;> simp [hj]) k
-  refine le_antisymm (csSup_le hne ?_) ?_
-  · rintro _ ⟨A, -, rfl⟩
-    exact abs_birthDeathSteinSol_le_envelope (b := b)
-      (fun j ↦ by by_cases hj : j ∈ A <;> simp [hj]) k
+  refine IsGreatest.csSup_eq ⟨?_, ?_⟩
   · cases k with
     | zero =>
       rw [birthDeathEnvelope_zero]
-      exact le_csSup hbdd ⟨∅, Set.mem_univ _, by simp⟩
+      exact ⟨∅, Set.mem_univ _, by simp⟩
     | succ m =>
-      have hmem : birthDeathEnvelope π (m + 1) ∈
-          (fun A : Set ℕ ↦ |birthDeathSteinSetSol π A (m + 1)|) '' Set.univ := by
-        refine ⟨{j : ℕ | j < m + 1}, Set.mem_univ _, ?_⟩
-        dsimp only
-        rw [birthDeathSteinSetSol_lt_eq_envelope (π := π) m,
-          abs_of_nonneg (birthDeathEnvelope_nonneg (b := b) (m + 1))]
-      exact le_csSup hbdd hmem
+      refine ⟨{j : ℕ | j < m + 1}, Set.mem_univ _, ?_⟩
+      dsimp only
+      rw [birthDeathSteinSetSol_lt_eq_envelope (π := π) m,
+        abs_of_nonneg (birthDeathEnvelope_nonneg (b := b) (m + 1))]
+  · rintro _ ⟨A, -, rfl⟩
+    exact abs_birthDeathSteinSol_le_envelope (b := b)
+      (fun j ↦ by by_cases hj : j ∈ A <;> simp [hj]) k
 
 /-- Pointwise envelope attainment over `[0, 1]`-valued test functions:
 `sSup ((fun h : {h : ℕ → ℝ // ∀ j, h j ∈ Set.Icc (0 : ℝ) 1} ↦ |birthDeathSteinSol π h.1 k|) ''
@@ -772,32 +762,23 @@ theorem iSup_abs_birthDeathSteinSol_unit_eq_envelope (k : ℕ) :
   let U := {h : ℕ → ℝ // ∀ j, h j ∈ Set.Icc (0 : ℝ) 1}
   have h0_mem : (0 : ℕ → ℝ) ∈ {h : ℕ → ℝ | ∀ j, h j ∈ Set.Icc (0 : ℝ) 1} :=
     fun _ ↦ ⟨le_rfl, zero_le_one⟩
-  have hne : ((fun h : U ↦ |birthDeathSteinSol π h.val k|) '' Set.univ).Nonempty :=
-    ⟨_, ⟨⟨0, h0_mem⟩, Set.mem_univ _, rfl⟩⟩
-  have hbdd : BddAbove ((fun h : U ↦ |birthDeathSteinSol π h.val k|) '' Set.univ) := by
-    refine ⟨birthDeathEnvelope π k, ?_⟩
-    rintro _ ⟨⟨h, hh⟩, -, rfl⟩
-    exact abs_birthDeathSteinSol_le_envelope (b := b) hh k
-  refine le_antisymm (csSup_le hne ?_) ?_
-  · rintro _ ⟨⟨h, hh⟩, -, rfl⟩
-    exact abs_birthDeathSteinSol_le_envelope (b := b) hh k
+  refine IsGreatest.csSup_eq ⟨?_, ?_⟩
   · cases k with
     | zero =>
       rw [birthDeathEnvelope_zero]
-      exact le_csSup hbdd ⟨⟨0, h0_mem⟩, Set.mem_univ _, by simp⟩
+      exact ⟨⟨0, h0_mem⟩, Set.mem_univ _, by simp⟩
     | succ m =>
       let hA : U := ⟨({j : ℕ | j < m + 1} : Set ℕ).indicator fun _ ↦ (1 : ℝ), by
         intro j
         by_cases hj : j < m + 1
         · rw [Set.indicator_of_mem hj]; exact ⟨zero_le_one, le_rfl⟩
         · rw [Set.indicator_of_notMem hj]; exact ⟨le_rfl, zero_le_one⟩⟩
-      have hmem : birthDeathEnvelope π (m + 1) ∈
-          (fun h : U ↦ |birthDeathSteinSol π h.val (m + 1)|) '' Set.univ := by
-        refine ⟨hA, Set.mem_univ _, ?_⟩
-        change |birthDeathSteinSetSol π {j : ℕ | j < m + 1} (m + 1)| = _
-        rw [birthDeathSteinSetSol_lt_eq_envelope (π := π) m,
-          abs_of_nonneg (birthDeathEnvelope_nonneg (b := b) (m + 1))]
-      exact le_csSup hbdd hmem
+      refine ⟨hA, Set.mem_univ _, ?_⟩
+      change |birthDeathSteinSetSol π {j : ℕ | j < m + 1} (m + 1)| = _
+      rw [birthDeathSteinSetSol_lt_eq_envelope (π := π) m,
+        abs_of_nonneg (birthDeathEnvelope_nonneg (b := b) (m + 1))]
+  · rintro _ ⟨⟨h, hh⟩, -, rfl⟩
+    exact abs_birthDeathSteinSol_le_envelope (b := b) hh k
 
 end EnvelopeProps
 

@@ -16,11 +16,8 @@ import Mathlib.Data.Fintype.Prod
 /-!
 # Safra Trees and Their Six-Step Deterministic Update
 
-Formalizes ordered finite Safra trees over an arbitrary finite state space `Q`, their six
-structural invariants, node-count bound `nodeCount ≤ Fintype.card Q`, initial tree, six-step
-deterministic update (`unmark`, `spawn`, `powersetStep`, `horizontalMerge`, `pruneEmpty`,
-`verticalMerge`) with full unfolding APIs and invariant preservation, finiteness
-(`Fintype (SafraTree Q)`), and a concrete `Bool` non-vacuity witness.
+Finite Safra trees: the invariant-preserving update follows Roggenbach (2002), §3.2.3, p. 50
+(spawn before successors), unlike Piterman (2007), §3.1; choose the least fresh name.
 
 ## Main declarations
 
@@ -39,6 +36,9 @@ deterministic update (`unmark`, `spawn`, `powersetStep`, `horizontalMerge`, `pru
 
 ## References
 
+* M. Roggenbach, *Determinization of Büchi-Automata* (2002), `doi:10.1007/3-540-36387-4_3`.
+* N. Piterman, *From Nondeterministic Büchi and Streett Automata to Deterministic Parity Automata*
+  (2007), `doi:10.2168/LMCS-3(3:5)2007`.
 * Michaël Cadilhac, Guillermo A. Pérez, *Acacia-Bonsai: A Modern Implementation of Downset-Based
   LTL Realizability*, arXiv:2204.06079 (2022) (source licensed under CC BY 4.0).
 -/

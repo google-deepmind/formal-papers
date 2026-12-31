@@ -196,22 +196,28 @@ namespace PaperLib.Int
 /-! ### Balancing-like and companion sequences -/
 
 /-- The **balancing-like sequence** $(x_n)_{n \ge 0}$ over $\mathbb{Z}$ with integer parameter
-$A \in \mathbb{Z}$, defined recursively by $x_0 = 0$, $x_1 = 1$, and
-$x_{n+2} = A x_{n+1} - x_n$. -/
+$A \in \mathbb{Z}$, with $x_0 = 0$, $x_1 = 1$, and
+$x_{n+2} = A x_{n+1} - x_n$. The executable definition advances the pair of consecutive
+terms with `Nat.repeat`, whose runtime implementation is tail-recursive. -/
 @[expose]
-def balancingLikeSeq (A : ℤ) : ℕ → ℤ
-  | 0 => 0
-  | 1 => 1
-  | n + 2 => A * balancingLikeSeq A (n + 1) - balancingLikeSeq A n
+def balancingLikeSeq (A : ℤ) : ℕ → ℤ :=
+  fun n ↦ (_root_.Nat.repeat (fun (p : ℤ × ℤ) ↦ (p.2, A * p.2 - p.1)) n (0, 1)).1
 
-/-- Definitional formula for `PaperLib.Int.balancingLikeSeq`. -/
+/-- Recurrence equation for `PaperLib.Int.balancingLikeSeq`. -/
 theorem balancingLikeSeq_def (A : ℤ) (n : ℕ) :
     balancingLikeSeq A n =
       match n with
       | 0 => 0
       | 1 => 1
       | n + 2 => A * balancingLikeSeq A (n + 1) - balancingLikeSeq A n := by
-  rcases n with _ | _ | n <;> rfl
+  rcases n with _ | _ | n
+  · change balancingLikeSeq A 0 = 0
+    rfl
+  · change balancingLikeSeq A 1 = 1
+    rfl
+  · change balancingLikeSeq A (n + 2) =
+      A * balancingLikeSeq A (n + 1) - balancingLikeSeq A n
+    rfl
 
 /-- Initial value $x_0 = 0$ of `PaperLib.Int.balancingLikeSeq`. -/
 @[simp, grind =]
@@ -245,22 +251,28 @@ theorem balancingLikeSeq_four (A : ℤ) : balancingLikeSeq A 4 = A ^ 3 - 2 * A :
   ring
 
 /-- The **balancing companion sequence** $(y_n)_{n \ge 0}$ over $\mathbb{Z}$ with integer parameter
-$A \in \mathbb{Z}$, defined recursively by $y_0 = 2$, $y_1 = A$, and
-$y_{n+2} = A y_{n+1} - y_n$. -/
+$A \in \mathbb{Z}$, with $y_0 = 2$, $y_1 = A$, and
+$y_{n+2} = A y_{n+1} - y_n$. Like `balancingLikeSeq`, this iterates the
+consecutive pair with `Nat.repeat`. -/
 @[expose]
-def balancingCompanionSeq (A : ℤ) : ℕ → ℤ
-  | 0 => 2
-  | 1 => A
-  | n + 2 => A * balancingCompanionSeq A (n + 1) - balancingCompanionSeq A n
+def balancingCompanionSeq (A : ℤ) : ℕ → ℤ :=
+  fun n ↦ (_root_.Nat.repeat (fun (p : ℤ × ℤ) ↦ (p.2, A * p.2 - p.1)) n (2, A)).1
 
-/-- Definitional formula for `PaperLib.Int.balancingCompanionSeq`. -/
+/-- Recurrence equation for `PaperLib.Int.balancingCompanionSeq`. -/
 theorem balancingCompanionSeq_def (A : ℤ) (n : ℕ) :
     balancingCompanionSeq A n =
       match n with
       | 0 => 2
       | 1 => A
       | n + 2 => A * balancingCompanionSeq A (n + 1) - balancingCompanionSeq A n := by
-  rcases n with _ | _ | n <;> rfl
+  rcases n with _ | _ | n
+  · change balancingCompanionSeq A 0 = 2
+    rfl
+  · change balancingCompanionSeq A 1 = A
+    rfl
+  · change balancingCompanionSeq A (n + 2) =
+      A * balancingCompanionSeq A (n + 1) - balancingCompanionSeq A n
+    rfl
 
 /-- Initial value $y_0 = 2$ of `PaperLib.Int.balancingCompanionSeq`. -/
 @[simp, grind =]
