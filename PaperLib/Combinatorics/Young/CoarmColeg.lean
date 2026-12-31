@@ -64,6 +64,8 @@ This module develops the coarm and coleg statistics of a cell in a `YoungDiagram
 
 ## References
 
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed. (1995), Chapter VI.
+* R. P. Stanley, *Enumerative Combinatorics*, Vol. 2 (1999), Chapter 7.
 * Gypsy Akhyar, Yifan Guo, Lihexuan Yuan, *From boxes to polynomials: a story of
   generalisation*, arXiv:2203.00223 (2022) (source licensed under CC BY 4.0).
 -/
@@ -201,6 +203,18 @@ theorem card_coleg (μ : YoungDiagram) (c : ℕ × ℕ) : (μ.coleg c).card = μ
 theorem coarmLength_eq_snd {μ : YoungDiagram} {c : ℕ × ℕ} (hc : c ∈ μ) :
     μ.coarmLength c = c.2 := by
   rw [coarmLength_def, Nat.min_eq_left (mem_iff_lt_rowLen.mp hc).le]
+
+open Finset in
+/-- In any labelling of a Young diagram, the labels strictly to the left of a given
+cell in its row are counted by the column index of the cell. -/
+theorem card_filter_row_eq_col_lt {μ : YoungDiagram}
+    {ι : Type*} [Fintype ι] (e : ι ≃ ↥μ.cells) (u : ↥μ.cells) :
+    (univ.filter fun j ↦ (e j).val.1 = u.val.1 ∧ (e j).val.2 < u.val.2).card = u.val.2 := by
+  have he : μ.coarm u.val = μ.cells.filter fun d ↦
+      d.1 = u.val.1 ∧ d.2 < u.val.2 := by ext; simp [mem_coarm]
+  conv_rhs => rw [← coarmLength_eq_snd u.property, ← card_coarm, he]
+  rw [card_filter, card_filter, ← sum_coe_sort μ.cells]
+  exact e.sum_comp (fun j ↦ if j.val.1 = u.val.1 ∧ j.val.2 < u.val.2 then 1 else 0)
 
 /-- For any cell `c ∈ μ`, `μ.colegLength c` equals the row coordinate `c.1`. -/
 theorem colegLength_eq_fst {μ : YoungDiagram} {c : ℕ × ℕ} (hc : c ∈ μ) :

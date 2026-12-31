@@ -1,27 +1,21 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
-public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Combinatorics.Young.YoungDiagram
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RepresentationTheory.Basic
-public import Mathlib.RingTheory.Finiteness.Basic
-public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
-public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 
 import PaperLib.Algebra.MvPolynomial.CommutingEval
-import Mathlib.Algebra.MvPolynomial.Coeff
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.DivisionRing
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Tactic.FinCases
+import PaperLib.Algebra.MvPolynomial.Alternant
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
-import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Garsia–Haiman Modules, Bivariate Determinants, and Harmonic Duality
@@ -65,11 +59,20 @@ and bivariate harmonic derivative spaces over `ℚ` under standard Lean axioms:
 
 ## References
 
+* A. M. Garsia and M. Haiman, *A graded representation model for Macdonald's polynomials*
+  (1993).
+* M. Haiman, *Hilbert schemes, polygraphs and the Macdonald positivity conjecture*,
+  J. Amer. Math. Soc. **14** (2001), §2.2.
+* J. Haglund, *The $q,t$-Catalan Numbers and the Space of Diagonal Harmonics* (2007).
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed. (1995).
+* B. E. Sagan, *The Symmetric Group*, 2nd ed. (2001).
 * Sam Armon, *A proof of the $\frac{n!}{2}$ conjecture for hook shapes*, arXiv:2203.15146 (2022)
   (source licensed under CC BY 4.0).
 -/
 
 public section
+
+open PaperLib.MvPolynomial
 
 namespace MvPolynomial
 
@@ -369,22 +372,25 @@ theorem bidegY_def {n : ℕ} {R : Type*} [CommSemiring R] (f : MvPolynomial (Fin
 @[simp, grind =] theorem bidegY_zero {n : ℕ} {R : Type*} [CommSemiring R] :
     bidegY (0 : MvPolynomial (Fin n ⊕ Fin n) R) = 0 := weightedTotalDegree_zero (bivarWeightY n)
 
+/-- The bidegree of an exponent vector is the pair of its two coordinate sums. -/
+theorem weight_bivarWeight_eq_sum {n : ℕ} (d : Fin n ⊕ Fin n →₀ ℕ) :
+    Finsupp.weight (bivarWeight n) d = (∑ i, d (.inl i), ∑ i, d (.inr i)) := by
+  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp), Fintype.sum_sum_type]
+  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+
 /-- Decomposition of `Finsupp.weight (bivarWeight n)` into its left and right partial weights. -/
 theorem weight_bivarWeight_eq {n : ℕ} (e : Fin n ⊕ Fin n →₀ ℕ) :
     Finsupp.weight (bivarWeight n) e =
       (Finsupp.weight (bivarWeightX n) e, Finsupp.weight (bivarWeightY n) e) := by
-  rw [Finsupp.weight_apply, Finsupp.weight_apply, Finsupp.weight_apply,
-    Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Finsupp.sum_fintype _ _ (fun _ ↦ by simp),
-    Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fintype.sum_sum_type, Fintype.sum_sum_type,
-    Fintype.sum_sum_type]
-  ext <;> simp [bivarWeight, bivarWeightX, bivarWeightY, Prod.fst_sum, Prod.snd_sum]
+  rw [weight_bivarWeight_eq_sum, Finsupp.weight_apply, Finsupp.weight_apply,
+    Finsupp.sum_fintype _ _ (by simp), Finsupp.sum_fintype _ _ (by simp),
+    Fintype.sum_sum_type, Fintype.sum_sum_type]
+  simp [bivarWeightX, bivarWeightY]
 
 /-- Sum of the $X$- and $Y$-weights of an exponent vector equals `e.degree`. -/
 theorem weight_bivarWeight_fst_add_snd {n : ℕ} (e : Fin n ⊕ Fin n →₀ ℕ) :
     (Finsupp.weight (bivarWeight n) e).1 + (Finsupp.weight (bivarWeight n) e).2 = e.degree := by
-  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fintype.sum_sum_type,
-    Finsupp.degree_eq_sum, Fintype.sum_sum_type]
-  simp [bivarWeight, Prod.fst_sum, Prod.snd_sum]
+  rw [weight_bivarWeight_eq_sum, Finsupp.degree_eq_sum, Fintype.sum_sum_type]
 
 private lemma bideg_pderiv_le {n : ℕ} {R : Type*} [CommSemiring R] (w : Fin n ⊕ Fin n → ℕ)
     (v : Fin n ⊕ Fin n) (g : MvPolynomial (Fin n ⊕ Fin n) R) :
@@ -583,60 +589,16 @@ theorem biexponentDelta_def {n : ℕ} (cells : Fin n → ℕ × ℕ) :
       (Matrix.of fun i j : Fin n ↦
         X (.inl i) ^ (cells j).1 * X (.inr i) ^ (cells j).2).det := by rfl
 
-private noncomputable def biexponentMonomialExp {n : ℕ} (cells : Fin n → ℕ × ℕ)
-    (σ : Equiv.Perm (Fin n)) : Fin n ⊕ Fin n →₀ ℕ :=
-  ∑ i : Fin n, (Finsupp.single (.inl (σ i)) (cells i).1 + Finsupp.single (.inr (σ i)) (cells i).2)
-
-private lemma biexponentMonomialExp_inl {n : ℕ} (cells : Fin n → ℕ × ℕ) (σ : Equiv.Perm (Fin n))
-    (k : Fin n) : biexponentMonomialExp cells σ (.inl (σ k)) = (cells k).1 := by
-  simp [biexponentMonomialExp, Finsupp.single_apply, σ.injective.eq_iff]
-
-private lemma biexponentMonomialExp_inr {n : ℕ} (cells : Fin n → ℕ × ℕ) (σ : Equiv.Perm (Fin n))
-    (k : Fin n) : biexponentMonomialExp cells σ (.inr (σ k)) = (cells k).2 := by
-  simp [biexponentMonomialExp, Finsupp.single_apply, σ.injective.eq_iff]
-
-private lemma prod_biexponent_eq_monomial {n : ℕ} (cells : Fin n → ℕ × ℕ)
-    (σ : Equiv.Perm (Fin n)) :
-    (∏ i : Fin n, (X (.inl (σ i)) ^ (cells i).1 * X (.inr (σ i)) ^ (cells i).2 :
-      MvPolynomial (Fin n ⊕ Fin n) ℚ)) = monomial (biexponentMonomialExp cells σ) 1 := by
-  have hterm : ∀ i : Fin n,
-      (X (.inl (σ i)) ^ (cells i).1 * X (.inr (σ i)) ^ (cells i).2 :
-        MvPolynomial (Fin n ⊕ Fin n) ℚ) =
-      monomial (Finsupp.single (.inl (σ i)) (cells i).1 +
-        Finsupp.single (.inr (σ i)) (cells i).2) 1 := fun i ↦ by
-    rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, one_mul]
-  simp_rw [hterm, biexponentMonomialExp]
-  have hprod : ∀ (s : Finset (Fin n)) (f : Fin n → Fin n ⊕ Fin n →₀ ℕ),
-      (∏ i ∈ s, (monomial (f i) 1 : MvPolynomial (Fin n ⊕ Fin n) ℚ)) =
-        monomial (∑ i ∈ s, f i) 1 := fun s f ↦ by
-    classical
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s has ih =>
-      rw [Finset.prod_insert has, Finset.sum_insert has, ih, monomial_mul_monomial, one_mul]
-  exact hprod Finset.univ _
-
 /-- When the $n$ biexponent pairs `cells` are pairwise distinct, `biexponentDelta cells ≠ 0`. -/
 theorem biexponentDelta_ne_zero {n : ℕ} {cells : Fin n → ℕ × ℕ} (h : Function.Injective cells) :
     biexponentDelta cells ≠ 0 := by
-  classical
-  intro hzero
-  have hcoeff : (biexponentDelta cells).coeff (biexponentMonomialExp cells 1) = 1 := by
-    rw [biexponentDelta_def, Matrix.det_apply]
-    simp_rw [Matrix.of_apply, prod_biexponent_eq_monomial]
-    rw [coeff_sum, Finset.sum_eq_single (1 : Equiv.Perm (Fin n))]
-    · simp
-    · intro σ _ hσ1; rw [AddMonoidAlgebra.coeff_smul_apply, coeff_monomial]
-      have hne_exp : biexponentMonomialExp cells σ ≠ biexponentMonomialExp cells 1 := fun hmeq ↦
-        hσ1 <| Equiv.ext fun k ↦ (h <| Prod.ext
-          ((biexponentMonomialExp_inl cells σ k).symm.trans <|
-            (DFunLike.congr_fun hmeq (.inl (σ k))).trans (biexponentMonomialExp_inl cells 1 (σ k)))
-          ((biexponentMonomialExp_inr cells σ k).symm.trans <|
-            (DFunLike.congr_fun hmeq (.inr (σ k))).trans
-              (biexponentMonomialExp_inr cells 1 (σ k)))).symm
-      rw [ite_eq_right hne_exp.symm, smul_zero]
-    · simp
-  simp [hzero] at hcoeff
+  let d := Finsupp.equivFunOnFinite.symm (Sum.elim (fun i ↦ (cells i).1) (fun i ↦ (cells i).2))
+  have hc : (biexponentDelta cells).coeff d =
+      ((Equiv.Perm.sign (1 : Equiv.Perm (Fin n)) : ℤ) : ℚ) := by
+    rw [biexponentDelta_def]
+    exact coeff_det_biexponent_of_injective h 1 fun i ↦ rfl
+  intro hz
+  simp [hz] at hc
 
 /-- Diagonal $\mathfrak{S}_n$-alternation of `biexponentDelta`: permuting variables by `σ`
 multiplies `biexponentDelta cells` by `Equiv.Perm.sign σ`. -/
@@ -664,23 +626,12 @@ theorem biexponentDelta_comp_perm {n : ℕ} (cells : Fin n → ℕ × ℕ) (τ :
 theorem isWeightedHomogeneous_biexponentDelta {n : ℕ} (cells : Fin n → ℕ × ℕ) :
     IsWeightedHomogeneous (bivarWeight n) (biexponentDelta cells)
       (∑ j : Fin n, (cells j).1, ∑ j : Fin n, (cells j).2) := by
-  classical
-  rw [biexponentDelta_def, Matrix.det_apply]
-  refine IsWeightedHomogeneous.sum _ _ _ fun σ _ ↦ ?_
-  simp_rw [Matrix.of_apply, prod_biexponent_eq_monomial]
-  rw [Units.smul_def, zsmul_eq_mul,
-    show ((Equiv.Perm.sign σ : ℤ) : MvPolynomial (Fin n ⊕ Fin n) ℚ) =
-      C ((Equiv.Perm.sign σ : ℤ) : ℚ) by simp]
-  refine IsWeightedHomogeneous.C_mul (isWeightedHomogeneous_monomial (bivarWeight n) _ _ ?_) _
-  rw [biexponentMonomialExp, map_sum]
-  have hterm : ∀ i : Fin n,
-      Finsupp.weight (bivarWeight n)
-        (Finsupp.single (.inl (σ i)) (cells i).1 + Finsupp.single (.inr (σ i)) (cells i).2) =
-      cells i := fun i ↦ by
-    rw [map_add, Finsupp.weight_single, Finsupp.weight_single, bivarWeight_inl, bivarWeight_inr]
-    ext <;> simp
-  simp_rw [hterm]
-  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+  intro d hd
+  rw [biexponentDelta_def] at hd
+  obtain ⟨σ, hσ⟩ := exists_perm_of_coeff_det_biexponent_ne_zero hd
+  rw [weight_bivarWeight_eq_sum]
+  rw [← Equiv.sum_comp σ (fun i ↦ (cells i).1), ← Equiv.sum_comp σ (fun i ↦ (cells i).2)]
+  simp_rw [fun i ↦ (Prod.mk.inj (hσ i)).1, fun i ↦ (Prod.mk.inj (hσ i)).2]
 
 /-- Linear map `f ↦ diffOpAlgHom f (biexponentDelta cells)` evaluating differential operators on
 `biexponentDelta cells`. -/

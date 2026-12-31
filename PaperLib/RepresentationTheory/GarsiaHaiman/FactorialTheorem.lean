@@ -1,13 +1,14 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
-public import PaperLib.Meta.Megatheorem
 public import PaperLib.RepresentationTheory.GarsiaHaiman.Defs
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Maschke
 
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Finsupp.Defs
-import Mathlib.RepresentationTheory.Equiv
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
@@ -15,60 +16,34 @@ import PaperLib.RepresentationTheory.Character.Filtration
 import PaperLib.RepresentationTheory.GarsiaHaiman.FrobeniusPillar
 
 /-!
-# Haiman's $n!$ Theorem and Representation Structure of Garsia–Haiman Modules
+# Haiman's $n!$ theorem and the regular representation
 
-This module derives Haiman's $n!$ theorem (`YoungDiagram.garsiaHaimanModule_equiv_leftRegular`) on
-the Garsia–Haiman module $\mathcal{H}_\mu = \mathbb{Q}[X, Y] / \mathfrak{I}_\mu$ as a
-`@[megatheorem_corollary]` of Haiman's bigraded Frobenius-series theorem
-(`PaperLib.YoungDiagram.garsiaHaimanFrobeniusSeries_eq_transformedMacdonaldH`) and establishes
-both structural results under standard Lean axioms and `@[megatheorem_corollary]` consequences:
+Forgetting the bigrading means summing the characters of the bidegree subrepresentations.
+The Frobenius formula at `(t, q) = (1, 1)` identifies this sum with the regular character.
+Since characters determine rational representations of finite groups, the Garsia–Haiman
+module affords the regular representation.
 
-1. **Finite-group regular invariants under standard Lean axioms (`Representation`)**:
-   - `Representation.finrank_monoidAlgebra` and `Representation.finrank_invariants_leftRegular`
-     (building on `Representation.char_leftRegular` and `Representation.char_directSum`).
-2. **Semisimplicity, bigraded representation decomposition, base cases ($n \le 1$), and
-   representation-level sharpness under standard Lean axioms (`YoungDiagram`)**:
-   - Maschke semisimplicity `YoungDiagram.instIsSemisimpleRepresentationGarsiaHaimanRep` and
-     `YoungDiagram.instIsSemisimpleRepresentationGarsiaHaimanBidegreeRep`.
-   - Bigraded $\mathfrak{S}_{|\mu|}$-representation isomorphism
-     `YoungDiagram.directSumGarsiaHaimanBidegreeRepEquiv` and graded character decomposition
-     `YoungDiagram.garsiaHaimanRep_character_eq_sum_bidegree`.
-   - Base-case proofs of Haiman's regular-representation isomorphism under standard Lean axioms for
-     `⊥` (`YoungDiagram.garsiaHaimanModule_equiv_leftRegular_bot`) and for every single-cell Young
-     diagram (`YoungDiagram.garsiaHaimanModule_equiv_leftRegular_of_card_eq_one`), together with the
-     non-lower-set negative witness
-     `YoungDiagram.isEmpty_linearEquiv_biexponentHarmonic_nonLowerSet` refuting isomorphism with
-     `ℚ[Equiv.Perm (Fin 2)]` for `![(0, 0), (2, 0)]`.
-3. **Haiman's $n!$ theorem and `@[megatheorem_corollary]` suite (`YoungDiagram`)**:
-   - `YoungDiagram.garsiaHaimanModule_equiv_leftRegular` (`@[megatheorem_corollary]`; Haiman 2001,
-     Theorem 2.1): for every Young diagram `μ`, `μ.garsiaHaimanRep` is isomorphic to the left
-     regular representation `Representation.leftRegular ℚ (Equiv.Perm (Fin μ.card))`, proved by
-     combining `YoungDiagram.garsiaHaimanRep_character_eq_sum_bidegree`,
-     `PaperLib.YoungDiagram.sum_garsiaHaimanBidegreeRep_character_eq_regular`, and character
-     determination over `ℚ` (`Representation.nonempty_equiv_of_character_eq`).
-   - `@[megatheorem_corollary]` consequences: `YoungDiagram.garsiaHaimanLeftRegularEquiv`,
-     `YoungDiagram.finrank_garsiaHaimanModule`, `YoungDiagram.finrank_garsiaHaimanHarmonic`,
-     `YoungDiagram.sum_finrank_garsiaHaimanBidegree`, `YoungDiagram.garsiaHaimanRep_character`,
-     `YoungDiagram.sum_garsiaHaimanBidegreeRep_character`,
-     `YoungDiagram.finrank_invariants_garsiaHaimanRep`,
-     `YoungDiagram.garsiaHaimanIntertwiningEquiv`,
-     `YoungDiagram.finrank_garsiaHaimanRep_intertwiningMap`, and
-     `YoungDiagram.finrank_intertwiningMap_garsiaHaimanRep`.
+## Main results
 
-## Main declarations
-
-- `Representation.finrank_monoidAlgebra`, `Representation.finrank_invariants_leftRegular`
-- `YoungDiagram.directSumGarsiaHaimanBidegreeRepEquiv`,
-  `YoungDiagram.garsiaHaimanRep_character_eq_sum_bidegree`,
-  `YoungDiagram.garsiaHaimanModule_equiv_leftRegular_bot`,
-  `YoungDiagram.garsiaHaimanModule_equiv_leftRegular_of_card_eq_one`,
-  `YoungDiagram.isEmpty_linearEquiv_biexponentHarmonic_nonLowerSet`
-- `YoungDiagram.garsiaHaimanModule_equiv_leftRegular`,
-  `YoungDiagram.finrank_garsiaHaimanModule`, `YoungDiagram.finrank_garsiaHaimanHarmonic`,
-  `YoungDiagram.garsiaHaimanRep_character`, `YoungDiagram.finrank_intertwiningMap_garsiaHaimanRep`
+* `YoungDiagram.garsiaHaimanModule_equiv_leftRegular` gives the representation isomorphism.
+* `YoungDiagram.finrank_garsiaHaimanModule` and `YoungDiagram.finrank_garsiaHaimanHarmonic`
+  give the $n!$ theorem for the apolar quotient and the space of derivatives.
+* `YoungDiagram.finrank_invariants_garsiaHaimanRep` and
+  `YoungDiagram.finrank_intertwiningMap_garsiaHaimanRep` compute the dimensions of the
+  invariant subspace and the spaces of equivariant maps into the module.
 
 ## References
 
+* A. M. Garsia and M. Haiman, *A graded representation model for Macdonald's polynomials*
+  (1993).
+* M. Haiman, *Macdonald polynomials and geometry*, MSRI Publ. **38** (1999),
+  Proposition 4.4 and Theorem 5.4.
+* J. Haglund, *The $q,t$-Catalan Numbers and the Space of Diagonal Harmonics* (2007).
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed. (1995).
+* B. E. Sagan, *The Symmetric Group*, 2nd ed. (2001).
+* M. Haiman, *Hilbert schemes, polygraphs and the Macdonald positivity conjecture*,
+  J. Amer. Math. Soc. **14** (2001), no. 4, 941–1006, §2.2 and Theorem 3.2,
+  `doi:10.1090/s0894-0347-01-00373-3`.
 * Sam Armon, *A proof of the $\frac{n!}{2}$ conjecture for hook shapes*, arXiv:2203.15146 (2022)
   (source licensed under CC BY 4.0).
 -/
@@ -77,7 +52,7 @@ public section
 
 namespace Representation
 
-/-! ### 1. Regular invariants and intertwining symmetry under standard Lean axioms -/
+/-! ### The regular representation of a finite group -/
 
 /-- Canonical `k`-linear equivalence between the group/monoid algebra `MonoidAlgebra k G` of a
 finite type `G` and the function space `G → k`. -/
@@ -111,7 +86,7 @@ end Representation
 
 namespace YoungDiagram
 
-/-! ### 2. Semisimplicity, bigraded decomposition, and base/sharpness witnesses -/
+/-! ### Semisimplicity, bigraded decomposition and small examples -/
 
 /-- By Maschke's theorem over `ℚ`, every Garsia–Haiman representation `μ.garsiaHaimanRep` is
 semisimple. -/
@@ -152,6 +127,15 @@ noncomputable def directSumGarsiaHaimanBidegreeRepEquiv (μ : YoungDiagram) :
         μ.garsiaHaimanRep σ (DirectSum.coeLinearMap _ (DirectSum.lof ℚ _ M p x))
       simp [M, DirectSum.lof_eq_of]
 
+/-- On each bidegree summand the direct-sum equivalence is the subspace inclusion. -/
+theorem directSumGarsiaHaimanBidegreeRepEquiv_lof (μ : YoungDiagram)
+    (p : Fin (μ.garsiaHaimanBidegX + 1) × Fin (μ.garsiaHaimanBidegY + 1))
+    (x : μ.garsiaHaimanBidegree p.1.val p.2.val) :
+    μ.directSumGarsiaHaimanBidegreeRepEquiv (DirectSum.lof ℚ _
+      (fun q ↦ μ.garsiaHaimanBidegree q.1.val q.2.val) p x) = x := by
+  dsimp only [directSumGarsiaHaimanBidegreeRepEquiv]
+  exact DirectSum.coeLinearMap_lof (fun q ↦ μ.garsiaHaimanBidegree q.1.val q.2.val) p x
+
 /-- Graded character decomposition of `μ.garsiaHaimanRep` as the sum of the characters of its
 bidegree subrepresentations `μ.garsiaHaimanBidegreeRep i j` over `0 ≤ i ≤ b(μ)` and
 `0 ≤ j ≤ b(μ')`. -/
@@ -184,9 +168,9 @@ private lemma nonempty_equiv_leftRegular_of_subsingleton_of_finrank_eq_one {μ :
     LinearEquiv.ofFinrankEq _ _ (hfin.trans hreg.symm)
   exact ⟨Representation.Equiv.mk e fun g ↦ by
     rw [hsub.elim g 1, map_one, map_one]
-    ext x; rfl⟩
+    exact LinearMap.ext fun _ ↦ rfl⟩
 
-/-- Base case $n = 0$ under standard Lean axioms: for the empty Young diagram `⊥`,
+/-- For the empty Young diagram `⊥`,
 `(⊥ : YoungDiagram).garsiaHaimanRep` is isomorphic to the left regular representation of
 `Equiv.Perm (Fin (⊥ : YoungDiagram).card)`. -/
 theorem garsiaHaimanModule_equiv_leftRegular_bot :
@@ -198,7 +182,7 @@ theorem garsiaHaimanModule_equiv_leftRegular_bot :
   exact nonempty_equiv_leftRegular_of_subsingleton_of_finrank_eq_one hsub
     finrank_garsiaHaimanModule_bot
 
-/-- Base case $n = 1$ under standard Lean axioms: for every Young diagram `μ` with
+/-- For every Young diagram `μ` with
 `μ.card = 1`, `μ.garsiaHaimanRep` is isomorphic to the left regular representation of
 `Equiv.Perm (Fin μ.card)`. -/
 theorem garsiaHaimanModule_equiv_leftRegular_of_card_eq_one {μ : YoungDiagram} (h : μ.card = 1) :
@@ -221,15 +205,11 @@ theorem isEmpty_linearEquiv_biexponentHarmonic_nonLowerSet :
   rw [h1, Representation.finrank_monoidAlgebra, Fintype.card_perm, Fintype.card_fin] at h2
   exact absurd h2 (by decide)
 
-/-! ### 3. Haiman's $n!$ theorem and `@[megatheorem_corollary]` suite -/
+/-! ### Haiman's $n!$ theorem -/
 
-/-- **Haiman's $n!$ theorem** (Mark Haiman, *Hilbert schemes, polygraphs and the Macdonald
-positivity conjecture*, J. Amer. Math. Soc. **14** (2001), no. 4, 941–1006, Theorem 2.1):
-for every Young diagram `μ`, the Garsia–Haiman module `μ.GarsiaHaimanModule` carrying the diagonal
-$\mathfrak{S}_{|\mu|}$-action `μ.garsiaHaimanRep` is isomorphic as a `ℚ`-linear representation of
-`Equiv.Perm (Fin μ.card)` to the left regular representation
-`Representation.leftRegular ℚ (Equiv.Perm (Fin μ.card))`. -/
-@[megatheorem_corollary]
+/-- **Haiman's $n!$ theorem in representation form.** The Garsia–Haiman representation
+of a diagram `μ` is isomorphic over `ℚ` to the left regular representation of
+`Equiv.Perm (Fin μ.card)`. See Haiman (2001, §2.2 and Theorem 3.2). -/
 theorem garsiaHaimanModule_equiv_leftRegular (μ : YoungDiagram) :
     Nonempty (μ.garsiaHaimanRep.Equiv
       (Representation.leftRegular ℚ (Equiv.Perm (Fin μ.card)))) := by
@@ -242,14 +222,12 @@ theorem garsiaHaimanModule_equiv_leftRegular (μ : YoungDiagram) :
 
 /-- Chosen `Equiv.Perm (Fin μ.card)`-representation equivalence from `μ.garsiaHaimanRep` to the
 left regular representation `Representation.leftRegular ℚ (Equiv.Perm (Fin μ.card))`. -/
-@[megatheorem_corollary]
 noncomputable def garsiaHaimanLeftRegularEquiv (μ : YoungDiagram) :
     μ.garsiaHaimanRep.Equiv (Representation.leftRegular ℚ (Equiv.Perm (Fin μ.card))) :=
   Classical.choice (garsiaHaimanModule_equiv_leftRegular μ)
 
 /-- **Dimension form of Haiman's $n!$ theorem**: for every Young diagram `μ`,
 `Module.finrank ℚ μ.GarsiaHaimanModule = μ.card.factorial`. -/
-@[megatheorem_corollary]
 theorem finrank_garsiaHaimanModule (μ : YoungDiagram) :
     Module.finrank ℚ μ.GarsiaHaimanModule = μ.card.factorial := by
   rw [μ.garsiaHaimanLeftRegularEquiv.toLinearEquiv.finrank_eq,
@@ -257,23 +235,20 @@ theorem finrank_garsiaHaimanModule (μ : YoungDiagram) :
 
 /-- **Harmonic form of Haiman's $n!$ theorem**: for every Young diagram `μ`, the harmonic
 derivative space `μ.garsiaHaimanHarmonic` has `ℚ`-dimension `μ.card.factorial`. -/
-@[megatheorem_corollary]
 theorem finrank_garsiaHaimanHarmonic (μ : YoungDiagram) :
     Module.finrank ℚ μ.garsiaHaimanHarmonic = μ.card.factorial := by
   rw [← μ.finrank_garsiaHaimanModule_eq_finrank_harmonic, μ.finrank_garsiaHaimanModule]
 
 /-- Sum of the `ℚ`-dimensions of the bigraded pieces `μ.garsiaHaimanBidegree i j` over
 `0 ≤ i ≤ μ.garsiaHaimanBidegX` and `0 ≤ j ≤ μ.garsiaHaimanBidegY` equals `μ.card.factorial`. -/
-@[megatheorem_corollary]
 theorem sum_finrank_garsiaHaimanBidegree (μ : YoungDiagram) :
     (∑ i ∈ Finset.range (μ.garsiaHaimanBidegX + 1),
       ∑ j ∈ Finset.range (μ.garsiaHaimanBidegY + 1),
         Module.finrank ℚ (μ.garsiaHaimanBidegree i j)) = μ.card.factorial := by
   rw [← μ.finrank_garsiaHaimanModule_eq_sum_bidegree, μ.finrank_garsiaHaimanModule]
 
-/-- Character of `μ.garsiaHaimanRep`: `(μ.card.factorial : ℚ)` at `σ = 1` and `0` at every non-unit
-permutation `σ ≠ 1`. -/
-@[megatheorem_corollary]
+/-- The character of `μ.garsiaHaimanRep` is `μ.card.factorial` at the identity
+and vanishes at every other permutation. -/
 theorem garsiaHaimanRep_character (μ : YoungDiagram) (σ : Equiv.Perm (Fin μ.card)) :
     μ.garsiaHaimanRep.character σ = if σ = 1 then (μ.card.factorial : ℚ) else 0 := by
   classical
@@ -282,7 +257,6 @@ theorem garsiaHaimanRep_character (μ : YoungDiagram) (σ : Equiv.Perm (Fin μ.c
 
 /-- Sum of the characters of the bigraded subrepresentations `μ.garsiaHaimanBidegreeRep i j`
 equals `(μ.card.factorial : ℚ)` at `σ = 1` and `0` for `σ ≠ 1`. -/
-@[megatheorem_corollary]
 theorem sum_garsiaHaimanBidegreeRep_character (μ : YoungDiagram)
     (σ : Equiv.Perm (Fin μ.card)) :
     (∑ i ∈ Finset.range (μ.garsiaHaimanBidegX + 1),
@@ -293,7 +267,6 @@ theorem sum_garsiaHaimanBidegreeRep_character (μ : YoungDiagram)
 
 /-- The diagonal $\mathfrak{S}_{|\mu|}$-invariant subspace of `μ.GarsiaHaimanModule` has dimension
 `1`. -/
-@[megatheorem_corollary]
 theorem finrank_invariants_garsiaHaimanRep (μ : YoungDiagram) :
     Module.finrank ℚ μ.garsiaHaimanRep.invariants = 1 := by
   classical
@@ -309,7 +282,6 @@ theorem finrank_invariants_garsiaHaimanRep (μ : YoungDiagram) :
 
 /-- Linear equivalence `IntertwiningMap μ.garsiaHaimanRep ρ ≃ₗ[ℚ] W` for any
 `Equiv.Perm (Fin μ.card)`-representation `ρ` on a `ℚ`-vector space `W`. -/
-@[megatheorem_corollary]
 noncomputable def garsiaHaimanIntertwiningEquiv (μ : YoungDiagram) {W : Type*} [AddCommGroup W]
     [Module ℚ W] (ρ : Representation ℚ (Equiv.Perm (Fin μ.card)) W) :
     Representation.IntertwiningMap μ.garsiaHaimanRep ρ ≃ₗ[ℚ] W :=
@@ -325,9 +297,17 @@ noncomputable def garsiaHaimanIntertwiningEquiv (μ : YoungDiagram) {W : Type*} 
       right_inv := fun g ↦ by ext x; simp }
   eCongr.trans (Representation.leftRegularMapEquiv ρ)
 
+/-- The intertwiner is determined by the image of the vector corresponding to the
+identity permutation under the chosen regular equivalence. -/
+theorem garsiaHaimanIntertwiningEquiv_apply (μ : YoungDiagram) {W : Type*} [AddCommGroup W]
+    [Module ℚ W] (ρ : Representation ℚ (Equiv.Perm (Fin μ.card)) W)
+    (f : Representation.IntertwiningMap μ.garsiaHaimanRep ρ) :
+    μ.garsiaHaimanIntertwiningEquiv ρ f =
+      f (μ.garsiaHaimanLeftRegularEquiv.symm (MonoidAlgebra.single 1 1)) := by
+  rfl
+
 /-- Dimension of `IntertwiningMap μ.garsiaHaimanRep ρ` equals `Module.finrank ℚ W` for every
 `Equiv.Perm (Fin μ.card)`-representation `ρ` on `W`. -/
-@[megatheorem_corollary]
 theorem finrank_garsiaHaimanRep_intertwiningMap (μ : YoungDiagram) {W : Type*} [AddCommGroup W]
     [Module ℚ W] (ρ : Representation ℚ (Equiv.Perm (Fin μ.card)) W) :
     Module.finrank ℚ (Representation.IntertwiningMap μ.garsiaHaimanRep ρ) =
@@ -338,7 +318,6 @@ theorem finrank_garsiaHaimanRep_intertwiningMap (μ : YoungDiagram) {W : Type*} 
 `Equiv.Perm (Fin μ.card)`-representation `ρ` on `W` (and in particular every irreducible symmetric
 group representation over `ℚ`, where `End_{S_n}(W) ≅ ℚ`), the space of equivariant maps
 `IntertwiningMap ρ μ.garsiaHaimanRep` has `ℚ`-dimension `Module.finrank ℚ W`. -/
-@[megatheorem_corollary]
 theorem finrank_intertwiningMap_garsiaHaimanRep (μ : YoungDiagram) {W : Type*} [AddCommGroup W]
     [Module ℚ W] [FiniteDimensional ℚ W]
     (ρ : Representation ℚ (Equiv.Perm (Fin μ.card)) W) :
