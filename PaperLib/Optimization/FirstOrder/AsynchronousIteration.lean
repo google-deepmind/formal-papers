@@ -10,6 +10,7 @@ import Mathlib.Data.Nat.Find
 import Mathlib.Data.Nat.Nth
 import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # Asynchronous Block Fixed-Point Iterations
@@ -631,15 +632,6 @@ theorem mem_maxBlockCylinder_iff {ι : Type*} [Fintype ι] {E : ι → Type*}
         ∀ i ∉ maxBlockCoordSet x xStar, ‖y i - xStar i‖ < ‖x - xStar‖ :=
   Iff.rfl
 
-private lemma exists_norm_apply_eq_norm {ι : Type*} [Fintype ι] [Nonempty ι]
-    {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)] (v : ∀ i, E i) :
-    ∃ i : ι, ‖v i‖ = ‖v‖ := by
-  obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun j : ι ↦ ‖v j‖)
-  refine ⟨i, le_antisymm (norm_le_pi_norm v i) ?_⟩
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg (v i))).mpr fun j ↦ ?_
-  rw [← hi]
-  exact Finset.le_sup' (fun j' : ι ↦ ‖v j'‖) (Finset.mem_univ j)
-
 private noncomputable def asyncWindowMax {ι : Type*} [Fintype ι] {E : ι → Type*}
     [∀ i, SeminormedAddCommGroup (E i)] (D : ℕ) (x : ℕ → ∀ i, E i)
     (y : ∀ i, E i) (k : ℕ) : ℝ :=
@@ -1048,7 +1040,7 @@ theorem exists_fixedPt_tendsto_asyncIter_of_isPartiallyAsynchronous
         (Finset.nonempty_Icc.mpr (Nat.sub_le N D)) (fun q ↦ ‖w q - yStar‖)
       rw [hSup yStar hyStar N hDN le_rfl] at hq₀Eq
       rw [Finset.mem_Icc] at hq₀Icc
-      obtain ⟨i₁, hi₁⟩ := exists_norm_apply_eq_norm (w q₀ - yStar)
+      obtain ⟨i₁, hi₁⟩ := Pi.exists_norm_apply_eq_norm (w q₀ - yStar)
       have hi₁_q₀ : i₁ ∈ J yStar q₀ := by
         change ‖w q₀ i₁ - yStar i₁‖ = Φ yStar
         simpa [Pi.sub_apply, ← hq₀Eq] using hi₁
