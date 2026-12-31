@@ -458,13 +458,9 @@ private lemma gcd_dvd_one_of_dvd_of_dvd {U V G : F[X]} (hG : G ≠ 0)
   have hdvdV : EuclideanDomain.gcd U V ∣ V := EuclideanDomain.gcd_dvd_right U V
   have hdvdG : G * EuclideanDomain.gcd U V ∣ G :=
     hcop (G * EuclideanDomain.gcd U V) (mul_dvd_mul_left G hdvdU) (mul_dvd_mul_left G hdvdV)
-  rcases hdvdG with ⟨q, hq⟩
-  have h1 : EuclideanDomain.gcd U V * q = 1 := by
-    apply mul_left_cancel₀ hG
-    calc G * (EuclideanDomain.gcd U V * q) = G * EuclideanDomain.gcd U V * q := by ring
-      _ = G := hq.symm
-      _ = G * 1 := (mul_one G).symm
-  exact isUnit_iff_exists_inv.mpr ⟨q, h1⟩
+  have hdvdG' : G * EuclideanDomain.gcd U V ∣ G * 1 := by
+    simpa only [mul_one] using hdvdG
+  exact isUnit_of_dvd_one ((mul_dvd_mul_iff_left hG).mp hdvdG')
 
 private lemma isCoprime_of_mul_eq_gcd {P₁ P₂ G U V : F[X]}
     (hG_eq : G = EuclideanDomain.gcd P₁ P₂) (hG_ne : G ≠ 0)
@@ -476,16 +472,7 @@ private lemma isCoprime_of_mul_eq_gcd {P₁ P₂ G U V : F[X]}
     rw [← hV] at hDV
     rw [hG_eq]
     exact EuclideanDomain.dvd_gcd hDU hDV
-  rcases hunit with ⟨w, hw⟩
-  refine ⟨(w⁻¹ : (F[X])ˣ) * EuclideanDomain.gcdA U V,
-    (w⁻¹ : (F[X])ˣ) * EuclideanDomain.gcdB U V, ?_⟩
-  have hbez := EuclideanDomain.gcd_eq_gcd_ab U V
-  calc ((w⁻¹ : (F[X])ˣ) : F[X]) * EuclideanDomain.gcdA U V * U +
-        ((w⁻¹ : (F[X])ˣ) : F[X]) * EuclideanDomain.gcdB U V * V
-      = ((w⁻¹ : (F[X])ˣ) : F[X]) *
-          (U * EuclideanDomain.gcdA U V + V * EuclideanDomain.gcdB U V) := by ring
-    _ = ((w⁻¹ : (F[X])ˣ) : F[X]) * (w : F[X]) := by rw [← hbez, hw]
-    _ = 1 := Units.inv_mul w
+  exact EuclideanDomain.gcd_isUnit_iff.mp hunit
 
 /-- Konyagin's GCD closure theorem over an arbitrary field `F`: if `P₁, P₂ : F[X]` annihilate
 the sequence `x : ℕ → F` up to horizon `N` and `P₁.natDegree + P₂.natDegree ≤ N`, then
