@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.BoundedVariation.Polygonal.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+
 /-!
 # Self-Similar Planar Fractal Curves, Fractal Mass, and $\gamma$-Dimension
 
@@ -594,12 +596,6 @@ private lemma sigmaAlpha_smul_unit {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v�
       abs_of_nonneg (P.sub_nonneg_pts i)]
   rw [hnorm]
 
-private lemma tendsto_rpow_nhdsGT_zero {r : ℝ} (hr : 0 < r) :
-    Tendsto (fun δ : ℝ ↦ δ ^ r) (𝓝[>] 0) (𝓝 0) := by
-  have hcont : Continuous (fun δ : ℝ ↦ δ ^ r) := Real.continuous_rpow_const hr.le
-  simpa [Real.zero_rpow hr.ne'] using
-    (hcont.continuousAt (x := (0 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
-
 /-- For a unit-speed line segment `t ↦ t • v` (`‖v‖ = 1`) on `[a, b]` (`a < b`), the fractal
 `α`-mass is infinite whenever `0 < α < 1`. -/
 theorem hasInfiniteFractalMass_smul_unit {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1)
@@ -635,7 +631,7 @@ theorem hasInfiniteFractalMass_smul_unit {v : EuclideanSpace ℝ (Fin n)} (hv : 
       exact hsum
     simpa [div_mul_eq_mul_div] using div_le_div_of_nonneg_right hdiv hΓpos.le
   have hrpow : Tendsto (fun δ : ℝ ↦ δ ^ (1 - α)) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (tendsto_rpow_nhdsGT_zero h1α)
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ (TauCeti.tendsto_rpow_nhdsGT_zero h1α)
       (by filter_upwards [self_mem_nhdsWithin] with δ hδ; exact Real.rpow_pos_of_pos hδ (1 - α))
   have hbound : Tendsto (fun δ : ℝ ↦ ((b - a) / Real.Gamma (α + 1)) * (δ ^ (1 - α))⁻¹)
       (𝓝[>] 0) atTop :=
@@ -680,7 +676,8 @@ theorem hasFractalMass_smul_unit_zero_of_one_lt {v : EuclideanSpace ℝ (Fin n)}
       _ = ((b - a) / Real.Gamma (α + 1)) * δ ^ (α - 1) := by ring
   have hlim : Tendsto (fun δ : ℝ ↦ ((b - a) / Real.Gamma (α + 1)) * δ ^ (α - 1))
       (𝓝[>] 0) (𝓝 0) := by
-    simpa [mul_zero] using (tendsto_rpow_nhdsGT_zero hαsub).const_mul ((b - a) / Real.Gamma (α + 1))
+    simpa [mul_zero] using (
+        TauCeti.tendsto_rpow_nhdsGT_zero hαsub).const_mul ((b - a) / Real.Gamma (α + 1))
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
     (Eventually.of_forall fun δ ↦ gammaDelta_nonneg _ hα0 δ a b) ?_
   filter_upwards [self_mem_nhdsWithin] with δ hδ
