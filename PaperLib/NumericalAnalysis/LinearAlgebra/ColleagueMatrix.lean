@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Chebyshev
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.RingTheory.Polynomial.Chebyshev.Basis
 
 /-!
@@ -294,14 +295,6 @@ theorem isLowerHessenberg_colleagueJacobi (n : ℕ) : (colleagueJacobi 𝕜 n).I
   rw [isLowerHessenberg_fin_iff]; intro i j hij
   rw [colleagueJacobi_apply_eq_bands, ite_eq_right (by omega), ite_eq_right (by omega), add_zero]
 
-private lemma sum_ite_val_eq {α : Type*} [AddCommMonoid α] {n : ℕ} (f : Fin n → α) (k : ℕ) :
-    (∑ j : Fin n, if (j : ℕ) = k then f j else 0) = if hk : k < n then f ⟨k, hk⟩ else 0 := by
-  split_ifs with hk
-  · have heq (j : Fin n) : ((j : ℕ) = k) ↔ j = ⟨k, hk⟩ :=
-      ⟨fun h ↦ Fin.ext h, fun h ↦ by simp [h]⟩
-    simp_rw [heq]; simp
-  · exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by have := j.isLt; omega)
-
 private lemma norm_sq_colleagueSuperWeight (k : ℕ) :
     ‖colleagueSuperWeight 𝕜 k‖ ^ 2 = if k = 0 then (1 : ℝ) / 2 else (1 : ℝ) / 4 := by
   simp only [colleagueSuperWeight]; split_ifs
@@ -332,7 +325,8 @@ theorem frobenius_norm_sq_colleagueJacobi {n : ℕ} (hn : 2 ≤ n) :
       (∑ j : Fin (m + 2), if (i : ℕ) + 1 = (j : ℕ) then ‖colleagueSuperWeight 𝕜 i‖ ^ 2 else 0) =
         if hk : (i : ℕ) + 1 < m + 2 then ‖colleagueSuperWeight 𝕜 i‖ ^ 2 else 0 := by
     simp_rw [@eq_comm ℕ ((i : ℕ) + 1)]
-    exact sum_ite_val_eq (fun _ : Fin (m + 2) ↦ ‖colleagueSuperWeight 𝕜 i‖ ^ 2) ((i : ℕ) + 1)
+    exact
+        TauCeti.sum_ite_val_eq (fun _ : Fin (m + 2) ↦ ‖colleagueSuperWeight 𝕜 i‖ ^ 2) ((i : ℕ) + 1)
   simp_rw [hpoint, Finset.sum_add_distrib]
   rw [Finset.sum_comm (f := fun i j : Fin (m + 2) ↦
     if (j : ℕ) + 1 = (i : ℕ) then ‖colleagueSuperWeight 𝕜 j‖ ^ 2 else 0), ← two_mul]
@@ -499,14 +493,14 @@ private lemma colleagueJacobi_mulVec_colleagueChebyshevVec {n : ℕ} (hn : 2 ≤
       if hk : (i : ℕ) + 1 < n then colleagueSuperWeight 𝕜 i * colleagueChebyshevVec n z ⟨_, hk⟩
       else 0 := by
     simp_rw [ite_mul, zero_mul, @eq_comm ℕ ((i : ℕ) + 1)]
-    exact sum_ite_val_eq (fun j ↦ colleagueSuperWeight 𝕜 i * colleagueChebyshevVec n z j) _
+    exact TauCeti.sum_ite_val_eq (fun j ↦ colleagueSuperWeight 𝕜 i * colleagueChebyshevVec n z j) _
   have h2 : (∑ j : Fin n, (if (j : ℕ) + 1 = (i : ℕ) then colleagueSuperWeight 𝕜 j else 0) *
       colleagueChebyshevVec n z j) = if 1 ≤ (i : ℕ) then
         (1 / (Real.sqrt 2 : 𝕜)) * (Polynomial.Chebyshev.T 𝕜 ((i : ℕ) - 1 : ℕ)).eval z else 0 := by
     by_cases hpos : 1 ≤ (i : ℕ)
     · have heq (j : Fin n) : ((j : ℕ) + 1 = (i : ℕ)) ↔ (j : ℕ) = (i : ℕ) - 1 := by omega
       simp_rw [ite_mul, zero_mul, heq,
-        sum_ite_val_eq (fun j ↦ colleagueSuperWeight 𝕜 j * colleagueChebyshevVec n z j)]
+        TauCeti.sum_ite_val_eq (fun j ↦ colleagueSuperWeight 𝕜 j * colleagueChebyshevVec n z j)]
       rw [dite_eq_left (by omega : (i : ℕ) - 1 < n), ite_eq_left hpos]
       exact colleagueSuperWeight_mul_chebyshevVec z ⟨(i : ℕ) - 1, by omega⟩
     · rw [ite_eq_right hpos]; exact Finset.sum_eq_zero fun j _ ↦ by
