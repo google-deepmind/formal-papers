@@ -5,8 +5,8 @@ public import PaperLib.Optimization.GameTheory.CooperativeCore
 /-!
 # Equitable Core Allocations: Equal Profit Method and Contribution-Based Allocation
 
-This module develops two minimax linear-programming core-selection mechanisms for
-transferable-utility cooperative games under standard Lean axioms:
+This module develops benefit-game adaptations of two minimax linear-programming core-selection
+mechanisms for transferable-utility cooperative games under standard Lean axioms:
 
 - **Equal Profit Method (`IsEPMFeasible`, `IsEPMOptimal`, Frisk et al. 2010)**: relative profit
   gains (`relProfitGain`), pairwise relative profit differences (`relProfitDiff`), EPM feasibility
@@ -25,6 +25,16 @@ transferable-utility cooperative games under standard Lean axioms:
   compactness attainment (`exists_isCBAOptimal`, `exists_isCBAOptimal_of_singleton_nonneg`), and
   zero-spread closed-form surplus sharing (`isCBAFeasible_zero_iff`,
   `eq_surplusShare_of_isCBAFeasible_zero`).
+
+## Source conventions
+
+Frisk et al. (2010, DOI: 10.1016/j.ejor.2010.01.015) introduce EPM for relative cost savings
+subject to cost-core stability. Here the characteristic function gives benefits: core
+inequalities are lower bounds on coalition allocations, not upper bounds on costs.
+Dai and Chen (2012, DOI: 10.1016/j.cie.2011.11.029) motivate contribution-based profit
+allocation. The CBA predicate below uses the local weighted-singleton-surplus criterion
+on a nonnegative benefit core. The compactness and algebraic results concern these Lean
+models, not a restatement of the full applied allocation models in the cited papers.
 
 ## Main declarations
 
@@ -153,9 +163,10 @@ section Fintype
 
 variable [Fintype ι]
 
-/-- Feasibility predicate for the Frisk et al. (2010) *Equal Profit Method* (EPM) minimax linear
-program: every player has strictly positive standalone worth `0 < v {i}`, and `(α, x)` satisfies
-`x i / v {i} - x j / v {j} ≤ α` for all `i, j`, `x ∈ coreSet v`, and `0 ≤ x i` for all `i`. -/
+/-- Feasibility predicate for the benefit-game adaptation of the Frisk et al. (2010)
+*Equal Profit Method* (EPM) minimax linear program. Every player has strictly positive
+standalone worth `0 < v {i}`, and `(α, x)` satisfies `x i / v {i} - x j / v {j} ≤ α` for all `i, j`,
+`x ∈ coreSet v`, and `0 ≤ x i` for all `i`. -/
 def IsEPMFeasible (v : Finset ι → ℝ) (α : ℝ) (x : ι → ℝ) : Prop :=
   (∀ i : ι, 0 < v {i}) ∧ (∀ i j : ι, x i / v {i} - x j / v {j} ≤ α) ∧
     IsInCore v x ∧ ∀ i : ι, 0 ≤ x i
@@ -318,7 +329,7 @@ section ContributionBasedAllocation
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Dai–Chen (2012) two-parameter normalized contribution weight
+/-- Two-parameter normalized contribution weight in the local CBA adaptation of Dai–Chen (2012):
 `(θ₁ * c i + θ₂ * R i) / (θ₁ * ∑ k, c k + θ₂ * ∑ k, R k)` for player `i`. -/
 noncomputable def contribWeight (θ₁ θ₂ : ℝ) (c R : ι → ℝ) (i : ι) : ℝ :=
   (θ₁ * c i + θ₂ * R i) / (θ₁ * ∑ k, c k + θ₂ * ∑ k, R k)
@@ -357,10 +368,11 @@ theorem sum_contribWeight_eq_one {θ₁ θ₂ : ℝ} {c R : ι → ℝ}
     ← Finset.mul_sum]
   exact mul_inv_cancel₀ hden
 
-/-- Feasibility predicate for the Dai–Chen (2012) *Contribution-Based Allocation* (CBA) minimax
-linear program with weight vector `w : ι → ℝ`: every player has strictly positive contribution
-weight `0 < w i`, and `(β, x)` satisfies `(x i - v {i}) / w i - (x j - v {j}) / w j ≤ β` for all
-`i, j`, `x ∈ coreSet v`, and `0 ≤ x i` for all `i`. -/
+/-- Feasibility predicate for the local *Contribution-Based Allocation* (CBA) minimax
+program inspired by Dai–Chen (2012), with weight vector `w : ι → ℝ`: every player has strictly
+positive contribution weight `0 < w i`, and `(β, x)` satisfies
+`(x i - v {i}) / w i - (x j - v {j}) / w j ≤ β` for all `i, j`, `x ∈ coreSet v`, and
+`0 ≤ x i` for all `i`. -/
 def IsCBAFeasible (v : Finset ι → ℝ) (w : ι → ℝ) (β : ℝ) (x : ι → ℝ) : Prop :=
   (∀ i : ι, 0 < w i) ∧
     (∀ i j : ι, (x i - v {i}) / w i - (x j - v {j}) / w j ≤ β) ∧
