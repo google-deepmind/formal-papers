@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.QCalculus.QGauss
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import TauCeti.Algebra.Polynomial.BigOperators
 
 /-!
 # Andrews' Terminating $q$-Binomial Vanishing and Gasper's Karlsson--Minton Summation
@@ -90,22 +91,6 @@ private lemma coeff_mul_add_of_natDegree_le {R : Type*} [CommRing R]
     · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hp.trans_lt hgt), zero_mul]
   · intro hab
     exact absurd (Finset.mem_antidiagonal.mpr (rfl : (a, b).1 + (a, b).2 = a + b)) hab
-
-private lemma coeff_prod_sum_of_natDegree_le {ι R : Type*} [CommRing R]
-    (s : Finset ι) (f : ι → Polynomial R) (d : ι → ℕ)
-    (hdeg : ∀ i ∈ s, (f i).natDegree ≤ d i) :
-    (∏ i ∈ s, f i).coeff (∑ i ∈ s, d i) = ∏ i ∈ s, (f i).coeff (d i) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.prod_insert ha]
-    have hdeg_a : (f a).natDegree ≤ d a := hdeg a (Finset.mem_insert_self a s)
-    have hdeg_s : (∏ i ∈ s, f i).natDegree ≤ ∑ i ∈ s, d i :=
-      (Polynomial.natDegree_prod_le s f).trans
-        (Finset.sum_le_sum fun i hi ↦ hdeg i (Finset.mem_insert_of_mem hi))
-    rw [coeff_mul_add_of_natDegree_le hdeg_a hdeg_s,
-      ih fun i hi ↦ hdeg i (Finset.mem_insert_of_mem hi)]
 
 /-! ### Andrews' Terminating $q$-Binomial Polynomial Vanishing Theorem -/
 
@@ -310,8 +295,9 @@ theorem karlssonMinton_sum {K : Type*} [Field K] {q : K} (hq : q ≠ 0) {m N : �
   have hcoeff_block (i : Fin m) :
       (block i).coeff (n i) = (-1 : K) ^ n i * b i ^ n i * q ^ ((n i).choose 2) := by
     have hsum1 : ∑ _r ∈ Finset.range (n i), 1 = n i := by simp
-    have hcb := coeff_prod_sum_of_natDegree_le (Finset.range (n i)) (lin i) (fun _ ↦ 1)
-      (fun r _ ↦ hdeg_lin i r)
+    have hcb :=
+        Polynomial.coeff_prod_sum_eq_of_natDegree_le (Finset.range (n i)) (lin i) (fun _ ↦ 1)
+          (fun r _ ↦ hdeg_lin i r)
     rw [hsum1] at hcb
     have hlin1 (r : ℕ) : (lin i r).coeff 1 = -(b i * q ^ r) := by
       rw [Polynomial.coeff_sub, Polynomial.coeff_one,
@@ -330,7 +316,8 @@ theorem karlssonMinton_sum {K : Type*} [Field K] {q : K} (hq : q ≠ 0) {m N : �
   have hcoeffP :
       P.coeff N =
         (-1 : K) ^ N * (∏ i : Fin m, b i ^ n i) * q ^ (∑ i : Fin m, (n i).choose 2) := by
-    have hc := coeff_prod_sum_of_natDegree_le Finset.univ block n (fun i _ ↦ hdeg_block i)
+    have hc :=
+        Polynomial.coeff_prod_sum_eq_of_natDegree_le Finset.univ block n (fun i _ ↦ hdeg_block i)
     rw [hsum] at hc
     calc P.coeff N
         = ∏ i : Fin m, (block i).coeff (n i) := hc
