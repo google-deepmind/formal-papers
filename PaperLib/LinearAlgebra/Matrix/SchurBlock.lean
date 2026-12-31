@@ -99,40 +99,6 @@ theorem PosDef.nonsing_inv_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι]
     {M : Matrix ι ι ℝ} (hM : M.PosDef) : M⁻¹ * M = 1 :=
   Matrix.nonsing_inv_mul M hM.det_pos.ne'.isUnit
 
-private lemma injective_upperBlockUnit {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq ι] [DecidableEq κ] (Y : Matrix ι κ ℝ) :
-    Function.Injective
-      (Matrix.fromBlocks (1 : Matrix ι ι ℝ) Y (0 : Matrix κ ι ℝ) (1 : Matrix κ κ ℝ)).mulVec := by
-  intro u v huv
-  have hinr : (u ∘ Sum.inr : κ → ℝ) = v ∘ Sum.inr := by
-    ext k
-    have hk := congr_fun huv (Sum.inr k)
-    simpa [Matrix.fromBlocks_mulVec] using hk
-  ext x
-  rcases x with i | k
-  · have hi := congr_fun huv (Sum.inl i)
-    simp only [Matrix.fromBlocks_mulVec, Sum.elim_inl, Matrix.one_mulVec] at hi
-    rw [hinr] at hi
-    exact add_right_cancel hi
-  · exact congr_fun hinr k
-
-private lemma injective_lowerBlockUnit {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq ι] [DecidableEq κ] (Z : Matrix κ ι ℝ) :
-    Function.Injective
-      (Matrix.fromBlocks (1 : Matrix ι ι ℝ) (0 : Matrix ι κ ℝ) Z (1 : Matrix κ κ ℝ)).mulVec := by
-  intro u v huv
-  have hinl : (u ∘ Sum.inl : ι → ℝ) = v ∘ Sum.inl := by
-    ext i
-    have hi := congr_fun huv (Sum.inl i)
-    simpa [Matrix.fromBlocks_mulVec] using hi
-  ext x
-  rcases x with i | k
-  · exact congr_fun hinl i
-  · have hk := congr_fun huv (Sum.inr k)
-    simp only [Matrix.fromBlocks_mulVec, Sum.elim_inr, Matrix.one_mulVec] at hk
-    rw [hinl] at hk
-    exact add_left_cancel hk
-
 private lemma posDef_fromBlocks_topLeft {ι κ : Type*} {A : Matrix ι ι ℝ} {B : Matrix ι κ ℝ}
     {C : Matrix κ ι ℝ} {D : Matrix κ κ ℝ} (hM : (Matrix.fromBlocks A B C D).PosDef) :
     A.PosDef := by
@@ -157,43 +123,22 @@ theorem PosDef.schurComplement₂₂ {ι κ : Type*} [Fintype ι] [Finite κ]
     (D - C * A⁻¹ * B).PosDef := by
   classical
   have := Fintype.ofFinite κ
-  have hC : C = Bᵀ := hM.fromBlocks_lowerLeft_eq
+  have hC : C = Bᴴ := by
+    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hM.fromBlocks_lowerLeft_eq
+  subst C
   have hA : A.PosDef := posDef_fromBlocks_topLeft hM
-  have hAsym : A⁻¹ᵀ = A⁻¹ := (Matrix.PosDef.inv hA).isHermitian.eq
-  have hAA : A⁻¹ * A = 1 := hA.nonsing_inv_mul_self
-  let Y : Matrix ι κ ℝ := -A⁻¹ * B
-  let R : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ :=
-    Matrix.fromBlocks (1 : Matrix ι ι ℝ) Y (0 : Matrix κ ι ℝ) (1 : Matrix κ κ ℝ)
-  have hpos : (Rᵀ * Matrix.fromBlocks A B C D * R).PosDef :=
-    hM.mul_transpose_mul_of_injective (injective_upperBlockUnit Y)
-  have hRT : Rᵀ =
-      Matrix.fromBlocks (1 : Matrix ι ι ℝ) (0 : Matrix ι κ ℝ) Yᵀ (1 : Matrix κ κ ℝ) := by
-    simp [R, Matrix.fromBlocks_transpose]
-  have hquad22 : (Rᵀ * Matrix.fromBlocks A B C D * R) =
-      Matrix.fromBlocks A 0 0 (D - C * A⁻¹ * B) := by
-    rw [hRT, Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
-    simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, Matrix.one_mul, Matrix.mul_one]
-    have hYT : Yᵀ = -Bᵀ * A⁻¹ := by simp [Y, Matrix.transpose_mul, hAsym, Matrix.neg_mul]
-    congr 1
-    · calc
-        A * Y + B = A * (-A⁻¹ * B) + B := rfl
-        _ = -(A * A⁻¹) * B + B := by simp only [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
-        _ = 0 := by rw [hA.mul_nonsing_inv_self, Matrix.neg_mul, Matrix.one_mul, neg_add_cancel]
-    · calc
-        Yᵀ * A + C = (-Bᵀ * A⁻¹) * A + Bᵀ := by rw [hYT, hC]
-        _ = -Bᵀ * (A⁻¹ * A) + Bᵀ := by simp only [Matrix.neg_mul, Matrix.mul_assoc]
-        _ = 0 := by rw [hAA, Matrix.mul_one, neg_add_cancel]
-    · calc
-        (Yᵀ * A + C) * Y + (Yᵀ * B + D)
-            = ((-Bᵀ * A⁻¹) * A + Bᵀ) * (-A⁻¹ * B) + ((-Bᵀ * A⁻¹) * B + D) := by rw [hYT, hC]
-        _ = (-Bᵀ * (A⁻¹ * A) + Bᵀ) * (-A⁻¹ * B) + (-Bᵀ * A⁻¹ * B + D) := by
-              simp only [Matrix.neg_mul, Matrix.mul_assoc]
-        _ = D - Bᵀ * A⁻¹ * B := by
-              rw [hAA, Matrix.mul_one, neg_add_cancel, Matrix.zero_mul, zero_add, add_comm]
-              simp only [sub_eq_add_neg, Matrix.neg_mul]
-        _ = D - C * A⁻¹ * B := by rw [hC]
-  rw [hquad22] at hpos
-  exact posDef_fromBlocks_bottomRight hpos
+  obtain ⟨_⟩ := hA.isUnit.nonempty_invertible
+  refine PosDef.of_dotProduct_mulVec_pos
+    ((IsHermitian.fromBlocks₁₁ B D hA.isHermitian).mp hM.isHermitian) ?_
+  intro x hx
+  -- Completing the square with this vector makes the first quadratic term zero.
+  -- The second component is nonzero, so strict positivity of the block matrix applies.
+  let z : ι ⊕ κ → ℝ := Sum.elim (-((A⁻¹ * B) *ᵥ x)) x
+  have hz : z ≠ 0 := fun h ↦ hx (funext fun k ↦ congr_fun h (Sum.inr k))
+  have h := hM.dotProduct_mulVec_pos hz
+  dsimp only [z] at h
+  rwa [dotProduct_mulVec, schur_complement_eq₁₁ B D _ _ hA.isHermitian, neg_add_cancel,
+    dotProduct_zero, zero_add, ← dotProduct_mulVec] at h
 
 /-- The upper-left Schur complement `A - B * D⁻¹ * C` of a positive-definite block matrix is
 positive definite. -/
@@ -201,44 +146,10 @@ theorem PosDef.schurComplement₁₁ {ι κ : Type*} [Finite ι] [Fintype κ]
     [DecidableEq κ] {A : Matrix ι ι ℝ} {B : Matrix ι κ ℝ}
     {C : Matrix κ ι ℝ} {D : Matrix κ κ ℝ} (hM : (Matrix.fromBlocks A B C D).PosDef) :
     (A - B * D⁻¹ * C).PosDef := by
-  classical
-  have := Fintype.ofFinite ι
-  have hC : C = Bᵀ := hM.fromBlocks_lowerLeft_eq
-  have hD : D.PosDef := posDef_fromBlocks_bottomRight hM
-  have hDsym : D⁻¹ᵀ = D⁻¹ := (Matrix.PosDef.inv hD).isHermitian.eq
-  have hDD : D⁻¹ * D = 1 := hD.nonsing_inv_mul_self
-  let Z : Matrix κ ι ℝ := -D⁻¹ * C
-  let L : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ :=
-    Matrix.fromBlocks (1 : Matrix ι ι ℝ) (0 : Matrix ι κ ℝ) Z (1 : Matrix κ κ ℝ)
-  have hpos : (Lᵀ * Matrix.fromBlocks A B C D * L).PosDef :=
-    hM.mul_transpose_mul_of_injective (injective_lowerBlockUnit Z)
-  have hLT : Lᵀ =
-      Matrix.fromBlocks (1 : Matrix ι ι ℝ) Zᵀ (0 : Matrix κ ι ℝ) (1 : Matrix κ κ ℝ) := by
-    simp [L, Matrix.fromBlocks_transpose]
-  have hquad11 : (Lᵀ * Matrix.fromBlocks A B C D * L) =
-      Matrix.fromBlocks (A - B * D⁻¹ * C) 0 0 D := by
-    rw [hLT, Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
-    simp only [Matrix.zero_mul, Matrix.mul_zero, zero_add, Matrix.one_mul, Matrix.mul_one]
-    have hZT : Zᵀ = -B * D⁻¹ := by
-      simp [Z, hC, Matrix.transpose_mul, hDsym, Matrix.transpose_transpose, Matrix.neg_mul]
-    congr 1
-    · calc
-        (A + Zᵀ * C) + (B + Zᵀ * D) * Z
-            = (A + (-B * D⁻¹) * C) + (B + (-B * D⁻¹) * D) * (-D⁻¹ * C) := by rw [hZT]
-        _ = (A - B * D⁻¹ * C) + (B - B * (D⁻¹ * D)) * (-D⁻¹ * C) := by
-              simp only [Matrix.neg_mul, Matrix.mul_neg, sub_eq_add_neg, Matrix.mul_assoc]
-        _ = A - B * D⁻¹ * C := by rw [hDD, Matrix.mul_one, sub_self, Matrix.zero_mul, add_zero]
-    · calc
-        B + Zᵀ * D = B + (-B * D⁻¹) * D := by rw [hZT]
-        _ = B - B * (D⁻¹ * D) := by simp only [Matrix.neg_mul, sub_eq_add_neg, Matrix.mul_assoc]
-        _ = 0 := by rw [hDD, Matrix.mul_one, sub_self]
-    · calc
-        C + D * Z = C + D * (-D⁻¹ * C) := rfl
-        _ = C - (D * D⁻¹) * C := by
-              simp only [Matrix.mul_neg, Matrix.neg_mul, ← Matrix.mul_assoc, sub_eq_add_neg]
-        _ = 0 := by rw [hD.mul_nonsing_inv_self, Matrix.one_mul, sub_self]
-  rw [hquad11] at hpos
-  exact posDef_fromBlocks_topLeft hpos
+  have hs : ((Matrix.fromBlocks A B C D).submatrix Sum.swap Sum.swap).PosDef :=
+    hM.submatrix (Equiv.sumComm κ ι).injective
+  rw [Matrix.fromBlocks_submatrix_sum_swap_sum_swap] at hs
+  exact hs.schurComplement₂₂
 
 private lemma schur_cross_inv_eq {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] {A : Matrix ι ι ℝ} (hA : A.PosDef) (B : Matrix ι κ ℝ)
