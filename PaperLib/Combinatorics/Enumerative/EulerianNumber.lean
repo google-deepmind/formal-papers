@@ -235,38 +235,40 @@ private theorem insertLast_apply_succAbove {n : ℕ} (p : Fin (n + 1)) (τ : Equ
     insertLast p τ (p.succAbove j) = (τ j).castSucc := by
   simp [insertLast, placeLast_symm_succAbove]
 
-private def insertLastEquiv (n : ℕ) :
-    Fin (n + 1) × Equiv.Perm (Fin n) ≃ Equiv.Perm (Fin (n + 1)) where
-  toFun x := insertLast x.1 x.2
-  invFun σ :=
-    (σ.symm (Fin.last n),
-      Equiv.removeNone (Equiv.permCongr finSuccEquivLast
-        ((placeLast (σ.symm (Fin.last n))).trans σ)))
-  left_inv := by
-    rintro ⟨p, τ⟩
-    have hp : (insertLast p τ).symm (Fin.last n) = p :=
-      (insertLast p τ).symm_apply_eq.mpr (insertLast_apply_self p τ).symm
-    refine Prod.ext hp (Equiv.ext fun j => ?_)
-    simp only [hp]
-    have hconj : Equiv.permCongr finSuccEquivLast ((placeLast p).trans (insertLast p τ)) =
-        τ.optionCongr := by
-      refine Equiv.ext fun x => ?_
-      cases x with
-      | none => simp [insertLast]
-      | some i => simp [insertLast]
-    rw [hconj, Equiv.removeNone_optionCongr]
-  right_inv σ := by
-    set p := σ.symm (Fin.last n)
-    set ρ := Equiv.permCongr finSuccEquivLast ((placeLast p).trans σ)
-    have hρnone : ρ none = none := by
-      simp [ρ, p, placeLast_last]
-    have hrem : (Equiv.removeNone ρ).optionCongr = ρ := by
-      rw [map_equiv_removeNone ρ, hρnone, Equiv.swap_self]
-      rfl
-    refine Equiv.ext fun x => ?_
-    simp only [insertLast, Equiv.trans_apply]
-    rw [hrem]
-    simp [ρ, p]
+/-- Transport the ascent-counting filter through Mathlib's order-preserving permutation
+decomposition. Inversion and rotation put the new maximum at the omitted position. -/
+private theorem card_permAscents_insertLast (m k : ℕ) :
+    (Finset.univ.filter fun σ : Equiv.Perm (Fin (m + 2)) => permAscents σ = k).card =
+    (Finset.univ.filter fun x : Fin (m + 2) × Equiv.Perm (Fin (m + 1)) =>
+      permAscents (insertLast x.1 x.2) = k).card := by
+  let e : Fin (m + 2) × Equiv.Perm (Fin (m + 1)) ≃ Equiv.Perm (Fin (m + 2)) :=
+    (Equiv.prodCongr (Equiv.refl _) (Equiv.symmEquiv _ _)).trans
+      ((Equiv.Perm.decomposeFin' (n := m)).symm.trans
+        ((Equiv.symmEquiv _ _).trans ((Equiv.refl _).equivCongr (finRotate (m + 2)).symm)))
+  have he (p : Fin (m + 2)) (τ : Equiv.Perm (Fin (m + 1))) :
+      e (p, τ) = insertLast p τ := by
+    ext i : 1
+    rcases Fin.eq_self_or_eq_succAbove p i with hi | ⟨j, rfl⟩
+    · subst i
+      change (finRotate (m + 2)).symm ((Equiv.Perm.decomposeFin'Symm p τ.symm).symm p) =
+        insertLast p τ p
+      rw [Equiv.Perm.decomposeFin'Symm_symm_eq_zero, insertLast_apply_self]
+      exact (finRotate (m + 2)).symm_apply_eq.mpr (finRotate_last).symm
+    · change (finRotate (m + 2)).symm
+        ((Equiv.Perm.decomposeFin'Symm p τ.symm).symm (p.succAbove j)) =
+        insertLast p τ (p.succAbove j)
+      have hj : (Equiv.Perm.decomposeFin'Symm p τ.symm).symm (p.succAbove j) = (τ j).succ := by
+        simpa only [Equiv.symm_apply_apply] using
+          Equiv.Perm.decomposeFin'Symm_symm_succAbove p τ.symm (τ j)
+      rw [hj, insertLast_apply_succAbove]
+      exact (finRotate (m + 2)).symm_apply_eq.mpr (finRotate_of_lt (τ j).isLt).symm
+  rw [← Finset.map_univ_equiv e, Finset.filter_map, Finset.card_map]
+  apply congrArg Finset.card
+  ext x
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply,
+    Equiv.toEmbedding_apply]
+  rcases x with ⟨p, τ⟩
+  rw [he]
 
 private theorem permAscents_insertLast_zero {m : ℕ} (τ : Equiv.Perm (Fin (m + 1))) :
     permAscents (insertLast (0 : Fin (m + 2)) τ) = permAscents τ := by
@@ -573,25 +575,7 @@ private theorem card_permAscents_succ_succ (m k : ℕ) :
         permAscents τ = k + 1).card +
       (m + 1 - k) * (Finset.univ.filter fun τ : Equiv.Perm (Fin (m + 1)) =>
         permAscents τ = k).card := by
-  have hequiv :
-      (Finset.univ.filter fun σ : Equiv.Perm (Fin (m + 2)) => permAscents σ = k + 1).card =
-      (Finset.univ.filter fun x : Fin (m + 2) × Equiv.Perm (Fin (m + 1)) =>
-        permAscents (insertLast x.1 x.2) = k + 1).card := by
-    refine Finset.card_bij (fun σ _ => (insertLastEquiv (m + 1)).symm σ) ?_ ?_ ?_
-    · intro σ hσ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-      have happ : insertLast ((insertLastEquiv (m + 1)).symm σ).1
-          ((insertLastEquiv (m + 1)).symm σ).2 = σ :=
-        (insertLastEquiv (m + 1)).apply_symm_apply σ
-      rw [happ]
-      exact hσ
-    · intro σ₁ _ σ₂ _ h
-      exact (insertLastEquiv (m + 1)).symm.injective h
-    · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-      exact ⟨insertLast x.1 x.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩,
-        (insertLastEquiv (m + 1)).symm_apply_apply x⟩
-  rw [hequiv, Finset.card_filter, Fintype.sum_prod_type_right]
+  rw [card_permAscents_insertLast m (k + 1), Finset.card_filter, Fintype.sum_prod_type_right]
   have hinner : ∀ τ : Equiv.Perm (Fin (m + 1)),
       ∑ p : Fin (m + 2), (if permAscents (insertLast p τ) = k + 1 then 1 else 0) =
       (if permAscents τ = k + 1 then k + 2 else 0) +
@@ -635,25 +619,7 @@ private theorem card_permAscents_succ_zero (m : ℕ) :
     rw [huniv, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]
     rfl
   | succ j ih =>
-    have hequiv :
-        (Finset.univ.filter fun σ : Equiv.Perm (Fin (j + 2)) => permAscents σ = 0).card =
-        (Finset.univ.filter fun x : Fin (j + 2) × Equiv.Perm (Fin (j + 1)) =>
-          permAscents (insertLast x.1 x.2) = 0).card := by
-      refine Finset.card_bij (fun σ _ => (insertLastEquiv (j + 1)).symm σ) ?_ ?_ ?_
-      · intro σ hσ
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-        have happ : insertLast ((insertLastEquiv (j + 1)).symm σ).1
-            ((insertLastEquiv (j + 1)).symm σ).2 = σ :=
-          (insertLastEquiv (j + 1)).apply_symm_apply σ
-        rw [happ]
-        exact hσ
-      · intro σ₁ _ σ₂ _ h
-        exact (insertLastEquiv (j + 1)).symm.injective h
-      · intro x hx
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-        exact ⟨insertLast x.1 x.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩,
-          (insertLastEquiv (j + 1)).symm_apply_apply x⟩
-    rw [hequiv, Finset.card_filter, Fintype.sum_prod_type_right]
+    rw [card_permAscents_insertLast j 0, Finset.card_filter, Fintype.sum_prod_type_right]
     have hinner : ∀ τ : Equiv.Perm (Fin (j + 1)),
         ∑ p : Fin (j + 2), (if permAscents (insertLast p τ) = 0 then 1 else 0) =
         if permAscents τ = 0 then 1 else 0 := by
