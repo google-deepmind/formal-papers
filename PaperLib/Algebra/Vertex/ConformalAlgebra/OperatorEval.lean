@@ -338,6 +338,10 @@ def specEndHom : MvPolynomial σ R →+* Module.End R[X] (ConformalSpace R σ A)
   map_zero' := LinearMap.ext specSMul_zero
   map_add' s₁ s₂ := LinearMap.ext (specSMul_add s₁ s₂)
 
+/-- Evaluation of the spectral ring homomorphism agrees with the given spectral action. -/
+theorem specEndHom_apply (s : MvPolynomial σ R) (u : ConformalSpace R σ A) :
+    specEndHom s u = specSMul s u := by rfl
+
 /-- Ring homomorphism `(MvPolynomial σ R)[X] →+* Module.End R[X] (ConformalSpace R σ A)` sending
 pure spectral polynomials `C s` to `specSMul s` and `Polynomial.X` to `∂ = (X : R[X]) • -`. -/
 def paramEnd : (MvPolynomial σ R)[X] →+* Module.End R[X] (ConformalSpace R σ A) :=
