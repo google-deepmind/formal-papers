@@ -49,30 +49,6 @@ public section
 
 namespace Matrix
 
-section PrivateHelpers
-
-private lemma rpow_finset_sum_of_pos {ι : Type*} {x : ℝ} (hx : 0 < x) (s : Finset ι)
-    (f : ι → ℝ) : x ^ (∑ i ∈ s, f i) = ∏ i ∈ s, x ^ f i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Real.rpow_add hx, Finset.prod_insert ha, ih]
-
-private lemma finset_prod_rpow_of_nonneg {ι : Type*} (s : Finset ι) (f : ι → ℝ)
-    (hf : ∀ i ∈ s, 0 ≤ f i) (y : ℝ) :
-    (∏ i ∈ s, f i) ^ y = ∏ i ∈ s, f i ^ y := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    have ha0 : 0 ≤ f a := hf a (Finset.mem_insert_self a s)
-    have hs0 : ∀ i ∈ s, 0 ≤ f i := fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    have hprod0 : 0 ≤ ∏ i ∈ s, f i := Finset.prod_nonneg hs0
-    rw [Finset.prod_insert ha, Real.mul_rpow ha0 hprod0, Finset.prod_insert ha, ih hs0]
-
-end PrivateHelpers
-
 /-! ### 1. Monomial Dimensional Scaling Factors and Diagonal Matrices -/
 
 section DimScale
@@ -178,25 +154,27 @@ theorem dimScaleFactor_neg_one [DecidableEq d] {b : d → ℝ} (hb : ∀ i, 0 < 
   have hkk : (-(1 : Matrix d d ℝ)) k k = -1 := by simp
   rw [hprod, hkk, Real.rpow_neg_one]
 
+/-- Logarithms turn monomial unit rescaling into row-vector multiplication by the dimensional
+matrix. -/
+private lemma log_comp_dimScaleFactor (D : Matrix d q ℝ) {lam : d → ℝ} (hlam : ∀ i, 0 < lam i) :
+    Real.log ∘ dimScaleFactor D lam = (Real.log ∘ lam) ᵥ* D := by
+  funext j
+  simp only [Function.comp_apply, dimScaleFactor_apply, vecMul_apply_eq_sum]
+  rw [Real.log_prod (fun i _ ↦ (Real.rpow_pos_of_pos (hlam i) (D i j)).ne')]
+  exact Finset.sum_congr rfl fun i _ ↦ (Real.log_rpow (hlam i) (D i j)).trans (mul_comm _ _)
+
 /-- **Matrix-product composition law for monomial dimensional scaling**: applying `dimScaleFactor B`
 to `dimScaleFactor A lam` equals `dimScaleFactor (A * B) lam` for positive `lam`. -/
 theorem dimScaleFactor_dimScaleFactor [Fintype e] (A : Matrix d e ℝ) (B : Matrix e q ℝ)
     {lam : d → ℝ} (hlam : ∀ i, 0 < lam i) :
     dimScaleFactor B (dimScaleFactor A lam) = dimScaleFactor (A * B) lam := by
-  ext j
-  simp only [dimScaleFactor_apply]
-  calc
-    ∏ k : e, (∏ i : d, lam i ^ A i k) ^ B k j
-        = ∏ k : e, ∏ i : d, (lam i ^ A i k) ^ B k j :=
-          Finset.prod_congr rfl fun k _ ↦
-            finset_prod_rpow_of_nonneg Finset.univ _
-              (fun i _ ↦ (Real.rpow_pos_of_pos (hlam i) (A i k)).le) (B k j)
-    _ = ∏ k : e, ∏ i : d, lam i ^ (A i k * B k j) :=
-          Finset.prod_congr rfl fun k _ ↦
-            Finset.prod_congr rfl fun i _ ↦ (Real.rpow_mul (hlam i).le (A i k) (B k j)).symm
-    _ = ∏ i : d, ∏ k : e, lam i ^ (A i k * B k j) := Finset.prod_comm
-    _ = ∏ i : d, lam i ^ (∑ k : e, A i k * B k j) :=
-          Finset.prod_congr rfl fun i _ ↦ (rpow_finset_sum_of_pos (hlam i) Finset.univ _).symm
+  have hlog : Real.log ∘ dimScaleFactor B (dimScaleFactor A lam) =
+      Real.log ∘ dimScaleFactor (A * B) lam := by
+    rw [log_comp_dimScaleFactor B (dimScaleFactor_pos A hlam), log_comp_dimScaleFactor A hlam,
+      vecMul_vecMul, log_comp_dimScaleFactor (A * B) hlam]
+  funext j
+  exact Real.log_injOn_pos (dimScaleFactor_pos B (dimScaleFactor_pos A hlam) j)
+    (dimScaleFactor_pos (A * B) hlam j) (congrFun hlog j)
 
 /-- Matrix-vector action of `dimScaleDiag` equals `dimScaleVec`. -/
 theorem dimScaleDiag_mulVec [Fintype q] [DecidableEq q] (D : Matrix d q ℝ) (lam : d → ℝ)
