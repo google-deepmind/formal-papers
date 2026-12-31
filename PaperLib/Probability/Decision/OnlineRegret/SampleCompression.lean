@@ -40,7 +40,6 @@ Johnson and Laskowski (2010), formalized independently of any particular upper b
   `ProbabilityTheory.hasBoundedCompression_empty`,
   `ProbabilityTheory.hasBoundedCompression_singleton`
 - `ProbabilityTheory.ncard_le_reconstruct_card_of_compressionScheme_zero`,
-  `ProbabilityTheory.not_hasBoundedCompression_zero_of_lt_ncard`,
   `ProbabilityTheory.exists_nontrivial_hasBoundedCompression_zero`,
   `ProbabilityTheory.exists_nontrivial_not_hasBoundedCompression_zero`,
   `ProbabilityTheory.exists_nontrivial_hasBoundedCompression_one`
@@ -48,7 +47,8 @@ Johnson and Laskowski (2010), formalized independently of any particular upper b
 ## References
 
 * Hunter Chase, James Freitag, Lev Reyzin, *Applications of Littlestone dimension to query
-  learning and to compression*, arXiv:2310.04812 (2023) (source licensed under CC BY 4.0).
+  learning and to compression*, MFCS 2024, Definition 4.1, p. 42:7,
+  DOI: 10.4230/LIPIcs.MFCS.2024.42; arXiv:2310.04812 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,15 +137,20 @@ lemma restrictConcept_mem_finRestrictions {X : Type*} {C : Set (X → Bool)} {g 
 
 /-! ### Extended Sample Compression Schemes -/
 
-/-- An extended $d$-compression scheme for a concept class $\mathcal{C} \subseteq \mathrm{Bool}^X$,
-consisting of a compression map $\kappa : \mathcal{C}_{\mathrm{fin}} \to X^d$ and a finite family
-$\mathcal{R}$ of reconstruction functions $\rho : X^d \to \mathrm{Bool}^X$ such that for every
-$f \in \mathcal{C}_{\mathrm{fin}}$:
+/-- A local variant of an extended $d$-compression scheme for a concept class
+$\mathcal{C} \subseteq \mathrm{Bool}^X$, with a total compression map $\kappa$ from all finite
+partial concepts over $X$ to $X^d$ and a finite family $\mathcal{R}$ of reconstruction functions
+$\rho : X^d \to \mathrm{Bool}^X$. Unlike the restricted compression map in Definition 4.1 of
+Chase, Freitag and Reyzin (2024), the map is also defined on partial concepts not realized by
+$\mathcal{C}$. In particular, if $X$ is empty and $d > 0$, this total map cannot exist even when
+$\mathcal{C}$ is empty.
+The correctness requirements hold for every $f \in \mathcal{C}_{\mathrm{fin}}$:
 (1) all $d$ coordinates of $\kappa(f)$ lie in $\mathrm{dom}(f)$ (when $\mathrm{dom}(f)$ is
 nonempty), and
 (2) $f = \rho(\kappa(f))|_{\mathrm{dom}(f)}$ for at least one $\rho \in \mathcal{R}$. -/
 structure CompressionScheme {X : Type*} (C : Set (X → Bool)) (d : ℕ) where
-  /-- The compression map $\kappa : \mathcal{C}_{\mathrm{fin}} \to X^d$. -/
+  /-- The total compression map on finite partial concepts; the correctness requirements
+  below concern only realizable restrictions in $\mathcal{C}_{\mathrm{fin}}$. -/
   compress : FinPartialConcept X → (Fin d → X)
   /-- The finite family $\mathcal{R}$ of reconstruction functions
   $\rho : X^d \to \mathrm{Bool}^X$. -/
