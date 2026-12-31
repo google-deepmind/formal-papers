@@ -1337,4 +1337,36 @@ private theorem not_solves_staticIndex_of_lt {S n : ℕ} (hS : S < n)
 
 end StaticIndexBenchmark
 
+/-- The unique zero-bit word has numeric value zero. -/
+theorem wordEquivFinTwoPow_val_zero (u : Word 0) :
+    (wordEquivFinTwoPow 0 u).val = 0 := by rfl
+
+/-- The little-endian value is the low bit plus twice the value of the remaining word. -/
+theorem wordEquivFinTwoPow_val_succ {w : ℕ} (u : Word (w + 1)) :
+    (wordEquivFinTwoPow (w + 1) u).val =
+      (if u 0 then 1 else 0) + 2 * (wordEquivFinTwoPow w (Fin.tail u)).val := by rfl
+
+/-- Converting a memory table to numeric words converts each cell independently. -/
+theorem memoryEquivMem_apply {S w : ℕ} (M : Memory S w) (i : Fin S) :
+    memoryEquivMem S w M i = wordEquivFinTwoPow w (M i) := by rfl
+
+/-- Converting a numeric memory table back to words inverts the conversion cellwise. -/
+theorem memoryEquivMem_symm_apply {S w : ℕ} (M : CellMem S w) (i : Fin S) :
+    (memoryEquivMem S w).symm M i = (wordEquivFinTwoPow w).symm (M i) := by rfl
+
+/-- A directly converted stateful probe tree computes the same answer on the corresponding
+numeric memory table. -/
+theorem DTree.eval_ofProbeTree {S w : ℕ} {α : Type} (t : ProbeTree S w α) (M : Memory S w) :
+    (DTree.ofProbeTree t).eval M = t.eval (memoryEquivMem S w M) := by
+  dsimp only [DTree.ofProbeTree]
+  simpa only [Option.getD_none] using
+    eval_probeTreeToDTreeAux t (fun _ ↦ none) M
+
+/-- The direct read-only tree simulation uses no more cell probes than the stateful original. -/
+theorem DTree.cost_ofProbeTree_le {S w : ℕ} {α : Type} (t : ProbeTree S w α) (M : Memory S w) :
+    (DTree.ofProbeTree t).cost M ≤ t.probes (memoryEquivMem S w M) := by
+  dsimp only [DTree.ofProbeTree]
+  simpa only [Option.getD_none] using
+    cost_probeTreeToDTreeAux_le t (fun _ ↦ none) M
+
 end PaperLib.CellProbe
