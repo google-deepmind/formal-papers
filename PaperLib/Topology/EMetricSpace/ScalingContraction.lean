@@ -277,16 +277,19 @@ theorem scalingFixedPoint_unique {σ : V → V} {μ : F} (hμ : μ ≠ 0) {L : �
     (isFixedPt_scalingMap_iff hμ).mpr hT'_comp
   have hT₀_fix : IsFixedPt (scalingMap (w := w) σ μ) T₀ :=
     (ofFun_scalingFixedPoint_spec hμ hL hw hC hf).1
-  have hcontr : edist g' T₀ ≤ (L : ℝ≥0∞) * edist g' T₀ := by
-    simpa only [hg'_fix.eq, hT₀_fix.eq] using edist_scalingMap_le_of_ne_top hμ hw hdist_ne
-  let r : ℝ≥0 := (edist g' T₀).toNNReal
-  have hr_eq : edist g' T₀ = (r : ℝ≥0∞) := (ENNReal.coe_toNNReal hdist_ne).symm
-  rw [hr_eq, ← ENNReal.coe_mul, ENNReal.coe_le_coe] at hcontr
-  have hr_zero : r = 0 := by
-    by_contra hr
-    exact not_lt_of_ge hcontr
-      ((mul_lt_mul_of_pos_right hL (pos_iff_ne_zero.mpr hr)).trans_eq (one_mul r))
-  exact funext (DFunLike.congr_fun (eq_of_edist_eq_zero (by rw [hr_eq, hr_zero, ENNReal.coe_zero])))
+  -- Work in the finite-distance component: the restriction contracts even for L = 0.
+  have hstep := edist_ofFun_scalingMap_ne_top hC hf
+  let S : Set (WeightedFunctionSpace w X) := {g | edist (ofFun (w := w) f) g < ⊤}
+  let J : S → S := (mapsTo_edist_lt_top_scalingMap hμ hw hstep).restrict
+    (scalingMap (w := w) σ μ) S S
+  let gS : S := ⟨g', edist_lt_top_iff_norm.mpr hT'_bound⟩
+  let TS : S := ⟨T₀, hT₀_lt⟩
+  have hJ : ContractingWith L J := contractingWith_restrict_scalingMap hμ hL hw hstep
+  have hgS : IsFixedPt J gS := Subtype.ext hg'_fix.eq
+  have hTS : IsFixedPt J TS := Subtype.ext hT₀_fix.eq
+  have heq : gS = TS :=
+    (hJ.eq_or_edist_eq_top_of_fixedPoints hgS hTS).resolve_right hdist_ne
+  exact funext (DFunLike.congr_fun (congrArg Subtype.val heq))
 
 /-- **General Cădariu–Radu scaling fixed-point theorem** (`ℝ≥0`-valued weight `w`). -/
 theorem exists_scaling_fixedPoint_of_norm_sub_le {σ : V → V} {μ : F} (hμ : μ ≠ 0) {L : ℝ≥0}
