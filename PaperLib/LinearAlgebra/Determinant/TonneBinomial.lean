@@ -57,26 +57,6 @@ private lemma descPochhammer_natDegree (R : Type*) [CommRing R] [Nontrivial R] (
   rw [← descPochhammer_map (Int.castRingHom R), (monic_descPochhammer ℤ n).natDegree_map,
     descPochhammer_natDegree_int]
 
-private lemma prod_Ioi_fin_succ {R : Type*} [CommMonoid R] {ℓ : ℕ} (f : Fin (ℓ + 1) → R) :
-    ∏ j ∈ Finset.Ioi (0 : Fin (ℓ + 1)), f j = ∏ j : Fin ℓ, f j.succ := by
-  refine (Finset.prod_nbij (fun (j : Fin ℓ) ↦ j.succ)
-    (fun j _ ↦ Finset.mem_Ioi.mpr (Fin.succ_pos j))
-    (fun _ _ _ _ h ↦ Fin.succ_injective _ h) ?_ (fun _ _ ↦ rfl)).symm
-  intro j hj
-  obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.mpr (Finset.mem_Ioi.mp hj).ne'
-  exact ⟨k, Finset.mem_univ k, rfl⟩
-
-private lemma prod_Ioi_succ {R : Type*} [CommMonoid R] {ℓ : ℕ} (i : Fin ℓ)
-    (f : Fin (ℓ + 1) → R) :
-    ∏ j ∈ Finset.Ioi i.succ, f j = ∏ j ∈ Finset.Ioi i, f j.succ := by
-  refine (Finset.prod_nbij (fun (j : Fin ℓ) ↦ j.succ)
-    (fun _ hj ↦ Finset.mem_Ioi.mpr (Fin.succ_lt_succ_iff.mpr (Finset.mem_Ioi.mp hj)))
-    (fun _ _ _ _ h ↦ Fin.succ_injective _ h) ?_ (fun _ _ ↦ rfl)).symm
-  intro j hj
-  have hj0 : j ≠ 0 := ne_of_gt (lt_of_le_of_lt (Fin.zero_le i.succ) (Finset.mem_Ioi.mp hj))
-  obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.mpr hj0
-  exact ⟨k, Finset.mem_Ioi.mpr (Fin.succ_lt_succ_iff.mp (Finset.mem_Ioi.mp hj)), rfl⟩
-
 /-- Determinant of the `ℓ × ℓ` matrix with `(i, j)`-entry given by evaluating the `(j + 1)`-st
 descending Pochhammer polynomial at `x i` over an arbitrary commutative ring. -/
 theorem det_descPochhammer_succ_eval {R : Type*} [CommRing R] {ℓ : ℕ} (x : Fin ℓ → R) :
@@ -101,8 +81,8 @@ theorem det_descPochhammer_succ_eval {R : Type*} [CommRing R] {ℓ : ℕ} (x : F
         (fun j ↦ descPochhammer_natDegree R j.val) (fun j ↦ descPochhammer_monic R j.val)
     rw [← hM0, ← hV, Matrix.det_vandermonde v, Fin.prod_univ_succ]
     congr 1
-    · rw [prod_Ioi_fin_succ]; simp [v]
-    · exact Finset.prod_congr rfl fun i _ ↦ by rw [prod_Ioi_succ]; simp [v]
+    · rw [Fin.prod_Ioi_zero]; simp [v]
+    · exact Finset.prod_congr rfl fun i _ ↦ by rw [Fin.prod_Ioi_succ]; simp [v]
 
 private lemma superFactorial_pos : ∀ n : ℕ, 0 < n.superFactorial
   | 0 => Nat.zero_lt_one
