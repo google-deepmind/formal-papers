@@ -6,70 +6,23 @@ public import PaperLib.Analysis.PlanarBiLipschitz.LineSeparation
 public import TauCeti.Topology.FilledHull
 public import TauCeti.Topology.JordanCurve.Basic
 
+import PaperLib.Analysis.Holder.PlanarBiLipschitz.KovalevLine.SideExtension
+import PaperLib.Analysis.Holder.PlanarBiLipschitz.KovalevLine.GlobalGlue
+import TauCeti.Topology.JordanCurve.OnePoint
 import Mathlib.Topology.Piecewise
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 
 /-!
 # Kovalev's Planar Extension Pillars and Standard Corollaries
-This module declares Kovalev's planar bi-Lipschitz and injective Lipschitz extension pillars on
-`EuclideanSpace ℝ (Fin 2)` together with isometric, anisotropic-linear, and vertical-shear base
-cases, hypothesis-sharpness counterexamples, Jordan domain homeomorphism machinery, and
-half-plane reflection infrastructure under standard Lean axioms, and the standard
-`@[megatheorem_corollary]` consequences for Jordan domains, disks, the unit square `[0, 1]²`,
-bi-Lipschitz quadrilateral images `T([0, 1]²)`, and component-preserving straightening of planar
-bi-Lipschitz curves:
+The line-to-plane bi-Lipschitz extension theorem of Kovalev (2012, Theorem 1.2) is proved
+with constant `2000 * L` by the conformal-side and Beurling–Ahlfors construction. The
+component-preserving straightening corollary is also proved.
 
-1. **Base cases, sharpness counterexamples, Jordan homeomorphisms, and half-plane infrastructure**
-   under standard Lean axioms: isometric circle and line extensions, vertical shear graphs,
-   disconnected-domain / antilipschitz-omission / non-Lipschitz sharpness counterexamples,
-   anisotropic linear base case, `1 ≤ C` constant lower bound, Jordan domain homeomorphisms
-   for continuous injective disk maps, and the open half-plane partition of `ℝ² \ (ℝ × {0})`.
-2. **Published megatheorem pillars**:
-   - `PaperLib.EuclideanSpace.exists_kovalev_circle_extension` (Kovalev 2019, *Bull. Lond. Math.
-     Soc.* 51(4), 622–632, Theorem 1.1): linear `(2 * 10 ^ 14 * L)`-bi-Lipschitz extension from
-     `sphere 0 1` to `closedBall 0 1`.
-   - `PaperLib.EuclideanSpace.exists_kovalev_line_extension` (Kovalev 2012, *Conform. Geom. Dyn.*
-     16(7), 124–131, Theorem 1.2): global `(2000 * L)`-bi-Lipschitz extension from `ℝ`
-     (`t ↦ !₂[t, 0]`) to `ℝ²`.
-   - `PaperLib.EuclideanSpace.exists_kovalev_circle_lipschitz_extension` (Kovalev 2019,
-     *Bull. Lond. Math. Soc.* 51(4), 622–632): optimal linear `(C * L)`-Lipschitz injective
-     extension from `sphere 0 1` to `closedBall 0 1` for arbitrary injective `L`-Lipschitz maps.
-3. **Standard `@[megatheorem_corollary]` consequences**: rescaled disk extensions, sharp/rounded
-   unit-square and bi-Lipschitz quadrilateral extensions, component-preserving curve straightening,
-   and injective Lipschitz extensions with Jordan domain homeomorphisms across unit circles
-   (ambient and subtype), arbitrary disks, unit squares, and bi-Lipschitz quadrilaterals.
-
-## Main declarations
-
-- `PaperLib.EuclideanSpace.exists_isometry_circle_extension`,
-  `PaperLib.EuclideanSpace.exists_isometry_line_extension`, `PaperLib.EuclideanSpace.verticalShear`,
-  `PaperLib.EuclideanSpace.symmBiLipschitzWith_verticalShear`
-- `PaperLib.EuclideanSpace.kovalev_disconnected_domain_counterexample`,
-  `PaperLib.EuclideanSpace.kovalev_lipschitz_only_counterexample`
-- `PaperLib.EuclideanSpace.kovalev_anisotropic_lipschitz_base`,
-  `PaperLib.EuclideanSpace.kovalev_lipschitz_circle_pos`,
-  `PaperLib.EuclideanSpace.kovalev_lipschitz_extension_const_one_le`,
-  `PaperLib.EuclideanSpace.kovalev_lipschitz_condition_necessary`
-- `PaperLib.EuclideanSpace.disk_jordanDomain_homeomorph_of_continuousOn_injOn`
-- `PaperLib.EuclideanSpace.planarLowerHalfPlane`, `PaperLib.EuclideanSpace.planarUpperHalfPlane`,
-  `PaperLib.EuclideanSpace.planarLowerHalfPlane_union_planarUpperHalfPlane`
-- `PaperLib.EuclideanSpace.exists_kovalev_circle_extension` (`megatheorem`)
-- `PaperLib.EuclideanSpace.exists_kovalev_line_extension` (`megatheorem`)
-- `PaperLib.EuclideanSpace.exists_kovalev_circle_lipschitz_extension` (`megatheorem`)
-- `PaperLib.EuclideanSpace.exists_kovalev_disk_extension` (`@[megatheorem_corollary]`)
-- `PaperLib.EuclideanSpace.exists_kovalev_unitSquare_extension_sharp`,
-  `PaperLib.EuclideanSpace.exists_kovalev_unitSquare_extension_five`,
-  `PaperLib.EuclideanSpace.exists_kovalev_unitSquare_extension` (`@[megatheorem_corollary]`)
-- `PaperLib.EuclideanSpace.exists_kovalev_deformedSquare_extension_five`,
-  `PaperLib.EuclideanSpace.exists_kovalev_deformedSquare_extension` (`@[megatheorem_corollary]`)
-- `PaperLib.EuclideanSpace.exists_kovalev_straightening` (`@[megatheorem_corollary]`)
-- `PaperLib.EuclideanSpace.exists_kovalev_circle_lipschitz_homeomorph`,
-  `PaperLib.EuclideanSpace.exists_kovalev_circle_lipschitz_subtype_homeomorph`,
-  `PaperLib.EuclideanSpace.exists_kovalev_disk_lipschitz_homeomorph`,
-  `PaperLib.EuclideanSpace.exists_kovalev_unitSquare_lipschitz_sharp`,
-  `PaperLib.EuclideanSpace.exists_kovalev_unitSquare_lipschitz`,
-  `PaperLib.EuclideanSpace.exists_kovalev_deformedSquare_lipschitz` (`@[megatheorem_corollary]`)
+The two circle-extension megatheorems from Kovalev (2019) remain unproved here:
+`exists_kovalev_circle_extension` and `exists_kovalev_circle_lipschitz_extension`.
+The module also includes isometric and anisotropic base cases, sharpness examples, and
+extension consequences for disks, squares, bi-Lipschitz quadrilaterals, and Jordan domains.
 
 ## References
 
@@ -771,7 +724,7 @@ theorem kovalev_lipschitz_condition_necessary :
   exact hnot_lip L hL fun x hx y hy ↦ by
     rw [← hG_eq hx, ← hG_eq hy]
     exact hG_lip x (sphere_subset_closedBall hx) y (sphere_subset_closedBall hy)
-
+attribute [-instance] CommCStarAlgebra.toNormedCommRing in
 /-- **Jordan domain homeomorphism for continuous injective disk maps**
 (`lem:pbl-kovalev-disk-jordan-homeomorph`): if `0 < r` and `F : ℝ² → ℝ²` is continuous and
 injective on `closedBall c r`, and `ι := Complex.orthonormalBasisOneI.repr.symm : ℝ² ≃ₗᵢ[ℝ] ℂ`,
@@ -905,15 +858,62 @@ megatheorem exists_kovalev_circle_extension {L : ℝ} (hL : 1 ≤ L)
       SymmBiLipschitzOnWith (2 * 10 ^ 14 * L) F (closedBall 0 1) ∧
       EqOn F f (sphere 0 1)
 
+open scoped OnePoint in
+open TauCeti in
 /-- **Kovalev's line-to-plane bi-Lipschitz extension theorem**
 (Kovalev 2012, *Conform. Geom. Dyn.* 16(7), 124–131, Theorem 1.2;
 `thm:pbl-kovalev-line`). Let `1 ≤ L` and let `ξ : ℝ → ℝ²` be a symmetrically `L`-bi-Lipschitz
 map. Then there exists a bijective, globally symmetrically `(2000 * L)`-bi-Lipschitz map
 `Δ : ℝ² → ℝ²` satisfying `Δ !₂[t, 0] = ξ t` for every `t : ℝ`. -/
-megatheorem exists_kovalev_line_extension {L : ℝ} (hL : 1 ≤ L)
+theorem exists_kovalev_line_extension {L : ℝ} (hL : 1 ≤ L)
     {ξ : ℝ → EuclideanSpace ℝ (Fin 2)} (hξ : SymmBiLipschitzWith L ξ) :
     ∃ Δ : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2),
-      Bijective Δ ∧ SymmBiLipschitzWith (2000 * L) Δ ∧ ∀ t : ℝ, Δ !₂[t, 0] = ξ t
+      Bijective Δ ∧ SymmBiLipschitzWith (2000 * L) Δ ∧ ∀ t : ℝ, Δ !₂[t, 0] = ξ t := by
+  let e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm
+  let ec : EuclideanSpace ℝ (Fin 2) ≃ₜ ℂ := e.toHomeomorph
+  let ξc := e ∘ ξ
+  have hξc : Metric.SymmBiLipschitzWith L ξc := by
+    refine Metric.symmBiLipschitzWith_iff.mpr ⟨hξ.pos, ?_⟩
+    intro s t
+    simpa [ξc, e.isometry.dist_eq] using (Metric.symmBiLipschitzWith_iff.mp hξ).2 s t
+  obtain ⟨_, _, W₁, W₂, _, _, hW₁o, hW₂o, hW₁c, hW₂c, _, _, _, _, hWdis, hWcover, hW₁fr, hW₂fr⟩ :=
+    _root_.EuclideanSpace.exists_compl_components_of_symmBiLipschitzWith hξ
+  let U := ec '' W₁
+  let V := ec '' W₂
+  have hUo : IsOpen U := ec.isOpenMap _ hW₁o
+  have hVo : IsOpen V := ec.isOpenMap _ hW₂o
+  have hUc : IsConnected U := hW₁c.image _ ec.continuous.continuousOn
+  have hVc : IsConnected V := hW₂c.image _ ec.continuous.continuousOn
+  have hrange : range ξc = ec '' range ξ := by rw [← range_comp]; rfl
+  have hUfr : frontier U = range ξc := by rw [hrange, ← ec.image_frontier, hW₁fr]
+  have hVfr : frontier V = range ξc := by rw [hrange, ← ec.image_frontier, hW₂fr]
+  have hUV : Disjoint U V := by
+    rw [Set.disjoint_left]
+    rintro w ⟨a, ha, rfl⟩ ⟨b, hb, heq⟩
+    have hab : b = a := ec.injective heq
+    subst b
+    exact Set.disjoint_left.mp hWdis ha hb
+  have hcover : U ∪ V = (range ξc)ᶜ := by
+    rw [← image_union, hWcover, hrange, ec.image_compl]
+  have hξe : IsClosedEmbedding ξc :=
+    hξc.antilipschitzWith.isClosedEmbedding hξc.lipschitzWith.uniformContinuous
+  have hJ : IsJordanCurve (insert ∞ (((↑) : ℂ → OnePoint ℂ) '' range ξc)) :=
+    TauCeti.isJordanCurve_insert_infty_range_of_isProperMap hξe.isProperMap hξc.injective
+  have S := KovalevLine.exists_kovalev_side hL hξc hUo hUc hUfr (by rwa [hUfr])
+  have T := KovalevLine.exists_kovalev_side hL hξc hVo hVc hVfr (by rwa [hVfr])
+  obtain ⟨F, hFb, hFL, hFξ⟩ :=
+    KovalevLine.glue_kovalev_sides hL hξc hUo hVo hUV hcover hUfr hVfr S T
+  let Δ := e.symm ∘ F ∘ e
+  refine ⟨Δ, e.symm.bijective.comp (hFb.comp e.bijective), ?_, ?_⟩
+  · refine Metric.symmBiLipschitzWith_iff.mpr ⟨hFL.pos, ?_⟩
+    intro x y
+    simpa [Δ, e.isometry.dist_eq, e.symm.isometry.dist_eq] using
+      (Metric.symmBiLipschitzWith_iff.mp hFL).2 (e x) (e y)
+  · intro t
+    have ht : e !₂[t, 0] = (t : ℂ) := by simp [e, Complex.orthonormalBasisOneI_repr_symm_apply]
+    change e.symm (F (e !₂[t, 0])) = ξ t
+    rw [ht, hFξ]
+    exact e.symm_apply_apply (ξ t)
 
 /-- **Kovalev's optimal extension theorem for planar Lipschitz embeddings**
 (Kovalev 2019, *Bull. Lond. Math. Soc.* 51(4), 622–632; `thm:pbl-kovalev-circle-lipschitz`):
@@ -1198,7 +1198,6 @@ connected subsets partitioning `(range ξ)ᶜ`. Then there exists a homeomorphis
 that both `Φ` and `Φ.symm` are symmetrically `(2000 * L)`-bi-Lipschitz, `Φ (ξ t) = !₂[t, 0]` for
 all `t : ℝ`, `Φ '' W_minus = planarLowerHalfPlane` (`ℝ × (-∞, 0)`), and
 `Φ '' W_plus = planarUpperHalfPlane` (`ℝ × (0, ∞)`). -/
-@[megatheorem_corollary]
 theorem exists_kovalev_straightening {L : ℝ}
     {ξ : ℝ → EuclideanSpace ℝ (Fin 2)} (hξ : SymmBiLipschitzWith L ξ)
     {W_minus W_plus : Set (EuclideanSpace ℝ (Fin 2))}
@@ -1290,7 +1289,7 @@ private lemma disk_lipschitz_ext_and_homeomorph {C : ℝ} (hC : 0 < C)
   rw [hF_eq.image_eq] at hJD
   obtain ⟨hK_jc, -, -, -, -, hW_eq, hCl_eq, eOpen, eClosed, heOpen, heClosed⟩ := hJD
   exact ⟨hK_jc, F, hF_inj, hF_lip, hF_eq, hW_eq, hCl_eq, eOpen, eClosed, heOpen, heClosed⟩
-
+attribute [-instance] CommCStarAlgebra.toNormedCommRing in
 /-- **Circle-to-disk injective Lipschitz extension with Jordan domain homeomorphism**
 (`cor:pbl-kovalev-circle-lipschitz-homeomorph(i)`). -/
 @[megatheorem_corollary]
@@ -1317,7 +1316,7 @@ theorem exists_kovalev_circle_lipschitz_homeomorph :
   obtain ⟨C, hC, hExt⟩ := exists_kovalev_circle_lipschitz_extension
   exact ⟨C, hC, fun {L} hL {f} hf_inj hf_lip ↦
     disk_lipschitz_ext_and_homeomorph hC (fun {L'} ↦ hExt) one_pos hL hf_inj hf_lip⟩
-
+attribute [-instance] CommCStarAlgebra.toNormedCommRing in
 /-- **Intrinsic subtype circle-to-disk injective Lipschitz extension and Jordan homeomorphism**
 (`cor:pbl-kovalev-circle-lipschitz-homeomorph(ii)`). -/
 @[megatheorem_corollary]
@@ -1360,7 +1359,7 @@ theorem exists_kovalev_circle_lipschitz_subtype_homeomorph :
     fun x y ↦ hF_lip x.val x.property y.val y.property,
     fun x ↦ by simpa [f, x.property] using hF_eq x.property,
     eClosed.trans (Homeomorph.setCongr (by rw [hImg])), fun x ↦ heClosed x⟩
-
+attribute [-instance] CommCStarAlgebra.toNormedCommRing in
 /-- **Arbitrary-circle to closed-disk injective Lipschitz extension with Jordan homeomorphism**
 (`cor:pbl-kovalev-circle-lipschitz-homeomorph(iii)`). -/
 @[megatheorem_corollary]
