@@ -8,6 +8,7 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Ring.Periodic
 
 import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Algebra.Order.ToIntervalMod
 
 /-!
 # Centered Modulo Sampling and Residue Decomposition
@@ -111,19 +112,29 @@ theorem moduloResidue_zero (lam : ℝ) : moduloResidue lam 0 = 0 := by
 
 /-! ### 2. Range Bounds and Principal-Interval Identity -/
 
+-- Relate the existing totalized formula to Mathlib's interval reduction only
+-- for positive thresholds, keeping the original definition unchanged.
+private theorem centeredModulo_eq_toIcoMod {lam : ℝ} (hlam : 0 < lam) (x : ℝ) :
+    centeredModulo lam x =
+      _root_.toIcoMod (show 0 < 2 * lam by positivity) (-lam) x := by
+  rw [centeredModulo_def, _root_.toIcoMod_eq_add_fract_mul]
+  have harg : (x - -lam) / (2 * lam) = x / (2 * lam) + 1 / 2 := by
+    field_simp [hlam.ne']
+    ring
+  rw [harg]
+  ring
+
 /-- Lower bound `-λ ≤ M_λ(x)` on the centered modulo output for `0 < λ`. -/
 theorem neg_le_centeredModulo {lam : ℝ} (hlam : 0 < lam) (x : ℝ) :
     -lam ≤ centeredModulo lam x := by
-  rw [centeredModulo_def]
-  have h0 : 0 ≤ Int.fract (x / (2 * lam) + 1 / 2) := Int.fract_nonneg _
-  nlinarith
+  simpa only [centeredModulo_eq_toIcoMod hlam] using
+    _root_.left_le_toIcoMod (show 0 < 2 * lam by positivity) (-lam) x
 
 /-- Strict upper bound `M_λ(x) < λ` on the centered modulo output for `0 < λ`. -/
 theorem centeredModulo_lt {lam : ℝ} (hlam : 0 < lam) (x : ℝ) :
     centeredModulo lam x < lam := by
-  rw [centeredModulo_def]
-  have h1 : Int.fract (x / (2 * lam) + 1 / 2) < 1 := Int.fract_lt_one _
-  nlinarith
+  simpa only [centeredModulo_eq_toIcoMod hlam, show -lam + 2 * lam = lam by ring] using
+    _root_.toIcoMod_lt_right (show 0 < 2 * lam by positivity) (-lam) x
 
 /-- For `0 < λ`, the centered modulo value `M_λ(x)` lies in the half-open interval `[-λ, λ)`. -/
 theorem centeredModulo_mem_Ico {lam : ℝ} (hlam : 0 < lam) (x : ℝ) :
@@ -139,19 +150,10 @@ theorem abs_centeredModulo_le {lam : ℝ} (hlam : 0 < lam) (x : ℝ) :
 @[simp, grind =]
 theorem centeredModulo_eq_self {lam x : ℝ} (hlo : -lam ≤ x) (hhi : x < lam) :
     centeredModulo lam x = x := by
-  have hlam : lam ≠ 0 := by linarith
-  have h2lam : 0 < 2 * lam := by linarith
-  have hdiv : (x + lam) / (2 * lam) = x / (2 * lam) + 1 / 2 := by
-    field_simp
-  have h0 : 0 ≤ x / (2 * lam) + 1 / 2 := by
-    rw [← hdiv]
-    exact div_nonneg (by linarith) h2lam.le
-  have h1 : x / (2 * lam) + 1 / 2 < 1 := by
-    rw [← hdiv, div_lt_one h2lam]
-    linarith
-  rw [centeredModulo_def, Int.fract_eq_self.2 ⟨h0, h1⟩]
-  field_simp
-  ring
+  have hlam : 0 < lam := by linarith
+  have hmem : x ∈ Set.Ico (-lam) (-lam + 2 * lam) := ⟨hlo, by linarith⟩
+  rw [centeredModulo_eq_toIcoMod hlam]
+  exact (_root_.toIcoMod_eq_self (show 0 < 2 * lam by positivity)).mpr hmem
 
 /-- On the half-open principal interval `[-λ, λ)`, the modulo residue vanishes. -/
 @[simp, grind =]
@@ -232,13 +234,8 @@ theorem exists_int_sub_centeredModulo_eq {lam : ℝ} (hlam : 0 < lam) (x y : ℝ
 @[simp, grind =]
 theorem centeredModulo_add_int_mul {lam : ℝ} (hlam : 0 < lam) (x : ℝ) (k : ℤ) :
     centeredModulo lam (x + (k : ℝ) * (2 * lam)) = centeredModulo lam x := by
-  rw [centeredModulo_def, centeredModulo_def]
-  have hne : lam ≠ 0 := hlam.ne'
-  have hdiv : (x + (k : ℝ) * (2 * lam)) / (2 * lam) + 1 / 2 =
-      (x / (2 * lam) + 1 / 2) + (k : ℝ) := by
-    field_simp
-    ring
-  rw [hdiv, Int.fract_add_intCast]
+  simpa only [centeredModulo_eq_toIcoMod hlam] using
+    _root_.toIcoMod_add_intCast_mul (show 0 < 2 * lam by positivity) (-lam) x k
 
 /-- Lattice periodicity `M_λ(x - 2 k λ) = M_λ(x)` for all `k ∈ ℤ` and `0 < λ`. -/
 @[simp, grind =]
@@ -307,13 +304,13 @@ theorem centeredModulo_moduloResidue {lam : ℝ} (hlam : 0 < lam) (x : ℝ) :
 /-- For `0 < λ`, `M_λ(x) = M_λ(y)` if and only if `x - y` is an integer multiple of `2 λ`. -/
 theorem centeredModulo_eq_iff {lam : ℝ} (hlam : 0 < lam) (x y : ℝ) :
     centeredModulo lam x = centeredModulo lam y ↔ ∃ k : ℤ, x - y = (k : ℝ) * (2 * lam) := by
-  have h2lam : 2 * lam ≠ 0 := by linarith
-  rw [centeredModulo_def, centeredModulo_def, mul_right_inj' h2lam, sub_left_inj,
-    Int.fract_eq_fract]
-  refine exists_congr fun k ↦ ?_
-  have hsub : (x / (2 * lam) + 1 / 2) - (y / (2 * lam) + 1 / 2) = (x - y) / (2 * lam) := by
-    ring
-  rw [hsub, div_eq_iff h2lam]
+  calc
+    centeredModulo lam x = centeredModulo lam y ↔
+        centeredModulo lam y = centeredModulo lam x := eq_comm
+    _ ↔ ∃ k : ℤ, x - y = (k : ℝ) * (2 * lam) := by
+      simpa only [centeredModulo_eq_toIcoMod hlam, zsmul_eq_mul] using
+        _root_.toIcoMod_eq_toIcoMod (a := -lam) (b := y) (c := x)
+          (show 0 < 2 * lam by positivity)
 
 /-- Positive homogeneous scaling `M_{c λ}(c x) = c M_λ(x)` for `0 < c`. -/
 theorem centeredModulo_mul_pos {c : ℝ} (hc : 0 < c) (lam x : ℝ) :
