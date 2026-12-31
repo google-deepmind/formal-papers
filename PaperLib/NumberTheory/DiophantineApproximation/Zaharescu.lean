@@ -3,8 +3,9 @@ module
 public import PaperLib.NumberTheory.Analytic.FareyArcs.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
-import PaperLib.Meta.Megatheorem
 import PaperLib.NumberTheory.DiophantineApproximation.VinogradovBootstrap
+import PaperLib.NumberTheory.DiophantineApproximation.Zaharescu.ZaharescuProof
+import PaperLib.NumberTheory.LegendreSymbol.QuadraticWeilBound
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -12,13 +13,11 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 This module formalizes Zaharescu's theorem (1995, Theorem 2) on small fractional parts of
 $n^2 \xi$ uniformly in $\xi \in \mathbb{R}$ and $N \ge 1$ with exponent $4/7 - \varepsilon$,
-strengthening Heilbronn's (1948) uniform exponent $1/2 - \varepsilon$. It registers the canonical
-`PaperLib` megatheorem `PaperLib.Real.zaharescu_quad_distInt_bound`, proves unconditional base-case
-witnesses ($N = 1$ and $\varepsilon \ge 4 / 7$), a metric Lebesgue measure bound, and
-hypothesis-sharpness counterexamples (failure at $N = 0$ and metric impossibility of any uniform
-exponent $\theta > 1$) under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`),
-and derives `@[megatheorem_corollary]` consequences for nearest-integer witnesses and rational
-arguments $\xi = p / q$.
+strengthening Heilbronn's (1948) uniform exponent $1/2 - \varepsilon$. The proof
+combines the Burgess estimate for squarefree moduli, Iwaniec's appendix, the small-coefficient
+representations of squares in Lemmas 3 and 4, and the finite-field quadratic Weil bound.
+The nearest-integer and rational forms are consequences of this unconditional bound.
+We also give base cases, a metric estimate and counterexamples to stronger bounds.
 
 ## Main results
 
@@ -33,11 +32,11 @@ arguments $\xi = p / q$.
 * `PaperLib.Real.not_zaharescu_quad_exponent_gt_one`: metric sharpness showing no uniform exponent
   $\theta > 1$ can hold.
 * `PaperLib.Real.zaharescu_quad_distInt_bound`: Zaharescu's uniform quadratic Diophantine
-  approximation theorem with exponent $4 / 7 - \varepsilon$ (`megatheorem`).
+  approximation theorem with exponent $4 / 7 - \varepsilon$.
 * `PaperLib.Real.zaharescu_quad_exists_int_approx`: explicit nearest-integer witness form
-  $\lvert n^2 \xi - k \rvert \le C N^{-4/7 + \varepsilon}$ (`@[megatheorem_corollary]`).
+  $\lvert n^2 \xi - k \rvert \le C N^{-4/7 + \varepsilon}$.
 * `PaperLib.Real.zaharescu_quad_distInt_rat_bound`: rational specialization for $\xi = p / q$ with
-  $q \ge 2$ and $1 \le n^2 < q$ (`@[megatheorem_corollary]`).
+  $q \ge 2$ and $1 \le n^2 < q$.
 
 ## References
 
@@ -170,9 +169,9 @@ theorem not_zaharescu_quad_exponent_gt_one {θ : ℝ} (hθ : 1 < θ) :
 
 end BaseCasesAndSharpness
 
-/-! ### Canonical Megatheorem: Zaharescu's Quadratic Approximation Theorem -/
+/-! ### Zaharescu's Quadratic Approximation Theorem -/
 
-section ZaharescuMegatheorem
+section QuadraticApproximation
 
 /-- **Zaharescu's Quadratic Diophantine Approximation Theorem**
 (A. Zaharescu, *Small values of $n^2 \alpha \pmod{1}$*, *Inventiones Mathematicae* **121** (1995),
@@ -180,19 +179,21 @@ section ZaharescuMegatheorem
 constant $C > 0$ depending only on $\varepsilon$ such that for every real $\xi$ and every integer
 $N \ge 1$, there exists $n \in \{1, \dots, N\}$ with
 $\|n^2 \xi\|_{\mathbb{Z}} \le C N^{-4/7 + \varepsilon}$. -/
-megatheorem zaharescu_quad_distInt_bound {ε : ℝ} (hε : 0 < ε) :
+theorem zaharescu_quad_distInt_bound {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (ξ : ℝ) (N : ℕ), 1 ≤ N →
-      ∃ n : ℕ, 1 ≤ n ∧ n ≤ N ∧ distInt ((n : ℝ) ^ 2 * ξ) ≤ C * (N : ℝ) ^ (-(4 / 7 : ℝ) + ε)
+      ∃ n : ℕ, 1 ≤ n ∧ n ≤ N ∧ distInt ((n : ℝ) ^ 2 * ξ) ≤ C * (N : ℝ) ^ (-(4 / 7 : ℝ) + ε) := by
+  have hWeil : Zaharescu.QuadraticWeilHyp := fun _ _ _ _ hchar {_} hmon hdeg hnsq ↦
+    FiniteField.abs_sum_quadraticChar_eval_le_of_monic_not_isSquare hchar hmon hdeg hnsq
+  exact Zaharescu.zaharescu_quad_distInt_bound_of_weil hWeil hε
 
-end ZaharescuMegatheorem
+end QuadraticApproximation
 
-/-! ### `@[megatheorem_corollary]` Consequences -/
+/-! ### Consequences -/
 
 section Consequences
 
 /-- Explicit nearest-integer witness form of Zaharescu's theorem: produces $n \in \{1, \dots, N\}$
 and $k \in \mathbb{Z}$ with $\lvert n^2 \xi - k \rvert \le C N^{-4/7 + \varepsilon}$. -/
-@[megatheorem_corollary]
 theorem zaharescu_quad_exists_int_approx {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (ξ : ℝ) (N : ℕ), 1 ≤ N →
       ∃ n : ℕ, ∃ k : ℤ, 1 ≤ n ∧ n ≤ N ∧
@@ -207,7 +208,6 @@ theorem zaharescu_quad_exists_int_approx {ε : ℝ} (hε : 0 < ε) :
 $1 \le n^2 < q$: for every $\varepsilon > 0$, there exists $C > 0$ such that for all
 $p \in \mathbb{Z}$ and $q \ge 2$, some $1 \le n$ with $n^2 < q$ satisfies
 $\|n^2 p / q\|_{\mathbb{Z}} \le C q^{-2/7 + \varepsilon}$. -/
-@[megatheorem_corollary]
 theorem zaharescu_quad_distInt_rat_bound {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, 0 < C ∧ ∀ (p : ℤ) (q : ℕ), 2 ≤ q →
       ∃ n : ℕ, 1 ≤ n ∧ n ^ 2 < q ∧
