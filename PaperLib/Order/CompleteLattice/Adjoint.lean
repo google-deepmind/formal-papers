@@ -153,30 +153,17 @@ theorem leftAdjointOfIsGLB_apply (u : L → L') (y : L') :
 /-- Any map from a complete lattice to a preorder that sends `sInf S` to a greatest lower bound of
 `u '' S` is monotone. -/
 theorem monotone_of_forall_isGLB_sInf {u : L → L'}
-    (hu : ∀ S : Set L, IsGLB (u '' S) (u (sInf S))) : Monotone u := by
-  intro a b hab
-  have hinf : sInf ({a, b} : Set L) = a := by rw [sInf_pair, inf_eq_left.mpr hab]
-  have hglb : IsGLB (u '' {a, b}) (u a) := by
-    have h := hu ({a, b} : Set L)
-    rwa [hinf] at h
-  exact hglb.1 ⟨b, Or.inr rfl, rfl⟩
+    (hu : ∀ S : Set L, IsGLB (u '' S) (u (sInf S))) : Monotone u :=
+  fun {a b} h ↦
+    monotone_of_forall_isLUB_sSup (L := Lᵒᵈ) (L' := L'ᵒᵈ) (f := u) hu (a := b) (b := a) h
 
 /-- If `u : L → L'` preserves arbitrary infima (in the sense of `IsGLB`), then
 `Order.leftAdjointOfIsGLB u` is left adjoint to `u`. -/
 theorem galoisConnection_leftAdjointOfIsGLB {u : L → L'}
     (hu : ∀ S : Set L, IsGLB (u '' S) (u (sInf S))) :
-    GaloisConnection (leftAdjointOfIsGLB u) u := by
-  intro y x
-  constructor
-  · intro hux
-    have hle₁ : u (leftAdjointOfIsGLB u y) ≤ u x :=
-      monotone_of_forall_isGLB_sInf hu hux
-    have hylb : y ∈ lowerBounds (u '' {z : L | y ≤ u z}) := by
-      rintro _ ⟨z, hz, rfl⟩
-      exact hz
-    exact ((hu {z : L | y ≤ u z}).2 hylb).trans hle₁
-  · intro hyx
-    exact sInf_le hyx
+    GaloisConnection (leftAdjointOfIsGLB u) u :=
+  fun y x ↦
+    (galoisConnection_rightAdjointOfIsLUB (L := Lᵒᵈ) (L' := L'ᵒᵈ) (f := u) hu x y).symm
 
 /-- **Dual Poset-Valued Adjoint Functor Theorem (left-adjoint existence).** A map `u : L → L'`
 from a complete lattice `L` into a preorder `L'` preserves all infima (`IsGLB`) if and only if it
@@ -210,7 +197,7 @@ coincides with `∀ S : Set L, u (sInf S) = sInf (u '' S)`. -/
 theorem forall_isGLB_sInf_iff_map_sInf {L L' : Type*} [CompleteLattice L] [CompleteLattice L']
     (u : L → L') :
     (∀ S : Set L, IsGLB (u '' S) (u (sInf S))) ↔ ∀ S : Set L, u (sInf S) = sInf (u '' S) :=
-  forall_congr' fun _ ↦ isGLB_iff_sInf_eq.trans eq_comm
+  forall_isLUB_sSup_iff_map_sSup (L := Lᵒᵈ) (L' := L'ᵒᵈ) u
 
 section NonCompleteLatticeWitnesses
 
