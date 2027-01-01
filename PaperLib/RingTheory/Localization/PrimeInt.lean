@@ -237,12 +237,6 @@ end Ideal
 
 namespace IsLocalization.AtPrime
 
-/-- For any prime natural number $p$, the complement $\mathbb{Z} \setminus (p)$ of the prime ideal
-$(p) \subset \mathbb{Z}$ consists entirely of non-zero-divisors of $\mathbb{Z}$. -/
-theorem primeCompl_int_span_le_nonZeroDivisors (p : ℕ) [Fact p.Prime] :
-    (Ideal.span {(p : ℤ)}).primeCompl ≤ nonZeroDivisors ℤ := by
-  exact Ideal.primeCompl_le_nonZeroDivisors (Ideal.span {(p : ℤ)})
-
 variable (S : Type*) [CommRing S] [Algebra ℤ S]
 
 /-- For any prime natural number $p$ and any localization $S$ of $\mathbb{Z}$ at $(p)$, the
@@ -251,7 +245,7 @@ theorem intCast_injective {p : ℕ} [Fact p.Prime]
     [IsLocalization.AtPrime S (Ideal.span {(p : ℤ)})] :
     Function.Injective ((↑) : ℤ → S) := by
   intro a b hab
-  apply IsLocalization.injective S (primeCompl_int_span_le_nonZeroDivisors p)
+  apply IsLocalization.injective S (Ideal.primeCompl_le_nonZeroDivisors (Ideal.span {(p : ℤ)}))
   simpa only [eq_intCast] using hab
 
 /-- For any prime natural number $p$ and any localization $S$ of $\mathbb{Z}$ at $(p)$, the ring
@@ -259,7 +253,8 @@ $S$ is an integral domain. -/
 theorem isDomain_of_int_span_prime {p : ℕ} [Fact p.Prime]
     [IsLocalization.AtPrime S (Ideal.span {(p : ℤ)})] :
     IsDomain S :=
-  IsLocalization.isDomain_of_le_nonZeroDivisors S (primeCompl_int_span_le_nonZeroDivisors p)
+  IsLocalization.isDomain_of_le_nonZeroDivisors S
+    (Ideal.primeCompl_le_nonZeroDivisors (Ideal.span {(p : ℤ)}))
 
 /-- In any localization $S$ of $\mathbb{Z}$ at a prime ideal $(p)$, every natural number $m$ not
 divisible by $p$ maps to a unit in $S$. -/
