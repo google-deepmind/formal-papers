@@ -65,7 +65,7 @@ preserves bipartiteness as well as maximum degree bounds `≥ 2`.
 * D. Vukičević and N. Trinajstić, *On the anti-forcing number of benzenoids*, *J. Math. Chem.*
   **42** (2007), no. 3, 575–583, doi:10.1007/s10910-006-9133-6.
 * P. Adams, M. Mahdian, and E. S. Mahmoodian, *On the forced matching numbers of bipartite graphs*,
-  *Discrete Math.* **281** (2004), no. 1–3, 1–12, doi:10.1007/j.disc.2002.10.002.
+  *Discrete Math.* **281** (2004), no. 1–3, 1–12, doi:10.1016/j.disc.2002.10.002.
 
 All proofs use standard Lean axioms only.
 * Ryoma Aoshima, Takashi Horiyama, Atsuki Nagao, Fumiya Sakamoto, Hibiki Sato, et al., *Hardness

@@ -82,7 +82,7 @@ threshold theory for Gamow's three-dimensional liquid-drop problem on `Euclidean
 - M. Bonacini and R. Cristoferi, *Local and global minimality results for a nonlocal isoperimetric
   problem on ℝᴺ*, SIAM J. Math. Anal. 46 (2014), no. 4, 2310–2349, DOI: 10.1137/130929898.
 - V. Julin, *Isoperimetric problem with a Coulomb repulsive term*, Indiana Univ. Math. J. 63
-  (2014), no. 1, 77–89, DOI: 10.1512/iumj.2014.63.5179.
+  (2014), no. 1, 77–89, DOI: 10.1512/iumj.2014.63.5185.
 - A. Figalli, N. Fusco, F. Maggi, V. Millot, and M. Morini, *Isoperimetry and stability properties
   of balls with respect to nonlocal energies*, Comm. Math. Phys. 336 (2015), no. 1, 441–507,
   DOI: 10.1007/s00220-014-2244-1.
@@ -90,7 +90,7 @@ threshold theory for Gamow's three-dimensional liquid-drop problem on `Euclidean
   minimizers for the liquid drop model*, SIAM J. Math. Anal. 47 (2015), no. 6, 4436–4450,
   DOI: 10.1137/15M1010658.
 - R. L. Frank and P. T. Nam, *Existence and nonexistence in the liquid drop model*, Calc. Var.
-  Partial Differential Equations 60 (2021), Paper No. 223, DOI: 10.1007/s00526-021-02096-1.
+  Partial Differential Equations 60 (2021), Paper No. 223, DOI: 10.1007/s00526-021-02072-9.
 * Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
   (2024) (source licensed under CC BY 4.0).
 -/

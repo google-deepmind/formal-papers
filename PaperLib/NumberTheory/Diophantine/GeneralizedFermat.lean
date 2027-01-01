@@ -72,7 +72,7 @@ $\mathbb{Z}$:
   DOI `10.1142/S1793042110002971`.
 - J. S. Ellenberg, *Galois representations attached to $\mathbb{Q}$-curves and the generalized
   Fermat equation $A^4 + B^2 = C^p$*, Amer. J. Math. **126** (2004), no. 4, 763–787,
-  DOI `10.1353/ajm.2004.0029`.
+  DOI `10.1353/ajm.2004.0027`.
 - N. Bruin, *The Diophantine equations $x^2 \pm y^4 = \pm z^6$ and $x^2 + y^8 = z^3$*,
   Compositio Math. **118** (1999), no. 3, 305–321, DOI `10.1023/A:1001529706709`.
 - A. Kraus, *Majorations effectives pour l'équation de Fermat généralisée*, Canad. J. Math.
@@ -253,7 +253,7 @@ Literature references:
   (DOI `10.1142/S1793042110002971`) — complete resolution of $A^4 + B^2 = C^n$ for all $n \ge 4$;
 - J. S. Ellenberg, *Galois representations attached to $\mathbb{Q}$-curves and the generalized
   Fermat equation $A^4 + B^2 = C^p$*, Amer. J. Math. **126** (2004), no. 4, 763–787
-  (DOI `10.1353/ajm.2004.0029`) — prime exponents $p \ge 211$;
+  (DOI `10.1353/ajm.2004.0027`) — prime exponents $p \ge 211$;
 - N. Bruin, *The Diophantine equations $x^2 \pm y^4 = \pm z^6$ and $x^2 + y^8 = z^3$*,
   Compositio Math. **118** (1999), no. 3, 305–321 (DOI `10.1023/A:1001529706709`) — exponent
   $n = 6$. -/
