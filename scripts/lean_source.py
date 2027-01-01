@@ -233,6 +233,8 @@ def pop_scope_end(scopes: list[Any], ns_segments: list[str], end_raw: str | None
     scopes.pop()
   else:
     rem = split_lean_name(end_raw)
+    if len(rem) > 1 and rem[0] == "_root_":
+      rem = rem[1:]
     while scopes and rem:
       top = scopes[-1]
       tag, segs = top[0], top[1]
