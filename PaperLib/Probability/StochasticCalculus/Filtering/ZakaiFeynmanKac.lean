@@ -65,13 +65,13 @@ unit-horizon reductions and Picard existence of the auxiliary adjoint Itô diffu
   *Stochastics* 3 (1979), 127–167, Theorems 3.1–3.2 and §4, DOI `10.1080/17442507908833142`.
 * H. Kunita, *Stochastic partial differential equations connected with nonlinear filtering*, in
   *Nonlinear Filtering and Stochastic Control*, *Lecture Notes in Math.* 972, Springer, 1982,
-  pp. 100–169, Theorems 2.1–2.2 and eq. (1.4), DOI `10.1007/BFb0064860`.
+  pp. 100–169, Theorems 2.1–2.2 and eq. (1.4), DOI `10.1007/bfb0064861`.
 * H. Kunita, *Cauchy problem for stochastic partial differential equations arising in nonlinear
   filtering theory*, *Systems Control Lett.* 1 (1981), 37–41, Theorem 1,
   DOI `10.1016/S0167-6911(81)80010-2`.
 * F. E. Benth, T. Deck, J. Potthoff, and G. Våge, *Explicit strong solutions of SPDE's with
   applications to non-linear filtering*, *Acta Appl. Math.* 51 (1998), 215–242, Theorem 2.2 and
-  eq. (2.9), DOI `10.1023/A:1005801725093`.
+  eq. (2.9), DOI `10.1023/a:1005945915199`.
 * A. Bain and D. Crisan, *Fundamentals of Stochastic Filtering*, Springer, 2009, Ch. 7,
   DOI `10.1007/978-0-387-76896-0`.
 * Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
@@ -739,11 +739,11 @@ processes*, *Stochastics* 3 (1979), 127–167, Theorems 3.1–3.2 and §4,
 DOI `10.1080/17442507908833142`; H. Kunita, *Stochastic partial differential equations connected
 with nonlinear filtering*, in *Nonlinear Filtering and Stochastic Control*, *Lecture Notes in
 Math.* 972, Springer, 1982, pp. 100–169, Theorems 2.1–2.2 and eq. (1.4),
-DOI `10.1007/BFb0064860`; H. Kunita, *Cauchy problem for stochastic partial differential equations
+DOI `10.1007/bfb0064861`; H. Kunita, *Cauchy problem for stochastic partial differential equations
 arising in nonlinear filtering theory*, *Systems Control Lett.* 1 (1981), 37–41, Theorem 1,
 DOI `10.1016/S0167-6911(81)80010-2`; F. E. Benth, T. Deck, J. Potthoff, and G. Våge, *Explicit
 strong solutions of SPDE's with applications to non-linear filtering*, *Acta Appl. Math.* 51 (1998),
-215–242, Theorem 2.2 and eq. (2.9), DOI `10.1023/A:1005801725093`; A. Bain and D. Crisan,
+215–242, Theorem 2.2 and eq. (2.9), DOI `10.1023/a:1005945915199`; A. Bain and D. Crisan,
 *Fundamentals of Stochastic Filtering*, Springer, 2009, Ch. 7,
 DOI `10.1007/978-0-387-76896-0`): on any finite horizon $[0, T_{\max}]$
 ($T_{\max} \in \mathbb{R}_{\ge 0}$), for regular uniformly elliptic Zakai data
