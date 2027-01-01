@@ -85,20 +85,12 @@ theorem span_intCast_pair_eq_span_gcd (R : Type*) [CommRing R] (d g : ℤ) :
       simpa only [eq_intCast] using map_dvd (Int.castRingHom R) (Int.gcd_dvd_left d g)
     · rw [SetLike.mem_coe, Ideal.mem_span_singleton]
       simpa only [eq_intCast] using map_dvd (Int.castRingHom R) (Int.gcd_dvd_right d g)
-  · rw [Ideal.span_singleton_le_iff_mem]
-    have hbez := Int.gcd_eq_gcd_ab d g
-    have hcast : ((Int.gcd d g : ℤ) : R) = (Int.gcdA d g : R) * (d : R) +
-        (Int.gcdB d g : R) * (g : R) := by
-      calc
-        ((Int.gcd d g : ℤ) : R) = ((d * Int.gcdA d g + g * Int.gcdB d g : ℤ) : R) := by
-          rw [← hbez]
-        _ = (Int.gcdA d g : R) * (d : R) + (Int.gcdB d g : R) * (g : R) := by
-          push_cast
-          ring
-    rw [hcast]
-    exact Ideal.add_mem _
-      (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-      (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
+  · rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_span_pair]
+    have hbez : ((Int.gcd d g : ℤ) : R) =
+        ((d * Int.gcdA d g + g * Int.gcdB d g : ℤ) : R) :=
+      congr_arg (fun n : ℤ ↦ (n : R)) (Int.gcd_eq_gcd_ab d g)
+    rw [Int.cast_add, Int.cast_mul, Int.cast_mul, mul_comm (d : R), mul_comm (g : R)] at hbez
+    exact ⟨(Int.gcdA d g : R), (Int.gcdB d g : R), hbez.symm⟩
 
 end Ideal
 
@@ -245,15 +237,6 @@ end Ideal
 
 namespace IsLocalization.AtPrime
 
-/-- For any prime natural number $p$, the complement $\mathbb{Z} \setminus (p)$ of the prime ideal
-$(p) \subset \mathbb{Z}$ consists entirely of non-zero-divisors of $\mathbb{Z}$. -/
-theorem primeCompl_int_span_le_nonZeroDivisors (p : ℕ) [Fact p.Prime] :
-    (Ideal.span {(p : ℤ)}).primeCompl ≤ nonZeroDivisors ℤ := by
-  intro x hx
-  rw [mem_nonZeroDivisors_iff_ne_zero]
-  rintro rfl
-  exact hx (Ideal.zero_mem _)
-
 variable (S : Type*) [CommRing S] [Algebra ℤ S]
 
 /-- For any prime natural number $p$ and any localization $S$ of $\mathbb{Z}$ at $(p)$, the
@@ -262,7 +245,7 @@ theorem intCast_injective {p : ℕ} [Fact p.Prime]
     [IsLocalization.AtPrime S (Ideal.span {(p : ℤ)})] :
     Function.Injective ((↑) : ℤ → S) := by
   intro a b hab
-  apply IsLocalization.injective S (primeCompl_int_span_le_nonZeroDivisors p)
+  apply IsLocalization.injective S (Ideal.primeCompl_le_nonZeroDivisors (Ideal.span {(p : ℤ)}))
   simpa only [eq_intCast] using hab
 
 /-- For any prime natural number $p$ and any localization $S$ of $\mathbb{Z}$ at $(p)$, the ring
@@ -270,7 +253,8 @@ $S$ is an integral domain. -/
 theorem isDomain_of_int_span_prime {p : ℕ} [Fact p.Prime]
     [IsLocalization.AtPrime S (Ideal.span {(p : ℤ)})] :
     IsDomain S :=
-  IsLocalization.isDomain_of_le_nonZeroDivisors S (primeCompl_int_span_le_nonZeroDivisors p)
+  IsLocalization.isDomain_of_le_nonZeroDivisors S
+    (Ideal.primeCompl_le_nonZeroDivisors (Ideal.span {(p : ℤ)}))
 
 /-- In any localization $S$ of $\mathbb{Z}$ at a prime ideal $(p)$, every natural number $m$ not
 divisible by $p$ maps to a unit in $S$. -/
