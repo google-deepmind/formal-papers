@@ -25,6 +25,9 @@ Foundational metric cotype theory in the sense of Mendel and Naor (2008):
    `PaperLib.Metric.metricCotypeMomentScale` (`m_q^{(p)}(ℳ; n, Γ)`), the coincidence
    `m_q^{(q)} = m_q` (`PaperLib.Metric.metricCotypeMomentScale_self`), and
    `PaperLib.Metric.HasSharpMetricCotype`.
+   The moment-separated formula extends the parameter range of Mendel--Naor (2008),
+   Definition 1.3 (`1 ≤ p ≤ q`), to `0 < p ≤ q`. Ordinary metric cotype (Definition 1.1)
+   already allows `q > 0`.
 4. **Isometric and bi-Lipschitz transport**: invariance and quantitative distortion under isometric
    embeddings and bi-Lipschitz maps.
 5. **Mendel--Naor two-point test lower bound**: quantitative lower bounds on `Γ` and
@@ -72,6 +75,8 @@ Foundational metric cotype theory in the sense of Mendel and Naor (2008):
 
 ## References
 
+* Manor Mendel and Assaf Naor, *Metric cotype*, Annals of Mathematics 168 (2008), 247–298,
+  DOI: 10.4007/annals.2008.168.247.
 * Yong Jiao, Sijie Luo, Lian Wu, *The Sharp Scale Inequality for the Schatten Trace Class*,
   arXiv:2610.21445 (2026) (source licensed under CC BY 4.0).
 -/
@@ -382,7 +387,9 @@ end ScaleAPI
 
 /-- A pseudometric space `ℳ` has *`(q, p)`-moment metric cotype with constant `Γ` at dimension `n`
 and even side length `m`* (`0 < p ≤ q`) if every `f : (Fin n → ZMod m) → ℳ` satisfies the
-moment-separated Mendel--Naor inequality with prefactor `Γ ^ p * m ^ p * n ^ (1 - p / q)`. -/
+moment-separated Mendel--Naor inequality with prefactor `Γ ^ p * m ^ p * n ^ (1 - p / q)`.
+This is an extension of Mendel--Naor (2008), Definition 1.3,
+which assumes `1 ≤ p ≤ q`, to all `0 < p ≤ q`. -/
 def HasMetricCotypeMomentAt (ℳ : Type*) [PseudoMetricSpace ℳ] (q p Γ : ℝ) (n m : ℕ) : Prop :=
   1 ≤ n ∧ 2 ≤ m ∧ Even m ∧ 0 < p ∧ p ≤ q ∧ 0 ≤ Γ ∧ ∃ _ : NeZero m,
     ∀ f : (Fin n → ZMod m) → ℳ,
