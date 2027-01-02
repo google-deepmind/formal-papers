@@ -116,7 +116,7 @@ _LOGICAL_SHADOW_NOTATION_RE = re.compile(
     r'\b(?:notation|infixl|infixr|infix|prefix|postfix)\b[^\n]*"\s*'
     r'(?:True|False|Eq|Ne|Not|And|Or|Iff|Exists|Prop|Type|Sort|=|≠|¬|∧|∨|↔|∀|∃)\s*"'
 )
-_MODULE_HEADER_RE = re.compile(r"^\s*module\b")
+_MODULE_HEADER_RE = re.compile(r"^\s*(?:prelude\s+)?module\b")
 _PAPERLIB_CSLIB_IMPORT_RE = re.compile(
     r"^\s*(?:public\s+)?(?:private\s+)?(?:meta\s+)?import\s+(?:all\s+)?(?:Cslib|CslibTests|CslibFrontier|CslibFrontierResults|CslibFrontierTests)(?:\.|\s|$)",
     re.MULTILINE,
@@ -452,6 +452,15 @@ def _collect_dir_lean_files(root: Path) -> list[Path]:
   return found
 
 
+def _is_in_papers(path: Path, repo_root: Path) -> bool:
+  resolved = path.resolve()
+  try:
+    parts = resolved.relative_to(repo_root.resolve()).parts
+  except ValueError:
+    parts = resolved.parts
+  return "Papers" in parts
+
+
 def _check_one_file(
     path: Path,
     *,
@@ -460,7 +469,7 @@ def _check_one_file(
     forbid_import_all: bool,
 ) -> list[str]:
   text = path.read_text(encoding="utf-8")
-  in_papers = "Papers" in path.resolve().parts
+  in_papers = _is_in_papers(path, repo_root)
   allowed_import_all = (
       _baseline_private_import_all(repo_root, path, baseline_sha)
       if (
