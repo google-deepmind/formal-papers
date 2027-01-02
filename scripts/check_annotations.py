@@ -172,8 +172,16 @@ def parse_mathlib_bib(bib_path: Path) -> dict[str, dict[str, Any]]:
         k = _scan_braced(body, j + 1)
         raw_val, j = body[j + 1 : k - 1], k
       elif j < len(body) and body[j] == '"':
-        q = body.find('"', j + 1)
-        end_q = len(body) if q < 0 else q
+        end_q, depth = j + 1, 0
+        while end_q < len(body):
+          ch = body[end_q]
+          if ch == "\\":
+            end_q += min(2, len(body) - end_q)
+            continue
+          if ch == '"' and depth == 0:
+            break
+          depth += (ch == "{") - (ch == "}")
+          end_q += 1
         raw_val, j = body[j + 1 : end_q], end_q + 1
       else:
         c = body.find(",", j)
